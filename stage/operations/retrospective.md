@@ -39,5 +39,5 @@ promotion:  # DE-00000104; `stage-retrospective/rule-promotion.md` owns the two 
 ```
 
 `stage-retrospective/rule-promotion.md` ("Consolidating candidates") owns the list's format, and
-the `stage-orchestrate` skill ("The rule-candidates task") owns giving a research session that
+the `stage-orchestra` skill ("The rule-candidates task") owns giving a research session that
 task (DE-00000100, DE-00000103).

@@ -9,7 +9,7 @@ Stage provides lifecycle entry skills including:
 - `stage-retrospective`: performs the mandatory post-work retrospective.
 - `stage-close-record`: closes or reopens observations, questions, and proposals as one transaction.
 - `stage-discuss`: runs asynchronous file-based discussions between different LLM sessions.
-- `stage-orchestrate`: takes the PO role, the one session the user talks with — the talk,
+- `stage-orchestra`: takes the PO role, the one session the user talks with — the talk,
   organizing work, starting plan, PM, verify, and research sessions with generated briefs,
   closing and merging.
 

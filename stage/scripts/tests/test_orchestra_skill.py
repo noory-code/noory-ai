@@ -1,4 +1,4 @@
-"""The stage-orchestrate skill gives the PO role and owns the cloud session procedure.
+"""The stage-orchestra skill gives the PO role and owns the cloud session procedure.
 
 DE-00000103 names the layers: the PO session, the plan, PM, verify, and research sessions under
 it, and the specialist sub-agents under a PM session. stage-handoff points to this skill.
@@ -21,11 +21,11 @@ def read(skill: str) -> str:
     return "\n".join(parts)
 
 
-class OrchestrateSkillTest(unittest.TestCase):
+class OrchestraSkillTest(unittest.TestCase):
     def test_the_skill_names_itself_and_both_generated_briefs(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
 
-        self.assertTrue(text.startswith("---\nname: stage-orchestrate\ndescription: "))
+        self.assertTrue(text.startswith("---\nname: stage-orchestra\ndescription: "))
         self.assertIn("subsession_brief.py --project-root . [<W-id>]", text)
         self.assertIn("--role verify", text)
         self.assertIn("## Take over from the records", text)
@@ -41,7 +41,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         self.assertIn("Waiting on user: <question>", text)
 
     def test_the_skill_covers_what_the_first_conducting_run_filled_by_hand(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         cloud = (SKILLS.parent / "operations" / "cloud-execution.md").read_text(encoding="utf-8")
 
         self.assertIn("## Open observations", text)
@@ -64,7 +64,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         before = (operations / "before.md").read_text(encoding="utf-8")
         after = (operations / "after.md").read_text(encoding="utf-8")
         cloud = (operations / "cloud-execution.md").read_text(encoding="utf-8")
-        skill = read("stage-orchestrate")
+        skill = read("stage-orchestra")
         brief = (SKILLS.parent / "scripts" / "subsession_brief.py").read_text(encoding="utf-8")
 
         for name, text in (("before", before), ("after", after), ("skill", skill), ("brief", brief)):
@@ -86,7 +86,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         self.assertNotIn("Route follow-up plans", after)
 
     def test_a_verify_session_is_not_the_gate_on_closing(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         cloud = (SKILLS.parent / "operations" / "cloud-execution.md").read_text(encoding="utf-8")
         review = (SKILLS.parent / "operations" / "review.md").read_text(encoding="utf-8")
 
@@ -103,7 +103,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         )
 
     def test_the_skill_has_a_session_print_its_own_brief_for_every_role(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
 
         self.assertIn("## Give a session its brief", text)
         self.assertIn("--first-message", text)
@@ -122,7 +122,7 @@ class OrchestrateSkillTest(unittest.TestCase):
 
     def test_the_user_talks_with_the_po_session_only(self) -> None:
         """DE-00000103: the talk stays in one session; plan drafts, the PO registers."""
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         flat = " ".join(text.split())
 
         self.assertIn("The user talks with one session, the PO session", text)
@@ -142,7 +142,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         self.assertIn("The user chooses; the research session does not.", flat)
 
     def test_every_decision_is_made_at_the_po_session(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         section = text.split("## Decide here\n", 1)[1].split("\n## ", 1)[0]
         flat = " ".join(section.split())
         brief = (SKILLS.parent / "scripts" / "subsession_brief.py").read_text(encoding="utf-8")
@@ -158,7 +158,7 @@ class OrchestrateSkillTest(unittest.TestCase):
 
     def test_sessions_tags_and_sub_agents_follow_the_naming_rule(self) -> None:
         """DE-00000103, "네이밍 룰": titles, tags, and the specialists' names."""
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         flat = " ".join(text.split())
 
         for title in (
@@ -182,7 +182,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         self.assertIn("no number in a name", text)
 
     def test_a_new_po_finds_sessions_that_carry_the_earlier_tags(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         take_over = text.split("## Take over from the records\n", 1)[1].split("\n## ", 1)[0]
         flat = " ".join(take_over.split())
 
@@ -192,7 +192,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         self.assertIn("on a session of before DE-00000103 `stage-orchestrator`", one_po)
 
     def test_gathering_rule_candidates_is_a_research_task(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         operations = SKILLS.parent / "operations"
         retrospective = (operations / "retrospective.md").read_text(encoding="utf-8")
         promotion = (SKILLS / "stage-retrospective" / "rule-promotion.md").read_text(encoding="utf-8")
@@ -211,7 +211,7 @@ class OrchestrateSkillTest(unittest.TestCase):
             self.assertIn('("The rule-candidates task")', document)
 
     def test_the_promotion_threshold_is_the_one_de_104_decided(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         closing = " ".join(read("stage-retrospective").split())
         promotion = (SKILLS / "stage-retrospective" / "rule-promotion.md").read_text(encoding="utf-8")
         flat = " ".join(promotion.split())
@@ -249,7 +249,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         self.assertNotIn("the user chooses which become rules", report)
 
     def test_the_close_procedure_covers_the_paths_made_up_by_hand(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         cloud = (SKILLS.parent / "operations" / "cloud-execution.md").read_text(encoding="utf-8")
 
         for section in (
@@ -281,7 +281,7 @@ class OrchestrateSkillTest(unittest.TestCase):
         self.assertNotIn("and run `python3 -m unittest`; it may not edit project", cloud)
 
     def test_a_check_recorded_on_the_card_closes_a_machine_only_criterion(self) -> None:
-        text = read("stage-orchestrate")
+        text = read("stage-orchestra")
         cloud = (SKILLS.parent / "operations" / "cloud-execution.md").read_text(encoding="utf-8")
         review = (SKILLS.parent / "operations" / "review.md").read_text(encoding="utf-8")
         section = review.split("## A check recorded on the card\n", 1)[1].split("\n## ", 1)[0]
@@ -315,12 +315,12 @@ class OrchestrateSkillTest(unittest.TestCase):
     def test_handoff_keeps_no_copy_of_the_sub_session_procedure(self) -> None:
         text = read("stage-handoff")
 
-        self.assertIn("see `stage-orchestrate`", text)
+        self.assertIn("see `stage-orchestra`", text)
         for moved in ("subsession_brief.py", "--reserve-for", "split_when", "start_work.py <W-id>"):
             self.assertNotIn(moved, text)
 
     def test_the_driver_skill_states_its_boundary_with_the_po_session(self) -> None:
-        self.assertIn("PO session (`stage-orchestrate`)", read("stage-drive"))
+        self.assertIn("PO session (`stage-orchestra`)", read("stage-drive"))
 
     def test_the_operations_name_the_sessions_as_the_decision_does(self) -> None:
         operations = SKILLS.parent / "operations"

@@ -34,7 +34,7 @@ project's `.stage/operations/verification.md`.
         under the new brief"
     evidence:
       - one line for that criterion on the card's `## Verification` — a `- Observed` line of a
-        verify session (`stage-orchestrate`, "Start a verify session", owns its form) or a
+        verify session (`stage-orchestra`, "Start a verify session", owns its form) or a
         `- Checked` line (`operations/review.md`, "A check recorded on the card", owns its form)
     not_the_trial:
       - a test that pins the document's sentences or a script's refusals
