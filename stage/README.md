@@ -116,6 +116,17 @@ python3 stage/scripts/promote_intent.py --project-root . --type archive --work-i
   --path .stage/official/work/archive/retrospectives/R-00000001.md
 ```
 
+## Stage UI (MCP App & local web)
+
+Stage ships a self-contained Kanban, Waiting-lane, and Roadmap UI via [mcp_config.json](mcp_config.json):
+
+- **Antigravity (`agy`)**: loaded automatically as an MCP App with `aux_pane` (side pane) and `global` (sidebar) entrypoints backed by `ui/server.py` and `ui/board.html`.
+- **Local browser (`--web`)**: preview the same board in any browser for Claude Code or Codex sessions:
+
+```bash
+python3 stage/ui/server.py --project-root . --web --port 8765
+```
+
 ## Design
 
 [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) owns what Stage is for; every other design document owns

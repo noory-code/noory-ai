@@ -141,6 +141,25 @@ class PluginContractTest(unittest.TestCase):
                 for event in ("SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop"):
                     self.assertIn(event, guard)
 
+    def test_antigravity_mcp_app_contracts(self) -> None:
+        for plugin_name, directory in ANTIGRAVITY_PLUGIN_DIRECTORIES.items():
+            with self.subTest(plugin=plugin_name):
+                plugin_root = REPOSITORY_ROOT / directory
+                mcp_config = load_json(plugin_root / "mcp_config.json")
+                servers = mcp_config.get("mcpServers")
+                self.assertIsInstance(servers, dict)
+                self.assertIn("stage-ui", servers)
+                self.assertEqual(
+                    servers["stage-ui"].get("args"),
+                    ["${PLUGIN_ROOT}/ui/server.py"],
+                )
+                board_html = plugin_root / "ui" / "board.html"
+                self.assertTrue(board_html.is_file())
+                html = board_html.read_text(encoding="utf-8")
+                self.assertLess(len(html.encode("utf-8")), 10 * 1024 * 1024)
+                self.assertNotRegex(html, r'<script[^>]+src=["\']https?://')
+                self.assertNotRegex(html, r'<link[^>]+href=["\']https?://')
+
     def test_antigravity_skill_bodies_fit_24kb_limit(self) -> None:
         max_body_bytes = 24000
         for plugin_name, directory in ANTIGRAVITY_PLUGIN_DIRECTORIES.items():

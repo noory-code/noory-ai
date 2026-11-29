@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add a native Antigravity MCP App and local `--web` Stage Board UI (`W-00000440`):
+  - Add `stage/mcp_config.json`, `ui/snapshot.py`, dual-mode `ui/server.py` (`open_stage_board`
+    with `aux_pane` and `global` entrypoints, plus app-only `stage_get_snapshot`, `stage_run_audit`,
+    and `stage_read_record` tools), and self-contained `ui/board.html` bundling
+    `@modelcontextprotocol/ext-apps`.
+  - Render the 5-layer Stage view (`Theme -> Milestone` Roadmap, `Waiting` lane for `blocked` and
+    open `Q-*`/`DE-*` cards, `Epic` swimlanes, `Story` Kanban cards with inline/drill-down `Action`
+    views, `Drawers`, `Archive`, and `Audit & Hosts`).
 - Add native Antigravity (`agy`) support for Stage (`W-00000433`, `W-00000434`, `W-00000435`,
   `W-00000436`, `W-00000437`):
   - Package `stage/.antigravity-plugin/plugin.json` and plugin-root `stage/hooks.json`, and

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "stage-ui": {
+      "command": "python3",
+      "args": ["${PLUGIN_ROOT}/ui/server.py"]
+    }
+  }
+}
