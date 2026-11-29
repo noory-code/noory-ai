@@ -163,9 +163,8 @@ Stage 의 코드에는 "PO 세션", "PM 세션", "검토 세션"이라는 상태
 사용자와 이야기하는 최상위 세션이 PO 이고, 그 아래 세션은 계획(`plan`), 실행(`pm`), 검토(`verify`),
 리서치(`research`) 네 자리이며, PM 세션이 띄우는 서브에이전트는 직업 이름을 가진 전문가다.
 
-- PO 세션은 `skills/stage-orchestrate/SKILL.md` 로 역할을 받는다. 스킬 이름은 사용자가 치는 명령이라 바꾸지
-  않았다. 진행 상태를 적는 파일은 없다. 진행 중인 카드는 `.stage/work/current/` 가, 진행 중인 세션은 플랫폼의
-  세션 목록이 답한다. 세션은 태그로 찾는다: 프로젝트 태그, `stage-role:<역할>`, 하위 세션에는
+- PO 세션은 `skills/stage-orchestra/SKILL.md` 로 역할을 받는다. 진행 상태를 적는 파일은 없다. 진행 중인
+  카드는 `.stage/work/current/` 가, 진행 중인 세션은 플랫폼의 세션 목록이 답한다. 세션은 태그로 찾는다: 프로젝트 태그, `stage-role:<역할>`, 하위 세션에는
   `stage-po:<PO 세션 id>`. `scripts/started_cards.py` 가 이 태그 이름과 그전에 쓰던 태그
   (`stage-orchestrator`, `stage-main-session:<id>`)를 함께 내어, 새 PO 가 옛 세션도 인수 목록에서 찾는다.
 - PO 가 아닌 세션은 모두 `scripts/subsession_brief.py` 가 기록에서 만든 브리핑으로 역할을 받는다.

@@ -90,7 +90,7 @@ and the next occurrence promotes it.
 
 One retrospective sees one card. Whether a behavior happened twice is only visible across all of
 them, so a separate session reads them together and keeps one list (DE-00000100). That session
-is a research session whose task is the list (DE-00000103). The `stage-orchestrate` skill owns
+is a research session whose task is the list (DE-00000103). The `stage-orchestra` skill owns
 when the task is given ("The rule-candidates task"): before a milestone is closed, and when 20 or
 more retrospectives are newer than the list.
 
@@ -148,7 +148,7 @@ asked (DE-00000104). When in doubt, two bullets.
 
 ### What happens to a `proposed: promote` line
 
-The `seen` count decides who makes the rule (DE-00000104). The `stage-orchestrate` skill
+The `seen` count decides who makes the rule (DE-00000104). The `stage-orchestra` skill
 ("The rule-candidates task") owns the PO session's steps.
 
 ```yaml

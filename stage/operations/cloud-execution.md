@@ -223,7 +223,7 @@ not committed.
 
 ## Close a PM session's card
 
-A card handed to a cloud PM session (`stage-orchestrate`, "Start a PM session") is closed
+A card handed to a cloud PM session (`stage-orchestra`, "Start a PM session") is closed
 by the PO session, never by the PM session (DE-00000094, DE-00000103). The PM session's branch
 starts at the PO session's start commit, so its diff is exactly the card's change.
 
@@ -243,7 +243,7 @@ starts at the PO session's start commit, so its diff is exactly the card's chang
    commit hands the reviewer every path; no local-only commit is needed.
 3. Re-run the card's checks yourself; do not trust the PM session's transcript.
 4. When a verify session observed a criterion that only a session can observe
-   (`stage-orchestrate`, "Start a verify session"), its observation is on the card's
+   (`stage-orchestra`, "Start a verify session"), its observation is on the card's
    `## Verification` before this step, committed on the PO session's branch. The close review
    is the only gate; no verify session has to pass first.
 
@@ -267,7 +267,7 @@ starts at the PO session's start commit, so its diff is exactly the card's chang
          first. When it can run only after the merge, take "Merge a card that waits for the
          user's machine".
      - always: confirm the card's `## Progress` has the line
-         `Follow-up candidates: registered <n>, discarded <m>` (`stage-orchestrate`, "Close and
+         `Follow-up candidates: registered <n>, discarded <m>` (`stage-orchestra`, "Close and
          merge"). A candidate is registered only with evidence that it is broken now or with one
          quoted line of an open milestone's completion criteria; `operations/before.md`,
          "Follow-up candidates", owns the conditions.
@@ -387,7 +387,7 @@ when_the_users_check_arrives:
   - if: the open criterion states a trial
     then: what arrives is the trial, not the user's check. When the work that runs it is done,
       write one line for the criterion on the card's `## Verification`: the `- Observed` line
-      when a verify session did the work (`stage-orchestrate`, "Start a verify session", owns
+      when a verify session did the work (`stage-orchestra`, "Start a verify session", owns
       the form), else a `- Checked` line in the form above. Remove the criterion's
       `## Next action` line and check the observation's line.
   - close from a worktree at the squash commit as in step 4; that close review is the card's

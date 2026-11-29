@@ -83,7 +83,7 @@ behaves the same way. This is the bridge runtime's behavior, not something Stage
 ### Cloud sessions
 
 Handing a started card to a cloud PM session, and having a verify session observe what
-only a session can observe, is the PO session's procedure: see `stage-orchestrate`.
+only a session can observe, is the PO session's procedure: see `stage-orchestra`.
 
 ## Before handing off, make each open item self-carrying
 

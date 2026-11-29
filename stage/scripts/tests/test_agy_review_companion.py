@@ -41,7 +41,7 @@ class AgyCommandTest(unittest.TestCase):
         self.assertEqual("stream-json", command[command.index("--output-format") + 1])
         self.assertIn("--sandbox", command)
         self.assertIn("--disable-slash-commands", command)
-        self.assertEqual(["/tmp/run", "/tmp/changed"], [
+        self.assertEqual([str(Path("/tmp/run")), str(Path("/tmp/changed"))], [
             command[i + 1] for i, token in enumerate(command) if token == "--add-dir"
         ])
         self.assertEqual("gemini-4-neon-high", command[command.index("--model") + 1])
@@ -61,7 +61,7 @@ class AgyCommandTest(unittest.TestCase):
             "agy",
         )
         self.assertEqual(
-            ["/tmp/same"],
+            [str(Path("/tmp/same"))],
             [command[i + 1] for i, token in enumerate(command) if token == "--add-dir"],
         )
         self.assertEqual("gemini-4-carbon-high", command[command.index("--model") + 1])

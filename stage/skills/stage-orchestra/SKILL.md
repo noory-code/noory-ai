@@ -1,9 +1,9 @@
 ---
-name: stage-orchestrate
+name: stage-orchestra
 description: Take the PO (product owner) role for a Stage project — the one session the user talks with. It holds the talk, hands research questions and card drafting to sessions under it, registers and orders the work, starts PM, verify, plan, and research sessions with generated briefs, tracks them through the platform's session list, and closes and merges their cards. Use when a new session should take over as PO from the records, when asked to orchestrate, conduct, or split Stage work across sessions, or to hand a started card to a cloud session. Managing one card is the PM session's job; running ready cards in id order without judgment is stage-drive.
 ---
 
-# Stage Orchestrate
+# Stage Orchestra
 
 The user talks with one session, the PO session; every session under it has one seat, and a
 sub-agent under a session is a specialist (DE-00000103, which replaces the role table of
