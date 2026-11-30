@@ -356,3 +356,4 @@
 | W-00000433 | completed | [items/W-00000433/_epic.md](items/W-00000433/_epic.md) | Add native Antigravity (agy) support for Stage |
 | W-00000438 | completed | [items/W-00000438/_story.md](items/W-00000438/_story.md) | stage-orchestrate 스킬의 이름을 stage-orchestra 로 바꾼다 |
 | W-00000439 | completed | [items/W-00000439/_story.md](items/W-00000439/_story.md) | Windows 에서 실패하는 agy 리뷰 컴패니언 테스트 두 개를 고친다 |
+| W-00000440 | completed | [items/W-00000440/_story.md](items/W-00000440/_story.md) | Add Stage Kanban and Roadmap MCP App UI |
