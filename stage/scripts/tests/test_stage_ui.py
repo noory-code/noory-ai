@@ -203,6 +203,17 @@ class StageUiServerTest(unittest.TestCase):
             self.assertEqual(status, 400)
             self.assertIn("error", json.loads(bad_body.decode("utf-8")))
 
+    def test_open_board_skill_contract(self) -> None:
+        skill_md = UI_ROOT.parent / "skills" / "open-board" / "SKILL.md"
+        self.assertTrue(skill_md.is_file())
+        text = skill_md.read_text(encoding="utf-8")
+        self.assertIn("name: open-board", text)
+        self.assertIn("open_stage_board", text)
+        self.assertIn("ui/server.py", text)
+        self.assertIn("--web", text)
+        body = text.split("\n---\n", 1)[1] if text.startswith("---\n") else text
+        self.assertLessEqual(len(body.encode("utf-8")), 24000)
+
 
 if __name__ == "__main__":
     unittest.main()

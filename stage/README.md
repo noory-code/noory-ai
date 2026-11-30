@@ -71,9 +71,10 @@ On Codex, hooks run only after a one-time trust approval in the interactive TUI 
 
 ## Skills
 
-Entry skills: `stage-init`, `stage-work`, `stage-audit`, `stage-decision`, `stage-retrospective`,
-`stage-close-record`, `stage-archive`, `stage-handoff`, `stage-orchestra`, `stage-roadmap`,
-`stage-migrate`, and `stage-discuss`. Descriptions: `skills/README.md`.
+Entry skills: `open-board`, `stage-init`, `stage-work`, `stage-audit`, `stage-decision`,
+`stage-retrospective`, `stage-close-record`, `stage-archive`, `stage-handoff`,
+`stage-orchestra`, `stage-roadmap`, `stage-migrate`, and `stage-discuss`. Descriptions:
+`skills/README.md`.
 
 ## CLI helpers
 
@@ -118,7 +119,7 @@ python3 stage/scripts/promote_intent.py --project-root . --type archive --work-i
 
 ## Stage UI (MCP App & local web)
 
-Stage ships a self-contained Kanban, Waiting-lane, and Roadmap UI via [mcp_config.json](mcp_config.json):
+Stage ships a self-contained Kanban, Waiting-lane, and Roadmap UI via [mcp_config.json](mcp_config.json) and the `open-board` skill ([skills/open-board/SKILL.md](skills/open-board/SKILL.md)):
 
 - **Antigravity (`agy`)**: loaded automatically as an MCP App with `aux_pane` (side pane) and `global` (sidebar) entrypoints backed by `ui/server.py` and `ui/board.html`.
 - **Local browser (`--web`)**: preview the same board in any browser for Claude Code or Codex sessions:

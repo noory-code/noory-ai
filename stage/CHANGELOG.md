@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `open-board` skill (`skills/open-board/SKILL.md`) to launch the Stage Board UI via
+  `open_stage_board` in Antigravity or `ui/server.py --web` in Claude Code and Codex
+  (`W-00000441`).
 - Add a native Antigravity MCP App and local `--web` Stage Board UI (`W-00000440`):
   - Add `stage/mcp_config.json`, `ui/snapshot.py`, dual-mode `ui/server.py` (`open_stage_board`
     with `aux_pane` and `global` entrypoints, plus app-only `stage_get_snapshot`, `stage_run_audit`,
