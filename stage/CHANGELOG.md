@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.71.0 — 2026-12-02
+
 - State where a device session stops (`W-00000442`, DE-00000105): a session on the user's machine
   that is not the PO session runs the check, writes the `- Checked` line, opens a pull request,
   and closes nothing; the PO session closes the card after the user tells it the check is done
