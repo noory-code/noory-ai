@@ -62,6 +62,8 @@ PO 세션이 PM 세션을 시작한다. PM 세션이 첫째와 둘째 성공 기
 (`stage/operations/verification.md`, "Rules")에 따라 카드를 열어 둔 채 병합한다. 그 뒤 기기 세션이 O-00000062 에 모인 확인
 가운데 하나를 새 절차대로 기록하면 셋째 기준의 시험이 된다.
 
+Waiting on user: 기기 세션이 이 규칙을 어디서 읽는가. PM 세션 local_ebd21c6e-4f14-4a37-bce0-aebc1af1cfed 가 2026-12-02 에 세 가지를 가져왔다. (1) 카드의 `Waiting on user:` 줄 끝에 정해진 한 문장을 붙인다(PM 세션의 추천) (2) SessionStart 훅의 고정 규칙에 한 줄을 넣는다 (3) 기기 세션용 브리프를 만든다
+
 ## Related truth
 
 
