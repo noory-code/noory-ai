@@ -235,7 +235,7 @@ else. The line is written before the close and committed with the card.
 | What the criterion needs | Line on `## Verification` | Who writes it |
 |---|---|---|
 | a whole session doing the thing (a new cloud session takes a role and does something) | `- Observed <date> by verify session <session-id> ...`; `stage-orchestra`, "Start a verify session", owns its form | the PO session, from the verify session's observation |
-| the user's machine: another OS, an installed plugin, a device; or a trial of a changed procedure or a new path (`operations/verification.md`, "Rules"), done by a session other than the PM session that built the card | `- Checked <date> on <machine> at <commit>: <criterion> — <held\|did not hold>; <the command or action> — <what it showed>` | the session that ran the check on that machine, or the PO session from what the user or that session reported; for a trial, the session that did the trial, or the PO session from that session's report |
+| the user's machine: another OS, an installed plugin, a device; or a trial of a changed procedure or a new path (`operations/verification.md`, "Rules"), done by a session other than the PM session that built the card | `- Checked <date> on <machine> at <commit>: <criterion> — <held\|did not hold>; <the command or action> — <what it showed>` | the session that ran the check on that machine, or the PO session from what the user or that session reported. A device session writes the line, opens a pull request, and stops there (`operations/cloud-execution.md`, "Merge a card that waits for the user's machine"). For a trial, the session that did the trial, or the PO session from that session's report |
 | the user's own judgment, or the user's reading of a check that does not match the criterion's words | `- User verdict <date>: <criterion> — <held\|did not hold>; "<the user's words>"; rests on <the `- Checked` line's date and machine, or what the user looked at>` | the PO session, from the user's message |
 
 ```yaml
@@ -275,6 +275,10 @@ reviewer_rules:
 
 The verify session and the session on the user's machine do not decide the close: the
 reviewer still writes the verdict, and it fails a line that does not say what the criterion asks.
+Neither closes the card either. A session on the user's machine that is not the PO session stops
+at the pull request that carries its `- Checked` line, and the PO session closes the card after
+the user tells it the check is done (DE-00000105; `operations/cloud-execution.md`, "Merge a card
+that waits for the user's machine").
 A `- User verdict` line is the user's judgment of the criterion, which the user owns; the
 reviewer checks that the line has its parts and names the criterion, not whether the user judged
 well.

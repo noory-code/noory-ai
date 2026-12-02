@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- State where a device session stops (`W-00000442`, DE-00000105): a session on the user's machine
+  that is not the PO session runs the check, writes the `- Checked` line, opens a pull request,
+  and closes nothing; the PO session closes the card after the user tells it the check is done
+  (`operations/cloud-execution.md`, "Merge a card that waits for the user's machine";
+  `operations/review.md`; `stage-orchestra`, "Close and merge"). The card's `Waiting on user:`
+  line ends with one sentence that says so, in the project's document language, because a device
+  session gets no brief (DE-00000106).
 - Add `open-board` skill (`skills/open-board/SKILL.md`) to launch the Stage Board UI via
   `open_stage_board` in Antigravity or `ui/server.py --web` in Claude Code and Codex
   (`W-00000441`).

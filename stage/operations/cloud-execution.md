@@ -368,7 +368,15 @@ written_on_the_card:
     merged with the card open under the trial rule of `operations/verification.md`, and the user
     was not asked for this card
   - under `## Next action` — one line per open criterion that only the user's machine can show:
-    `Waiting on user: <what to run or look at, and on which machine> (<which criterion>)`
+    `Waiting on user: <what to run or look at, and on which machine> (<which criterion>). <the device-session sentence>`
+  - the device-session sentence is one sentence on the same line, written in the project's
+    document language (`.stage/settings.json`, `language`). It says three things: the session
+    that runs this check writes a `- Checked` line on this card, it opens a pull request, and
+    it does not close the card. It ends with the pointer, kept in English as written:
+    ``(`operations/cloud-execution.md`, "Merge a card that waits for the user's machine")``.
+    The token `- Checked` stays in English too. A device session gets no brief (DE-00000106):
+    it opens this card to write its line, so this sentence is where it reads where to stop. The
+    whole line stays one line; `started_cards.py` prints it by its `Waiting on user:` start.
   - under `## Next action` — for an open criterion that states a trial, the next step in words:
     which work will run the trial and which session does it (<which criterion>). It is not a
     `Waiting on user:` line, because the trial does not wait for the user.
@@ -377,11 +385,38 @@ written_outside_the_card:
     that collects checks deferred to the user's machine; open that observation when none exists
     (this repository's is O-00000062)
 then: step 5 without archiving — push and open the pull request with the card still open
+when_the_check_runs_on_the_users_machine:
+  device_session: a session on the user's machine that is not the PO session. The user opens it
+    to run the check; the PO session gives it no brief.
+  the_device_session:
+    - runs the check on a tree that holds the card's change
+    - writes it on the card's `## Verification` as one `- Checked` line per criterion
+      (`operations/review.md`, "A check recorded on the card", owns the form)
+    - commits that card file alone on a branch of its own, pushes the branch, and opens a pull
+      request against the base branch
+    - if: the check shows that a criterion does not hold
+      then: writes the line with `did not hold` and opens the pull request all the same; it
+        fixes nothing
+    - stops there (DE-00000105). It does not run `close_work.py` or `archive_work.py`, does not
+      merge a pull request, its own included, and does not push to the base branch. It does not
+      change the card's frontmatter, `## Progress`, or `## Next action`, or the observation
+      that collects the deferred checks.
+  the_user:
+    - tells the PO session that the check is done, and names the pull request or the card
+  the_po_session:
+    - closes the card when the user has said so, by `when_the_users_check_arrives` below. Until
+      then the card stays open, and the pull request stays unmerged.
 when_the_users_check_arrives:
-  - write it on the card's `## Verification` as one `- Checked` line per criterion
-    (`operations/review.md`, "A check recorded on the card", owns the form: the date, the
-    machine, the commit, the command or action, and what it showed); remove the
-    `Waiting on user:` line and check the observation's line
+  - if: a device session recorded the check
+    then: what arrives is the user's word that the check is done. Read the pull request's diff.
+      When it holds only `- Checked` lines under that card's `## Verification`, merge it and
+      continue from the updated base branch. When it changes anything else, do not merge it:
+      tell the user which paths it changes.
+  - if: the user reports the result and no device session recorded it
+    then: write it on the card's `## Verification` as one `- Checked` line per criterion
+      (`operations/review.md`, "A check recorded on the card", owns the form: the date, the
+      machine, the commit, the command or action, and what it showed)
+  - always: remove the `Waiting on user:` line and check the observation's line
   - if: the check does not match the criterion's words and the user says how to judge it
     then: add a `- User verdict` line with the user's words under the `- Checked` line
   - if: the open criterion states a trial

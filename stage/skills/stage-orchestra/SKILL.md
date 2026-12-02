@@ -376,6 +376,10 @@ a rejected close review ("Import again after a rejected close review") and mergi
 its card stays open for a check on the user's machine, or for a trial of a changed procedure
 that can run only after the merge ("Merge a card that waits for the user's machine").
 
+A device session (a session on the user's machine that is not this one) closes nothing: it
+records its check as a `- Checked` line and opens a pull request (DE-00000105). Close that card
+when the user tells you the check is done, by `when_the_users_check_arrives` in the same section.
+
 Before `close_work.py` runs:
 
 ```yaml
