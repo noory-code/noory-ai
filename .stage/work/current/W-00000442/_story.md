@@ -58,10 +58,12 @@ PO 세션이 닫힌 카드에 쓰다 실패했고 번호가 겹쳤다(Q-00000002
 
 ## Next action
 
-PM 세션이 정해진 문장의 언어를 고쳐 새 커밋을 보고하기를 기다린다. 보고가 오면 PO 세션이 브랜치
-`claude/po-w442-device-session-boundary` 에 가져와 검사를 다시 실행하고, 시험 규칙
-(`stage/operations/verification.md`, "Rules")에 따라 카드를 열어 둔 채 병합한다. 그 뒤 기기 세션이 O-00000062 에 모인 확인
-가운데 하나를 새 절차대로 기록하면 셋째 기준의 시험이 된다.
+PO 세션이 브랜치 `claude/po-w442-device-session-boundary` 를 푸시하고 PR 을 연다. 카드는 열어 둔다.
+
+셋째 성공 기준의 시험은 병합 뒤에 한다. 사용자의 기계에서만 볼 수 있는 확인을 기다리는 카드가 다음에 생기면, PO 세션이 그
+카드의 `Waiting on user:` 줄에 새 문장을 붙이고, 사용자가 연 기기 세션이 `- Checked` 줄을 적어 PR 을 열고, 사용자가 PO
+세션에 알리면 PO 세션이 그 카드를 닫는다. 그 뒤 PO 세션이 여기 `## Verification` 에 `- Checked` 줄을 적고 이 카드의 닫기
+리뷰를 실행한다. 지금은 그런 확인을 기다리는 카드가 없다.
 
 ## Related truth
 
@@ -76,5 +78,7 @@ PM 세션이 정해진 문장의 언어를 고쳐 새 커밋을 보고하기를 
 - 2026-12-02 PM 세션 local_ebd21c6e-4f14-4a37-bce0-aebc1af1cfed 가 커밋 `ab643ca8`(브랜치 `claude/w442-device-session-boundary-c58fb4`)을 보고했다. 첫째와 둘째 성공 기준을 채웠다고 하고, 셋째(시험)는 병합 뒤에 하므로 열려 있다. 고친 경로는 `stage/operations/cloud-execution.md`, `stage/operations/review.md`, `stage/skills/stage-orchestra/SKILL.md`, `stage/scripts/tests/test_orchestra_skill.py`, `stage/CHANGELOG.md` 다. `Waiting on user:` 줄을 읽는 코드는 `stage/scripts/started_cards.py` 한 군데고 줄의 시작만 대조해서 고칠 것이 없다고 보고했다.
 - 2026-12-02 PO 세션이 `ab643ca8` 을 읽고 PM 세션에 돌려보냈다. 정해진 문장을 영어로 그대로 붙이게 한 것이 `.stage` 문서는 설정의 언어를 따른다는 프로젝트 규칙과 어긋난다. 문서는 문장이 말할 내용을 정하고 PO 세션이 프로젝트의 문서 언어로 적게 고치라고 했다. 새 테스트가 문서 수정을 되돌리면 실패하는지도 실행해 보라고 했다.
 - Follow-up candidates discarded: 0
+- 2026-12-02 PM 세션이 커밋 `0f3b487f` 을 다시 보고했다. 정해진 문장을 프로젝트의 문서 언어로 적게 고쳤고, 새 테스트가 문서 셋을 하나씩 되돌릴 때마다 실패하는 것을 실행해 봤다고 한다. PO 세션이 두 커밋을 `a8f836d4` 한 커밋으로 가져왔다.
+- 2026-12-02 PO 세션이 `a8f836d4` 에서 macOS 로 다시 실행했다. `python3 -m unittest discover -s stage/scripts/tests -q` 는 1067개 통과(2개 건너뜀), `python3 -m unittest discover -s stage/hooks/tests -q` 는 499개 통과(1개 건너뜀), `python3 stage/scripts/audit_stage.py --project-root .` 는 오류 0 이다. This change was merged without a close review. 셋째 성공 기준이 병합 뒤에만 할 수 있는 시험이라, 코드는 `stage/operations/verification.md` 의 시험 규칙에 따라 카드를 열어 둔 채 병합하고 이 카드에 대해 사용자에게 따로 묻지 않았다.
 
 ## Verification
