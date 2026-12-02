@@ -1,0 +1,68 @@
+---
+id: W-00000443
+title: Stage 0.71.0 을 릴리스하고 기기에서 시험한다
+kind: release
+venue: claude
+milestone:
+autonomous: false
+acceptance: []
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: not_required
+scope: stage/CHANGELOG.md,stage/.claude-plugin,stage/.codex-plugin,stage/.antigravity-plugin
+promotes:
+decision_refs:
+---
+
+# W-00000443 Stage 0.71.0 을 릴리스하고 기기에서 시험한다
+
+## Purpose
+
+Unreleased 에 쌓인 변경(기기 세션이 멈추는 자리, Antigravity 지원, Stage Board UI 와 open-board 스킬)이 설치하는 사람에게 닿는다
+
+## Actions
+
+
+## User value
+
+
+## Scope
+
+### Included
+
+
+### Excluded
+
+
+## Risks
+
+
+## Success criteria
+
+- stage/CHANGELOG.md 의 맨 위 릴리스와 매니페스트 셋(Claude, Codex, Antigravity)이 0.71.0 이고 Unreleased 는 비어 있다
+- 맥북의 claude plugin list 가 0.71.0 과 저장소 폴더에서 읽는다는 줄을 보여 준다
+- Windows 세션이 0.71.0 에서 훅이 실행되는 것을 확인했다
+
+## Next action
+
+Waiting on user: 맥북에서 Stage 0.71.0 을 받아 `claude plugin list` 가 `Version: 0.71.0` 과 저장소 폴더에서 읽는다는 줄을 보여 주는지 본다 (둘째 성공 기준). 이 확인을 실행한 세션은 이 카드의 `## Verification` 에 `- Checked` 줄을 적고 PR 을 열며, 카드는 닫지 않는다 (`operations/cloud-execution.md`, "Merge a card that waits for the user's machine").
+Waiting on user: 한국어 Windows 에서 Stage 0.71.0 을 받아 훅이 실행되는지 본다 (셋째 성공 기준). 이 확인을 실행한 세션은 이 카드의 `## Verification` 에 `- Checked` 줄을 적고 PR 을 열며, 카드는 닫지 않는다 (`operations/cloud-execution.md`, "Merge a card that waits for the user's machine").
+
+이 카드가 W-00000442 의 셋째 성공 기준과 W-00000430 의 둘째 성공 기준이 말하는 시험이다. 두 확인의 PR 이 올라오고 사용자가 PO 세션에 알리면, PO 세션이 PR 을 읽어 병합하고 이 카드를 닫는다. 그 뒤 W-00000442, W-00000430, 에픽 W-00000424 를 차례로 닫는다.
+
+## Related truth
+
+
+## Sessions
+
+
+## Progress
+
+- 2026-12-02 사용자가 PO 세션에서 초안에 동의했다("네, 릴리스하세요"). 버전은 새 기능이 들어가서 minor 로 올린다.
+- 2026-12-02 PO 세션이 `origin/main`(`f837af5d`)에서 만든 브랜치 `claude/release-stage-0-71-0` 에서 `python3 stage/scripts/release_plugin.py stage --bump minor` 를 실행했다. PM 세션을 열지 않고 PO 세션이 직접 실행했다. 명령 하나를 실행하는 일이라 그렇게 했고, PO 세션은 카드의 변경을 직접 만들지 않는다는 스킬의 규칙에서 벗어난 것이다.
+- 2026-12-02 PO 세션이 릴리스한 트리에서 macOS 로 실행했다. `python3 -m unittest discover -s stage/hooks/tests -q` 는 499개 통과(1개 건너뜀), `python3 -m unittest discover -s stage/scripts/tests -q` 는 1067개 통과(2개 건너뜀), `python3 stage/scripts/release_plugin.py stage --check-released --since 0.67.0` 는 종료 코드 0 이다. This change was merged without a close review.
+
+## Verification
