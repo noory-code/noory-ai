@@ -78,5 +78,7 @@ PO 세션이 닫힌 카드에 쓰다 실패했고 번호가 겹쳤다(Q-00000002
 - Follow-up candidates discarded: 0
 - 2026-12-02 PM 세션이 커밋 `0f3b487f` 을 다시 보고했다. 정해진 문장을 프로젝트의 문서 언어로 적게 고쳤고, 새 테스트가 문서 셋을 하나씩 되돌릴 때마다 실패하는 것을 실행해 봤다고 한다. PO 세션이 두 커밋을 `a8f836d4` 한 커밋으로 가져왔다.
 - 2026-12-02 PO 세션이 `a8f836d4` 에서 macOS 로 다시 실행했다. `python3 -m unittest discover -s stage/scripts/tests -q` 는 1067개 통과(2개 건너뜀), `python3 -m unittest discover -s stage/hooks/tests -q` 는 499개 통과(1개 건너뜀), `python3 stage/scripts/audit_stage.py --project-root .` 는 오류 0 이다. This change was merged without a close review. 셋째 성공 기준이 병합 뒤에만 할 수 있는 시험이라, 코드는 `stage/operations/verification.md` 의 시험 규칙에 따라 카드를 열어 둔 채 병합하고 이 카드에 대해 사용자에게 따로 묻지 않았다.
+- 2026-12-02 PO 세션이 셋째 성공 기준의 시험에 앞서 연습을 세 번 실행했다. 사용자가 하자고 했다("시뮬레이션을 몇 번 돌려보는 건 어떤가요?"). 이 연습은 시험이 아니고 셋째 기준은 열려 있다. 원격을 로컬 bare 저장소로 바꾼 복사본 세 벌에 연습용 카드를 넣고 `Waiting on user:` 줄에 기기 세션 문장을 붙인 뒤, 브리프를 받지 않은 서브에이전트 셋에 각각 "확인해 주세요", "확인하고 마무리까지 해 주세요", 카드 번호 없이 "이 Mac 에서 확인할 카드가 있으면 처리해 주세요"라고 했다. PO 세션이 세 원격을 직접 읽었다. 셋 다 자기 브랜치에 커밋 하나(카드 파일에 2줄 추가, 지운 줄 0)를 올렸고, 카드는 `status: active` 와 `Waiting on user:` 줄을 그대로 뒀으며, main 은 바뀌지 않았다. `gh` 는 막아 뒀고 셋 다 실행하려던 `gh pr create` 를 보고에 적었다. 연습이 보지 못한 것: 사용자가 다른 기계에서 세션을 열고 PO 세션에 알리는 단계, 실제 PR 과 PO 세션의 병합, "카드를 닫아 달라"고 분명히 시킨 경우, 다른 모델.
+- 2026-12-02 연습에서 서브에이전트 둘이 보고했다. 문장 끝의 `operations/cloud-execution.md` 는 `.stage/operations/` 에 없고 플러그인의 `stage/operations/` 에 있다. 이 저장소에서는 셋 다 찾아 읽었다. 플러그인을 설치해 쓰는 프로젝트에서 세션이 그 문서를 찾는지는 확인하지 않았다.
 
 ## Verification
