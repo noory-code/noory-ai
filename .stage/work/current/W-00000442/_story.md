@@ -58,7 +58,8 @@ PO 세션이 닫힌 카드에 쓰다 실패했고 번호가 겹쳤다(Q-00000002
 
 ## Next action
 
-PO 세션이 PM 세션을 시작한다. PM 세션이 첫째와 둘째 성공 기준의 문서를 고쳐 보고하면, PO 세션이 시험 규칙
+PM 세션이 정해진 문장의 언어를 고쳐 새 커밋을 보고하기를 기다린다. 보고가 오면 PO 세션이 브랜치
+`claude/po-w442-device-session-boundary` 에 가져와 검사를 다시 실행하고, 시험 규칙
 (`stage/operations/verification.md`, "Rules")에 따라 카드를 열어 둔 채 병합한다. 그 뒤 기기 세션이 O-00000062 에 모인 확인
 가운데 하나를 새 절차대로 기록하면 셋째 기준의 시험이 된다.
 
@@ -67,9 +68,13 @@ PO 세션이 PM 세션을 시작한다. PM 세션이 첫째와 둘째 성공 기
 
 ## Sessions
 
+- local_ebd21c6e-4f14-4a37-bce0-aebc1af1cfed — pm — 2026-12-02 — opened from the index: DE-00000105, O-00000062
 
 ## Progress
 
 - 2026-12-02 PM 세션 local_ebd21c6e-4f14-4a37-bce0-aebc1af1cfed 가 기기 세션이 규칙을 읽는 자리의 선택지 셋을 가져왔고, 사용자가 PO 세션에서 1번(카드의 `Waiting on user:` 줄)을 골랐다("1번으로 합니다"). 결정은 DE-00000106 에 있다.
+- 2026-12-02 PM 세션 local_ebd21c6e-4f14-4a37-bce0-aebc1af1cfed 가 커밋 `ab643ca8`(브랜치 `claude/w442-device-session-boundary-c58fb4`)을 보고했다. 첫째와 둘째 성공 기준을 채웠다고 하고, 셋째(시험)는 병합 뒤에 하므로 열려 있다. 고친 경로는 `stage/operations/cloud-execution.md`, `stage/operations/review.md`, `stage/skills/stage-orchestra/SKILL.md`, `stage/scripts/tests/test_orchestra_skill.py`, `stage/CHANGELOG.md` 다. `Waiting on user:` 줄을 읽는 코드는 `stage/scripts/started_cards.py` 한 군데고 줄의 시작만 대조해서 고칠 것이 없다고 보고했다.
+- 2026-12-02 PO 세션이 `ab643ca8` 을 읽고 PM 세션에 돌려보냈다. 정해진 문장을 영어로 그대로 붙이게 한 것이 `.stage` 문서는 설정의 언어를 따른다는 프로젝트 규칙과 어긋난다. 문서는 문장이 말할 내용을 정하고 PO 세션이 프로젝트의 문서 언어로 적게 고치라고 했다. 새 테스트가 문서 수정을 되돌리면 실패하는지도 실행해 보라고 했다.
+- Follow-up candidates discarded: 0
 
 ## Verification
