@@ -312,6 +312,52 @@ class OrchestraSkillTest(unittest.TestCase):
         self.assertIn("as one `- Checked` line per criterion", cloud)
         self.assertNotIn("first, and it judges every criterion\n", cloud)
 
+    def test_a_device_session_stops_at_the_pull_request_and_the_po_session_closes(self) -> None:
+        text = read("stage-orchestra")
+        cloud = (SKILLS.parent / "operations" / "cloud-execution.md").read_text(encoding="utf-8")
+        review = (SKILLS.parent / "operations" / "review.md").read_text(encoding="utf-8")
+        section = cloud.split("### Merge a card that waits for the user's machine\n", 1)[1]
+        section = section.split("\n## ", 1)[0]
+
+        # What the device session does, and where it stops (DE-00000105).
+        self.assertIn("when_the_check_runs_on_the_users_machine:\n", section)
+        self.assertIn(
+            "  device_session: a session on the user's machine that is not the PO session.", section
+        )
+        self.assertIn("    - runs the check on a tree that holds the card's change\n", section)
+        self.assertIn("pushes the branch, and opens a pull\n      request", section)
+        self.assertIn(
+            "    - stops there (DE-00000105). It does not run `close_work.py` or `archive_work.py`",
+            section,
+        )
+        # The user tells the PO session, and only then the PO session closes.
+        self.assertIn("    - tells the PO session that the check is done", section)
+        self.assertIn("    - closes the card when the user has said so", section)
+        self.assertIn("  - if: a device session recorded the check\n", section)
+        # The card's own waiting line carries the rule to the session that gets no brief
+        # (DE-00000106).
+        self.assertIn("(<which criterion>). <the device-session sentence>`\n", section)
+        self.assertIn(
+            "written in the project's\n    document language (`.stage/settings.json`, `language`)",
+            section,
+        )
+        self.assertIn(
+            "that runs this check writes a `- Checked` line on this card, it opens a pull request, "
+            "and\n    it does not close the card.",
+            section,
+        )
+        self.assertIn(
+            "``(`operations/cloud-execution.md`, \"Merge a card that waits for the user's "
+            "machine\")``",
+            section,
+        )
+        self.assertIn("The\n    whole line stays one line", section)
+        # The other documents name the same boundary and point at the section that owns it.
+        for document in (review, text):
+            self.assertIn("DE-00000105", document)
+        self.assertIn("stops there (`operations/cloud-execution.md`", review)
+        self.assertIn("closes nothing", text)
+
     def test_handoff_keeps_no_copy_of_the_sub_session_procedure(self) -> None:
         text = read("stage-handoff")
 
