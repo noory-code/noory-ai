@@ -7,12 +7,13 @@ environment: cloud
 milestone:
 autonomous: false
 acceptance: []
-status: active
-verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
-review: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
+retrospective: completed
+retrospective_ref: R-00000424
+promotion: not_applicable
+review: passed
 scope: stage/operations,stage/skills,.stage/operations,.stage/state/rule-candidates.md,stage/docs,stage/scripts/tests,stage/hooks/tests,stage/CHANGELOG.md
 promotes:
 decision_refs:
@@ -48,7 +49,7 @@ decision_refs:
 
 ## Next action
 
-W-00000430 의 시험(절차를 바꾸는 다음 카드가 그 규칙의 길로 처리되는 것)을 기다린다. W-00000430 이 닫히면 이 에픽을 닫고 보관한다.
+W-00000430 의 시험이 W-00000442 로 이뤄졌다. 스토리 여섯이 모두 닫히면 PO 세션이 이 에픽을 닫고 보관한다.
 
 ## Related truth
 
@@ -70,3 +71,7 @@ W-00000430 의 시험(절차를 바꾸는 다음 카드가 그 규칙의 길로 
 - Follow-up candidates: registered 0, discarded 0
 
 ## Verification
+
+- Checks at close 2026-12-03: 1 passed — `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-03 by claude_review_companion: approved (1 PASS read, 2 PASS ran)
+- Load at close 2026-12-03: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)

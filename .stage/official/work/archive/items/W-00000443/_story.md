@@ -6,11 +6,12 @@ venue: claude
 milestone:
 autonomous: false
 acceptance: []
-status: active
-verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
+retrospective: completed
+retrospective_ref: R-00000443
+promotion: not_applicable
 review: not_required
 scope: stage/CHANGELOG.md,stage/.claude-plugin,stage/.codex-plugin,stage/.antigravity-plugin
 promotes:
@@ -68,3 +69,6 @@ Unreleased 에 쌓인 변경(기기 세션이 멈추는 자리, Antigravity 지�
 
 - Checked 2026-12-03 on macOS 27.2.1 (arm64, Claude Code 2.1.321) at 2851921a: 맥북의 claude plugin list 가 0.71.0 과 저장소 폴더에서 읽는다는 줄을 보여 준다 — held; PO 세션이 저장소에서 `claude plugin list` 를 실행했고 `stage@noory-ai` 아래에 `Version: 0.71.0`, `Read from: /Users/woogis/Workspace/repo/noory-ai/stage`, `Status: ✔ enabled` 가 출력됐다
 - Checked 2026-12-03 on Korean Windows 11 Home (ARM64, cp949, Python 3.14.10, Claude Code 2.1.326) at b7f78e32: Windows 세션이 0.71.0 에서 훅이 실행되는 것을 확인했다 — held; `claude plugin marketplace update noory-ai` 와 `claude plugin update stage@noory-ai` 로 0.70.0 에서 0.71.0 으로 올린 뒤 저장소에서 `claude -p ... --output-format stream-json --verbose --include-hook-events --allowedTools Bash` 로 새 세션을 열어 실행 기록을 봤다 — `claude plugin list` 가 `stage@noory-ai` 에 `Version: 0.71.0` 을 보여 줬고, 그 세션은 Stage 를 `plugins\cache\noory-ai\stage\0.71.0` 에서 불러왔다. `SessionStart:startup` 훅이 종료 코드 0 으로 `## Stage context` 를 넣었고, `PreToolUse:Bash` 훅이 `.stage` 를 담은 `python -c` 명령을 "Stage guard cannot verify what opaque inline interpreter code writes" 로 거부했고, `Stop` 훅이 세션 요약을 `.stage/.runtime/sessions/` 에 저장하고 성공으로 끝났다
+
+- Checks at close 2026-12-03: 3 passed — `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 stage/scripts/release_plugin.py stage --check-released --since 0.67.0`
+- Load at close 2026-12-03: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
