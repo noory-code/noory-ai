@@ -49,7 +49,6 @@ Unreleased 에 쌓인 변경(기기 세션이 멈추는 자리, Antigravity 지�
 ## Next action
 
 Waiting on user: 맥북에서 Stage 0.71.0 을 받아 `claude plugin list` 가 `Version: 0.71.0` 과 저장소 폴더에서 읽는다는 줄을 보여 주는지 본다 (둘째 성공 기준). 이 확인을 실행한 세션은 이 카드의 `## Verification` 에 `- Checked` 줄을 적고 PR 을 열며, 카드는 닫지 않는다 (`operations/cloud-execution.md`, "Merge a card that waits for the user's machine").
-Waiting on user: 한국어 Windows 에서 Stage 0.71.0 을 받아 훅이 실행되는지 본다 (셋째 성공 기준). 이 확인을 실행한 세션은 이 카드의 `## Verification` 에 `- Checked` 줄을 적고 PR 을 열며, 카드는 닫지 않는다 (`operations/cloud-execution.md`, "Merge a card that waits for the user's machine").
 
 이 카드가 W-00000442 의 셋째 성공 기준과 W-00000430 의 둘째 성공 기준이 말하는 시험이다. 두 확인의 PR 이 올라오고 사용자가 PO 세션에 알리면, PO 세션이 PR 을 읽어 병합하고 이 카드를 닫는다. 그 뒤 W-00000442, W-00000430, 에픽 W-00000424 를 차례로 닫는다.
 
@@ -64,6 +63,7 @@ Waiting on user: 한국어 Windows 에서 Stage 0.71.0 을 받아 훅이 실행�
 - 2026-12-02 사용자가 PO 세션에서 초안에 동의했다("네, 릴리스하세요"). 버전은 새 기능이 들어가서 minor 로 올린다.
 - 2026-12-02 PO 세션이 `origin/main`(`f837af5d`)에서 만든 브랜치 `claude/release-stage-0-71-0` 에서 `python3 stage/scripts/release_plugin.py stage --bump minor` 를 실행했다. PM 세션을 열지 않고 PO 세션이 직접 실행했다. 명령 하나를 실행하는 일이라 그렇게 했고, PO 세션은 카드의 변경을 직접 만들지 않는다는 스킬의 규칙에서 벗어난 것이다.
 - 2026-12-02 PO 세션이 릴리스한 트리에서 macOS 로 실행했다. `python3 -m unittest discover -s stage/hooks/tests -q` 는 499개 통과(1개 건너뜀), `python3 -m unittest discover -s stage/scripts/tests -q` 는 1067개 통과(2개 건너뜀), `python3 stage/scripts/release_plugin.py stage --check-released --since 0.67.0` 는 종료 코드 0 이다. This change was merged without a close review.
+- 2026-12-03 Windows 세션이 셋째 성공 기준의 `- Checked` 줄을 PR #151 로 올렸다. 사용자가 PO 세션에 병합하라고 했고("네, 머지하세요"), PO 세션이 PR 을 읽었다. 바뀐 파일은 이 카드 하나고 `## Verification` 아래에 2줄이 추가됐으며 지운 줄은 없다. `d18a49d2` 로 병합하고 Windows 의 `Waiting on user:` 줄을 지웠다. 그 세션은 플러그인을 설치 캐시(`plugins\cache\noory-ai\stage\0.71.0`)에서 읽었고 PR 에서 멈췄다. Mac 확인(둘째 성공 기준)은 아직 올라오지 않았다.
 
 ## Verification
 
