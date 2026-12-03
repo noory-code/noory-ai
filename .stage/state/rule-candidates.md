@@ -1,5 +1,5 @@
 ---
-through: R-00000421
+through: R-00000443
 ---
 # Rule candidates
 
@@ -8,6 +8,9 @@ through: R-00000421
 `proposed: promote` 줄은 사용자에게 묻지 않고 규칙이 되고, 한 번 본 `proposed: promote` 줄은 사용자가 판정한다
 (DE-00000104). 규칙 파일이 이미 말하는 후보는 여기에 없다.
 
+- **사용자의 기계에서만 볼 수 있는 확인을 걸 때 PO 세션이 그 기계에서 실행 중이면, `Waiting on user:` 줄을 걸지 않고 PO 세션이 직접 실행해 `- Checked` 줄을 적는다.** (seen 1: R-00000443; caught by a person: 사용자가 "근데 이게 맥인데?"라고 물은 뒤에 고쳤다) — proposed: promote
+- **성공 기준이 특정 기계에서만 보이면, 등록할 때 그 기계의 OS, 아키텍처, 깔린 런타임을 기준에 적는다.** (seen 1: R-00000407; found after merge: 확인한 기기의 아키텍처에서 다른 의존성이 먼저 막는다는 것을 병합 뒤에야 알았다) — proposed: promote
+- **CI 결과는 통과하지 못한 작업의 수를 세어 0 인지 본 뒤에 병합한다.** (seen 1: R-00000372; found after merge: CI 가 한 번 실패한 PR 을 결과의 마지막 15줄만 보고 병합했고, 병합한 뒤에 실패를 봤다) — proposed: promote
 - **병렬 실행의 출력을 `tail -N` 같은 것으로 자르지 않는다.** (seen 1: R-00000246; caught by a person: 감독이 결과를 찾다 알아챘다; user declined 2026-11-26) — proposed: hold
 - **관측에 "통과했다"를 적을 때는 막힌 쪽과 같은 무게로 증거를 남긴다.** (seen 1: R-00000247) — proposed: hold
 - **알림이나 오류 문구를 새로 지을 때 그 말이 이미 다른 뜻으로 쓰이고 있는지 본다.** (seen 1: R-00000255; caught by the close reviewer) — proposed: hold
