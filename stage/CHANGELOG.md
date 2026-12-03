@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- State that the PO session runs a check on its own machine itself (`W-00000446`, R-00000443):
+  `operations/cloud-execution.md`, "Merge a card that waits for the user's machine", now says
+  that a criterion naming the machine the PO session runs on gets no `Waiting on user:` line. The
+  PO session runs the check and writes the `- Checked` line: before the merge when the check can
+  run there, closing as in step 4; after the merge when it needs the merged change, with a
+  `## Next action` line in words and a close by `when_the_users_check_arrives`. The section
+  covered only a check that waits for the user and a device session; the `Waiting on user:` line
+  now applies only to a machine other than the PO session's own.
+
 ## 0.71.0 — 2026-12-02
 
 - State where a device session stops (`W-00000442`, DE-00000105): a session on the user's machine
