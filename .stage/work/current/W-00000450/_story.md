@@ -1,0 +1,76 @@
+---
+id: W-00000450
+title: 충돌을 푼 머지 커밋을 열린 카드 없이 git commit 으로 만들 수 있게 관문을 고친다
+kind: fix
+venue: claude
+environment: local-no-codex
+milestone:
+autonomous: false
+acceptance:
+  - "python3 -m unittest discover -s stage/hooks/tests -p test_stage_guard.py -q"
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
+scope: stage/hooks/stage_guard.py,stage/hooks/stage_git.py,stage/hooks/stage_work.py,stage/hooks/tests/test_stage_guard.py,stage/operations/hooks.md,stage/hooks/README.md,stage/CHANGELOG.md
+promotes:
+decision_refs: DE-00000107
+---
+
+# W-00000450 충돌을 푼 머지 커밋을 열린 카드 없이 git commit 으로 만들 수 있게 관문을 고친다
+
+## Purpose
+
+열린 카드가 없어도 충돌을 푼 머지 커밋을 `git commit` 과 `git merge --continue` 어느 쪽으로든 만들 수 있다
+
+## Actions
+
+
+## User value
+
+카드를 닫고 보관한 뒤 PR 이 main 과 충돌해도, 충돌을 풀려고 카드를 한 장 더 등록하지 않는다. 2026-11-20 에 W-00000358 을 닫은 뒤 그 일로 W-00000360 을 등록했다(O-00000060).
+
+## Scope
+
+### Included
+
+- `MERGE_HEAD` 가 있는 저장소에서 만드는 커밋을 커밋 관문이 통과시킨다(DE-00000107).
+- 커밋 관문을 설명하는 두 문서가 머지 커밋을 말한다.
+
+### Excluded
+
+- `stage_guard.py` 가 `command_has_git_commit` 을 부르는 다른 두 자리(목적 알림의 대상 목록, 스키마와 유지보수 표시 검사)는 그대로 둔다.
+- `git merge --continue` 를 막는 쪽으로 바꾸지 않는다.
+
+## Risks
+
+- 충돌을 풀면서 끼워 넣은 새 변경은 관문이 잡지 못한다. `git merge --continue` 에서는 지금도 그렇다. 사용자가 이 약점을 알고 골랐다(DE-00000107).
+- `MERGE_HEAD` 를 작업 폴더가 아닌 곳에서 읽으면 worktree 에서 판정이 틀린다. worktree 의 git 폴더는 `.git` 파일이 가리킨다.
+
+## Success criteria
+
+- 열린 카드가 없고 `MERGE_HEAD` 가 있는 저장소에서 관리 대상 파일을 스테이징한 뒤 `git commit --no-edit` 을 `stage_guard.py pre-tool-use` 에 넣으면 관문이 막지 않는다
+- 같은 상태에서 `git merge --continue` 를 넣어도 관문이 지금처럼 막지 않는다
+- `MERGE_HEAD` 가 없는 저장소에서는 열린 카드 없이 관리 대상 파일을 커밋하는 `git commit` 을 관문이 지금처럼 막는다
+- `stage/operations/hooks.md` 와 `stage/hooks/README.md` 의 커밋 관문 설명이 머지 커밋을 어떻게 다루는지 말한다
+
+## Next action
+
+PM 세션이 이 카드를 맡는다. 사용자가 2026-12-03 에 PO 세션에서 두 명령 모두 통과시키는 쪽을 골랐다("둘 다 통과").
+
+DE-00000087 에 따라, 관문을 바꾸는 이 카드는 사용자가 확인한 뒤에 닫는다.
+
+## Related truth
+
+- DE-00000107: 고른 방향과 관문이 적용되는 자리.
+- O-00000060: 2026-12-03 에 다시 일으킨 기록과 관문의 답.
+
+## Sessions
+
+
+## Progress
+
+
+## Verification
