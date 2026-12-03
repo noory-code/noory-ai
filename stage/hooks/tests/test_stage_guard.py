@@ -1399,6 +1399,117 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual(decision(result), "deny")
         self.assertIn("commit gate", reason(result))
 
+    def run_git(self, cwd: Path, *args: str, check: bool = True) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=Stage Test", "-c", "user.email=stage@example.test", *args],
+            cwd=cwd,
+            check=check,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    def start_resolved_merge(self, root: Path, *, worktree: Path | None = None) -> Path:
+        """A repository with no open work item whose merge conflict in `src/app.py` is resolved
+        and staged, so `MERGE_HEAD` exists and only the merge commit is missing. With
+        `worktree`, the merge runs in a linked worktree at that path. Returns the checkout
+        the merge is in."""
+
+        root.mkdir(parents=True, exist_ok=True)
+        source = root / "src" / "app.py"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("print('base')\n", encoding="utf-8")
+        self.write_stage_file(root, "index.md", "# Stage\n")
+        self.run_git(root, "init")
+        self.run_git(root, "checkout", "-b", "trunk")
+        self.run_git(root, "add", "src/app.py", ".stage/index.md")
+        self.run_git(root, "commit", "-m", "base")
+        self.run_git(root, "checkout", "-b", "side")
+        source.write_text("print('side')\n", encoding="utf-8")
+        self.run_git(root, "commit", "-a", "-m", "side")
+        self.run_git(root, "checkout", "trunk")
+        source.write_text("print('trunk')\n", encoding="utf-8")
+        self.run_git(root, "commit", "-a", "-m", "trunk")
+        checkout = root
+        if worktree is not None:
+            self.run_git(root, "worktree", "add", "-b", "merging", str(worktree), "trunk")
+            checkout = worktree
+        self.run_git(checkout, "merge", "side", check=False)
+        (checkout / "src" / "app.py").write_text("print('resolved')\n", encoding="utf-8")
+        self.run_git(checkout, "add", "src/app.py")
+        return checkout
+
+    def commit_gate_result(self, checkout: Path, command: str) -> dict:
+        payload = {"tool_name": "Bash", "cwd": str(checkout), "tool_input": {"command": command}}
+        return stage_guard.handle_event("pre-tool-use", payload)
+
+    def test_allows_git_commit_that_concludes_a_merge_without_open_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.start_resolved_merge(Path(tmp) / "repo")
+
+            result = self.commit_gate_result(checkout, "git commit --no-edit")
+
+        self.assertEqual(decision(result), "allow")
+
+    def test_allows_git_add_and_commit_that_concludes_a_merge_without_open_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.start_resolved_merge(Path(tmp) / "repo")
+
+            result = self.commit_gate_result(checkout, "git add src/app.py && git commit --no-edit")
+
+        self.assertEqual(decision(result), "allow")
+
+    def test_allows_git_merge_continue_without_open_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.start_resolved_merge(Path(tmp) / "repo")
+
+            result = self.commit_gate_result(checkout, "git merge --continue")
+
+        self.assertEqual(decision(result), "allow")
+
+    def test_allows_merge_commit_in_a_linked_worktree_without_open_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.start_resolved_merge(
+                Path(tmp) / "repo", worktree=Path(tmp) / "linked"
+            )
+
+            result = self.commit_gate_result(checkout, "git commit --no-edit")
+
+        self.assertEqual(decision(result), "allow")
+
+    def test_allows_merge_commit_of_a_completed_item_file_with_unfinished_lifecycle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.start_resolved_merge(Path(tmp) / "repo")
+            self.write_work_item(
+                checkout, status="completed", retrospective="pending", scope="src"
+            )
+
+            result = self.commit_gate_result(checkout, "git commit --no-edit")
+
+        self.assertEqual(decision(result), "allow")
+
+    def test_blocks_git_commit_without_open_work_after_the_merge_is_aborted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.start_resolved_merge(Path(tmp) / "repo")
+            self.run_git(checkout, "merge", "--abort")
+            (checkout / "src" / "app.py").write_text("print('new')\n", encoding="utf-8")
+            self.run_git(checkout, "add", "src/app.py")
+
+            result = self.commit_gate_result(checkout, "git commit -m x")
+
+        self.assertEqual(decision(result), "deny")
+        self.assertIn("commit gate", reason(result))
+
+    def test_blocks_commit_when_the_same_command_ends_the_merge_first(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = self.start_resolved_merge(Path(tmp) / "repo")
+
+            result = self.commit_gate_result(
+                checkout, "git merge --abort && git add src/app.py && git commit -m x"
+            )
+
+        self.assertEqual(decision(result), "deny")
+        self.assertIn("commit gate", reason(result))
+
     def test_git_log_with_commit_word_is_not_a_completion_command(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

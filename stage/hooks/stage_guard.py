@@ -73,6 +73,7 @@ from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
 )
 from stage_git import (  # noqa: E402  (after sys.path bootstrap)
     command_has_git_commit,
+    command_keeps_merge_in_progress,
     git_commit_all_requested,
     git_commit_pathspec_files,
     iter_git_commands,
@@ -110,6 +111,7 @@ from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     item_promotes_path,
     load_all_work_items,
     load_work_items,
+    merge_in_progress,
     parse_frontmatter,
     parse_index_rows,
     projected_file_text,
@@ -1370,7 +1372,21 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
         if blocker:
             return deny(blocker)
 
-    if stage_root.exists() and name in SHELL_TOOLS and command and command_has_git_commit(command):
+    # A commit that concludes a merge passes the commit gate, as `git merge --continue` does
+    # (DE-00000107).
+    concludes_merge = bool(
+        command
+        and command_has_git_commit(command)
+        and command_keeps_merge_in_progress(command)
+        and merge_in_progress(workspace_root)
+    )
+    if (
+        stage_root.exists()
+        and name in SHELL_TOOLS
+        and command
+        and command_has_git_commit(command)
+        and not concludes_merge
+    ):
         blocker = commit_blocker(
             workspace_root, commit_target_files(workspace_root, command)
         )
