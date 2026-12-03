@@ -362,3 +362,5 @@
 | W-00000442 | completed | [items/W-00000442/_story.md](items/W-00000442/_story.md) | 기기 세션은 확인을 기록해 PR로 올리는 데까지 하고 닫기는 PO 세션이 한다고 절차에 적는다 |
 | W-00000424 | completed | [items/W-00000424/_epic.md](items/W-00000424/_epic.md) | 두 번 이상 본 규칙 후보 여섯 줄을 규칙 파일에 넣는다 |
 | W-00000444 | completed | [items/W-00000444/_story.md](items/W-00000444/_story.md) | 규칙 후보 목록을 R-00000443 까지 따라잡는다 |
+| W-00000449 | completed | [items/W-00000449/_story.md](items/W-00000449/_story.md) | Stage 0.71.1 을 릴리스하고 맥북에서 확인한다 |
+| W-00000445 | completed | [items/W-00000445/_epic.md](items/W-00000445/_epic.md) | 사용자가 고른 규칙 후보 세 줄을 규칙 파일에 넣는다 |
