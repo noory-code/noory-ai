@@ -6,12 +6,13 @@ venue: claude
 milestone:
 autonomous: false
 acceptance: []
-status: active
-verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
-review: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
+retrospective: completed
+retrospective_ref: R-00000445
+promotion: not_applicable
+review: passed
 scope: stage/operations,stage/skills,.stage/operations,stage/docs,stage/scripts/tests,stage/hooks/tests,stage/CHANGELOG.md,.stage/state/rule-candidates.md
 promotes:
 decision_refs:
@@ -47,7 +48,7 @@ decision_refs:
 
 ## Next action
 
-PM 세션 local_17ef41c2-5d24-4673-bd34-3d3cb2c4f835 가 스토리 셋(W-00000446, W-00000447, W-00000448)을 만들고 있다. 보고가 오면 PO 세션이 커밋을 가져와 테스트를 다시 실행하고 닫기 리뷰와 함께 닫는다.
+스토리 셋이 모두 닫히면 PO 세션이 이 에픽을 닫고 보관한다.
 
 ## Related truth
 
@@ -71,6 +72,12 @@ PM 세션 local_17ef41c2-5d24-4673-bd34-3d3cb2c4f835 가 스토리 셋(W-0000044
 - PM 세션이 한 파일 안의 문구로 정했다고 알린 것: W-00000447 에 "세 값 가운데 모르는 것이 있으면 등록하기 전에 사람에게 묻는다"를 더했고 버전은 기준이 버전에 달려 있을 때만 적게 했다. W-00000448 은 명령 이름을 적지 않고 "통과하지 못한"을 실패, 취소, 시간 초과, 끝나지 않음으로 풀었다. W-00000446 은 writer 초안의 "사용자에게 묻지 않고 병합한다"를 정해진 적이 없어서 뺐다.
 - PM 세션이 규칙 글이 정하지 않고 남겼다고 알린 넷: (1) PO 세션의 기계에서 병합 뒤에만 할 수 있는 확인만 남았을 때 병합하기 전에 사용자에게 물을지, (2) 건너뛴 CI 작업을 통과하지 못한 것으로 셀지, (3) head 커밋에 CI 실행이 하나도 없을 때, (4) 수가 0 이 아닐 때 다음에 무엇을 할지.
 - 2026-12-03 PO 세션이 네 커밋을 `5c2e39d7`, `5af6f711`, `704e482f`, `c721d6f2` 로 가져와 macOS 에서 다시 실행했다. `python3 -m unittest discover -s stage/hooks/tests -q` 는 499개 통과(1개 건너뜀), `python3 -m unittest discover -s stage/scripts/tests -q` 는 1067개 통과(2개 건너뜀), `python3 stage/scripts/audit_stage.py --project-root .` 는 오류 0, `python3 stage/scripts/release_plugin.py stage --check-released --since 0.67.0` 는 종료 코드 0 이다.
+- 2026-12-03 PO 세션이 W-00000446 과 W-00000448 이 세션이 밟는 단계를 더한다고 읽어 두 장에 시험 기준을 더하자고 물었고, 사용자가 그렇게 닫으라고 했다("네, 그렇게 닫기"). 변경은 PR #155(`a058dad0`)로 병합됐다. W-00000447 은 닫기 리뷰와 함께 닫혔다.
+- 2026-12-03 W-00000448 의 시험은 PR #155 의 병합이고, W-00000446 의 시험은 Stage 0.71.1 릴리스 카드 W-00000449 의 맥북 확인이다. 두 장 모두 닫기 리뷰와 함께 닫혔다.
 - Follow-up candidates discarded: 1
 
 ## Verification
+
+- Checks at close 2026-12-03: 1 passed — `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-03 by claude_review_companion: approved (1 PASS ran, 2 PASS ran)
+- Load at close 2026-12-03: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
