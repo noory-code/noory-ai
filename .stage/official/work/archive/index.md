@@ -358,3 +358,4 @@
 | W-00000439 | completed | [items/W-00000439/_story.md](items/W-00000439/_story.md) | Windows 에서 실패하는 agy 리뷰 컴패니언 테스트 두 개를 고친다 |
 | W-00000440 | completed | [items/W-00000440/_story.md](items/W-00000440/_story.md) | Add Stage Kanban and Roadmap MCP App UI |
 | W-00000441 | completed | [items/W-00000441/_story.md](items/W-00000441/_story.md) | Add open-board skill for launching Stage Board UI |
+| W-00000443 | completed | [items/W-00000443/_story.md](items/W-00000443/_story.md) | Stage 0.71.0 을 릴리스하고 기기에서 시험한다 |
