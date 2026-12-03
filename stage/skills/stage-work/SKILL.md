@@ -351,6 +351,30 @@ Three shapes fail this test and have each shipped in this project:
 Prefer a criterion stated as a result a person experiences over one that counts structure. A
 structural check ("the section exists") passes while the purpose stays unmet (R-00000139).
 
+### A criterion only one machine can show names that machine
+
+When a success criterion can be observed only on a particular machine, write that machine's OS,
+CPU architecture, and installed runtime in the criterion itself, at registration (R-00000407).
+A dependency can lack a build for the machine's architecture and stop the check before the
+criterion's own subject runs, and a criterion that leaves the architecture out hides that until
+the check is run. One criterion read only "Korean Windows with Python 3.14 only"; the machine was
+ARM64, another dependency had no wheel for ARM64 and stopped first, and that was found after the
+merge, so the criterion was never observed as written.
+
+```yaml
+criterion_only_one_machine_can_show:
+  - if: a criterion names something only one machine can show (another OS, a device, an
+      installed plugin)
+    then: write all three in the criterion
+    write_in_the_criterion:
+      - the OS, with its version when the criterion depends on the version
+      - the CPU architecture (for example x86_64 or ARM64)
+      - the runtime installed there that the check uses, with its version when the criterion
+        depends on the version (for example Python 3.14)
+  - if: the registering session does not know one of the three
+    then: ask the human before registering; do not write a value nobody stated
+```
+
 ## Confirm, then register
 
 1. Show the human the affected-place count, included-outcome coverage, purpose, scope, and success

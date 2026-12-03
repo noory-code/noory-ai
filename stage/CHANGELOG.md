@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- State that a criterion only one machine can show names that machine (`W-00000447`, R-00000407):
+  `stage-work`, "Cover included outcomes with success criteria", now says that such a criterion
+  carries the machine's OS, CPU architecture, and the installed runtime the check uses, with
+  versions where the criterion depends on them, written at registration; a session that does not
+  know one of the three asks the human before registering. The section covered whether the
+  executor can reach a criterion and said nothing about which machine a criterion is observed on.
 - State that the PO session runs a check on its own machine itself (`W-00000446`, R-00000443):
   `operations/cloud-execution.md`, "Merge a card that waits for the user's machine", now says
   that a criterion naming the machine the PO session runs on gets no `Waiting on user:` line. The
