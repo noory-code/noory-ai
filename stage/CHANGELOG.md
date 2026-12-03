@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.71.1 — 2026-12-03
+
 - State that the PO session counts the CI jobs that did not pass before it merges (`W-00000448`,
   R-00000372): `stage-orchestra`, "Close and merge", now says that for every pull request the
   session merges — closing a PM session's card, merging a card that stays open, merging a device
