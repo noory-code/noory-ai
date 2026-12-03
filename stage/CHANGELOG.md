@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- State that the PO session counts the CI jobs that did not pass before it merges (`W-00000448`,
+  R-00000372): `stage-orchestra`, "Close and merge", now says that for every pull request the
+  session merges — closing a PM session's card, merging a card that stays open, merging a device
+  session's pull request — it reads the whole list of jobs of the CI run on the head commit,
+  counts the jobs that failed, were cancelled, timed out, or have not finished, merges only when
+  the count is 0, and otherwise names the jobs that did not pass. The section pointed at the
+  merge paths and said nothing about how CI is read before a merge.
 - State that a criterion only one machine can show names that machine (`W-00000447`, R-00000407):
   `stage-work`, "Cover included outcomes with success criteria", now says that such a criterion
   carries the machine's OS, CPU architecture, and the installed runtime the check uses, with
