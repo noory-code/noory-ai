@@ -360,3 +360,4 @@
 | W-00000441 | completed | [items/W-00000441/_story.md](items/W-00000441/_story.md) | Add open-board skill for launching Stage Board UI |
 | W-00000443 | completed | [items/W-00000443/_story.md](items/W-00000443/_story.md) | Stage 0.71.0 을 릴리스하고 기기에서 시험한다 |
 | W-00000442 | completed | [items/W-00000442/_story.md](items/W-00000442/_story.md) | 기기 세션은 확인을 기록해 PR로 올리는 데까지 하고 닫기는 PO 세션이 한다고 절차에 적는다 |
+| W-00000424 | completed | [items/W-00000424/_epic.md](items/W-00000424/_epic.md) | 두 번 이상 본 규칙 후보 여섯 줄을 규칙 파일에 넣는다 |
