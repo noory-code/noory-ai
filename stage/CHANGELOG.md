@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- State that the PO session counts the CI jobs that did not pass before it merges (`W-00000448`,
+  R-00000372): `stage-orchestra`, "Close and merge", now says that for every pull request the
+  session merges — closing a PM session's card, merging a card that stays open, merging a device
+  session's pull request — it reads the whole list of jobs of the CI run on the head commit,
+  counts the jobs that failed, were cancelled, timed out, or have not finished, merges only when
+  the count is 0, and otherwise names the jobs that did not pass. The section pointed at the
+  merge paths and said nothing about how CI is read before a merge.
+- State that a criterion only one machine can show names that machine (`W-00000447`, R-00000407):
+  `stage-work`, "Cover included outcomes with success criteria", now says that such a criterion
+  carries the machine's OS, CPU architecture, and the installed runtime the check uses, with
+  versions where the criterion depends on them, written at registration; a session that does not
+  know one of the three asks the human before registering. The section covered whether the
+  executor can reach a criterion and said nothing about which machine a criterion is observed on.
+- State that the PO session runs a check on its own machine itself (`W-00000446`, R-00000443):
+  `operations/cloud-execution.md`, "Merge a card that waits for the user's machine", now says
+  that a criterion naming the machine the PO session runs on gets no `Waiting on user:` line. The
+  PO session runs the check and writes the `- Checked` line: before the merge when the check can
+  run there, closing as in step 4; after the merge when it needs the merged change, with a
+  `## Next action` line in words and a close by `when_the_users_check_arrives`. The section
+  covered only a check that waits for the user and a device session; the `Waiting on user:` line
+  now applies only to a machine other than the PO session's own.
+
 ## 0.71.0 — 2026-12-02
 
 - State where a device session stops (`W-00000442`, DE-00000105): a session on the user's machine

@@ -336,6 +336,12 @@ path (`operations/verification.md`, "Rules") when the trial can run only after t
 is merged: a changed close procedure whose first real use is the next card's close, a new brief
 that only the next session receives (R-00000404, R-00000418, R-00000420).
 
+A criterion that names the machine the PO session itself runs on does not wait for the user: the
+PO session writes no `Waiting on user:` line for it, runs the check itself, and writes the
+`- Checked` line (`operations/review.md`, "A check recorded on the card", owns the form). A PO
+session running on the MacBook its card named deferred that check to a new device session until
+the user pointed it out (R-00000443).
+
 ```yaml
 take_this_path_when:
   - every criterion still open after step 3 names something only the user's machine can show,
@@ -343,10 +349,16 @@ take_this_path_when:
     trial is not recorded on the card yet
   - and, for each open criterion that only the user's machine can show, the user has said to
     merge without waiting for that check
+  - and, for each open criterion that names the machine the PO session runs on, its check can
+    run only after the merge (for example it needs the released, installed plugin) (R-00000443)
   - an open criterion that states such a trial needs no word from the user for this card: the
     rule itself lets the code merge while the card stays open (`operations/verification.md`,
     "Rules")
 otherwise:
+  - if: an open criterion names the machine the PO session runs on, and its check can run before
+      the merge
+    then: this path does not apply; run the check on a tree that holds the card's change, write
+      its `- Checked` line on the card's `## Verification`, and close as in step 4 (R-00000443)
   - if: an open criterion names something only the user's machine can show, and the user has not
       said to merge without waiting for its check
     then: ask the user: wait for the check, or merge with the card open
@@ -367,7 +379,8 @@ written_on_the_card:
   - under `## Progress` — for an open criterion that states a trial, one sentence more: the code
     merged with the card open under the trial rule of `operations/verification.md`, and the user
     was not asked for this card
-  - under `## Next action` — one line per open criterion that only the user's machine can show:
+  - under `## Next action` — one line per open criterion that only a machine other than the one
+    the PO session runs on can show:
     `Waiting on user: <what to run or look at, and on which machine> (<which criterion>). <the device-session sentence>`
   - the device-session sentence is one sentence on the same line, written in the project's
     document language (`.stage/settings.json`, `language`). It says three things: the session
@@ -380,6 +393,10 @@ written_on_the_card:
   - under `## Next action` — for an open criterion that states a trial, the next step in words:
     which work will run the trial and which session does it (<which criterion>). It is not a
     `Waiting on user:` line, because the trial does not wait for the user.
+  - under `## Next action` — for an open criterion that names the machine the PO session runs
+    on, the next step in words: the PO session runs the check on that machine after the merge
+    (<which criterion>). It is not a `Waiting on user:` line, because the check does not wait
+    for the user (R-00000443).
 written_outside_the_card:
   - one unchecked line per open criterion, with the card id, in the project's open observation
     that collects checks deferred to the user's machine; open that observation when none exists
@@ -406,6 +423,9 @@ when_the_check_runs_on_the_users_machine:
   the_po_session:
     - closes the card when the user has said so, by `when_the_users_check_arrives` below. Until
       then the card stays open, and the pull request stays unmerged.
+    - if: the criterion names the machine the PO session runs on
+      then: runs the check itself after the merge, without waiting for the user's word, and
+        closes by `when_the_users_check_arrives` below (R-00000443)
 when_the_users_check_arrives:
   - if: a device session recorded the check
     then: what arrives is the user's word that the check is done. Read the pull request's diff.
@@ -416,7 +436,12 @@ when_the_users_check_arrives:
     then: write it on the card's `## Verification` as one `- Checked` line per criterion
       (`operations/review.md`, "A check recorded on the card", owns the form: the date, the
       machine, the commit, the command or action, and what it showed)
-  - always: remove the `Waiting on user:` line and check the observation's line
+  - if: the criterion names the machine the PO session runs on
+    then: what arrives is the PO session's own check, not the user's word. Run it on a tree that
+      holds the card's change and write it on the card's `## Verification` as one `- Checked`
+      line per criterion, in the same form (R-00000443)
+  - always: remove the criterion's `Waiting on user:` line, or its `## Next action` line that
+      names the PO session's own check, and check the observation's line
   - if: the check does not match the criterion's words and the user says how to judge it
     then: add a `- User verdict` line with the user's words under the `- Checked` line
   - if: the open criterion states a trial

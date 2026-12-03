@@ -380,6 +380,22 @@ A device session (a session on the user's machine that is not this one) closes n
 records its check as a `- Checked` line and opens a pull request (DE-00000105). Close that card
 when the user tells you the check is done, by `when_the_users_check_arrives` in the same section.
 
+Before merging a pull request, count the CI jobs that did not pass. This applies to every pull
+request this session merges, on each of those paths: closing a PM session's card, merging a card
+that stays open, and merging a device session's pull request. Read the whole list of jobs, not
+the end of its output: a failed job earlier in the list does not show at its end (R-00000372).
+
+```yaml
+ci_jobs_before_merge:
+  read: the whole list of jobs of the CI run on the pull request's head commit
+  count: the jobs whose result is not a pass — failed, cancelled, timed out, or not finished
+  rules:
+    - if: the count is 0
+      then: merge
+    - if: the count is not 0
+      then: do not merge, and name each job that did not pass
+```
+
 Before `close_work.py` runs:
 
 ```yaml
