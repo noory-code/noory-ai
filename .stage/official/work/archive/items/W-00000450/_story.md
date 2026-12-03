@@ -8,12 +8,13 @@ milestone:
 autonomous: false
 acceptance:
   - "python3 -m unittest discover -s stage/hooks/tests -p test_stage_guard.py -q"
-status: active
-verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
-review: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
+retrospective: completed
+retrospective_ref: R-00000450
+promotion: deferred
+review: passed
 scope: stage/hooks/stage_guard.py,stage/hooks/stage_git.py,stage/hooks/stage_work.py,stage/hooks/tests/test_stage_guard.py,stage/operations/hooks.md,stage/hooks/README.md,stage/CHANGELOG.md
 promotes:
 decision_refs: DE-00000107
@@ -76,5 +77,10 @@ DE-00000087 에 따라, 관문을 바꾸는 이 카드는 사용자가 확인한
 - 2026-12-03 PM 세션 `local_e17e083c-ee47-4525-9e9b-2396550773bf` 이 커밋 `b2e4cde4`(브랜치 `claude/pm-w450-ee9230`)를 보고했다. 성공 기준 네 가지를 모두 채웠다고 했다. 카드에 없던 조건을 하나 넣었다고도 했다. 같은 셸 명령의 git 하위 명령이 모두 머지를 끝내지 않는 것일 때만 통과시킨다는 조건이다.
 - 2026-12-04 사용자가 PO 세션에서 그 조건을 그대로 두기로 정했다("네, 그대로 가져오기"). DE-00000107 에 적었다.
 - 2026-12-04 PO 세션이 PM 세션의 worktree 에서 macOS 로 다시 실행했다. `python3 -m unittest discover -s stage/hooks/tests -q` 는 506개 통과(1개 건너뜀), `python3 -m unittest discover -s stage/scripts/tests -q` 는 1067개 통과(2개 건너뜀)다. PM 세션이 복제본에서 한 실행은 PO 세션이 다시 하지 않았다. Windows 와 Linux 에서는 실행하지 않았다.
+- 2026-12-04 PO 세션이 PM 세션의 브랜치를 커밋 `86db84b0` 하나로 가져왔다. 그 트리에서 macOS 로 훅 테스트 506개(1개 건너뜀)와 스크립트 테스트 1067개(2개 건너뜀)가 통과했다. `c45f5493` 에 `86db84b0` 만 얹은 복제본에서 열린 카드 없이 `stage/README.md` 의 충돌을 풀어 스테이징한 뒤 `stage_guard.py pre-tool-use` 에 명령을 넣었다. `git commit --no-edit` 과 `git merge --continue` 는 아무것도 출력하지 않고 통과했다. `git merge --abort && git commit -m x` 와 `git fetch && git commit --no-edit` 는 `commit gate violation` 으로 막혔다. `git merge --abort` 를 실행한 뒤의 `git commit -m x` 도 막혔다.
 
 ## Verification
+
+- Checks at close 2026-12-04: 4 passed — `python3 -m unittest discover -s stage/hooks/tests -p test_stage_guard.py -q`; `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-04 by claude_review_companion: approved (1 PASS ran, 2 PASS ran, 3 PASS ran, 4 PASS read)
+- Load at close 2026-12-04: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
