@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Let a commit that concludes a merge through the commit gate (`W-00000450`, DE-00000107): with
+  `MERGE_HEAD` present, `git commit` now passes with no open work item, as `git merge --continue`
+  already did. The gate refused `git commit` and passed `git merge --continue` for the same merge
+  commit, so resolving a conflict after a card was closed needed a new card. The pass holds only
+  when every git subcommand in the shell command leaves the merge in progress (`add`, `commit`,
+  `diff`, `log`, `mv`, `rm`, `show`, `status`, or `git checkout --ours`/`--theirs`); a command
+  that runs `git merge --abort` or `git reset` before the commit is judged as before. A change
+  added while resolving the conflict is committed without an open work item.
+
 ## 0.71.1 — 2026-12-03
 
 - State that the PO session counts the CI jobs that did not pass before it merges (`W-00000448`,
