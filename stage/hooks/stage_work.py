@@ -635,6 +635,22 @@ def staged_files(workspace_root: Path) -> list[str]:
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
 
 
+def merge_in_progress(workspace_root: Path) -> bool:
+    """True when the checkout at `workspace_root` has a merge waiting for its commit.
+    Git resolves `MERGE_HEAD` itself, so a linked worktree reads its own git dir."""
+
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(workspace_root), "rev-parse", "--quiet", "--verify", "MERGE_HEAD"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return False
+    return result.returncode == 0
+
+
 def changed_files(workspace_root: Path, *, include_untracked: bool = False) -> list[str]:
     commands = [
         ["git", "-C", str(workspace_root), "diff", "--name-only", "--diff-filter=ACMR"],

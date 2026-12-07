@@ -69,6 +69,9 @@ re-read, not to stop you.
   blocks a target owned by a completed item whose verification, retrospective, or promotion is
   unfinished. An open item's scope is not commit authorization: an outside-scope target passes and
   is reported in the purpose context.
+- A commit that concludes a merge passes the commit gate with no open work item: a `git commit` run
+  while `MERGE_HEAD` exists, in a shell command whose other git subcommands leave the merge in
+  progress, and `git merge --continue`. The conditions are in `operations/hooks.md`, "Commit gate".
 - OS-specific executable scripts are not allowed inside `.stage`.
 
 ## Runtime concurrency

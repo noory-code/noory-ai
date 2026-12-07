@@ -58,6 +58,26 @@ def command_has_git_commit(command: str) -> bool:
     return any(subcommand == "commit" for subcommand, _args in iter_git_commands(command))
 
 
+# Git subcommands that leave a merge in progress as it is. `MERGE_HEAD` is read before the
+# shell command runs, so it describes the commit only when nothing earlier in the same
+# command can end the merge (`git merge --abort`, `git reset`, a branch switch).
+GIT_MERGE_KEEPING_SUBCOMMANDS = {"add", "commit", "diff", "log", "mv", "rm", "show", "status"}
+GIT_CHECKOUT_CONFLICT_SIDE_FLAGS = {"--ours", "--theirs"}
+
+
+def command_keeps_merge_in_progress(command: str) -> bool:
+    """True when every git subcommand in `command` leaves a merge in progress untouched.
+    A `git checkout` counts only when it takes one side of a conflict."""
+
+    for subcommand, args in iter_git_commands(command):
+        if subcommand in GIT_MERGE_KEEPING_SUBCOMMANDS:
+            continue
+        if subcommand == "checkout" and GIT_CHECKOUT_CONFLICT_SIDE_FLAGS.intersection(args):
+            continue
+        return False
+    return True
+
+
 GIT_COMMIT_VALUE_LONG_FLAGS = {"--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--gpg-sign"}
 GIT_COMMIT_VALUE_SHORT_LETTERS = set("mFCcS")
 

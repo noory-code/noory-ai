@@ -58,6 +58,22 @@ outside-scope target passes and the purpose context names the crossing. Independ
 owned by a completed work item remains blocked until that item's verification, retrospective, and
 promotion decision are final.
 
+A commit that concludes a merge passes the commit gate with no open work item, whichever command
+creates it (DE-00000107).
+
+```yaml
+merge_commit:
+  git_merge_continue: not judged by the commit gate
+  git_commit:
+    passes_when_all:
+      - "`MERGE_HEAD` exists in the checkout the hook runs in, read before the command runs"
+      - "every git subcommand in the shell command is one of `add`, `commit`, `diff`, `log`, `mv`,
+        `rm`, `show`, `status`, or a `git checkout` with `--ours` or `--theirs`"
+    otherwise: the commit gate applies as to any other commit
+  passing_skips: both commit gate refusals, the missing open work item and the unfinished completed item
+  not_checked: a change added while resolving the conflict is committed without an open work item
+```
+
 ## Hierarchy gate
 
 Writing a work item whose `parent` does not exist, points at itself, or opens a child under a finalized parent (completed/archived/rejected) is denied at write time. The audit re-checks the full hierarchy (unknown parents, cycles, open children under finalized parents) as a safety net.

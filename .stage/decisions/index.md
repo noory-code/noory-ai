@@ -27,3 +27,4 @@
 | DE-00000104 | 규칙 후보는 두 번 보면 묻지 않고 규칙이 되고, 한 번 본 것은 사람이 잡은 것만 사용자가 판정한다 | decided | [W-00000421](../official/work/archive/items/W-00000421/_story.md) | archived | [pending/DE-00000104.md](pending/DE-00000104.md) |
 | DE-00000105 | 기기 세션은 확인을 기록해 PR 로 올리는 데까지 하고, 닫기는 PO 세션이 한다 | decided | [W-00000442](../official/work/archive/items/W-00000442/_story.md) | archived | [pending/DE-00000105.md](pending/DE-00000105.md) |
 | DE-00000106 | 기기 세션은 확인을 기록하고 닫지 않는다는 규칙을 카드의 `Waiting on user:` 줄에서 읽는다 | decided | [W-00000442](../official/work/archive/items/W-00000442/_story.md) | archived | [pending/DE-00000106.md](pending/DE-00000106.md) |
+| DE-00000107 | 커밋 관문은 충돌을 푼 머지 커밋을 어느 명령으로 만들든 통과시킨다 | decided | [W-00000450](../official/work/archive/items/W-00000450/_story.md) | archived | [pending/DE-00000107.md](pending/DE-00000107.md) |
