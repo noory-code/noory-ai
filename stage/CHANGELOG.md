@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.71.2 — 2026-12-07
+
 - Let a commit that concludes a merge through the commit gate (`W-00000450`, DE-00000107): with
   `MERGE_HEAD` present, `git commit` now passes with no open work item, as `git merge --continue`
   already did. The gate refused `git commit` and passed `git merge --continue` for the same merge
