@@ -1,5 +1,5 @@
 ---
-through: R-00000443
+through: R-00000451
 ---
 # Rule candidates
 
@@ -40,3 +40,5 @@ through: R-00000443
 - **세션이나 실행기에 일을 넘기기 전에 `stage-handoff` 의 위임 계약을 읽는다.** (seen 1: R-00000385) — proposed: hold
 - **번호를 고르는 규칙을 바꿀 때는 번호를 고르는 모든 자리를 센다.** (seen 1: R-00000398) — proposed: hold
 - **장치를 빼 보는 카드는 시작 전에 하중을 볼 기록이 커밋돼 있는지와 뺀 뒤 그 장치를 지날 일이 있는지 확인한다.** (seen 1: R-00000403) — proposed: hold
+- **릴리스 카드의 릴리스 커밋(명령 한 번과 커밋·푸시 한 번)은 PM 세션을 열지 않고 PO 세션이 직접 만든다.** (seen 2: R-00000449, R-00000451; R-00000449 states its third occurrence, R-00000451 states its fourth) — proposed: promote
+- **훅이 저장소의 상태를 읽어 판정을 바꾸는 결정에는, 같은 셸 명령이 그 상태를 바꾼 뒤 판정받는 명령을 실행하는 경우를 적는다.** (seen 1: R-00000450) — proposed: hold
