@@ -8,12 +8,13 @@ milestone:
 autonomous: false
 acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
-review: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
+retrospective: completed
+retrospective_ref: R-00000453
+promotion: not_applicable
+review: passed
 scope: stage/operations,stage/skills,.stage/operations,stage/docs,stage/scripts/tests,stage/hooks/tests,stage/CHANGELOG.md,.stage/state/rule-candidates.md
 promotes:
 decision_refs:
@@ -73,5 +74,10 @@ PM 세션이 이 카드를 맡는다. 두 번 본 후보라서 DE-00000104 에 �
 ## Progress
 
 - 2026-12-09 PM 세션 `local_2cab0805-2ee9-461c-aef3-812f178faa66` 이 커밋 `2e91431c`(브랜치 `claude/pm-w453`)를 보고했다. 성공 기준 세 가지를 모두 채웠다고 했다. 규칙은 `stage-orchestra` 스킬의 "Session or sub-agent" 에 `release_commit` 으로 들어갔다. PM 세션은 세 가지를 스스로 정했다고 했다. 규칙을 스킬에 둔 것, 릴리스 카드를 kind 가 `release` 인 카드로 적은 것, 손으로 고칠 파일이 있는 릴리스(`evonest/`, `rag/`)는 PM 세션으로 가게 한 것이다. 셋째는 카드가 적은 조건(명령 한 번과 커밋·푸시 한 번)을 그대로 따른 것이다. 후속 작업 후보는 없다고 했다.
+- 2026-12-09 PO 세션이 PM 세션의 브랜치를 커밋 `e930f709` 하나로 가져왔고 바뀐 줄을 모두 읽었다. 그 트리에서 macOS 로 훅 테스트 506개(1개 건너뜀)와 스크립트 테스트 1067개(2개 건너뜀)가 통과했다. 사용자가 PO 세션에서 닫아도 된다고 확인했다("네", DE-00000087).
 
 ## Verification
+
+- Checks at close 2026-12-09: 3 passed — `python3 stage/scripts/audit_stage.py --project-root .`; `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s stage/scripts/tests -q`
+- Review at close 2026-12-09 by claude_review_companion: approved (1 PASS read, 2 PASS read, 3 PASS ran)
+- Load at close 2026-12-09: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
