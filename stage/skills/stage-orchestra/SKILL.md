@@ -30,7 +30,8 @@ po_does:
   - start, track, and archive sessions
   - close and merge every card
 po_does_not:
-  - build a card's change
+  - build a card's change; the one exception is the release commit of a release card
+    ("Session or sub-agent", `release_commit`)
   - send the user to another session to answer or to talk
   - read scattered records itself (a sub-agent reads them and returns a summary)
   - design how a card is executed; a card carries purpose, success criteria, and the user's choices
@@ -287,6 +288,14 @@ use_a_sub_agent_when:
 do_it_in_this_session_when:
   - it is the talk with the user, a confirmation, a relay, a registration, a start, a close, or
     a merge
+release_commit:
+  - if: the started card's kind is `release`, and its whole change is one run of the project's
+      release command followed by one commit and one push
+    then: start no PM session; run the command, commit, and push in this session, then close
+      the card as any other card is closed
+  - if: the card's kind is not `release`, or its change needs a file edited by hand, a second
+      command that changes files, or a second commit
+    then: a PM session builds it
 never:
   - two PM sessions at the same time whose cards declare overlapping scope paths
   - a PM session for a card whose success criteria need the user's choice before any building
@@ -295,6 +304,11 @@ never:
 
 A piece of a card, and a story inside an epic, is a specialist sub-agent's work; the PM session
 that holds the card starts it, not you.
+
+`release_commit` is the only change this session builds. A release commit is one command's
+output: a PM session for it reads the same documents again to run that command once, and has
+nothing to decide or inspect (R-00000449, R-00000451). It gives no ground for building any other
+card's change here, however small that change is.
 
 ## Give a session its brief
 

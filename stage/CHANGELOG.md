@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- State that the PO session makes a release card's release commit itself (`W-00000453`,
+  R-00000449, R-00000451): `stage-orchestra`, "Session or sub-agent", gains `release_commit`.
+  When the started card's kind is `release` and its whole change is one run of the project's
+  release command followed by one commit and one push, the PO session starts no PM session and
+  runs the command, commits, and pushes itself. Any other card, and a release that needs a file
+  edited by hand, a second command that changes files, or a second commit, still goes to a PM
+  session. `po_does_not` named no exception, so each of four releases was recorded as a departure
+  from the skill.
+
 ## 0.71.2 — 2026-12-07
 
 - Let a commit that concludes a merge through the commit gate (`W-00000450`, DE-00000107): with
