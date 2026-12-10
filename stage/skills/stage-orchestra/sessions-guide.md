@@ -23,6 +23,16 @@ its own branch, so you hold the ids its card may need (DE-00000094).
 The PM session decides whether the card is one piece it does itself or several pieces for
 specialist sub-agents; its brief owns that rule and the specialists' names.
 
+### The release commit needs no PM session
+
+[SKILL.md](SKILL.md), "Session or sub-agent", owns the `release_commit` rule; this section owns
+its reason.
+
+`release_commit` is the only change this session builds. A release commit is one command's
+output: a PM session for it reads the same documents again to run that command once, and has
+nothing to decide or inspect (R-00000449, R-00000451). It gives no ground for building any other
+card's change here, however small that change is.
+
 ## Start a plan session
 
 The plan session does not see the talk. It sees your digest, so what the digest gets wrong

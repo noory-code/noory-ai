@@ -305,11 +305,6 @@ never:
 A piece of a card, and a story inside an epic, is a specialist sub-agent's work; the PM session
 that holds the card starts it, not you.
 
-`release_commit` is the only change this session builds. A release commit is one command's
-output: a PM session for it reads the same documents again to run that command once, and has
-nothing to decide or inspect (R-00000449, R-00000451). It gives no ground for building any other
-card's change here, however small that change is.
-
 ## Give a session its brief
 
 `subsession_brief.py` prints a role's whole instruction from the records; write no role's rules
@@ -343,7 +338,7 @@ tags: `<project-tag>`, `stage-role:<role>`, and `stage-po:<this-session-id>` on 
 
 ## Start a PM session
 
-See [sessions-guide.md](sessions-guide.md) for the cloud PM start sequence (fetching, `start_work.py --environment cloud --review`, holding `reserved_ids`, and briefing `--role pm`) as well as the checklists for starting plan (`--role plan`) and research (`--role research`, including the `rule-candidates` task) sessions.
+See [sessions-guide.md](sessions-guide.md) for the cloud PM start sequence (fetching, `start_work.py --environment cloud --review`, holding `reserved_ids`, and briefing `--role pm`) as well as the checklists for starting plan (`--role plan`) and research (`--role research`, including the `rule-candidates` task) sessions, and for why `release_commit` is the only change you build.
 
 ## Start a verify session
 

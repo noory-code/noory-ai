@@ -10,6 +10,11 @@
   edited by hand, a second command that changes files, or a second commit, still goes to a PM
   session. `po_does_not` named no exception, so each of four releases was recorded as a departure
   from the skill.
+- Bring the `stage-orchestra` skill body back under Antigravity's 24000-byte limit (`W-00000454`):
+  the paragraph that gives the reason for `release_commit` moves from `SKILL.md` to
+  `sessions-guide.md`, "The release commit needs no PM session". The rule block stays in
+  `SKILL.md` with its wording unchanged. The body had grown to 24243 bytes, so
+  `test_antigravity_skill_bodies_fit_24kb_limit` failed.
 
 ## 0.71.2 — 2026-12-07
 
