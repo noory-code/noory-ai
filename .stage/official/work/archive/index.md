@@ -366,3 +366,6 @@
 | W-00000445 | completed | [items/W-00000445/_epic.md](items/W-00000445/_epic.md) | 사용자가 고른 규칙 후보 세 줄을 규칙 파일에 넣는다 |
 | W-00000450 | completed | [items/W-00000450/_story.md](items/W-00000450/_story.md) | 충돌을 푼 머지 커밋을 열린 카드 없이 git commit 으로 만들 수 있게 관문을 고친다 |
 | W-00000451 | completed | [items/W-00000451/_story.md](items/W-00000451/_story.md) | Stage 0.71.2 를 릴리스하고 맥북에서 확인한다 |
+| W-00000452 | completed | [items/W-00000452/_story.md](items/W-00000452/_story.md) | 규칙 후보 목록을 R-00000451 까지 따라잡는다 |
+| W-00000453 | completed | [items/W-00000453/_story.md](items/W-00000453/_story.md) | 규칙: 릴리스 카드의 릴리스 커밋은 PM 세션을 열지 않고 PO 세션이 직접 만든다 |
+| W-00000454 | completed | [items/W-00000454/_story.md](items/W-00000454/_story.md) | stage-orchestra 스킬 본문을 Antigravity 한도 24,000바이트 안으로 되돌린다 |
