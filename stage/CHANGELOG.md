@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.71.3 — 2026-12-10
+
 - State that the PO session makes a release card's release commit itself (`W-00000453`,
   R-00000449, R-00000451): `stage-orchestra`, "Session or sub-agent", gains `release_commit`.
   When the started card's kind is `release` and its whole change is one run of the project's
