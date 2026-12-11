@@ -7,12 +7,13 @@ environment: local-no-codex
 milestone: M-00000005
 autonomous: false
 acceptance: []
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000456
-promotion: pending
-review: pending
+promotion: not_applicable
+review: passed
 scope: .stage/research
 promotes:
 decision_refs:
@@ -72,3 +73,7 @@ PO 세션이 이 카드를 닫는다. 닫은 뒤에 PO 세션이 표를 사용�
 - 2026-12-11 사용자가 결과 파일에 세션 기록의 번호를 그대로 두고 PM 세션의 브랜치를 가져와 카드를 닫으라고 했다(PO 세션의 물음 "세션 번호를 그대로 두고, 브랜치 claude/pm-w456을 가져와 리뷰를 받고 카드 W-00000456을 닫을까요?" 에 "네, 닫으세요"). PO 세션이 PM 세션의 브랜치를 커밋 `64da06b1` 하나로 가져왔고, 그 트리에서 `measure.py --rev 591b076a --first 353 --last 362` 를 다시 실행해 132~254, 43~71 을 얻었다.
 
 ## Verification
+
+- Checks at close 2026-12-11: 2 passed — `python3 .stage/research/card-document-lines/measure.py --rev 591b076a --first 353 --last 362`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-11 by claude_review_companion: approved (1 PASS ran, 2 PASS ran, 3 PASS ran)
+- Load at close 2026-12-11: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)

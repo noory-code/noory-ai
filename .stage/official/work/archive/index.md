@@ -370,3 +370,4 @@
 | W-00000453 | completed | [items/W-00000453/_story.md](items/W-00000453/_story.md) | 규칙: 릴리스 카드의 릴리스 커밋은 PM 세션을 열지 않고 PO 세션이 직접 만든다 |
 | W-00000454 | completed | [items/W-00000454/_story.md](items/W-00000454/_story.md) | stage-orchestra 스킬 본문을 Antigravity 한도 24,000바이트 안으로 되돌린다 |
 | W-00000455 | completed | [items/W-00000455/_story.md](items/W-00000455/_story.md) | Stage 0.71.3 을 릴리스하고 맥북에서 확인한다 |
+| W-00000456 | completed | [items/W-00000456/_story.md](items/W-00000456/_story.md) | 카드 한 장에 쓰는 문서의 줄 수를 다시 재서 2026-11-20 값과 나란히 적는다 |
