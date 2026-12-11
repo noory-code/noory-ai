@@ -2,14 +2,20 @@
 id: W-00000456
 title: 카드 한 장에 쓰는 문서의 줄 수를 다시 재서 2026-11-20 값과 나란히 적는다
 kind: documentation
-venue:
+venue: claude
+environment: local-no-codex
 milestone: M-00000005
-status: captured
-priority:
 autonomous: false
 acceptance: []
-review: not_required
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
 scope: .stage/research
+promotes:
+decision_refs:
 ---
 
 # W-00000456 카드 한 장에 쓰는 문서의 줄 수를 다시 재서 2026-11-20 값과 나란히 적는다
@@ -52,3 +58,11 @@ M-00000005 의 완료 기준 첫 줄은 "카드 한 장을 등록해서 닫을 �
 ## Next action
 
 PO 세션이 이 카드를 시작해 PM 세션에 맡긴다. 카드가 닫히면 PO 세션이 표를 사용자에게 보여 주고 양이 알맞은지 묻는다. 그 답이 M-00000005 의 완료 기준 첫 줄의 뒷부분이다.
+
+## Related truth
+
+## Sessions
+
+## Progress
+
+## Verification
