@@ -2,14 +2,20 @@
 id: W-00000457
 title: 새 세션이 메모 색인 없이 다음 할 일을 말하는지, 도면 한 장으로 레이어를 말하는지 확인한다
 kind: qa
-venue:
+venue: claude
+environment: local-no-codex
 milestone: M-00000005
-status: captured
-priority:
 autonomous: false
 acceptance: []
-review: not_required
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
 scope: .stage/research
+promotes:
+decision_refs:
 ---
 
 # W-00000457 새 세션이 메모 색인 없이 다음 할 일을 말하는지, 도면 한 장으로 레이어를 말하는지 확인한다
@@ -59,3 +65,11 @@ M-00000005 의 완료 기준 가운데 두 줄이 부분만 확인된 채로 있
 ## Next action
 
 PO 세션이 이 카드를 시작해 PM 세션에 맡긴다. 카드가 닫히면 PO 세션이 두 결과를 사용자에게 보여 준다.
+
+## Related truth
+
+## Sessions
+
+## Progress
+
+## Verification
