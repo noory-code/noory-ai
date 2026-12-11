@@ -7,12 +7,13 @@ environment: local-no-codex
 milestone: M-00000005
 autonomous: false
 acceptance: []
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000457
-promotion: pending
-review: pending
+promotion: not_applicable
+review: passed
 scope: .stage/research
 promotes:
 decision_refs:
@@ -79,3 +80,7 @@ PO 세션이 이 카드를 닫는다. 닫은 뒤에 PO 세션이 두 결과를 �
 - 2026-12-11 사용자가 PM 세션의 브랜치를 가져와 카드를 닫으라고 했다(PO 세션의 물음 "브랜치 claude/pm-w457을 가져와 리뷰를 받고 카드 W-00000457을 닫을까요?" 에 "네, 닫으세요"). PO 세션이 PM 세션의 브랜치를 커밋 `0371a2e7` 하나로 가져왔다.
 
 ## Verification
+
+- Checks at close 2026-12-11: 1 passed — `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-11 by claude_review_companion: approved (1 PASS ran, 2 PASS ran, 3 PASS read)
+- Load at close 2026-12-11: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
