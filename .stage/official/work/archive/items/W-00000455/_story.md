@@ -6,11 +6,12 @@ venue: claude
 milestone:
 autonomous: false
 acceptance: []
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000455
-promotion: pending
+promotion: not_applicable
 review: not_required
 scope: stage/CHANGELOG.md,stage/.claude-plugin,stage/.codex-plugin,stage/.antigravity-plugin
 promotes:
@@ -66,3 +67,6 @@ Unreleased 에 있는 release_commit 규칙과 스킬 본문 크기 수정이 �
 ## Verification
 
 - Checked 2026-12-11 on macOS 27.2.1 (arm64, Claude Code 2.1.321, the MacBook the PO session runs on) at 078e3068: macOS 27.2(arm64) 맥북의 Claude Code 2.1 에서 claude plugin list 가 Version: 0.71.3 과 저장소 폴더에서 읽는다는 줄을 보여 준다 — held; PO 세션이 병합 뒤에 저장소에서 `claude plugin list` 를 직접 실행했고 `stage@noory-ai` 아래에 `Version: 0.71.3`, `Read from: /Users/woogis/Workspace/repo/noory-ai/stage`, `Status: ✔ enabled` 가 출력됐다. 실행할 때 저장소는 릴리스 브랜치 `claude/release-stage-0-71-3` 에 있었고, 그 트리의 `stage/` 는 병합한 `main` 과 같다
+
+- Checks at close 2026-12-11: 4 passed — `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s tests -q`; `python3 stage/scripts/release_plugin.py stage --check-released --since 0.67.0`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Load at close 2026-12-11: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
