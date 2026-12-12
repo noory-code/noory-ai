@@ -6,7 +6,9 @@ venue: claude
 environment: cloud
 milestone: M-00000006
 autonomous: false
-acceptance: []
+acceptance:
+  - "python3 -m unittest discover -s stage/scripts/tests -p test_close_work_ran_floor.py -q"
+  - "python3 stage/scripts/audit_stage.py --project-root ."
 status: active
 verification: pending
 retrospective: completed
