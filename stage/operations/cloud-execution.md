@@ -283,7 +283,8 @@ starts at the PO session's start commit, so its diff is exactly the card's chang
    review"). The close that passes counts the rejected lines and the reports in that log into the
    card's `- Load at close` line.
 5. Archive the card, push, and open the pull request from the PO session's branch. The
-   PM session's branch is not merged on its own.
+   PM session's branch is not merged on its own. Merge the pull request by "Merge a pull
+   request" below.
 
 A PM session that managed an epic leaves one commit per story, each with that story's executor
 report. Bring them over one by one instead of squashing (`git cherry-pick <story-commit>`, oldest
@@ -405,7 +406,8 @@ written_outside_the_card:
   - one unchecked line per open criterion, with the card id, in the project's open observation
     that collects checks deferred to the user's machine; open that observation when none exists
     (this repository's is O-00000062)
-then: step 5 without archiving — push and open the pull request with the card still open
+then: step 5 without archiving — push, open the pull request with the card still open, and
+  merge it by "Merge a pull request"
 when_the_check_runs_on_the_users_machine:
   device_session: a session on the user's machine that is not the PO session. The user opens it
     to run the check; the PO session gives it no brief.
@@ -440,8 +442,8 @@ when_the_check_runs_on_the_users_machine:
 when_the_users_check_arrives:
   - if: a device session recorded the check
     then: what arrives is the user's word that the check is done. Read the pull request's diff.
-      When it only adds files under `.stage/state/checks/<that card's id>/`, merge it and
-      continue from the updated base branch. When it changes anything else, do not merge it:
+      When it only adds files under `.stage/state/checks/<that card's id>/`, merge it by
+      "Merge a pull request" and continue from the updated base branch. When it changes anything else, do not merge it:
       tell the user which paths it changes. Then, in one commit, copy each check file's
       `- Checked` line onto the card's `## Verification` unchanged and delete the file. A check
       file that exists is a check the card does not carry: `started_cards.py` lists it under
@@ -472,6 +474,63 @@ when_the_users_check_arrives:
   - if: the check or trial shows a criterion does not hold, and no user verdict says it holds
     then: the card goes back to a PM session; its fix merges through a new pull request
 ```
+
+## Merge a pull request
+
+The PO session merges every pull request of its project: a closed PM session's card, a card
+that stays open, a device session's pull request, a release. Before it presses the merge button
+it merges the base branch into the pull request's branch with git and pushes. It does so for
+every pull request, not only for one the button reports as conflicting.
+
+GitHub's merge button ignores `merge=union`. Two branches that each add a line to a plugin
+`CHANGELOG.md` or a row to an official archive index merge cleanly in git (DE-00000091), and the
+button refuses the second pull request as conflicting. A pull request branch that already holds
+the base branch gives the button nothing to merge by content, so the button's answer no longer
+depends on that attribute.
+
+```yaml
+before_the_merge_button:
+  - `git fetch origin`
+  - check out the pull request's branch at its pushed head. For a branch another session
+    pushed (a device session's): `git fetch origin <branch>` and
+    `git switch <branch>`.
+  - `git merge origin/<base branch>`
+  - if: git prints `Already up to date.`
+    then: the branch already holds the base branch; push nothing
+  - if: git makes a merge commit and stops on no path
+    then: edit no line of the merge; continue with `after_the_merge`
+  - if: git stops on a conflict
+    then: the path has no `merge=union`. Resolve it in the files git names and commit the
+      merge (DE-00000107: the commit gate lets a merge commit that resolves a conflict
+      through, whichever command makes it). Do not press the merge button to find out.
+after_the_merge:
+  - if: the pull request's branch holds a release commit and the merge brought a card's
+      changelog entry from the base branch
+    then: follow the project's rule for a release branch that takes the base branch before
+      pushing. A project that releases with `scripts/release_plugin.py` runs
+      `release_plugin.py <plugin-directory> --check-released`; when it fails, move each entry
+      it names from the released section to `## Unreleased` and commit.
+  - push the branch
+  - the push changes the pull request's head commit, so CI runs again. Wait for that run, then
+    count its jobs by `ci_jobs_before_merge`. A run on an earlier head does not count.
+ci_jobs_before_merge:
+  read: the whole list of jobs of the CI run on the pull request's head commit, not the end of
+    its output — a failed job earlier in the list does not show at its end (R-00000372)
+  count: the jobs whose result is not a pass — failed, cancelled, timed out, or not finished
+  rules:
+    - if: the count is 0
+      then: press the merge button
+    - if: the count is not 0
+      then: do not merge, and name each job that did not pass
+between_the_push_and_the_button:
+  - if: the base branch gained a commit after `git fetch origin`
+    then: start `before_the_merge_button` again. One PO session merges at a time
+      (`stage-orchestra`, "One PO session at a time"), so this happens only when something
+      else pushed to the base branch.
+```
+
+What the merge leaves: a pull request may gain one merge commit. Lines that union keeps may
+stand in another order than the two branches added them.
 
 ## What this does not cover
 
