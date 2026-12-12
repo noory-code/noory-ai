@@ -1,7 +1,18 @@
 # Changelog
 
+<!-- Sections before 0.67.0 gained lines before `release_plugin.py --check-released` existed. -->
+<!-- check-released-since: 0.67.0 -->
+
 ## Unreleased
 
+- Read the oldest release section `release_plugin.py --check-released` compares from a
+  `<!-- check-released-since: x.y.z -->` line above the plugin changelog's first section heading
+  (`W-00000460`, DE-00000110). The command the repository `CLAUDE.md` gives for a release branch
+  failed on Stage, because the 0.51.0, 0.49.0, 0.43.5 and 0.14.0 sections gained lines before
+  the check existed. Only CI passed, because it added `--since 0.67.0`. Stage's changelog now
+  carries `0.67.0` on that line, and CI runs the command as written. An explicit `--since`
+  still wins. The output names the version and where it came from. A malformed line or a
+  second line exits 2.
 - Have the PO session merge the base branch into a pull request's branch with git before every
   merge (`W-00000459`): `operations/cloud-execution.md` gains "Merge a pull request". Before the
   merge button, the PO session runs `git fetch origin` and `git merge origin/<base branch>` on

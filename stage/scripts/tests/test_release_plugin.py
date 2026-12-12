@@ -431,6 +431,75 @@ class ReleasePluginCliTest(unittest.TestCase):
         self.assertIn(f"## 0.54.5 — {date.today().isoformat()} (released in ", result.stdout)
         self.assertIn("+ - Old slip.", result.stdout)
 
+    def write_since_line(self, repository_root: Path, line: str) -> None:
+        changelog_path = repository_root / "stage" / "CHANGELOG.md"
+        changelog = changelog_path.read_text(encoding="utf-8")
+        changelog_path.write_text(
+            changelog.replace("# Changelog\n\n", f"# Changelog\n\n{line}\n\n", 1),
+            encoding="utf-8",
+        )
+
+    def test_check_released_reads_the_since_line_of_the_changelog(self):
+        temporary_directory, repository_root = (
+            self.make_twice_released_repository_with_an_old_intrusion()
+        )
+        with temporary_directory:
+            self.write_since_line(repository_root, "<!-- check-released-since: 0.54.6 -->")
+            result = self.run_mode(repository_root, "--check-released")
+
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn(
+            "Not checked, older than 0.54.6 "
+            "(set by the check-released-since line in stage/CHANGELOG.md)",
+            result.stdout,
+        )
+        self.assertNotIn("Old slip", result.stdout)
+
+    def test_check_released_since_option_overrides_the_changelog_line(self):
+        temporary_directory, repository_root = (
+            self.make_twice_released_repository_with_an_old_intrusion()
+        )
+        with temporary_directory:
+            self.write_since_line(repository_root, "<!-- check-released-since: 0.54.6 -->")
+            result = self.run_mode(repository_root, "--check-released", "--since", "0.54.5")
+
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn("Not checked, older than 0.54.5 (set by --since)", result.stdout)
+        self.assertIn("+ - Old slip.", result.stdout)
+
+    def test_check_released_ignores_a_since_line_inside_a_section(self):
+        temporary_directory, repository_root = (
+            self.make_twice_released_repository_with_an_old_intrusion()
+        )
+        with temporary_directory:
+            changelog_path = repository_root / "stage" / "CHANGELOG.md"
+            changelog = changelog_path.read_text(encoding="utf-8")
+            changelog_path.write_text(
+                changelog + "\n<!-- check-released-since: 0.54.6 -->\n", encoding="utf-8"
+            )
+            result = self.run_mode(repository_root, "--check-released")
+
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn("+ - Old slip.", result.stdout)
+        self.assertNotIn("Not checked, older than", result.stdout)
+
+    def test_check_released_refuses_a_malformed_or_repeated_since_line(self):
+        cases = {
+            "malformed": "<!-- check-released-since: 0.54 -->",
+            "repeated": (
+                "<!-- check-released-since: 0.54.6 -->\n<!-- check-released-since: 0.54.5 -->"
+            ),
+        }
+        for name, line in cases.items():
+            with self.subTest(case=name):
+                temporary_directory, repository_root = self.make_released_repository()
+                with temporary_directory:
+                    self.write_since_line(repository_root, line)
+                    result = self.run_mode(repository_root, "--check-released")
+
+                self.assertEqual(2, result.returncode, result.stdout)
+                self.assertIn("check-released-since", result.stderr)
+
     def test_since_requires_check_released_and_a_semantic_version(self):
         temporary_directory, repository_root = self.make_repository()
         with temporary_directory:

@@ -56,5 +56,5 @@
 - 릴리스 PR 도 같다. `git merge origin/main` 이 `Already up to date.` 라고 하면 그대로 진행한다. main 에 새 커밋이
   있어 실제로 합쳐졌으면 push 하기 전에 릴리스 검사를 실행하고, 실패하면 저장소 `CLAUDE.md` 의 Plugin Changes
   3번대로 그 줄을 `## Unreleased` 로 옮긴다. `stage/` 의 릴리스 검사는 CI(`.github/workflows/stage.yml`)가 실행하는
-  명령과 같다: `python3 stage/scripts/release_plugin.py stage --check-released --since 0.67.0`. `--since` 를 빼면
-  0.67.0 보다 앞선 릴리스의 줄까지 나와 이 저장소에서는 늘 실패한다.
+  명령과 같다: `python3 stage/scripts/release_plugin.py stage --check-released`. 검사가 시작하는 버전은
+  `stage/CHANGELOG.md` 맨 위의 `<!-- check-released-since: x.y.z -->` 줄이 정한다(DE-00000110).
