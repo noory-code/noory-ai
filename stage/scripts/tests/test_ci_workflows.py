@@ -143,7 +143,7 @@ class CiWorkflowsTest(unittest.TestCase):
             r"- uses: actions/checkout@v\d+\n        with:\n          fetch-depth: 0\n",
         )
         self.assertIn(
-            "run: python stage/scripts/release_plugin.py stage --check-released --since 0.67.0",
+            "run: python stage/scripts/release_plugin.py stage --check-released\n",
             job.group(1),
         )
 

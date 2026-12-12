@@ -21,6 +21,10 @@ VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 RELEASE_HEADING_RE = re.compile(
     r"## \[?(\d+\.\d+\.\d+)\]?(?: — \d{4}-\d{2}-\d{2})?"
 )
+# A plugin's changelog names the oldest release section `--check-released` compares, for
+# history that gained lines before the check existed (W-00000460).
+SINCE_MARKER_PREFIX = "<!-- check-released-since:"
+SINCE_MARKER_RE = re.compile(r"<!-- check-released-since: (\S+) -->")
 MANIFEST_PATHS = (
     Path(".claude-plugin/plugin.json"),
     Path(".codex-plugin/plugin.json"),
@@ -59,7 +63,8 @@ def parse_args() -> argparse.Namespace:
         metavar="VERSION",
         help=(
             "With --check-released: check only release sections at or after this x.y.z "
-            "version, so older history does not fail the check."
+            "version, so older history does not fail the check. Overrides the changelog's "
+            "'<!-- check-released-since: x.y.z -->' line."
         ),
     )
     parser.add_argument(
@@ -342,6 +347,9 @@ class ReleasedSectionCheck:
     # Release headings no commit added in a non-merge diff (uncommitted, or written while
     # resolving a merge); they have nothing to compare against.
     unrecorded_headings: tuple[str, ...]
+    # The oldest version compared, and where it came from: `--since` or the changelog marker.
+    since: str | None = None
+    since_source: str | None = None
 
 
 def run_git(repository_root: Path, *args: str, stdin: bytes | None = None) -> bytes:
@@ -448,6 +456,34 @@ def version_key(version: str) -> tuple[int, int, int]:
     return major, minor, patch
 
 
+def changelog_since(changelog: str, changelog_path: str) -> str | None:
+    """Return the version a `<!-- check-released-since: x.y.z -->` line names, if any.
+
+    The line belongs above the first `## ` heading, so it never sits inside a section the
+    check compares.
+    """
+
+    found: list[str] = []
+    for raw_line in changelog.splitlines():
+        line = raw_line.strip()
+        if line.startswith("## "):
+            break
+        if not line.startswith(SINCE_MARKER_PREFIX):
+            continue
+        match = SINCE_MARKER_RE.fullmatch(line)
+        if match is None or VERSION_RE.fullmatch(match.group(1)) is None:
+            raise ReleaseError(
+                f"{changelog_path}: marker must read '<!-- check-released-since: x.y.z -->': "
+                f"{line}"
+            )
+        found.append(match.group(1))
+    if len(found) > 1:
+        raise ReleaseError(
+            f"{changelog_path}: expected at most one check-released-since line; found {len(found)}"
+        )
+    return found[0] if found else None
+
+
 def heading_version(heading: str) -> str:
     match = RELEASE_HEADING_RE.fullmatch(heading)
     if match is None:
@@ -461,7 +497,8 @@ def check_released_sections(
     """Compare each released section with the one its release commit wrote.
 
     With `since`, only sections whose version is at or after it are compared, so history that
-    predates the check cannot fail it (W-00000396).
+    predates the check cannot fail it (W-00000396). Without it, the changelog's
+    `<!-- check-released-since: x.y.z -->` line sets that version (W-00000460).
 
     A card branch that forked before a release and adds a line to the old `## Unreleased` merges
     without a conflict, and git can place that line under the released heading (W-00000384).
@@ -487,6 +524,11 @@ def check_released_sections(
 
     changelog_path = f"{plugin}/CHANGELOG.md"
     sections = release_sections(changelog)
+    since_source = "--since" if since is not None else None
+    if since is None:
+        since = changelog_since(changelog, changelog_path)
+        if since is not None:
+            since_source = f"the check-released-since line in {changelog_path}"
     if since is not None:
         floor = version_key(since)
         sections = {
@@ -518,11 +560,13 @@ def check_released_sections(
         if added:
             intrusions.append(SectionIntrusion(heading, commit, tuple(added)))
     unrecorded = tuple(heading for heading in sections if heading not in commits)
-    return ReleasedSectionCheck(tuple(intrusions), unrecorded)
+    return ReleasedSectionCheck(tuple(intrusions), unrecorded, since, since_source)
 
 
 def render_released_section_check(plugin: str, check: ReleasedSectionCheck) -> str:
     lines: list[str] = []
+    if check.since is not None:
+        lines.append(f"Not checked, older than {check.since} (set by {check.since_source})")
     for heading in check.unrecorded_headings:
         lines.append(f"Not checked, no commit added this heading: {heading}")
     if not check.intrusions:
