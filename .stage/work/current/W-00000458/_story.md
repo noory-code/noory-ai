@@ -15,7 +15,7 @@ promotion: pending
 review: pending
 scope: stage/operations,stage/skills,stage/scripts,stage/hooks,stage/docs,stage/CHANGELOG.md
 promotes:
-decision_refs:
+decision_refs: DE-00000108
 ---
 
 # W-00000458 기기 세션이 카드를 고치지 않고 확인마다 새 파일을 쓰게 절차와 도구를 바꾼다
