@@ -75,6 +75,7 @@ PO 세션이 사용자에게 물은 뒤 PM 세션의 브랜치를 가져와 회�
 ## Sessions
 
 - local_5b567c8b-e12a-4672-b3bc-7bb189c9fc08 — pm — 2026-12-12 — opened from the index: DE-00000105, DE-00000106, O-00000062
+- local_8fea779a-bc6f-4baf-94f5-09d01c762f25 — verify — 2026-12-12 — opened from the index: not reported
 
 ## Progress
 
