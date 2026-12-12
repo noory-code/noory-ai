@@ -2,14 +2,20 @@
 id: W-00000458
 title: 기기 세션이 카드를 고치지 않고 확인마다 새 파일을 쓰게 절차와 도구를 바꾼다
 kind: development
-venue:
+venue: claude
+environment: local-no-codex
 milestone: M-00000005
-status: captured
-priority:
 autonomous: false
 acceptance: []
-review: not_required
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
 scope: stage/operations,stage/skills,stage/scripts,stage/hooks,stage/docs,stage/CHANGELOG.md
+promotes:
+decision_refs:
 ---
 
 # W-00000458 기기 세션이 카드를 고치지 않고 확인마다 새 파일을 쓰게 절차와 도구를 바꾼다
@@ -62,3 +68,11 @@ M-00000005 의 완료 기준 다섯째 줄은 "두 세션이 동시에 카드를
 ## Next action
 
 PO 세션이 이 카드를 시작해 PM 세션에 맡긴다. PM 세션은 만들기 전에 적용되는 자리를 세어 PO 세션에 보내고, PO 세션이 결정 기록을 쓴다.
+
+## Related truth
+
+## Sessions
+
+## Progress
+
+## Verification
