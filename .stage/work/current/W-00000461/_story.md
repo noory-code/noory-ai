@@ -2,14 +2,20 @@
 id: W-00000461
 title: 검사 명령이 있는 카드는 닫기 리뷰어가 한 기준도 실행하지 않으면 닫히지 않는다
 kind: development
-venue:
+venue: claude
+environment: cloud
 milestone: M-00000006
-status: captured
-priority:
 autonomous: false
 acceptance: []
-review: not_required
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
 scope: stage/skills/stage-retrospective,stage/operations,stage/scripts,stage/CHANGELOG.md,.stage/settings.json,stage/templates
+promotes:
+decision_refs:
 ---
 
 # W-00000461 검사 명령이 있는 카드는 닫기 리뷰어가 한 기준도 실행하지 않으면 닫히지 않는다
@@ -45,3 +51,11 @@ M-00000006 의 완료 기준 '닫기 리뷰어가 카드의 검사를 직접 실
 - 검사 명령이 없는 카드, 그리고 카드에 기록된 확인(- Checked, - User verdict, - Observed)으로 read 통과한 기준의 지금 판정은 바뀌지 않는다
 
 ## Next action
+
+## Related truth
+
+## Sessions
+
+## Progress
+
+## Verification
