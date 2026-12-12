@@ -67,12 +67,21 @@ M-00000005 의 완료 기준 다섯째 줄은 "두 세션이 동시에 카드를
 
 ## Next action
 
-PO 세션이 이 카드를 시작해 PM 세션에 맡긴다. PM 세션은 만들기 전에 적용되는 자리를 세어 PO 세션에 보내고, PO 세션이 결정 기록을 쓴다.
+사용자가 바뀐 절차를 실제로 한 번 해 보는 성공 기준을 더할지 정한다. 정한 뒤 PO 세션이 PM 세션의 브랜치를 가져와 닫는다.
+
+Waiting on user: 바뀐 절차를 실제로 한 번 해 보는 성공 기준을 이 카드에 더할지
 
 ## Related truth
 
 ## Sessions
 
+- local_5b567c8b-e12a-4672-b3bc-7bb189c9fc08 — pm — 2026-12-12 — opened from the index: DE-00000105, DE-00000106, O-00000062
+
 ## Progress
+
+- 2026-12-12 PM 세션 `local_5b567c8b-e12a-4672-b3bc-7bb189c9fc08` 이 만들기 전에 적용되는 자리를 세어 보냈고, 정할 것 여섯 가지를 가져왔다. 사용자가 PO 세션에서 여섯 가지 모두 PM 세션의 추천대로 골랐다("네, 추천대로"). PO 세션이 DE-00000108 로 기록했다.
+- 2026-12-12 PM 세션 `local_5b567c8b-e12a-4672-b3bc-7bb189c9fc08` 이 커밋 `9f70bdc2`(브랜치 `claude/pm-w458`)을 보고했다. 성공 기준 세 가지를 채웠다고 했다. 고친 경로는 11개이고 모두 범위 안이라고 했다. macOS 에서 훅 테스트 506개와 스크립트 테스트 1072개가 통과했고, `close_work.py` 와 `started_cards.py` 의 변경을 되돌리면 새 테스트 세 개가 실패한다고 했다. Windows 와 Linux 에서는 실행하지 않았고, 기기에서 훅이 `.stage/state/checks/` 아래의 쓰기와 커밋을 통과시키는지도 실행해 보지 않았다고 했다. 이 카드는 세션이 따라 걷는 절차를 바꾸는데 `operations/verification.md` 의 `trial_before_close` 가 요구하는 성공 기준(바뀐 절차를 실제로 한 번 해 본다)이 카드에 없다고 알렸다.
+- 2026-12-12 PO 세션이 `9f70bdc2` 를 확인했다. 시작 커밋 `e25ef5bc` 위의 커밋 하나이고 바뀐 파일 11개가 모두 카드 범위 안이다. PM 세션의 워크트리에서 `python3 -m unittest discover -s stage/hooks/tests -q` 는 506개 OK(skipped=1), `python3 -m unittest discover -s stage/scripts/tests -q` 는 1072개 OK(skipped=2), `python3 -m unittest stage/scripts/tests/test_started_cards.py -k device_branches` 는 2개 OK 였다. `close_work.py`, `started_cards.py`, `stage_record_paths.py` 의 diff 를 읽었다. 변경을 되돌려 테스트가 실패하는지는 다시 해 보지 않았다. PM 세션의 브랜치는 아직 이 브랜치에 가져오지 않았다.
+- Follow-up candidates discarded: 1
 
 ## Verification
