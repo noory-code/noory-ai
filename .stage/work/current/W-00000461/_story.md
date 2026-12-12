@@ -13,7 +13,7 @@ retrospective: pending
 retrospective_ref:
 promotion: pending
 review: pending
-scope: stage/skills/stage-retrospective,stage/operations,stage/scripts,stage/CHANGELOG.md,.stage/settings.json,stage/templates
+scope: stage/skills/stage-retrospective,stage/operations,stage/scripts,stage/CHANGELOG.md,.stage/settings.json,stage/templates,stage/docs/BLUEPRINT.md
 promotes:
 decision_refs: DE-00000111
 ---
@@ -52,7 +52,7 @@ M-00000006 의 완료 기준 '닫기 리뷰어가 카드의 검사를 직접 실
 
 ## Next action
 
-- PM 세션이 DE-00000111 대로 만들고 보고한다.
+- PO 세션이 d37a5fd5 에서 닫기 리뷰를 돌린다.
 ## Related truth
 
 ## Sessions
@@ -62,5 +62,8 @@ M-00000006 의 완료 기준 '닫기 리뷰어가 카드의 검사를 직접 실
 ## Progress
 - 2026-12-12 session_018VXR6P1tzkNy94xWhewwbT (pm): 구현 전에 결정 셋(D1~D3)을 요청함. 보관 카드 25장의 `- Review at close` 줄 전수에서 ran 없이 approved 된 줄은 3건(W-00000407, W-00000418: acceptance 없음; W-00000442: acceptance 가 audit_stage.py 하나). W-00000442 의 세 기준은 review.md 규칙으로 read 가 맞는 기준이라, PM 추천안 B 로는 과거 기록에서 걸리는 승인이 0건이라고 보고함.
 - 2026-12-12 사용자가 추천 묶음을 고름("추천대로 B 묶음으로 답해 주세요"). DE-00000111 에 기록하고 PM 세션에 보냄.
+- 2026-12-12 session_018VXR6P1tzkNy94xWhewwbT (pm): 8b76e287 을 보고함. DE-00000111 대로 만들었고 두 성공 기준을 채웠다고 함. 새 모듈 `stage/scripts/ran_floor.py`, `close_work.py` 가 리뷰 뒤에 하한을 건다, 면제 목록이 틀리면 audit `REVIEW004` 와 `close_work.py` 가 멈춘다, `operations/review.md` 에 "The `ran` floor" 절. 범위 밖으로 `stage/docs/BLUEPRINT.md` 층 표에 새 파일을 더함(stage/CLAUDE.md 의 요구; PO 세션이 scope 에 더함). PM 이 정한 것: 하한을 scripts/ 의 모듈에 두기, `run_close_review` 반환 형태는 그대로, 하한 거절 줄에 꼬리말 없음, `--check` 는 세지 않음 — PO 세션은 DE-00000111 안의 how-detail 로 보았다. 남긴 일: 드라이버의 루프 안 리뷰(`driver_review.py`)는 하한을 걸지 않는다(자동 실행 카드도 `close_work.py` 의 리뷰에서 걸린다).
+- 2026-12-12 PO 세션이 8b76e287 을 d37a5fd5 로 squash 하고 다시 확인함: 새 시험 OK, `audit_stage.py` errors=0. `ran_floor.floor_error` 를 직접 불러 기록 점검만 있는 카드는 걸리지 않고, 시험 명령이 있는 카드는 모두 read 면 걸리고, ran 하나 또는 `- Checked` 를 댄 read 면 걸리지 않음을 봄. 보관 카드에서 method 표시가 있는 승인 28줄 중 하한이 거절할 줄은 0줄(method 표시가 없는 옛 승인 14줄은 하한이 읽을 표시가 없어 세지 않음).
+- Follow-up candidates: registered 0, discarded 0
 
 ## Verification
