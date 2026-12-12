@@ -15,7 +15,7 @@ promotion: pending
 review: pending
 scope: stage/operations,stage/skills,stage/CHANGELOG.md,.stage/operations,.gitattributes
 promotes:
-decision_refs:
+decision_refs: DE-00000109
 ---
 
 # W-00000459 PO 세션이 PR 을 합치기 전에 PR 브랜치에 main 을 git 으로 먼저 합치게 절차를 바꾼다
@@ -63,15 +63,14 @@ M-00000005 의 완료 기준 다섯째 줄은 "두 세션이 동시에 카드를
 
 ## Next action
 
-PM 세션 `local_c2a35314-f0c6-450d-a8de-d6b6ba8dd42f` 이 정할 것 두 가지의 답을 기다린다. PO 세션이 사용자에게 물어 답을 보낸다.
-
-Waiting on user: 릴리스 PR 도 늘 먼저 main 을 합치게 할지(합쳐졌으면 push 전에 `--check-released` 를 실행), 릴리스 PR 은 빼고 머지 버튼이 거절할 때만 예외 절차를 따르게 할지
-Waiting on user: PR 을 합치는 절차를 `stage/operations/cloud-execution.md` 의 새 절에 둘지, `stage/skills/stage-orchestra/sessions-guide.md` 에 둘지
+PM 세션이 두 결정대로 확정해 커밋하고 보고하면 PO 세션이 확인한다.
 
 ## Related truth
 
 ## Sessions
 
 ## Progress
+
+- 2026-12-12 PM 세션 `local_c2a35314-f0c6-450d-a8de-d6b6ba8dd42f` 이 정할 것 두 가지(릴리스 PR 을 어떻게 다루는가, 절차를 어느 문서에 두는가)를 가져왔다. 사용자가 PO 세션에서 둘 다 PM 세션이 추천한 A 를 골랐다("네, 둘 다 A로"). DE-00000109 에 적었다.
 
 ## Verification
