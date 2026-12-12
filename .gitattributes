@@ -7,8 +7,9 @@
 # closed cards in 13 of 18 cases). The active, review, and planned work lists are
 # therefore not files at all; Stage derives them from card status.
 #
-# GitHub's merge button ignores this attribute. When a pull request conflicts only in
-# these files, merge the base branch into the pull request branch with git first.
+# GitHub's merge button ignores this attribute. Before merging any pull request, merge the
+# base branch into the pull request branch with git and push; do it always, not only when
+# the button reports a conflict (stage/operations/cloud-execution.md, "Merge a pull request").
 
 # Plugin changelogs: card work only adds lines under `## Unreleased`.
 CHANGELOG.md merge=union

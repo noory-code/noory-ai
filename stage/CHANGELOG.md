@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Have the PO session merge the base branch into a pull request's branch with git before every
+  merge (`W-00000459`): `operations/cloud-execution.md` gains "Merge a pull request". Before the
+  merge button, the PO session runs `git fetch origin` and `git merge origin/<base branch>` on
+  the pull request's branch and pushes, for every pull request and not only for one the button
+  reports as conflicting; it then counts the CI jobs of the new head commit. GitHub's merge
+  button ignores `merge=union`, so it refused a pull request whose branch and base had each
+  added a `CHANGELOG.md` line or an archive index row, and the procedure began only after that
+  refusal. A release branch that takes a card's entry this way runs
+  `release_plugin.py <plugin-directory> --check-released` before the push. `stage-orchestra`,
+  "Close and merge", `stage-drive`, and the `.gitattributes` comment point to that section; the
+  `ci_jobs_before_merge` rule moved there from `stage-orchestra`.
+  `scripts/tests/test_merge_before_button.py` merges two branches of that shape both ways.
 - Have a device session write each check in a new file instead of on the card (`W-00000458`):
   a session on the user's machine that is not the PO session writes one file per criterion,
   `.stage/state/checks/<W-id>/<criterion number>-<os>-<UTC time>.md`, holding one `- Checked`

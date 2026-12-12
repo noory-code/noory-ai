@@ -48,6 +48,13 @@
   머지로 실행했을 때 18번 가운데 13번이 그랬다.
 - `.gitattributes` 는 합치는 쪽 체크아웃의 것을 쓴다. 양쪽 모두에 없으면 예전처럼 충돌한다.
 - union 으로 합친 줄의 순서는 두 브랜치가 더한 순서를 따르지 않을 수 있다.
-- GitHub 의 머지 버튼은 `merge=union` 을 따르지 않는다(W-00000377 에서 PR 두 개로 확인). PR 이 `CHANGELOG.md` 나
-  `official/**/archive/index.md` 에서만 충돌한다고 나오면 PR 브랜치에서 `git fetch origin` 과
-  `git merge origin/main` 을 실행하고 push 한 뒤 머지 버튼을 누른다. git 이 union 으로 합친다.
+- GitHub 의 머지 버튼은 `merge=union` 을 따르지 않는다(W-00000377 에서 PR 두 개로 확인). 그래서 PO 세션은
+  PR 을 합칠 때마다 머지 버튼을 누르기 전에 PR 브랜치에서 `git fetch origin` 과 `git merge origin/main` 을
+  실행하고 push 한다. 버튼이 충돌이라고 할 때만이 아니라 늘 그렇게 한다. git 이 union 으로 합치므로 줄을 손으로
+  고치지 않는다. push 하면 PR 의 head 가 바뀌어 CI 가 다시 실행되므로, 새 head 의 CI 를 읽은 뒤에 버튼을 누른다.
+  절차는 `stage/operations/cloud-execution.md` 의 "Merge a pull request" 가 소유한다.
+- 릴리스 PR 도 같다. `git merge origin/main` 이 `Already up to date.` 라고 하면 그대로 진행한다. main 에 새 커밋이
+  있어 실제로 합쳐졌으면 push 하기 전에 릴리스 검사를 실행하고, 실패하면 저장소 `CLAUDE.md` 의 Plugin Changes
+  3번대로 그 줄을 `## Unreleased` 로 옮긴다. `stage/` 의 릴리스 검사는 CI(`.github/workflows/stage.yml`)가 실행하는
+  명령과 같다: `python3 stage/scripts/release_plugin.py stage --check-released --since 0.67.0`. `--since` 를 빼면
+  0.67.0 보다 앞선 릴리스의 줄까지 나와 이 저장소에서는 늘 실패한다.
