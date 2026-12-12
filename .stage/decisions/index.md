@@ -30,3 +30,4 @@
 | DE-00000107 | 커밋 관문은 충돌을 푼 머지 커밋을 어느 명령으로 만들든 통과시킨다 | decided | [W-00000450](../official/work/archive/items/W-00000450/_story.md) | archived | [pending/DE-00000107.md](pending/DE-00000107.md) |
 | DE-00000108 | 기기 세션은 확인을 카드에 적지 않고 확인마다 새 파일에 적으며, PO 세션이 그 줄을 카드에 옮긴다 | decided | [W-00000458](../official/work/archive/items/W-00000458/_story.md) | archived | [pending/DE-00000108.md](pending/DE-00000108.md) |
 | DE-00000109 | PO 세션은 릴리스 PR 을 포함해 모든 PR 을 합치기 전에 main 을 먼저 합치고, 그 절차는 `cloud-execution.md` 한 곳에 둔다 | decided | [W-00000459](../official/work/archive/items/W-00000459/_story.md) | archived | [pending/DE-00000109.md](pending/DE-00000109.md) |
+| DE-00000110 | 릴리스 검사의 기준 버전은 플러그인의 CHANGELOG.md 에 표시 줄로 두고, `--since` 가 없을 때 스크립트가 읽는다 | decided | [W-00000460](../work/current/W-00000460/_story.md) | active | [pending/DE-00000110.md](pending/DE-00000110.md) |
