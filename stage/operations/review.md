@@ -65,7 +65,8 @@ whole `close_work.py` run by every check's budget plus that review budget. The
 review passes only when the command exits zero **and**
 that file holds a valid verdict with `approved: true`. A missing, malformed, or
 non-approving verdict fails the close even on a zero exit, and a zero exit with
-an approving verdict passes it whatever the command printed — reviewer prose is
+an approving verdict passes it whatever the command printed, unless the `ran` floor refuses it
+("The `ran` floor") — reviewer prose is
 human-readable context, and no label inside it decides the machine result. On a
 pass it sets `review: passed` and records the verdict on the card (see below).
 Fail-closed: a pending item whose
@@ -136,6 +137,52 @@ reviewer's tool calls, so it cannot tell a reviewer that wrote `ran` without run
 reviewer decides which criteria need a run. DE-00000101 chose this knowingly; a verdict that
 claims to have seen what its named command cannot show is the stated reason to add a check of
 the tool calls.
+
+### The `ran` floor
+
+A card that stores a check command closes only when the reviewer ran something (DE-00000111).
+Without the floor, a reviewer that could run nothing — another venue, another OS, a sandbox
+without a shell — and wrote `read` where `unable` was due would approve the work.
+`scripts/ran_floor.py` computes it; `close_work.py` applies it after a review that otherwise
+passes.
+
+```yaml
+settings:
+  key: review.ran_floor_exempt_checks
+  value: an array of non-empty command strings; absent means []
+  holds: the project's record checks, which judge the records and not the card's change (this
+    repository: `python3 stage/scripts/audit_stage.py --project-root .`)
+  match: exact, after every run of whitespace in both commands is collapsed to one space
+  malformed: the audit reports `REVIEW004` (error), and `close_work.py` stops before the checks
+    run
+floor_applies_when:
+  - the verdict approves the work
+  - the card's `acceptance` stores at least one command that is not in the exempt list
+floor_holds_when:
+  - at least one criterion has method `ran`
+  - every criterion has method `read` and each reason names the kind of its line from "A check
+    recorded on the card" (`- Checked`, `- User verdict`, `- Observed`), as the reviewer rules
+    there already require
+floor_fails:
+  - the close fails and prints which stored checks put the card under the floor
+  - the review is recorded as `rejected` with the verdict's own marks, so a `rejected` line whose
+    marks are all `PASS` and hold no `ran` is a floor rejection; it counts into `- Load at close`
+    like any rejection
+unchanged:
+  - a card with no stored `acceptance`, or with only exempt commands; checks passed with
+    `--check` at close do not count
+  - a verdict that already rejects the work
+  - each criterion's own verdict and method
+```
+
+The floor's input is what the reviewer says about itself, like every method mark: a reviewer
+that writes `ran` without running passes it. It turns a reviewer that could not run into a
+failed close, not a reviewer that would not.
+
+The floor came from M-00000006's completion criterion, not from an observed false approval: when
+it was added, none of the 25 archived cards with method marks had an approval it would have
+refused (DE-00000111, "Follow-up"). A floor rejection resolved by the reviewer running a command
+unrelated to every criterion is the decision's stated reason to be revisited.
 
 ## What the close sees of the reviewer
 

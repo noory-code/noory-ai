@@ -31,3 +31,4 @@
 | DE-00000108 | 기기 세션은 확인을 카드에 적지 않고 확인마다 새 파일에 적으며, PO 세션이 그 줄을 카드에 옮긴다 | decided | [W-00000458](../official/work/archive/items/W-00000458/_story.md) | archived | [pending/DE-00000108.md](pending/DE-00000108.md) |
 | DE-00000109 | PO 세션은 릴리스 PR 을 포함해 모든 PR 을 합치기 전에 main 을 먼저 합치고, 그 절차는 `cloud-execution.md` 한 곳에 둔다 | decided | [W-00000459](../official/work/archive/items/W-00000459/_story.md) | archived | [pending/DE-00000109.md](pending/DE-00000109.md) |
 | DE-00000110 | 릴리스 검사의 기준 버전은 플러그인의 CHANGELOG.md 에 표시 줄로 두고, `--since` 가 없을 때 스크립트가 읽는다 | decided | [W-00000460](../official/work/archive/items/W-00000460/_story.md) | archived | [pending/DE-00000110.md](pending/DE-00000110.md) |
+| DE-00000111 | 닫기 리뷰의 ran 하한은 프로젝트가 지정한 기록 점검 명령 밖의 검사 명령이 있는 카드에 걸고, 기록된 확인으로만 판정한 기준은 예외로 둔다 | decided | [W-00000461](../official/work/archive/items/W-00000461/_story.md) | archived | [pending/DE-00000111.md](pending/DE-00000111.md) |

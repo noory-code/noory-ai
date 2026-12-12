@@ -41,7 +41,8 @@
       "design": "standard",
       "implementation": "standard",
       "promotion": "off"
-    }
+    },
+    "ran_floor_exempt_checks": ["python3 stage/scripts/audit_stage.py --project-root ."]
   },
   "limits": {
     "max_attempts_per_item": 3,

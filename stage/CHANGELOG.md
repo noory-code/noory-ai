@@ -5,6 +5,15 @@
 
 ## Unreleased
 
+- Refuse a close review that approves a card storing a check command while judging no criterion
+  by running (`W-00000461`, DE-00000111). `close_work.py` fails the close and records the review
+  as `rejected` when the verdict approves, the card's `acceptance` holds a command outside the
+  new `review.ran_floor_exempt_checks` list in `settings.json`, and no criterion has method `ran`.
+  A verdict whose every criterion is `read` from a recorded check line (`- Checked`,
+  `- User verdict`, `- Observed`) still closes, and so does a card with no stored checks or only
+  exempt ones. The list matches commands after collapsing whitespace; this repository exempts
+  its records audit, and the templates ship `[]`. The audit reports a malformed list as
+  `REVIEW004` (error). `operations/review.md` gains "The `ran` floor".
 - Read the oldest release section `release_plugin.py --check-released` compares from a
   `<!-- check-released-since: x.y.z -->` line above the plugin changelog's first section heading
   (`W-00000460`, DE-00000110). The command the repository `CLAUDE.md` gives for a release branch
