@@ -28,6 +28,7 @@ import stage_guard  # noqa: E402
 import audit_close_evidence  # noqa: E402
 import audit_model_tier  # noqa: E402
 import close_record  # noqa: E402
+import ran_floor  # noqa: E402
 import guidance_docs  # noqa: E402
 import refresh_decision_index  # noqa: E402
 import refresh_index_titles  # noqa: E402
@@ -1966,6 +1967,9 @@ class Audit:
                             f"review.stages has an unknown stage `{name}` (known: {list(stage_guard.REVIEW_STAGES)})",
                             settings_path,
                         )
+            _exempt, exempt_error = ran_floor.exempt_checks(review)
+            if exempt_error:
+                self.error("REVIEW004", exempt_error, settings_path)
             audit_close_evidence.audit_review_methods(review, settings_path, self.warning)
 
     def known_kinds(self) -> set[str]:

@@ -20,6 +20,7 @@
       "design": "off",
       "implementation": "off",
       "promotion": "off"
-    }
+    },
+    "ran_floor_exempt_checks": []
   }
 }

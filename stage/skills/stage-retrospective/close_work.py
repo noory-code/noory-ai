@@ -82,6 +82,7 @@ from driver_environment import (  # noqa: E402
 )
 from driver_model_fallback import run_with_model_fallbacks  # noqa: E402
 import audit_stage  # noqa: E402
+import ran_floor  # noqa: E402
 import review_containment  # noqa: E402
 import review_material  # noqa: E402
 import work_load  # noqa: E402
@@ -453,9 +454,14 @@ def reviewer_label(command: str, fallback: str = "reviewer") -> str:
     return label
 
 
-def review_record_line(path: Path, reviewer: str, day: str) -> str:
+def review_record_line(
+    path: Path, reviewer: str, day: str, *, rejected: bool = False
+) -> str:
     """One committed line per review: who judged, the outcome, and each criterion's
     verdict and method.
+
+    `rejected` records the review as rejected although its verdict approves, for a close
+    that refused the verdict (the `ran` floor, `ran_floor.py`): every mark then reads PASS.
 
     Reasons stay in the uncommitted work log. Raises RuntimeError when the verdict
     file holds no valid verdict, because then there is no judgement to record.
@@ -470,20 +476,28 @@ def review_record_line(path: Path, reviewer: str, day: str) -> str:
         f"{number} {entry['verdict']} {entry['method']}"
         for number, entry in enumerate(criteria, 1)
     )
-    outcome = "approved" if verdict["approved"] is True else "rejected"
+    outcome = "approved" if verdict["approved"] is True and not rejected else "rejected"
     return f"- Review at close {day} by {one_line(reviewer)}: {outcome} ({marks})"
 
 
 def record_rejected_review(
-    item_path: Path, verdict_path: Path, reviewer: str, traces_line: str = ""
+    item_path: Path,
+    verdict_path: Path,
+    reviewer: str,
+    traces_line: str = "",
+    *,
+    floor_failed: bool = False,
 ) -> bool:
     """Leave a rejecting verdict on the still-open card; False when there was none.
 
     `traces_line` is that review's `- Reviewer traces at close` line, written after it.
+    `floor_failed` records an approving verdict the `ran` floor refused as rejected.
     """
 
     try:
-        line = review_record_line(verdict_path, reviewer, date.today().isoformat())
+        line = review_record_line(
+            verdict_path, reviewer, date.today().isoformat(), rejected=floor_failed
+        )
         if traces_line:
             line += f"\n{traces_line}"
         text = item_path.read_text(encoding="utf-8")
@@ -937,6 +951,17 @@ def run_close_review(
     return True, ""
 
 
+def ran_floor_rejection(
+    verdict_path: Path, acceptance: tuple[str, ...], exempt: frozenset[str]
+) -> str:
+    """Why a passed review's approving verdict does not meet the `ran` floor, or ""."""
+
+    verdict, error = load_review_verdict(verdict_path)
+    if error or verdict is None:
+        return ""
+    return ran_floor.floor_error(verdict, acceptance, exempt)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Close a Stage work item by running its checks.")
     parser.add_argument("--project-root", default=".")
@@ -1218,6 +1243,17 @@ def main() -> int:
         except RuntimeError as exc:
             print(f"{args.item}: {exc}; work item unchanged", file=sys.stderr)
             return 1
+    ran_floor_exempt: frozenset[str] = frozenset()
+    if review_expected:
+        exempt, exempt_error = ran_floor.exempt_checks(load_review_config(stage_root))
+        if exempt is None:
+            print(
+                f"{args.item}: review config unusable (fix .stage/settings.json): "
+                f"{exempt_error}; work item unchanged",
+                file=sys.stderr,
+            )
+            return 1
+        ran_floor_exempt = exempt
     check_results: list[tuple[str, str]] = []
     for command in checks:
         ok, block, raw = run_check(
@@ -1334,6 +1370,27 @@ def main() -> int:
             )
             return 1
         review_passed = True
+
+    if review_passed:
+        floor_error = ran_floor_rejection(
+            review_verdict_path(stage_root, work_item.item_id),
+            work_item.acceptance,
+            ran_floor_exempt,
+        )
+        if floor_error:
+            recorded = record_rejected_review(
+                item_path,
+                review_verdict_path(stage_root, work_item.item_id),
+                reviewer,
+                traces_record_line(review_traces),
+                floor_failed=True,
+            )
+            print(
+                f"{args.item}: review did not pass; {review_failure_note(recorded)}:\n"
+                f"{floor_error}",
+                file=sys.stderr,
+            )
+            return 1
 
     close_date = date.today().isoformat()
     evidence = check_record_line(checks, close_date)

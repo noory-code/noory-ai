@@ -150,6 +150,10 @@
   // -- <reviewer command>. Shell syntax that captures and appends output runs in a POSIX
   // shell or in cmd.exe, never both (docs/SCHEMA_V4.md). A merged verdict retains
   // every criterion and adds reviewed_in_round so carried results are explicit.
+  // ran_floor_exempt_checks lists record-check commands (for example the Stage audit). A card
+  // whose acceptance stores any other command closes only when the reviewer judged at least
+  // one criterion with method ran, or judged every criterion read from a recorded check line
+  // (operations/review.md, "The ran floor"). Commands match after whitespace is collapsed.
   "review": {
     "reviewers": {
       "claude": "",
@@ -166,6 +170,7 @@
       "design": "off",
       "implementation": "off",
       "promotion": "off"
-    }
+    },
+    "ran_floor_exempt_checks": []
   }
 }
