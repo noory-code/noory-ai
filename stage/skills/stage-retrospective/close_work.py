@@ -52,7 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "hooks"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from lifecycle_paths import v4_lifecycle_paths  # noqa: E402
 from stage_process import run_bounded  # noqa: E402
-from stage_record_paths import record_path  # noqa: E402
+from stage_record_paths import check_file_paths, record_path  # noqa: E402
 from stage_paths import (  # noqa: E402
     ACTIVE_TOPOLOGY_V4,
     active_topology,
@@ -1095,6 +1095,23 @@ def main() -> int:
         print(
             f"{args.item}: uncommitted path(s) inside scope: {', '.join(dirty_paths)}; "
             f"required order: {ORDER_CONTRACT}",
+            file=sys.stderr,
+        )
+        return 1
+
+    # The reviewer judges a machine-only criterion from the card's `- Checked` line. A check
+    # still in its file is one the card does not carry, so the review would not see it
+    # (W-00000458).
+    pending_checks = check_file_paths(stage_root, args.item)
+    if pending_checks:
+        names = ", ".join(
+            path.relative_to(stage_root.parent).as_posix() for path in pending_checks
+        )
+        print(
+            f"{args.item}: check file(s) not copied onto the card: {names}; copy each file's "
+            "`- Checked` line to the card's `## Verification`, delete the file in the same "
+            "commit, then close (`operations/cloud-execution.md`, \"Merge a card that waits "
+            "for the user's machine\")",
             file=sys.stderr,
         )
         return 1

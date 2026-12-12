@@ -572,6 +572,34 @@ class CloseWorkTest(unittest.TestCase):
             self.assertEqual(proc.returncode, 1)
             self.assertIn("retrospective", proc.stderr)
 
+    def test_refuses_while_a_check_file_is_not_copied_onto_the_card(self):
+        """W-00000458: the reviewer reads the card, so a check left in its file is not seen."""
+        tmp, root = self.make()
+        with tmp:
+            check = root / ".stage/state/checks/W-00000001/2-windows-20261212T031500Z.md"
+            check.parent.mkdir(parents=True)
+            check.write_text("- Checked 2026-12-12 on Windows 11 at abc1234: 2 — held; x — y\n", encoding="utf-8")
+            other = root / ".stage/state/checks/W-00000002/1-macos-20261212T031500Z.md"
+            other.parent.mkdir(parents=True)
+            other.write_text("- Checked 2026-12-12 on macOS at abc1234: 1 — held; x — y\n", encoding="utf-8")
+
+            proc = run(root, "W-00000001", "--check", PASSING_CHECK)
+
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn(
+                "W-00000001: check file(s) not copied onto the card: "
+                ".stage/state/checks/W-00000001/2-windows-20261212T031500Z.md",
+                proc.stderr,
+            )
+            self.assertNotIn("W-00000002", proc.stderr)
+            item = (root / ".stage/work/current/W-00000001/_story.md").read_text(encoding="utf-8")
+            self.assertIn("status: active", item)
+
+            # Another card's check file does not hold this card back.
+            check.unlink()
+            proc = run(root, "W-00000001", "--check", PASSING_CHECK)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
     def test_refuses_missing_retro_file(self):
         tmp, root = self.make(with_ref_file=False)
         with tmp:

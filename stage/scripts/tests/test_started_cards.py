@@ -21,6 +21,7 @@ SCRIPT = STAGE / "scripts" / "started_cards.py"
 TEMPLATE_ROOT = STAGE / "templates" / "v4" / "project-stage"
 CURRENT = ".stage/work/current"
 ARCHIVE = ".stage/official/work/archive/items"
+CHECKS = ".stage/state/checks"
 
 
 def git(root: Path, *args: str, when: int = 0) -> str:
@@ -161,6 +162,61 @@ class StartedCardsTest(unittest.TestCase):
         self.assertEqual(1, out.count("pick A or B"))
         self.assertIn("next action: - Close after the answer", out)
 
+    def check_file(self, item: str, name: str, line: str) -> None:
+        path = self.root / CHECKS / item / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(line + "\n", encoding="utf-8")
+
+    def test_check_files_on_fetched_branches_are_listed_beside_the_waiting_lines(self) -> None:
+        """W-00000458: a device session writes a check file and leaves the card alone."""
+        self.card("W-00000001", next_action="- Waiting on user: run it on Windows (criterion 2)")
+        self.commit("merge with the card open")
+        self.branch("device-windows")
+        self.check_file(
+            "W-00000001", "2-windows-20261212T031500Z.md",
+            "- Checked 2026-12-12 on Windows 11 at abc1234: 2 — held; run — 3 passed",
+        )
+        self.commit("windows check")
+        self.branch("device-mac")
+        self.check_file(
+            "W-00000001", "1-macos-20261212T040000Z.md",
+            "- Checked 2026-12-12 on macOS 27 at abc1234: 1 — held; run — 3 passed",
+        )
+        self.commit("mac check")
+        git(self.root, "checkout", "-q", "main")
+
+        out = self.run_script().stdout
+
+        # The waiting line is printed as before.
+        self.assertIn("## Waiting in the records: 1", out)
+        self.assertIn("- W-00000001: Waiting on user: run it on Windows (criterion 2)", out)
+        self.assertIn("## Checks recorded, not on the card yet: 2", out)
+        self.assertIn(
+            "- W-00000001: - Checked 2026-12-12 on macOS 27 at abc1234: 1 — held; run — 3 passed "
+            f"(`{CHECKS}/W-00000001/1-macos-20261212T040000Z.md` on `device-mac`)",
+            out,
+        )
+        self.assertIn(
+            "- W-00000001: - Checked 2026-12-12 on Windows 11 at abc1234: 2 — held; run — 3 passed "
+            f"(`{CHECKS}/W-00000001/2-windows-20261212T031500Z.md` on `device-windows`)",
+            out,
+        )
+
+    def test_a_check_file_on_several_refs_is_listed_once_and_none_is_a_zero(self) -> None:
+        self.assertIn("## Checks recorded, not on the card yet: 0\n", self.run_script().stdout)
+
+        self.card("W-00000001")
+        self.check_file("W-00000001", "1-macos-20261212T040000Z.md", "- Checked 2026-12-12 on macOS: 1 — held")
+        self.commit("the device session's pull request was merged")
+        self.branch("later")
+        (self.root / "code.txt").write_text("code\n", encoding="utf-8")
+        self.commit("code")
+
+        out = self.run_script().stdout
+
+        self.assertIn("## Checks recorded, not on the card yet: 1", out)
+        self.assertEqual(1, out.count("1-macos-20261212T040000Z.md"))
+
     def test_blocked_cards_open_decisions_and_questions_are_waiting(self) -> None:
         self.card("W-00000001", status="blocked", next_action="Ask which venue")
         stage = self.root / ".stage"
@@ -236,6 +292,64 @@ class StartedCardsTest(unittest.TestCase):
 
         self.assertEqual(2, proc.returncode)
         self.assertIn("pass --base <ref>", proc.stderr)
+
+    def merge(self, branch: str) -> subprocess.CompletedProcess[str]:
+        env = dict(os.environ, GIT_AUTHOR_DATE="1700009000 +0000", GIT_COMMITTER_DATE="1700009000 +0000")
+        return subprocess.run(
+            ["git", "merge", "--no-edit", "-q", branch],
+            cwd=str(self.root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+        )
+
+    def test_two_device_branches_that_each_wrote_a_check_file_merge_without_a_conflict(self) -> None:
+        """W-00000458: two device sessions record different criteria of one card."""
+        self.card("W-00000001", next_action="- Waiting on user: Windows (2)\n- Waiting on user: Mac (1)")
+        self.commit("merge with the card open")
+        windows = "- Checked 2026-12-12 on Windows 11 at abc1234: 2 — held; run — 3 passed"
+        mac = "- Checked 2026-12-12 on macOS 27 at abc1234: 1 — held; run — 3 passed"
+        self.branch("device-windows")
+        self.check_file("W-00000001", "2-windows-20261212T031500Z.md", windows)
+        self.commit("windows check")
+        self.branch("device-mac")
+        self.check_file("W-00000001", "1-macos-20261212T040000Z.md", mac)
+        self.commit("mac check")
+        git(self.root, "checkout", "-q", "main")
+        card_before = (self.root / CURRENT / "W-00000001/_story.md").read_bytes()
+
+        first = self.merge("device-windows")
+        second = self.merge("device-mac")
+
+        self.assertEqual(0, first.returncode, first.stdout + first.stderr)
+        self.assertEqual(0, second.returncode, second.stdout + second.stderr)
+        self.assertEqual("", git(self.root, "status", "--porcelain"))
+        folder = self.root / CHECKS / "W-00000001"
+        self.assertEqual(
+            {"1-macos-20261212T040000Z.md": mac + "\n", "2-windows-20261212T031500Z.md": windows + "\n"},
+            {path.name: path.read_text(encoding="utf-8") for path in folder.iterdir()},
+        )
+        self.assertEqual(card_before, (self.root / CURRENT / "W-00000001/_story.md").read_bytes())
+
+    def test_two_device_branches_that_each_wrote_on_the_card_conflict(self) -> None:
+        """The earlier procedure, kept as the contrast the test above is measured against."""
+        self.card("W-00000001")
+        self.commit("merge with the card open")
+        card = self.root / CURRENT / "W-00000001/_story.md"
+        base = card.read_text(encoding="utf-8")
+        for branch, line in (("device-windows", "- Checked on Windows: 2"), ("device-mac", "- Checked on macOS: 1")):
+            self.branch(branch)
+            card.write_text(base + line + "\n", encoding="utf-8")
+            self.commit(branch)
+        git(self.root, "checkout", "-q", "main")
+
+        self.assertEqual(0, self.merge("device-windows").returncode)
+        second = self.merge("device-mac")
+
+        self.assertNotEqual(0, second.returncode)
+        self.assertIn("CONFLICT", second.stdout + second.stderr)
 
 
 if __name__ == "__main__":
