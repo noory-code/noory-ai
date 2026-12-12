@@ -373,3 +373,4 @@
 | W-00000456 | completed | [items/W-00000456/_story.md](items/W-00000456/_story.md) | 카드 한 장에 쓰는 문서의 줄 수를 다시 재서 2026-11-20 값과 나란히 적는다 |
 | W-00000457 | completed | [items/W-00000457/_story.md](items/W-00000457/_story.md) | 새 세션이 메모 색인 없이 다음 할 일을 말하는지, 도면 한 장으로 레이어를 말하는지 확인한다 |
 | W-00000458 | completed | [items/W-00000458/_story.md](items/W-00000458/_story.md) | 기기 세션이 카드를 고치지 않고 확인마다 새 파일을 쓰게 절차와 도구를 바꾼다 |
+| W-00000459 | completed | [items/W-00000459/_story.md](items/W-00000459/_story.md) | PO 세션이 PR 을 합치기 전에 PR 브랜치에 main 을 git 으로 먼저 합치게 절차를 바꾼다 |

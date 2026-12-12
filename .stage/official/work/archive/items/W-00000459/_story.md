@@ -7,12 +7,13 @@ environment: local-no-codex
 milestone: M-00000005
 autonomous: false
 acceptance: []
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000459
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: stage/operations,stage/skills,stage/CHANGELOG.md,.stage/operations,.gitattributes
 promotes:
 decision_refs: DE-00000109
@@ -79,3 +80,7 @@ PO 세션이 사용자에게 물은 뒤 PM 세션의 브랜치를 가져와 회�
 - Follow-up candidate: 저장소 `CLAUDE.md` 의 Plugin Changes 3번이 적은 명령 `release_plugin.py <plugin-directory> --check-released` 가 `stage` 에서 늘 실패한다 — evidence: `python3 stage/scripts/release_plugin.py stage --check-released` 를 실행하면 "stage/CHANGELOG.md: released sections gained lines after their release commit" 와 0.51.0 절의 줄이 나온다. CI 는 `--since 0.67.0` 을 붙여 실행한다(`.github/workflows/stage.yml:110`). PO 세션이 `26bf50f1` 에서 다시 실행해 같은 글을 보았다.
 
 ## Verification
+
+- Checks at close 2026-12-12: 4 passed — `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 -m unittest tests.test_plugin_contracts -q`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-12 by claude_review_companion: approved (1 PASS read, 2 PASS ran)
+- Load at close 2026-12-12: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
