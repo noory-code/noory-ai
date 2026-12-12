@@ -9,12 +9,13 @@ autonomous: false
 acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -p test_close_work_ran_floor.py -q"
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000461
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: stage/skills/stage-retrospective,stage/operations,stage/scripts,stage/CHANGELOG.md,.stage/settings.json,stage/templates,stage/docs/BLUEPRINT.md
 promotes:
 decision_refs: DE-00000111
@@ -54,7 +55,7 @@ M-00000006 의 완료 기준 '닫기 리뷰어가 카드의 검사를 직접 실
 
 ## Next action
 
-- PO 세션이 d37a5fd5 에서 닫기 리뷰를 돌린다.
+- 닫혔다. PR 로 main 에 합친다.
 ## Related truth
 
 ## Sessions
@@ -68,4 +69,18 @@ M-00000006 의 완료 기준 '닫기 리뷰어가 카드의 검사를 직접 실
 - 2026-12-12 PO 세션이 8b76e287 을 d37a5fd5 로 squash 하고 다시 확인함: 새 시험 OK, `audit_stage.py` errors=0. `ran_floor.floor_error` 를 직접 불러 기록 점검만 있는 카드는 걸리지 않고, 시험 명령이 있는 카드는 모두 read 면 걸리고, ran 하나 또는 `- Checked` 를 댄 read 면 걸리지 않음을 봄. 보관 카드에서 method 표시가 있는 승인 28줄 중 하한이 거절할 줄은 0줄(method 표시가 없는 옛 승인 14줄은 하한이 읽을 표시가 없어 세지 않음).
 - Follow-up candidates: registered 0, discarded 0
 
+### Executor report at close — 2026-12-12
+
+```
+What changed: Added `stage/scripts/ran_floor.py`, which computes the `ran` floor of DE-00000111: an approving verdict fails when the card's `acceptance` stores a command outside `review.ran_floor_exempt_checks` (matched after collapsing whitespace) and no criterion has method `ran`, unless every criterion is `read` and each reason names a recorded-check line kind (`- Checked`, `- User verdict`, `- Observed`). `close_work.py` validates the exempt list before the checks run (fails closed), applies the floor after a review that otherwise passes on both the autonomous and the `review: pending` path, and records a floor rejection as `rejected` with the verdict's own marks. The audit reports a malformed list as `REVIEW004` (error). `.stage/settings.json` exempts `python3 stage/scripts/audit_stage.py --project-root .`; both settings templates ship `[]`. `operations/review.md` gains "The `ran` floor" and its pass rule names the floor. CHANGELOG `## Unreleased` and the BLUEPRINT layer table name the change. New tests: `stage/scripts/tests/test_close_work_ran_floor.py` (16).
+Why: W-00000461's success criteria and M-00000006's completion criterion that a close review which could not run the card's checks does not pass.
+Decisions made: Followed DE-00000111 (D1-B, D2 exact match `review.ran_floor_exempt_checks`, D3 reason names the line kind). How-details settled in one file each: the floor lives in `stage/scripts/ran_floor.py` (not in `close_work.py`) so the audit can share the list validation; the floor runs in `close_work.py` `main` after either review path, leaving `run_close_review`'s return shape unchanged; a floor rejection is written as `rejected (<marks>)` with no suffix because `work_load.py` requires the line to end at `)`; only stored `acceptance` counts, not `--check`. Crossing outside scope: `stage/docs/BLUEPRINT.md` gains `scripts/ran_floor.py` in the 검증 row, because `stage/CLAUDE.md` requires a new code file under `scripts/` to be added to the layer table in the same change. `stage/skills/stage-audit/SKILL.md` was not changed: its code table does not list REVIEW001/REVIEW002 either.
+Work not done: The driver's in-loop review acceptance (`stage/scripts/driver_review.py`) does not apply the floor; an autonomous card that the driver's reviewer approves without `ran` fails at `close_work.py`'s own review instead. The review command prompts in settings were not changed to mention the floor. Windows and macOS runs of the new tests are left to CI. No real close review was run against the floor.
+```
+
 ## Verification
+
+- Checks at close 2026-12-12: 4 passed — `python3 -m unittest discover -s stage/scripts/tests -p test_close_work_ran_floor.py -q`; `python3 stage/scripts/audit_stage.py --project-root .`; `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s stage/scripts/tests -q`
+- Review at close 2026-12-12 by claude_review_companion: approved (1 PASS ran, 2 PASS ran)
+- Load at close 2026-12-12: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
+- The close review was a same-model review (Claude stand-in `claude_review_companion.py` through `STAGE_CODEX_COMPANION`, because the routed Codex companion is not installed in this cloud session), not a cross-venue one. It was the first close under the `ran` floor this card adds: the card stores a check outside `review.ran_floor_exempt_checks`, and the reviewer judged both criteria with method `ran`.
