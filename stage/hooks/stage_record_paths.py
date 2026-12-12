@@ -10,6 +10,9 @@ from pathlib import Path
 FRONTMATTER_ID_RE = re.compile(r"^id:[ \t]*(?P<record_id>\S+)[ \t]*$", re.MULTILINE)
 EPIC_RECORD_NAME = "_epic.md"
 STORY_RECORD_NAME = "_story.md"
+# Where a device session writes one file per check (`operations/cloud-execution.md`, "Merge a
+# card that waits for the user's machine"), relative to `.stage`: `<root>/<W-id>/<name>.md`.
+CHECK_FILES_ROOT = "state/checks"
 
 
 def record_paths(root: Path, *, pattern: str = "*.md") -> tuple[Path, ...]:
@@ -42,6 +45,19 @@ def record_paths(root: Path, *, pattern: str = "*.md") -> tuple[Path, ...]:
         ):
             matches.append(path)
     return tuple(sorted(matches, key=lambda path: path.parts))
+
+
+def check_file_paths(stage_root: Path, work_id: str) -> tuple[Path, ...]:
+    """Return the check files written for one card that still exist.
+
+    The PO session deletes a check file in the commit that copies its line onto the
+    card, so a file that exists is a check the card does not carry yet.
+    """
+
+    folder = stage_root / CHECK_FILES_ROOT / work_id
+    if not folder.is_dir():
+        return ()
+    return tuple(sorted(path for path in folder.glob("*.md") if path.is_file()))
 
 
 def record_path(root: Path, record_id: str) -> Path:

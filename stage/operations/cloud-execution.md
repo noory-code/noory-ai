@@ -258,7 +258,9 @@ starts at the PO session's start commit, so its diff is exactly the card's chang
      - if: a criterion names something only the user's machine or the user can show
        then: confirm `## Verification` has a `- Checked` or `- User verdict` line for it
          (`operations/review.md`, "A check recorded on the card"). When the check ran and only
-         prose records it, write the line from that prose and commit it first. When no check ran,
+         prose records it, write the line from that prose and commit it first. When a device
+         session recorded it in a check file, copy the line onto the card and delete the file
+         first (`when_the_users_check_arrives`). When no check ran,
          take "Merge a card that waits for the user's machine" or ask the user.
      - if: a criterion states a trial of a changed procedure or a new path
          (`operations/verification.md`, "Rules")
@@ -383,12 +385,14 @@ written_on_the_card:
     the PO session runs on can show:
     `Waiting on user: <what to run or look at, and on which machine> (<which criterion>). <the device-session sentence>`
   - the device-session sentence is one sentence on the same line, written in the project's
-    document language (`.stage/settings.json`, `language`). It says three things: the session
-    that runs this check writes a `- Checked` line on this card, it opens a pull request, and
-    it does not close the card. It ends with the pointer, kept in English as written:
+    document language (`.stage/settings.json`, `language`). It says four things: the session
+    that runs this check writes its `- Checked` line in a new file under
+    `.stage/state/checks/<this card's id>/`, it does not edit this card, it opens a pull
+    request, and it does not close the card. It ends with the pointer, kept in English as written:
     ``(`operations/cloud-execution.md`, "Merge a card that waits for the user's machine")``.
-    The token `- Checked` stays in English too. A device session gets no brief (DE-00000106):
-    it opens this card to write its line, so this sentence is where it reads where to stop. The
+    The token `- Checked` and the path, with the card's real id, stay in English too. A device
+    session gets no brief (DE-00000106): the user points it at this card, so this sentence is
+    where it reads where to write and where to stop. The
     whole line stays one line; `started_cards.py` prints it by its `Waiting on user:` start.
   - under `## Next action` — for an open criterion that states a trial, the next step in words:
     which work will run the trial and which session does it (<which criterion>). It is not a
@@ -407,17 +411,24 @@ when_the_check_runs_on_the_users_machine:
     to run the check; the PO session gives it no brief.
   the_device_session:
     - runs the check on a tree that holds the card's change
-    - writes it on the card's `## Verification` as one `- Checked` line per criterion
-      (`operations/review.md`, "A check recorded on the card", owns the form)
-    - commits that card file alone on a branch of its own, pushes the branch, and opens a pull
+    - writes one new file per criterion, `.stage/state/checks/<W-id>/<name>.md` (a check
+      file). The file holds one `- Checked` line and nothing else (`operations/review.md`,
+      "A check recorded on the card", owns the line's form)
+    - names the file `<criterion number>-<os>-<UTC time as YYYYMMDDTHHMMSSZ>.md`, for example
+      `2-windows-20261212T031500Z.md`: the criterion's number in the card's
+      `## Success criteria`, one lowercase word for the OS, and the time the check ran
+    - commits its check files alone on a branch of its own, pushes the branch, and opens a pull
       request against the base branch
     - if: the check shows that a criterion does not hold
       then: writes the line with `did not hold` and opens the pull request all the same; it
         fixes nothing
     - stops there (DE-00000105). It does not run `close_work.py` or `archive_work.py`, does not
       merge a pull request, its own included, and does not push to the base branch. It does not
-      change the card's frontmatter, `## Progress`, or `## Next action`, or the observation
-      that collects the deferred checks.
+      change the card (its frontmatter or any section), a check file another session wrote,
+      or the observation that collects the deferred checks.
+  why_a_file_per_check: the card has one writer, the PO session. Two device sessions that
+    check different criteria of one card add different files, so their branches merge without
+    a conflict and both checks remain.
   the_user:
     - tells the PO session that the check is done, and names the pull request or the card
   the_po_session:
@@ -429,9 +440,13 @@ when_the_check_runs_on_the_users_machine:
 when_the_users_check_arrives:
   - if: a device session recorded the check
     then: what arrives is the user's word that the check is done. Read the pull request's diff.
-      When it holds only `- Checked` lines under that card's `## Verification`, merge it and
+      When it only adds files under `.stage/state/checks/<that card's id>/`, merge it and
       continue from the updated base branch. When it changes anything else, do not merge it:
-      tell the user which paths it changes.
+      tell the user which paths it changes. Then, in one commit, copy each check file's
+      `- Checked` line onto the card's `## Verification` unchanged and delete the file. A check
+      file that exists is a check the card does not carry: `started_cards.py` lists it under
+      `## Checks recorded, not on the card yet`, and `close_work.py` stops while the card has
+      one, because the reviewer reads the card and not the file.
   - if: the user reports the result and no device session recorded it
     then: write it on the card's `## Verification` as one `- Checked` line per criterion
       (`operations/review.md`, "A check recorded on the card", owns the form: the date, the
