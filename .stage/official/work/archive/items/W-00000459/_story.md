@@ -2,14 +2,21 @@
 id: W-00000459
 title: PO 세션이 PR 을 합치기 전에 PR 브랜치에 main 을 git 으로 먼저 합치게 절차를 바꾼다
 kind: documentation
-venue:
+venue: claude
+environment: local-no-codex
 milestone: M-00000005
-status: captured
-priority:
 autonomous: false
 acceptance: []
-review: not_required
-scope: stage/operations,stage/skills,stage/CHANGELOG.md,.stage/operations
+status: archived
+terminal_disposition: accepted
+verification: passed
+retrospective: completed
+retrospective_ref: R-00000459
+promotion: deferred
+review: passed
+scope: stage/operations,stage/skills,stage/CHANGELOG.md,.stage/operations,.gitattributes
+promotes:
+decision_refs: DE-00000109
 ---
 
 # W-00000459 PO 세션이 PR 을 합치기 전에 PR 브랜치에 main 을 git 으로 먼저 합치게 절차를 바꾼다
@@ -57,4 +64,23 @@ M-00000005 의 완료 기준 다섯째 줄은 "두 세션이 동시에 카드를
 
 ## Next action
 
-PO 세션이 이 카드를 시작해 PM 세션에 맡긴다. W-00000458 과 `stage/skills` 와 `stage/operations` 를 함께 고치므로 두 카드를 동시에 실행하지 않는다.
+PO 세션이 사용자에게 물은 뒤 PM 세션의 브랜치를 가져와 회고를 쓰고 닫는다.
+
+## Related truth
+
+## Sessions
+
+- local_c2a35314-f0c6-450d-a8de-d6b6ba8dd42f — pm — 2026-12-12 — opened from the index: DE-00000107 (제목만 읽음)
+
+## Progress
+
+- 2026-12-12 PM 세션 `local_c2a35314-f0c6-450d-a8de-d6b6ba8dd42f` 이 정할 것 두 가지(릴리스 PR 을 어떻게 다루는가, 절차를 어느 문서에 두는가)를 가져왔다. 사용자가 PO 세션에서 둘 다 PM 세션이 추천한 A 를 골랐다("네, 둘 다 A로"). DE-00000109 에 적었다.
+- 2026-12-12 PM 세션 `local_c2a35314-f0c6-450d-a8de-d6b6ba8dd42f` 이 커밋 `26bf50f1`(브랜치 `claude/pm-w459`)을 보고했다. 성공 기준 두 가지를 채웠다고 했다. 고친 경로는 7개이고 그중 `stage/scripts/tests/test_merge_before_button.py` 는 범위 밖이라고 했다. 둘째 기준을 리뷰어가 다시 실행할 수 있게 테스트로 두었다고 했다. macOS 에서만 실행했고 실제 GitHub 머지 버튼으로는 해 보지 않았다고 했다.
+- 2026-12-12 PO 세션이 `26bf50f1` 을 확인했다. 시작 커밋 `f3d7c29a` 위의 커밋 하나이고 바뀐 파일은 7개다. PM 세션의 워크트리에서 `stage/scripts/tests` 의 `python3 -m unittest test_merge_before_button test_orchestra_skill test_changelog_union -q` 는 25개가 통과했고, 저장소 루트의 `python3 -m unittest tests.test_plugin_contracts -q` 는 11개가 통과했다. `release_plugin.py stage --check-released --since 0.67.0` 은 exit 0 이다. `cloud-execution.md` 의 새 절과 `.gitattributes` 의 주석을 읽었다. 새 절이 인용한 DE-00000107 의 제목은 인용한 뜻과 맞는다. 테스트 두 묶음 전체는 다시 실행하지 않았고 닫을 때 실행한다.
+- Follow-up candidate: 저장소 `CLAUDE.md` 의 Plugin Changes 3번이 적은 명령 `release_plugin.py <plugin-directory> --check-released` 가 `stage` 에서 늘 실패한다 — evidence: `python3 stage/scripts/release_plugin.py stage --check-released` 를 실행하면 "stage/CHANGELOG.md: released sections gained lines after their release commit" 와 0.51.0 절의 줄이 나온다. CI 는 `--since 0.67.0` 을 붙여 실행한다(`.github/workflows/stage.yml:110`). PO 세션이 `26bf50f1` 에서 다시 실행해 같은 글을 보았다.
+
+## Verification
+
+- Checks at close 2026-12-12: 4 passed — `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 -m unittest tests.test_plugin_contracts -q`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-12 by claude_review_companion: approved (1 PASS read, 2 PASS ran)
+- Load at close 2026-12-12: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)

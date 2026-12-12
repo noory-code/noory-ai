@@ -390,21 +390,15 @@ A device session (a session on the user's machine that is not this one) closes n
 writes its check in a new file, not on the card, and opens a pull request (DE-00000105). When
 the user says the check is done, copy it and close by `when_the_users_check_arrives` there.
 
-Before merging a pull request, count the CI jobs that did not pass. This applies to every pull
-request this session merges, on each of those paths: closing a PM session's card, merging a card
-that stays open, and merging a device session's pull request. Read the whole list of jobs, not
-the end of its output: a failed job earlier in the list does not show at its end (R-00000372).
+Merge every pull request by `operations/cloud-execution.md`, "Merge a pull request": on each of
+those paths, and for a release too. Two rules there hold for every pull request this session
+merges:
 
-```yaml
-ci_jobs_before_merge:
-  read: the whole list of jobs of the CI run on the pull request's head commit
-  count: the jobs whose result is not a pass — failed, cancelled, timed out, or not finished
-  rules:
-    - if: the count is 0
-      then: merge
-    - if: the count is not 0
-      then: do not merge, and name each job that did not pass
-```
+- Before the merge button, merge the base branch into the pull request's branch with git and
+  push. Do it always, not only when the button reports a conflict: the button ignores
+  `merge=union`.
+- Then count the CI jobs that did not pass on the new head commit, reading the whole list of
+  jobs (R-00000372). Merge when the count is 0; otherwise name each job and do not merge.
 
 Before `close_work.py` runs:
 
