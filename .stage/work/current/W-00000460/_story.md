@@ -3,14 +3,20 @@ id: W-00000460
 title: 저장소 CLAUDE.md 가 적은 릴리스 검사 명령이 stage 에서 통과하게 고친다
 kind: fix
 maintenance: true
-venue:
+venue: claude
+environment: cloud
 milestone:
-status: captured
-priority:
 autonomous: false
 acceptance: []
-review: not_required
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
 scope: CLAUDE.md,stage/scripts,stage/CHANGELOG.md,.github/workflows
+promotes:
+decision_refs:
 ---
 
 # W-00000460 저장소 CLAUDE.md 가 적은 릴리스 검사 명령이 stage 에서 통과하게 고친다
@@ -35,3 +41,9 @@ scope: CLAUDE.md,stage/scripts,stage/CHANGELOG.md,.github/workflows
 ## Success criteria
 
 - 저장소 CLAUDE.md 가 릴리스 브랜치에서 실행하라고 적은 검사 명령을 main 에서 적힌 그대로 실행하면 exit 0 이다
+
+## Sessions
+
+## Progress
+
+## Verification
