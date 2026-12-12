@@ -63,7 +63,10 @@ M-00000005 의 완료 기준 다섯째 줄은 "두 세션이 동시에 카드를
 
 ## Next action
 
-PO 세션이 이 카드를 시작해 PM 세션에 맡긴다. W-00000458 과 `stage/skills` 와 `stage/operations` 를 함께 고치므로 두 카드를 동시에 실행하지 않는다.
+PM 세션 `local_c2a35314-f0c6-450d-a8de-d6b6ba8dd42f` 이 정할 것 두 가지의 답을 기다린다. PO 세션이 사용자에게 물어 답을 보낸다.
+
+Waiting on user: 릴리스 PR 도 늘 먼저 main 을 합치게 할지(합쳐졌으면 push 전에 `--check-released` 를 실행), 릴리스 PR 은 빼고 머지 버튼이 거절할 때만 예외 절차를 따르게 할지
+Waiting on user: PR 을 합치는 절차를 `stage/operations/cloud-execution.md` 의 새 절에 둘지, `stage/skills/stage-orchestra/sessions-guide.md` 에 둘지
 
 ## Related truth
 
