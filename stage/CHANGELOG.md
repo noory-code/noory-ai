@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Have a device session write each check in a new file instead of on the card (`W-00000458`):
+  a session on the user's machine that is not the PO session writes one file per criterion,
+  `.stage/state/checks/<W-id>/<criterion number>-<os>-<UTC time>.md`, holding one `- Checked`
+  line, and changes no card (`operations/cloud-execution.md`, "Merge a card that waits for the
+  user's machine"; `operations/review.md`, "A check recorded on the card"). The PO session
+  merges a pull request that only adds such files, copies each line onto the card's
+  `## Verification`, and deletes the file in the same commit. Two device sessions that each
+  appended a `- Checked` line to one card's `## Verification` produced branches git could not
+  merge; two that each add a file merge without a conflict.
+  - `started_cards.py` prints `## Checks recorded, not on the card yet: <n>` with one line per
+    check file found on HEAD, the default branch, or a fetched unmerged branch. Its
+    `Waiting on user:` output is unchanged.
+  - `close_work.py` stops before the checks and the review while the card has a check file,
+    and names the files: the reviewer reads the card, not the file.
+  - A `Waiting on user:` line written before this change tells the device session to write on
+    the card. Rewrite the device-session sentence of each open card's line to the new form.
+
 ## 0.71.3 — 2026-12-10
 
 - State that the PO session makes a release card's release commit itself (`W-00000453`,

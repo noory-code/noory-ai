@@ -310,6 +310,13 @@ class OrchestraSkillTest(unittest.TestCase):
         for document in (cloud, text):
             self.assertIn('(`operations/review.md`, "A check recorded on the card"', document)
         self.assertIn("as one `- Checked` line per criterion", cloud)
+        # A device session's line is in a check file until the PO session copies it (W-00000458).
+        self.assertIn(
+            "  - a `- Checked` line still in a device session's check file "
+            "(`.stage/state/checks/<W-id>/`):",
+            section,
+        )
+        self.assertIn("copied unchanged from a device session's check file", section)
         self.assertNotIn("first, and it judges every criterion\n", cloud)
 
     def test_a_device_session_stops_at_the_pull_request_and_the_po_session_closes(self) -> None:
@@ -342,10 +349,32 @@ class OrchestraSkillTest(unittest.TestCase):
             section,
         )
         self.assertIn(
-            "that runs this check writes a `- Checked` line on this card, it opens a pull request, "
-            "and\n    it does not close the card.",
+            "that runs this check writes its `- Checked` line in a new file under\n"
+            "    `.stage/state/checks/<this card's id>/`, it does not edit this card, it opens a "
+            "pull\n    request, and it does not close the card.",
             section,
         )
+        # The device session writes a file per check and leaves the card alone (W-00000458).
+        self.assertIn(
+            "    - writes one new file per criterion, `.stage/state/checks/<W-id>/<name>.md`", section
+        )
+        self.assertIn("The file holds one `- Checked` line and nothing else", section)
+        self.assertIn(
+            "    - names the file `<criterion number>-<os>-<UTC time as YYYYMMDDTHHMMSSZ>.md`", section
+        )
+        self.assertIn("    - commits its check files alone on a branch of its own", section)
+        self.assertIn("change the card (its frontmatter or any section)", section)
+        self.assertNotIn("writes it on the card's `## Verification` as one `- Checked` line", section)
+        # The PO session merges a pull request that only adds check files, then copies and deletes.
+        self.assertIn(
+            "When it only adds files under `.stage/state/checks/<that card's id>/`, merge it", section
+        )
+        self.assertIn(
+            "copy each check file's\n      `- Checked` line onto the card's `## Verification` "
+            "unchanged and delete the file",
+            section,
+        )
+        self.assertIn("writes its check in a new file, not on the card", text)
         self.assertIn(
             "``(`operations/cloud-execution.md`, \"Merge a card that waits for the user's "
             "machine\")``",

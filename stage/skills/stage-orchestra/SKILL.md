@@ -89,8 +89,9 @@ handed over in a message.
    the default branch has not merged, minus cards the default branch archived, and names the copy
    to read when a card sits on several branches. It also lists what waits in the records
    (`blocked` cards, `Waiting on user:` lines, undecided pending decisions, open questions),
-   `## Open observations`, and `## Sessions that committed card records`, newest first (empty on a host that writes no session
-   id into commit messages). Planned cards are not listed; read `.stage/work/planned/` when you
+   device check files not yet copied onto a card,
+   `## Open observations`, and `## Sessions that committed card records`, newest first (empty
+   where no commit message names a session). Planned cards are not listed; read `.stage/work/planned/` when you
    organize work. Copy its `Project tag:` line wherever this skill writes `<project-tag>`; its
    `Role tags:` and `Earlier tags:` lines name the tags of "Names".
 3. Sessions. Take your own id from `get_session`, then page the session list: `list_sessions` with
@@ -386,8 +387,8 @@ its card stays open for a check on the user's machine, or for a trial of a chang
 that can run only after the merge ("Merge a card that waits for the user's machine").
 
 A device session (a session on the user's machine that is not this one) closes nothing: it
-records its check as a `- Checked` line and opens a pull request (DE-00000105). Close that card
-when the user tells you the check is done, by `when_the_users_check_arrives` in the same section.
+writes its check in a new file, not on the card, and opens a pull request (DE-00000105). When
+the user says the check is done, copy it and close by `when_the_users_check_arrives` there.
 
 Before merging a pull request, count the CI jobs that did not pass. This applies to every pull
 request this session merges, on each of those paths: closing a PM session's card, merging a card

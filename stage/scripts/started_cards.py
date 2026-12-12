@@ -15,6 +15,11 @@ PO session edits its record. Planned cards are not in progress and are not
 listed. This reads fetched refs and the checkout's records; it never touches the
 network and changes nothing.
 
+Checks a device session recorded are listed too (W-00000458). A device session writes one
+file per check under `.stage/state/checks/<W-id>/` and leaves the card alone; the PO
+session deletes the file in the commit that copies its line onto the card. A file on any
+read ref is therefore a check no card carries yet.
+
 Two more lists serve a take-over with no open PM session (W-00000406). Open
 observations are listed because they wait for a card or a decision. Sessions whose
 commits changed a card record are listed newest first: registering, starting,
@@ -43,7 +48,7 @@ from lifecycle_paths import v4_lifecycle_paths  # noqa: E402
 from stage_paths import ACTIVE_TOPOLOGY_V4, active_topology  # noqa: E402
 from stage_context import observation_root  # noqa: E402
 from stage_record_ids import default_remote  # noqa: E402
-from stage_record_paths import record_paths  # noqa: E402
+from stage_record_paths import CHECK_FILES_ROOT, record_paths  # noqa: E402
 from stage_work import DECISION_FINAL_STATUSES, parse_frontmatter  # noqa: E402
 
 WORK_ID_RE = re.compile(r"W-\d{8}")
@@ -263,6 +268,27 @@ def started_cards(project_root: Path, base: str) -> list[dict[str, object]]:
     return [cards[item_id] for item_id in sorted(cards)]
 
 
+def recorded_checks(project_root: Path, refs: list[str]) -> list[str]:
+    """Check files on the read refs: checks a device session recorded that no card carries yet.
+
+    One line per file, listed once although several refs hold it: the card's id, the file's
+    first line (its `- Checked` line), and the path and the first ref to read it from. The PO
+    session deletes a file when it copies the line onto the card, so a copied check drops out.
+    """
+
+    root = (Path(".stage") / CHECK_FILES_ROOT).as_posix()
+    found: dict[str, str] = {}
+    for ref in refs:
+        for path in ref_paths(project_root, ref, [root]):
+            parts = Path(path).relative_to(root).parts
+            if path in found or len(parts) != 2 or not parts[1].endswith(".md"):
+                continue
+            text = git_text(project_root, "show", f"{ref}:{path}") or ""
+            first = next((line.strip() for line in text.splitlines() if line.strip()), "(empty file)")
+            found[path] = f"{parts[0]}: {first} (`{path}` on `{ref}`)"
+    return [found[path] for path in sorted(found)]
+
+
 def open_decisions(stage_root: Path) -> list[str]:
     root = stage_root / "decisions" / "pending"
     found = []
@@ -339,9 +365,17 @@ def render(project_root: Path, base: str) -> str:
     waiting += [f"decision {entry}" for entry in open_decisions(stage_root)]
     waiting += [f"question {entry}" for entry in open_questions(stage_root)]
     lines += ["", f"## Waiting in the records: {len(waiting)}", "", *[f"- {entry}" for entry in waiting]]
+    refs = read_refs(project_root, base)
+    checks = recorded_checks(project_root, refs)
+    lines += [
+        "",
+        f"## Checks recorded, not on the card yet: {len(checks)}",
+        "",
+        *[f"- {entry}" for entry in checks],
+    ]
     observations = open_observations(stage_root)
     lines += ["", f"## Open observations: {len(observations)}", "", *[f"- {entry}" for entry in observations]]
-    sessions = record_sessions(project_root, read_refs(project_root, base))
+    sessions = record_sessions(project_root, refs)
     lines += [
         "",
         f"## Sessions that committed card records: {len(sessions)}",
