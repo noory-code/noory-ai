@@ -2,14 +2,20 @@
 id: W-00000459
 title: PO 세션이 PR 을 합치기 전에 PR 브랜치에 main 을 git 으로 먼저 합치게 절차를 바꾼다
 kind: documentation
-venue:
+venue: claude
+environment: local-no-codex
 milestone: M-00000005
-status: captured
-priority:
 autonomous: false
 acceptance: []
-review: not_required
-scope: stage/operations,stage/skills,stage/CHANGELOG.md,.stage/operations
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
+scope: stage/operations,stage/skills,stage/CHANGELOG.md,.stage/operations,.gitattributes
+promotes:
+decision_refs:
 ---
 
 # W-00000459 PO 세션이 PR 을 합치기 전에 PR 브랜치에 main 을 git 으로 먼저 합치게 절차를 바꾼다
@@ -58,3 +64,11 @@ M-00000005 의 완료 기준 다섯째 줄은 "두 세션이 동시에 카드를
 ## Next action
 
 PO 세션이 이 카드를 시작해 PM 세션에 맡긴다. W-00000458 과 `stage/skills` 와 `stage/operations` 를 함께 고치므로 두 카드를 동시에 실행하지 않는다.
+
+## Related truth
+
+## Sessions
+
+## Progress
+
+## Verification
