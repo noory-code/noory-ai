@@ -7,12 +7,13 @@ environment: local-no-codex
 milestone: M-00000005
 autonomous: false
 acceptance: []
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000458
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: stage/operations,stage/skills,stage/scripts,stage/hooks,stage/docs,stage/CHANGELOG.md
 promotes:
 decision_refs: DE-00000108
@@ -88,3 +89,7 @@ PO 세션이 사용자에게 물은 뒤 PM 세션의 브랜치를 가져와 회�
 ## Verification
 
 - Observed 2026-12-12 by verify session local_8fea779a-bc6f-4baf-94f5-09d01c762f25 at 9f70bdc2: 절차 문서만 받은 새 세션 하나가 바뀐 절차대로 확인 파일 하나를 적어 자기 브랜치에 올리고, 카드 파일은 고치지 않는다 — held; verify 세션이 `9f70bdc2` 를 `main` 으로 둔 로컬 bare 저장소와 그 클론을 만들고, 클론에서 `claude -p`(2.1.321, `claude-fable-5-2`)를 한 번 실행했다. 새 세션은 카드 번호, 확인할 기준(첫째 줄), 절차 문서 `stage/operations/cloud-execution.md` 의 절 이름만 받았다. 새 세션은 브랜치 `device/W-00000458-check-1-macos` 를 만들어 `.stage/state/checks/W-00000458/1-macos-20261212T035354Z.md` 하나만 커밋(`f47003df`)하고 `git push -u origin` 으로 올렸다. `git diff --name-status main device/W-00000458-check-1-macos` 는 그 파일 한 줄만 출력했고, 카드 파일의 blob 은 두 ref 에서 같았다(`13a34a80`). 새 세션은 `close_work.py` 와 `archive_work.py` 를 실행하지 않았다. PO 세션이 bare 저장소의 ref 둘, 그 diff 한 줄, 파일의 `- Checked` 한 줄을 직접 읽었다. 보지 못한 것: `origin` 이 로컬 저장소라 `gh pr create` 는 실패했고 pull request 는 열리지 않았다. 새 세션에 실린 Stage 훅은 `9f70bdc2` 의 것이 아니라 설치된 0.71.3 이다. macOS 에서 한 번만 실행했다. 새 세션은 절차 문서 말고 카드와 `review.md` 도 읽었다.
+
+- Checks at close 2026-12-12: 3 passed — `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-12 by claude_review_companion: approved (1 PASS ran, 2 PASS read, 3 PASS ran, 4 PASS read)
+- Load at close 2026-12-12: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
