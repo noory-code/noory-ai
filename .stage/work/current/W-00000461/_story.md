@@ -15,7 +15,7 @@ promotion: pending
 review: pending
 scope: stage/skills/stage-retrospective,stage/operations,stage/scripts,stage/CHANGELOG.md,.stage/settings.json,stage/templates
 promotes:
-decision_refs:
+decision_refs: DE-00000111
 ---
 
 # W-00000461 검사 명령이 있는 카드는 닫기 리뷰어가 한 기준도 실행하지 않으면 닫히지 않는다
@@ -52,7 +52,7 @@ M-00000006 의 완료 기준 '닫기 리뷰어가 카드의 검사를 직접 실
 
 ## Next action
 
-- Waiting on user: 바닥을 거는 카드를 무엇으로 가리나(D1: A acceptance 유무 / B 지정한 기록 점검 명령 밖의 명령이 있을 때(PM 추천) / C kind), 설정 이름과 맞추는 방식(D2: `review.ran_floor_exempt_checks` 정확 일치(PM 추천) / 부분 일치), 기록된 확인으로만 read 통과한 카드의 예외(D3: reason 의 줄 종류로 예외(PM 추천) / method `recorded` 신설 / 예외 없음)
+- PM 세션이 DE-00000111 대로 만들고 보고한다.
 ## Related truth
 
 ## Sessions
@@ -61,5 +61,6 @@ M-00000006 의 완료 기준 '닫기 리뷰어가 카드의 검사를 직접 실
 
 ## Progress
 - 2026-12-12 session_018VXR6P1tzkNy94xWhewwbT (pm): 구현 전에 결정 셋(D1~D3)을 요청함. 보관 카드 25장의 `- Review at close` 줄 전수에서 ran 없이 approved 된 줄은 3건(W-00000407, W-00000418: acceptance 없음; W-00000442: acceptance 가 audit_stage.py 하나). W-00000442 의 세 기준은 review.md 규칙으로 read 가 맞는 기준이라, PM 추천안 B 로는 과거 기록에서 걸리는 승인이 0건이라고 보고함.
+- 2026-12-12 사용자가 추천 묶음을 고름("추천대로 B 묶음으로 답해 주세요"). DE-00000111 에 기록하고 PM 세션에 보냄.
 
 ## Verification
