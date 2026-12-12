@@ -16,7 +16,7 @@ promotion: pending
 review: pending
 scope: CLAUDE.md,stage/scripts,stage/CHANGELOG.md,.github/workflows
 promotes:
-decision_refs:
+decision_refs: DE-00000110
 ---
 
 # W-00000460 저장소 CLAUDE.md 가 적은 릴리스 검사 명령이 stage 에서 통과하게 고친다
