@@ -10,8 +10,8 @@ autonomous: false
 acceptance: []
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000460
 promotion: pending
 review: pending
 scope: CLAUDE.md,stage/scripts,stage/CHANGELOG.md,.github/workflows,.stage/operations/parallel-sessions.md
