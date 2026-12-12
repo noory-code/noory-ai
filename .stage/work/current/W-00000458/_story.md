@@ -9,8 +9,8 @@ autonomous: false
 acceptance: []
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000458
 promotion: pending
 review: pending
 scope: stage/operations,stage/skills,stage/scripts,stage/hooks,stage/docs,stage/CHANGELOG.md
