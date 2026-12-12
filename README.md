@@ -22,34 +22,6 @@ Runs 20 specialist personas against your codebase (security auditor, chaos engin
 
 **Install:** Claude Code: `/plugin install evonest@noory-ai` · Codex: `codex plugin add evonest@noory-ai`
 
-### [Novel AI](https://github.com/noory-code/novel-ai) — Novel's Open Plugin Stack
-
-Mashbill, Solera, Proof, and Distill live in the public `noory-code/novel-ai`
-repository. It is an independent repository, not a submodule of `noory-ai`.
-For coordinated local development, clone `noory-ai` and `novel-ai` as sibling
-directories under the same workspace.
-
-Public architecture, concepts, specifications, and migration guidance are maintained in
-[`novel-ai/docs/`](https://github.com/noory-code/novel-ai/tree/main/docs). Start with
-[`novel-ai/docs/index.md`](https://github.com/noory-code/novel-ai/blob/main/docs/index.md).
-
-| Plugin | Responsibility |
-|---|---|
-| Mashbill | Visual thinking canvas and Novel artifact publisher |
-| Solera | Work planning, deterministic gates, and execution order |
-| Proof | Append-only decisions referenced by stable ID |
-| Distill | Durable knowledge extraction and recall |
-
-**Install:**
-
-```text
-/plugin marketplace add noory-code/novel-ai
-/plugin install mashbill@novel-ai
-/plugin install solera@novel-ai
-/plugin install proof@novel-ai
-/plugin install distill@novel-ai
-```
-
 ### [Flutter Cask](flutter-cask/) — Flutter Package Guide Skills
 
 **Development paused.** No new features or releases are planned; existing installs keep working.
@@ -107,11 +79,8 @@ Portable `.stage/` harness for LLM-led long-running projects. Stage separates ar
 
 ## Development
 
-Clone Novel AI separately when working across both repositories:
-
 ```bash
 git clone https://github.com/noory-code/noory-ai.git
-git clone https://github.com/noory-code/novel-ai.git
 ```
 
 Each package is independent — work inside the relevant subdirectory. Claude Code reads

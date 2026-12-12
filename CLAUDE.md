@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Structure
 
-Python monorepo of independent plugins/servers. Python packages carry their own `pyproject.toml`, `uv.lock`, and `tests/` (rag's uv project lives in `rag/server/`); `flutter-cask/`, `pencil_m3_flutter/`, and `stage/` are not uv projects. Novel's open plugin stack is maintained in the separate public [`noory-code/novel-ai`](https://github.com/noory-code/novel-ai) repository.
+Python monorepo of independent plugins/servers. Python packages carry their own `pyproject.toml`, `uv.lock`, and `tests/` (rag's uv project lives in `rag/server/`); `flutter-cask/`, `pencil_m3_flutter/`, and `stage/` are not uv projects.
 
 Five local plugins ship both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, and the
 repository lists them in both the Claude Code and Codex marketplace files. `stage/` also ships
@@ -17,15 +17,6 @@ Claude manifest alone and appears only in the Claude Code marketplace.
 
 Each package is developed, tested, and released independently. There is no shared root `pyproject.toml` or workspace config — work inside the relevant subdirectory.
 
-When coordinated local work needs both repositories, clone them as siblings:
-`noory-workspace/noory-ai/` and `noory-workspace/novel-ai/`. Never recreate a
-`noory-ai/novel-ai/` nested checkout or gitlink.
-
-Novel AI's canonical public design documents live at
-[`novel-ai/docs/`](https://github.com/noory-code/novel-ai/tree/main/docs); begin with
-`docs/VISION.md` and route through `docs/index.md` in that repository. Do not recreate private
-workspace mirrors of those public contracts.
-
 **Stage only:** test with `python3 -m unittest discover -s stage/hooks/tests -q` and `python3 -m unittest discover -s stage/scripts/tests -q` (no uv/mypy/ruff targets).
 
 **Plainly only:** test with `python3 -m unittest discover -s plainly/tests -q` from the repository
@@ -33,8 +24,7 @@ root (no uv/mypy/ruff targets).
 
 ## Commands
 
-All commands run from inside the package directory (`cd evonest` here, or
-`cd ../novel-ai/plugins/distill` in a sibling checkout).
+All commands run from inside the package directory (for example `cd evonest`).
 
 ## Language
 
@@ -168,12 +158,3 @@ Hook commands in `hooks.json` must run a Python script, never a shell script. Ea
 - Type hints on all functions; mypy strict mode
 - Line length: 100 chars (ruff)
 - Commit format: `type(scope): description` — types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`
-
-## Architecture
-
-### Novel AI
-
-Mashbill, Solera, Proof, and Distill are maintained in the separate public
-`noory-code/novel-ai` repository. In the standard sibling workspace layout,
-read `../novel-ai/CLAUDE.md` for their architecture, independence contracts,
-version SSOTs, tests, and release rules.
