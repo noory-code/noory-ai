@@ -12,8 +12,8 @@ acceptance:
   - "python3 stage/scripts/release_plugin.py evonest --check-released"
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000462
 promotion: pending
 review: pending
 scope: pencil_m3_flutter/CHANGELOG.md,evonest/CHANGELOG.md
@@ -49,6 +49,12 @@ decision_refs: DE-00000117
 
 ## Sessions
 
+- session_018VXR6SeDNfH17YYsuEguTz — pm — 2026-12-15 — opened from the index: none — cost 0.96 USD at close 2026-12-15
+
 ## Progress
+
+- 2026-12-15 session_018VXR6SeDNfH17YYsuEguTz (pm): f87f5b76 을 보고함. `pencil_m3_flutter/CHANGELOG.md` 첫 `## ` 위에 이유 주석과 `<!-- check-released-since: 1.0.0 -->`, 기존 `## Unreleased` 에 노트 한 줄. `evonest/CHANGELOG.md` H1 과 소개문 다음에 이유 주석과 `<!-- check-released-since: 1.1.3 -->`, 새 `## Unreleased` 의 `### Changed` 에 노트 한 줄(evonest/CLAUDE.md 형식). 버전과 매니페스트는 그대로. 두 검사 모두 고치기 전 exit 1, 고친 뒤 exit 0. 범위 밖 없음, 사용자 확인 없음.
+- 2026-12-15 PO 세션이 `close_pm_card.py prepare` 로 0a58cb47 에 squash 하고 두 검사를 다시 돌려 exit 0 을 봄("Not checked, older than 1.0.0", "Not checked, older than 1.1.3").
+- Follow-up candidates: registered 0, discarded 0
 
 ## Verification
