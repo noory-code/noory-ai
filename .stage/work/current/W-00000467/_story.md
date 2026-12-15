@@ -19,6 +19,7 @@ review: pending
 scope: stage/skills/stage-work,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
 promotes:
 decision_refs:
+decision_refs: DE-00000118
 ---
 
 # W-00000467 카드를 등록하거나 시작할 때 감사가 뒤늦게 잡던 실수를 그 자리에서 막는다
@@ -59,6 +60,9 @@ PO 세션이 카드를 등록하거나 시작하는 명령이, 지금은 커밋�
 - 2026-12-15 의 두 실수(W-00000466 의 WORK015, W-00000461 의 환경 누락)를 테스트가 재현하고, 새 검사 없이는 그 테스트가 실패한다
 
 ## Next action
+
+- 2026-12-15 session_018VXR6RoPVwhq8MvG83teow (pm): 구현 전에 결정 넷(D1 빈 work_item, D2 검사 코드의 자리, D3 클라우드 세션 알아보기, D4 시작 명령에도 같은 검사)을 요청함. 증거 2(DECISION001)는 성공 기준 밖이라 후속 후보로 남김.
+- 2026-12-15 사용자가 추천 묶음을 고름("추천대로 답하기"). DE-00000118 에 기록하고 PM 세션에 보냄.
 
 ## Related truth
 
