@@ -282,7 +282,7 @@ else. The line is written before the close and committed with the card.
 | What the criterion needs | Line on `## Verification` | Who writes it |
 |---|---|---|
 | a whole session doing the thing (a new cloud session takes a role and does something) | `- Observed <date> by verify session <session-id> ...`; `stage-orchestra`, "Start a verify session", owns its form | the PO session, from the verify session's observation |
-| the user's machine: another OS, an installed plugin, a device; or a trial of a changed procedure or a new path (`operations/verification.md`, "Rules"), done by a session other than the PM session that built the card | `- Checked <date> on <machine> at <commit>: <criterion> — <held\|did not hold>; <the command or action> — <what it showed>` | the PO session: from its own check on the machine it runs on, from what the user reported, or copied unchanged from a device session's check file. A device session writes the line in a new file under `.stage/state/checks/<W-id>/` and not on the card, opens a pull request, and stops there (`operations/cloud-execution.md`, "Merge a card that waits for the user's machine"). For a trial, the session that did the trial, or the PO session from that session's report |
+| the user's machine: another OS, an installed plugin, a device; or a trial of a changed procedure or a new path (`operations/verification.md`, "Rules"), done by a session other than the PM session that built the card | `- Checked <date> on <machine> at <commit>: <criterion> — <held\|did not hold>; <the command or action> — <what it showed>` | the PO session: from its own check, from what the user reported, or copied unchanged from a device session's check file under `.stage/state/checks/<W-id>/`; for a trial, the session that did it, or the PO session from its report |
 | the user's own judgment, or the user's reading of a check that does not match the criterion's words | `- User verdict <date>: <criterion> — <held\|did not hold>; "<the user's words>"; rests on <the `- Checked` line's date and machine, or what the user looked at>` | the PO session, from the user's message |
 
 ```yaml
@@ -324,20 +324,10 @@ reviewer_rules:
 ```
 
 The verify session and the session on the user's machine do not decide the close: the
-reviewer still writes the verdict, and it fails a line that does not say what the criterion asks.
-Neither closes the card either. A session on the user's machine that is not the PO session stops
-at the pull request that carries its check file, and the PO session copies the file's
-`- Checked` line onto the card and closes the card after the user tells it the check is done (DE-00000105; `operations/cloud-execution.md`, "Merge a card
-that waits for the user's machine").
-A `- User verdict` line is the user's judgment of the criterion, which the user owns; the
-reviewer checks that the line has its parts and names the criterion, not whether the user judged
-well.
-
-What this does not give: the reviewer cannot tell a line that describes a check nobody ran. It
-reads the record; it does not see the machine. The card's `- Review at close` line marks such a
-criterion `read`, the same mark a fact of the records gets, so the count of `read` marks does not
-say how many criteria rest on a recorded check. The line itself stays on the card and says who
-checked, where, and when.
+reviewer writes the verdict, and neither closes the card. A device session stops there (`operations/cloud-execution.md`, "Merge a card
+that waits for the user's machine"; DE-00000105). The reviewer checks a `- User verdict` line's
+parts, not whether the user judged well. It cannot tell a line that describes a check nobody
+ran, and marks it `read` like any fact of the records.
 
 ## What close writes on the card
 
@@ -360,14 +350,9 @@ fails, and a missing or malformed verdict leave the card unchanged.
 - Each review that `close_work.py` runs and that returns a valid verdict adds one
   line to `## Verification`, whether it approved or rejected:
   `- Review at close <date> by <reviewer>: <approved|rejected> (1 PASS ran, 2 FAIL read, ...)`.
-  The numbers follow the verdict's criterion order, and each carries that criterion's verdict
-  and `method`. A line written before the `method` key existed has the verdict only.
-  `<reviewer>` is the reviewing
-  venue for an autonomous item; otherwise it is the review command's `--label`, or the
-  file name of the `STAGE_CODEX_COMPANION` override when that replaced a `codex`
-  label, or `reviewer` when the command names none. Counting the `rejected` lines of
-  archived cards gives the number of reviews at close that sent work back; counting the
-  `ran`, `read`, and `unable` marks gives how the reviewers judged.
+  The numbers follow the verdict's criterion order, each with its verdict and `method`.
+  `<reviewer>` is the venue for an autonomous item, else the review command's `--label`, the
+  `STAGE_CODEX_COMPANION` override's file name when it replaced `codex`, or `reviewer`.
 - `## Verification` gains the card's load, counted by `scripts/work_load.py` from the work log
   and the card as they stand at close:
   `- Load at close <date>: attempts <n>, review FAIL rounds <n>, repeated findings <n|unknown>, driver rounds <n>, driver failures <n> (timed out <n>)`,
@@ -382,23 +367,12 @@ fails, and a missing or malformed verdict leave the card unchanged.
   | `driver failures` | `### Driver failure` sections in the work log; `timed out` counts those whose `Reason:` contains `timed out` |
 
   `python3 stage/scripts/work_load.py --project-root . --closed-since <YYYY-MM-DD>` prints these
-  counts for closed cards as a Markdown table with a totals row. A card closed before this line
-  existed shows its `rejected` review lines and `not recorded` in the other columns.
-  The table's last three columns, `Ran`, `Read`, and `Unable`, count the criteria of the card's
-  last `- Review at close` line by `method`. That line is the verdict the close rests on; an
-  earlier line is a round that sent the work back. `no review` means the card closed without a
-  review, and `not recorded` that the line was written before verdicts named a method.
+  counts for closed cards; its docstring owns the table.
 - A review that left traces adds `- Reviewer traces at close <date>: ...` after its review line
-  ("What the close sees of the reviewer"). The paths are on the card; the commands are printed at
-  close and are not copied.
-- The reviewer's reasons and report are not copied onto the card. They stay in the
-  work log (`.stage/.runtime/driver/logs/<work-id>.md`), which is not committed.
-- Reviews that the drivers run between rounds are recorded in the work log only.
-
-The executor report lines, the criteria with their methods, and the load counts live on the card because
-the work log and the verdict file sit under `.stage/.runtime/`, which is not committed.
-The card is the only durable record of what the executor decided, what the
-passing review checked and how, and what the card took to land.
+  ("What the close sees of the reviewer").
+- The reviewer's reasons and report, and reviews the drivers run between rounds, stay in the
+  work log (`.stage/.runtime/driver/logs/<work-id>.md`), which is not committed; the card is
+  the only durable record.
 
 ## Cross-venue review
 

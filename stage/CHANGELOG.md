@@ -5,6 +5,16 @@
 
 ## Unreleased
 
+- Shorten what the PO session reads to open and close a card (`W-00000466`, DE-00000114).
+  `skills/stage-orchestra/SKILL.md` and `sessions-guide.md` keep the same rules in fewer words,
+  with the reasons left as R/DE ids. `operations/cloud-execution.md` states the three kinds of
+  criterion that let a card merge while it stays open in one table, says that path squashes by
+  hand instead of running `close_pm_card.py`, and shortens "Merge a pull request", "Sessions on
+  the card", "Close", and the second import the same way; `operations/review.md` shortens the two
+  sections the PO session reads. `scripts/close_pm_card.py finish` now refuses the close, naming
+  the decision, while a `## Sessions` line other than `po` has no cost tail, a `verify` session
+  has no `- Observed` line, or `## Progress` lacks `Follow-up candidates: registered <n>,
+  discarded <m>` (DE-00000116); the procedure's `before_closing` keeps only what it cannot see.
 - Stop handing a PM session `operations/cloud-execution.md` to read first (`W-00000465`,
   DE-00000114, DE-00000115). The PM and epic briefs now carry the executor report's form, built
   from the importer's labels, and tell the session to run the new
