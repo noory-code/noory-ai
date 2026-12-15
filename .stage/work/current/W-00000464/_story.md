@@ -17,7 +17,7 @@ promotion: pending
 review: pending
 scope: stage/scripts,stage/operations,stage/skills/stage-orchestra,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
 promotes:
-decision_refs:
+decision_refs: DE-00000113
 ---
 
 # W-00000464 PM 세션에 맡긴 카드의 닫기를 명령 하나로 돌린다
@@ -62,6 +62,9 @@ PO 세션이 PM 세션에 맡긴 카드를 닫을 때 판단이 필요 없는 �
 - 이 카드 자신의 닫기를 새 명령으로 하고, 그 닫기에 든 PO 의 도구 호출 수와 게이트 거부 수가 카드의 Verification 에 있다
 
 ## Next action
+
+- 2026-12-15 session_018VXR6RojqPTtp9gKAJDKfK (pm): 구현 전에 결정 여섯(D1~D6)을 요청함. D1 끝 지점, D2 명령 모양, D3 Codex 없을 때, D4 이름, D5 범위, D6 promotion 검사(PM 세션이 정함).
+- 2026-12-15 사용자가 추천안에 D3 조건(클라우드 카드에서만 자동 전환)을 붙여 고름("추천안 답하기 D3 조건 포함"). DE-00000113 에 기록하고 PM 세션에 보냄.
 
 ## Related truth
 
