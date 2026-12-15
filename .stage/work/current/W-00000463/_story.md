@@ -51,9 +51,15 @@ M-00000006 의 완료 기준 '그 기준대로 맡긴 카드의 비용과 결과
 
 ## Next action
 
+- Waiting on user: 비용을 언제 읽는가(D1: A 닫기 직전 스냅숏(PM 추천) / B 머지·보관 뒤 최종값, 커밋 하나 더), 어디에 쓰는가(D2: A `## Sessions` 줄 끝(PM 추천) / B `
+- 2026-12-15 session_018VXR6SLvJzNujdbbCXgtLU (pm): 구현 전에 결정 셋(D1~D3)을 요청함. 보관된 세션도 `get_session` 의 `external_metadata.usage.cost_usd` 를 준다(W-00000461 의 PM 세션 4.28970752). 첫 턴이 진행 중인 세션에는 `usage` 키가 없다. 세션 보관은 카드가 머지된 뒤라 최종값을 쓰려면 커밋이 하나 더 필요하다고 보고함.
+
+## Verification` 의 `- Cost at close` 줄), 강제 수준(D3: A 절차 문서만(PM 추천) / B close_work.py 나 audit 가 검사)
 ## Related truth
 
 ## Sessions
+
+- session_018VXR6SLvJzNujdbbCXgtLU — pm — 2026-12-15 — opened from the index: none
 
 ## Progress
 
