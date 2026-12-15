@@ -2,17 +2,22 @@
 id: W-00000466
 title: PO 세션이 카드를 열고 닫을 때 읽고 지켜야 하는 규칙을 줄인다
 kind: development
-venue:
+venue: claude
+environment: cloud
 milestone: M-00000006
-status: captured
-priority:
 autonomous: false
 acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -q"
   - "python3 -m unittest discover -s stage/hooks/tests -q"
   - "python3 stage/scripts/audit_stage.py --project-root ."
-review: not_required
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
 scope: stage/skills/stage-orchestra,stage/operations,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
+promotes:
 decision_refs: DE-00000114
 ---
 
@@ -54,3 +59,13 @@ PO 세션이 stage-orchestra 스킬과 그것이 가리키는 operations 절에�
 - 이 카드 뒤에 PO 세션이 닫은 카드 3장의 카드당 PO 도구 호출 수와 게이트 거부 수가 W-00000460, W-00000461, W-00000463, W-00000464 의 값과 나란히 이 카드의 기록에 있다
 
 ## Next action
+
+- 2026-12-15 사용자가 W-00000465 의 머지 뒤 이 카드를 시작하라고 정함("머지되면 W-466 시작해 주세요"). W-00000465 의 세 번째 기준(이후 PM 카드 3장)은 이 카드의 PM 카드부터 센다.
+
+## Related truth
+
+## Sessions
+
+## Progress
+
+## Verification
