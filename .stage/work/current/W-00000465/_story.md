@@ -61,6 +61,8 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 
 ## Next action
 
+- 이 카드 뒤에 PM 세션에 맡겨 닫는 카드 3장의 닫기에서 PO 세션이 PM 쪽 누락과 게이트 거부 수를 세어 이 카드의 `## Verification` 에 `- Observed` 줄로 적는다. 3장이 차면 보고를 가져오고 회고를 쓰고 닫기 리뷰로 닫는다(세 번째 성공 기준).
+
 - 2026-12-15 session_018VXR6PVebkFeHKgfn6AkXC (pm): 구현 전에 결정 넷(D1 브리프의 대체, D2 보고 양식 검사, D3 기록 필드 편집 금지, D4 분류 목록의 자리)을 요청함. PM 쪽 원인의 거부나 누락은 지난 네 카드에서 0건이라고 확인함.
 - 2026-12-15 사용자가 PO 세션의 추천 묶음을 고름("내 추천 AABB로 답하기"). DE-00000115 에 기록하고 PM 세션에 보냄.
 
@@ -68,6 +70,31 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 
 ## Sessions
 
+- session_018VXR6PVebkFeHKgfn6AkXC — pm — 2026-12-15 — opened from the index: none
+
 ## Progress
+
+- 2026-12-15 session_018VXR6PVebkFeHKgfn6AkXC (pm): 2c1a2aa8 을 보고함. PM 과 epic 브리프의 Read first 에서 `stage/operations/cloud-execution.md` 를 빼고, `import_executor_report.REPORT_LABELS` 에서 만든 보고 양식과 `import_executor_report.py --check` 를 브리프에 실음(DE-00000115 D1-A, D2-A). `--check` 는 import 와 같은 검증을 하고 아무것도 쓰지 않으며 거부 메시지가 SCHEMA_V4 와 DE-00000082 를 찍음. 남은 산문 줄 끝에 결정 id. 범위 밖 없음. 측정: 처음 통째로 읽는 Stage 문서 34,576B → 0B, 인덱스 앞 브리프 본문 5,585B → 5,987B, 브리프 전체 11,411B → 11,046B. 대가: 인덱스가 10,000자 상한에서 잘려 인덱스의 결정 제목이 14개에서 8개로 줄었다(PM 이 PO 판단으로 넘김).
+- 2026-12-15 PO 세션이 인덱스 상충을 받아들였다. 결정 제목이 줄어도 카드의 decision_refs 는 Read first 로 들어가고, 줄어든 제목 때문에 빠뜨린 결정이 나오면 W-00000466 이나 이 카드의 세 번째 기준 관찰에 적는다.
+- 2026-12-15 PO 세션이 2c1a2aa8 을 26e83284 로 squash 하고 그 커밋에서 다시 돌렸다: `python3 -m unittest discover -s stage/scripts/tests -q`(1113 OK, skipped 2), `python3 -m unittest discover -s stage/hooks/tests -q`(506 OK, skipped 2), `python3 stage/scripts/audit_stage.py --project-root .`(errors=0, warnings=32). fad8eae3 과 26e83284 에서 이 카드의 PM 브리프를 뽑아 비교했다: Read first 에서 `stage/operations/cloud-execution.md` 줄만 빠졌고 브리프는 11,563B → 11,079B(PO 의 브리프 인자로 잰 값).
+- Rule classification (PM 보고, DE-00000115 D4-B 로 PO 가 옮김; 규칙 / 코드·산문·근거 / 자리 또는 id / 이유):
+  - report form, one-line fields, None, Changed paths match the commits / code / `import_executor_report.py --check` and the PO's `prepare` import; refusal names SCHEMA_V4 and DE-00000082
+  - push only to your own branch / code / the platform's git proxy refuses other branches; line ends DE-00000082
+  - take ids only from the reserved block / code / `stage_record_ids.py --from-card`
+  - do not ask the user; relay the user's words / prose / DE-00000103; no script sees the conversation
+  - what counts as a decision; send options before building / prose / DE-00000103; judging whether a choice is a decision is the rule
+  - a one-file how-detail is yours / prose / DE-00000103; judging reversibility
+  - split into pieces and specialists / prose / DE-00000103; judging whether the change splits
+  - do not run start/register/close/archive / prose / DE-00000094; no script can tell it runs in a PM session (`prepare` refuses a card that is no longer active, later)
+  - do not edit record fields, `## Progress`, `## Next action` / prose / DE-00000103, DE-00000115 D3-B; never broken in the last four cards
+  - do not open or merge a pull request / prose / DE-00000094; no hook runs in the cloud
+  - name scope crossings in `Decisions made:` / prose / W-00000382; judging which paths cross the scope
+  - other-OS checks are the PO's / prose / judging which checks need another OS
+  - no `- Checked` or `- User verdict` line / prose / `operations/review.md`; same reasoning as D3-B
+  - report items to the PO session, then wait / prose / DE-00000102, DE-00000103; message content
+  - cloud-execution.md "Execute": scope is checked at close; session index comes with the brief / rationale / DE-00000082, DE-00000100; no PM action
+  - cloud-execution.md Policy, Register or start, Sessions on the card, Import, Close, Close a PM session's card, re-import, waiting merge, Merge a pull request / rationale for the PM (PO's rules, W-00000466) / DE-00000082, DE-00000094, DE-00000112, DE-00000113
+- This change was merged without a close review.
+- 세 번째 성공 기준은 이 카드의 변경이 머지된 뒤에야 돌 수 있는 시험이라(`operations/verification.md`, "Rules"), 카드를 연 채로 코드를 머지했고 이 카드에 대해 사용자에게 묻지 않았다.
 
 ## Verification
