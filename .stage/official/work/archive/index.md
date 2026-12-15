@@ -378,3 +378,4 @@
 | W-00000461 | completed | [items/W-00000461/_story.md](items/W-00000461/_story.md) | 검사 명령이 있는 카드는 닫기 리뷰어가 한 기준도 실행하지 않으면 닫히지 않는다 |
 | W-00000463 | completed | [items/W-00000463/_story.md](items/W-00000463/_story.md) | 서브세션에 맡겨 닫은 카드에 맡긴 세션의 비용을 남긴다 |
 | W-00000464 | completed | [items/W-00000464/_story.md](items/W-00000464/_story.md) | PM 세션에 맡긴 카드의 닫기를 명령 하나로 돌린다 |
+| W-00000462 | completed | [items/W-00000462/_story.md](items/W-00000462/_story.md) | 저장소 CLAUDE.md 가 적은 릴리스 검사 명령이 pencil_m3_flutter 와 evonest 에서도 통과하게 한다 |

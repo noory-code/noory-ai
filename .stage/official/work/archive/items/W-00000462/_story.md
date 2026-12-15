@@ -10,12 +10,13 @@ autonomous: false
 acceptance:
   - "python3 stage/scripts/release_plugin.py pencil_m3_flutter --check-released"
   - "python3 stage/scripts/release_plugin.py evonest --check-released"
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000462
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: pencil_m3_flutter/CHANGELOG.md,evonest/CHANGELOG.md
 promotes:
 decision_refs:
@@ -57,4 +58,19 @@ decision_refs: DE-00000117
 - 2026-12-15 PO 세션이 `close_pm_card.py prepare` 로 0a58cb47 에 squash 하고 두 검사를 다시 돌려 exit 0 을 봄("Not checked, older than 1.0.0", "Not checked, older than 1.1.3").
 - Follow-up candidates: registered 0, discarded 0
 
+### Executor report at close — 2026-12-15
+
+```
+What changed: pencil_m3_flutter/CHANGELOG.md gains a `<!-- check-released-since: 1.0.0 -->` line with a reason comment above its first section and one note under its existing `## Unreleased`; evonest/CHANGELOG.md gains `<!-- check-released-since: 1.1.3 -->` with a reason comment and a new `## Unreleased` section (after the H1 and intro) holding a `### Changed` note.
+Why: `release_plugin.py pencil_m3_flutter --check-released` and `release_plugin.py evonest --check-released` exited 1 on full history because sections released before the check existed gained lines afterwards; both now exit 0.
+Decisions made: DE-00000117 (made at the PO session with the user): the marker approach at the lowest passing version (pencil_m3_flutter 1.0.0, evonest 1.1.3), and an Unreleased note in each plugin as CLAUDE.md Plugin Changes step 1 requires. The evonest note uses a `### Changed` subsection to follow the entry format in evonest/CLAUDE.md. No path outside the card scope changed.
+Work not done: None
+```
+
 ## Verification
+
+- Close review 2026-12-15: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
+
+- Checks at close 2026-12-15: 2 passed — `python3 stage/scripts/release_plugin.py pencil_m3_flutter --check-released`; `python3 stage/scripts/release_plugin.py evonest --check-released`
+- Review at close 2026-12-15 by claude_review_companion: approved (1 PASS ran)
+- Load at close 2026-12-15: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
