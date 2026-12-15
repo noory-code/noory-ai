@@ -1,0 +1,69 @@
+---
+id: W-00000467
+title: 카드를 등록하거나 시작할 때 감사가 뒤늦게 잡던 실수를 그 자리에서 막는다
+kind: development
+venue: claude
+environment: cloud
+milestone:
+autonomous: false
+acceptance:
+  - "python3 -m unittest discover -s stage/scripts/tests -q"
+  - "python3 -m unittest discover -s stage/hooks/tests -q"
+  - "python3 stage/scripts/audit_stage.py --project-root ."
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
+scope: stage/skills/stage-work,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
+promotes:
+decision_refs:
+---
+
+# W-00000467 카드를 등록하거나 시작할 때 감사가 뒤늦게 잡던 실수를 그 자리에서 막는다
+
+## Purpose
+
+PO 세션이 카드를 등록하거나 시작하는 명령이, 지금은 커밋과 푸시 뒤의 감사나 사람의 눈에야 드러나는 실수(결정 기록 하나를 두 카드에 거는 것, 클라우드에서 환경 없이 등록해 잘못된 venue 로 바로 시작되는 것)를 파일을 바꾸기 전에 거부하거나 알린다
+
+## Actions
+
+
+## User value
+
+
+## Scope
+
+### Included
+
+- 사용자가 2026-12-15 PO 세션에서 이 카드를 다음으로 정함("시작 점검 카드 진행"). PO 세션이 W-00000466 보고와 W-00000462 뒤에 후보로 올렸다.
+- 증거 1 (WORK015, 2026-12-15): PO 세션이 DE-00000114 를 W-00000465 와 W-00000466 두 카드의 `decision_refs` 에 걸었다. 계획 카드는 감사가 보지 않아 `start_work.py W-00000466` 뒤에야 감사가 `ERROR WORK015 ... Decision record work_item does not match the work item: W-00000465` 를 냈고, PO 세션은 오류가 있는 채로 커밋하고 푸시했다(d54205fb). 38d89f17 에서 W-00000466 의 연결을 빼서 고쳤다.
+- 증거 2 (DECISION001, 같은 날): DE-00000114 의 `work_item: W-00000465` 가 계획 상태의 W-00000465 를 가리킬 때 감사가 `Decision record work_item references a missing work item` 을 냈다. 카드를 시작하자 사라졌다.
+- 증거 3 (환경 누락, 2026-12-12): W-00000461 을 클라우드 세션에서 `--environment cloud` 와 `--backlog` 없이 등록해 카드가 venue codex 로 바로 active 가 됐다. 거부는 없었다. PO 세션이 디렉터리를 지우고 `--id W-00000461 --backlog` 로 다시 등록했다.
+- 이 카드는 W-00000465 와 W-00000466 의 세 번째 기준(이후 닫는 카드 3장)의 두 번째 표본이 된다.
+
+### Excluded
+
+- 감사 코드 전체의 정리, 다른 감사 오류를 명령으로 옮기는 일.
+
+## Risks
+
+- 검사를 더하는 카드라 W-00000465, W-00000466 의 빼기와 방향이 반대로 보일 수 있다. 근거가 있는 실수(위 증거)만 막고, 감사가 이미 하는 검사를 명령에서 같은 코드로 부르는 쪽을 먼저 본다(SSOT).
+- 클라우드 세션인지 아는 방법이 호스트마다 다르면 오탐이 난다.
+
+## Success criteria
+
+- 결정 기록을 이미 다른 카드에 묶인 채로 카드의 decision_refs 에 걸고 그 카드를 시작하면, 시작 명령이 카드를 옮기기 전에 거부하고 그 메시지가 어느 카드에 묶였는지와 근거 id 를 보인다
+- 클라우드 세션에서 --environment 없이 카드를 바로 시작하는 등록을 하면, 등록 명령이 카드를 만들기 전에 거부하거나 무엇을 붙여야 하는지 알린다
+- 2026-12-15 의 두 실수(W-00000466 의 WORK015, W-00000461 의 환경 누락)를 테스트가 재현하고, 새 검사 없이는 그 테스트가 실패한다
+
+## Next action
+
+## Related truth
+
+## Sessions
+
+## Progress
+
+## Verification
