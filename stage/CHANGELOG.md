@@ -5,6 +5,12 @@
 
 ## Unreleased
 
+- Stop handing a PM session `operations/cloud-execution.md` to read first (`W-00000465`,
+  DE-00000114, DE-00000115). The PM and epic briefs now carry the executor report's form, built
+  from the importer's labels, and tell the session to run the new
+  `scripts/import_executor_report.py --check` on its commits before the push; `--check`
+  validates like an import, writes nothing, and a refusal names the contract and DE-00000082.
+  Rules left as prose in the brief end with the decision they come from.
 - Close a card handed to a PM session with two calls (`W-00000464`, DE-00000113). New
   `scripts/close_pm_card.py prepare` fetches the PM session's branch, stops unless it is at the
   reported commit, squashes it with the PM session's executor report as the body, re-runs the
