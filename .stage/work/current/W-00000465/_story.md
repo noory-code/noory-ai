@@ -18,7 +18,7 @@ promotion: pending
 review: pending
 scope: stage/scripts,stage/hooks,stage/operations,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
 promotes:
-decision_refs: DE-00000114
+decision_refs: DE-00000114,DE-00000115
 ---
 
 # W-00000465 PM 세션이 카드마다 읽고 지켜야 하는 규칙을 줄인다
@@ -60,6 +60,9 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 - 이 카드 뒤에 PM 세션에 맡겨 닫은 카드 3장의 PM 쪽 누락과 게이트 거부 수가 이 카드의 기록에 있다
 
 ## Next action
+
+- 2026-12-15 session_018VXR6PVebkFeHKgfn6AkXC (pm): 구현 전에 결정 넷(D1 브리프의 대체, D2 보고 양식 검사, D3 기록 필드 편집 금지, D4 분류 목록의 자리)을 요청함. PM 쪽 원인의 거부나 누락은 지난 네 카드에서 0건이라고 확인함.
+- 2026-12-15 사용자가 PO 세션의 추천 묶음을 고름("내 추천 AABB로 답하기"). DE-00000115 에 기록하고 PM 세션에 보냄.
 
 ## Related truth
 
