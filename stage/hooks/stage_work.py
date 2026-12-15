@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -504,6 +506,19 @@ def decision_status(stage_root: Path, ref: str) -> str:
     return (fields.get("status") or "").strip()
 
 
+def decision_backlink_error(decision_fields: dict[str, Any], item_id: str) -> str:
+    """'' when the decision record's `work_item` names `item_id`; otherwise the
+    audit's WORK015 message. The audit and start_work share this comparison
+    (DE-00000118), so a card cannot start on a decision another card owns."""
+    linked_item = (decision_fields.get("work_item") or "").strip()
+    if linked_item == item_id:
+        return ""
+    return (
+        "Decision record work_item does not match the work item: "
+        f"{linked_item or 'missing'}"
+    )
+
+
 def venue_exception_error(stage_root: Path, ref: str) -> str:
     """'' when `ref` names a decision that validly authorizes a venue-policy
     exception (DE-00000005): the record exists, its status is final
@@ -562,6 +577,34 @@ def environment_venue_error(
             "(`review: pending`; register or start with --review)"
         )
     return ""
+
+
+CLOUD_ENVIRONMENT = "cloud"
+CLOUD_SESSION_VARIABLE = "CLAUDE_CODE_REMOTE"
+
+
+def cloud_environment_error(
+    stage_root: Path, environment: str, env: Mapping[str, str] | None = None
+) -> str:
+    """'' unless a cloud session would put a card in current without an environment.
+
+    A session is cloud when `CLAUDE_CODE_REMOTE` equals `true` (Claude Code cloud
+    sets it). When it is cloud and the project's `environment_venues` declares
+    `cloud`, a card entering current (direct registration or start) must name its
+    environment, so the venue that cannot run here is not routed to it
+    (DE-00000118). Limitation: Codex cloud sets no such variable and is not
+    detected. `env` defaults to `os.environ`; tests inject it."""
+    variables = os.environ if env is None else env
+    if (variables.get(CLOUD_SESSION_VARIABLE) or "").strip().lower() != "true":
+        return ""
+    if environment.strip():
+        return ""
+    if CLOUD_ENVIRONMENT not in load_environment_venues(stage_root):
+        return ""
+    return (
+        f"this is a Claude Code cloud session ({CLOUD_SESSION_VARIABLE}=true) and "
+        f"environment_venues declares `{CLOUD_ENVIRONMENT}`, but no environment was given"
+    )
 
 
 def fallback_index_blockers(stage_root: Path) -> list[str]:

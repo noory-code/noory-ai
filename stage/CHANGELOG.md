@@ -5,6 +5,14 @@
 
 ## Unreleased
 
+- Refuse at registration and start two mistakes the audit used to catch only after the commit
+  (`W-00000467`, DE-00000118). `scripts/start_work.py` refuses, before moving the card, a linked
+  decision record whose `work_item` names another card, naming that card and WORK015; an empty
+  `work_item` prints a reminder. The audit's WORK015 check and start_work share
+  `decision_backlink_error` in `hooks/stage_work.py`. In a Claude Code cloud session
+  (`CLAUDE_CODE_REMOTE=true`) whose `environment_venues` declares `cloud`,
+  `skills/stage-work/register_work.py` (without `--backlog`) and `start_work.py` refuse a card
+  without an environment and point to `--environment cloud`; Codex cloud is not detected.
 - Shorten what the PO session reads to open and close a card (`W-00000466`, DE-00000114).
   `skills/stage-orchestra/SKILL.md` and `sessions-guide.md` keep the same rules in fewer words,
   with the reasons left as R/DE ids. `operations/cloud-execution.md` states the three kinds of

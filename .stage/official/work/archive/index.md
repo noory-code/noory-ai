@@ -379,3 +379,4 @@
 | W-00000463 | completed | [items/W-00000463/_story.md](items/W-00000463/_story.md) | 서브세션에 맡겨 닫은 카드에 맡긴 세션의 비용을 남긴다 |
 | W-00000464 | completed | [items/W-00000464/_story.md](items/W-00000464/_story.md) | PM 세션에 맡긴 카드의 닫기를 명령 하나로 돌린다 |
 | W-00000462 | completed | [items/W-00000462/_story.md](items/W-00000462/_story.md) | 저장소 CLAUDE.md 가 적은 릴리스 검사 명령이 pencil_m3_flutter 와 evonest 에서도 통과하게 한다 |
+| W-00000467 | completed | [items/W-00000467/_story.md](items/W-00000467/_story.md) | 카드를 등록하거나 시작할 때 감사가 뒤늦게 잡던 실수를 그 자리에서 막는다 |

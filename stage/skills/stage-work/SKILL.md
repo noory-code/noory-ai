@@ -233,6 +233,10 @@ next free number, writes the card, and updates the owning index:
   value `split` is mixed by definition: register a planning/design item and an implementation
   item as separate hierarchy records instead of one ambiguous item (see `stage-handoff`); a
   deliberate single item needs the same exception decision.
+- `environment` — in a Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) whose
+  `environment_venues` declares `cloud`, register and start refuse a current card without
+  `--environment cloud`; use `--backlog` to only capture. Codex cloud is not detected
+  (DE-00000118).
 - `tier` — the model and effort tier, only when `settings.json` declares `model_tiers`.
   `register_work.py` routes the kind and scale through `tier_routing` and writes `tier:`; show
   that tier during confirmation, and pass `--tier <name>` only when the human picks another

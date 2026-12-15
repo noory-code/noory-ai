@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,9 +26,13 @@ NO_REVIEW_AT_CLOSE = "this card runs no review at close"
 
 
 def run(script: Path, root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    # Outside a cloud session: these fixtures declare `cloud`, and the cloud check
+    # (DE-00000118) has its own tests in test_cloud_environment_refusal.py.
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"}
     return subprocess.run(
         [sys.executable, str(script), "--project-root", str(root), *args],
         capture_output=True,
+        env=env,
         text=True,
         encoding="utf-8",
         errors="replace",
