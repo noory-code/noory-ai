@@ -12,8 +12,8 @@ acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000467
 promotion: pending
 review: pending
 scope: stage/skills/stage-work,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
@@ -68,6 +68,14 @@ PO 세션이 카드를 등록하거나 시작하는 명령이, 지금은 커밋�
 
 ## Sessions
 
+- session_018VXR6RoPVwhq8MvG83teow — pm — 2026-12-15 — opened from the index: none — cost 4.92 USD at close 2026-12-15
+
 ## Progress
+
+- 2026-12-15 session_018VXR6RoPVwhq8MvG83teow (pm): 8dbe63c0 을 보고함. `stage/hooks/stage_work.py` 의 `decision_backlink_error` 를 감사의 WORK015 와 `start_work.py` 가 함께 부르고, `start_work.py` 는 다른 카드에 묶인 결정을 카드를 옮기기 전에 거부함(빈 work_item 은 안내 한 줄). `cloud_environment_error` 가 `CLAUDE_CODE_REMOTE=true` 이고 environment_venues 에 cloud 가 있을 때 `register_work.py`(id 예약 전)와 `start_work.py` 에서 환경 없는 즉시 시작을 거부함. Codex 클라우드 한계는 docstring, stage-work SKILL.md, CHANGELOG 에 적음. 새 테스트 14개, 두 검사를 끄면 5개가 실패함(두 사고의 재현 포함). 스크립트 1130 OK, 훅 506 OK, 감사 errors=0. 한 파일 how-detail: 시작 때는 최상위 카드의 decision_refs 만 검사(에픽 자식은 감사가 계속 봄), 기존 `test_epic_story_review.py` 의 도우미가 `CLAUDE_CODE_REMOTE` 를 지움. 범위 밖 없음.
+- 2026-12-15 PM 이 사용자 확인 거리로 올린 것: 클라우드 세션에서 story 아래 `--scale action` 등록도 `--environment cloud` 없이 거부된다(action 은 부모의 환경을 물려받지 않음). PO 세션이 DE-00000118 D3 를 문자 그대로 따른 결과이고 메시지가 붙일 것을 알려 준다고 보아 지금 동작을 유지했다. 사용자에게는 닫은 뒤 알린다.
+- 2026-12-15 PO 세션이 `close_pm_card.py prepare` 로 953c5abe 에 squash 하고 세 검사를 다시 돌려 통과를 봄.
+- Follow-up candidates: registered 0, discarded 1
+  - discarded: DECISION001 이 계획 카드를 가리키는 결정의 work_item 을 '없는 카드' 로 본다(Scope 의 증거 2). 카드를 시작하면 사라지고 손해가 없었으며, 오늘 명령으로 다시 재현하지 않았고 열린 마일스톤의 완료 기준 줄도 없다(DE-00000102).
 
 ## Verification
