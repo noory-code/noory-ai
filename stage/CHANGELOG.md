@@ -5,6 +5,16 @@
 
 ## Unreleased
 
+- Close a card handed to a PM session with two calls (`W-00000464`, DE-00000113). New
+  `scripts/close_pm_card.py prepare` fetches the PM session's branch, stops unless it is at the
+  reported commit, squashes it with the PM session's executor report as the body, re-runs the
+  card's stored checks, imports the report, reserves the retrospective, and runs the audit.
+  `finish` closes and archives the card with its review, commits the close, merges
+  `origin/main`, and pushes. When the review needs the Codex companion and none is installed, a
+  card whose `environment` is `cloud` is reviewed through `claude_review_companion.py` and the
+  card says so; any other card stops. `operations/cloud-execution.md`, "Close a PM session's
+  card", now points at the two calls. A second import after a rejected close review and an
+  epic's per-story close stay by hand.
 - Record the cost of each session a PO session hands a card to (`W-00000463`, DE-00000112).
   Right before `close_work.py`, the PO session reads `external_metadata.usage.cost_usd` from
   `get_session` for every non-`po` line of the card's `## Sessions` and appends

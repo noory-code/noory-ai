@@ -241,24 +241,23 @@ by the PO session, never by the PM session (DE-00000094, DE-00000103). The PM se
 starts at the PO session's start commit, so its diff is exactly the card's change.
 
 1. Send the PM session one message before anything else: the review of commit `<reported-sha>`
-   starts, and it pushes no commit until the PO session answers. Then
-   `git fetch origin <pm-session-branch>` and compare `git rev-parse FETCH_HEAD` with the
-   reported commit. When they differ, the PM session pushed after its report: ask it which
-   commit to review, and restart this step with its answer.
-   Add the PM session's line to the card's `## Sessions` ("Sessions on the card") in the same
-   commit that records its report.
-2. Squash it onto the PO session's branch as one commit that carries the PM session's executor
-   report: `git merge --squash FETCH_HEAD`, then commit with a message of your own. Its subject
-   is `<type>(<scope>): <the card's whole change> (<W-id>)`; the last commit of the PM session's
-   branch names only its last step. Its body is that commit's body, unchanged:
-   `git log -1 --format=%b FETCH_HEAD` prints it. Write both to a file outside the repository and
-   run `git commit -F <file>`. The review receives the paths of HEAD (O-00000058), so one squash
-   commit hands the reviewer every path; no local-only commit is needed.
-3. Re-run the card's checks yourself; do not trust the PM session's transcript.
-4. When a verify session observed a criterion that only a session can observe
-   (`stage-orchestra`, "Start a verify session"), its observation is on the card's
-   `## Verification` before this step, committed on the PO session's branch. The close review
-   is the only gate; no verify session has to pass first.
+   starts, and it pushes no commit until the PO session answers.
+2. Run `prepare` (`stage/scripts/close_pm_card.py`, DE-00000113; its docstring lists each step).
+   The subject is `<type>(<scope>): <the card's whole change> (<W-id>)`, not the PM session's last
+   step. When the PM session's branch is not at the reported commit, it stops: ask the PM session
+   which commit to review and run it again with that commit.
+
+   ```bash
+   python3 stage/scripts/close_pm_card.py --project-root . prepare <W-id> --pm-branch <branch> \
+     --reported <reported-sha> --subject "<type>(<scope>): <the card's whole change> (<W-id>)"
+   python3 stage/scripts/close_pm_card.py --project-root . finish <W-id> \
+     --promotion <final-choice> --trailer "<commit trailer>"
+   ```
+
+3. Write and commit what needs judgement: the retrospective and its link on the card, the PM
+   session's `## Sessions` line ("Sessions on the card"), the report's `## Progress` lines, and
+   `before_closing`. A verify session's observation is on `## Verification` by now. The close review
+   is the only gate; no verify session (`stage-orchestra`, "Start a verify session") passes first.
 
    ```yaml
    before_closing:
@@ -291,20 +290,16 @@ starts at the PO session's start commit, so its diff is exactly the card's chang
          "Follow-up candidates", owns the conditions.
    ```
 
-   Import the report (`import_executor_report.py <W-id> --commit HEAD`), reserve and write the
-   retrospective, link it on the card, and close with the review as in "Close" above. When the
-   review fails, commit the card with its new `rejected` review line on the PO session's
-   branch, keep `.stage/.runtime/driver/logs/<W-id>.md` in place, send the failed criteria to the
-   PM session, and repeat from step 1 after it pushes ("Import again after a rejected close
-   review"). The close that passes counts the rejected lines and the reports in that log into the
-   card's `- Load at close` line.
-5. Archive the card, push, and open the pull request from the PO session's branch. The
-   PM session's branch is not merged on its own. Merge the pull request by "Merge a pull
-   request" below.
+4. Run `finish`. When the review needs the Codex companion and none is installed, a card whose
+   `environment` is `cloud` is reviewed through `claude_review_companion.py` and the card says so;
+   any other card stops. When the review fails, `finish` commits the `rejected` line and pushes
+   nothing: keep `.stage/.runtime/driver/logs/<W-id>.md`, send the failed criteria to the PM
+   session, and take "Import again after a rejected close review".
+5. Open the pull request from the PO session's branch and merge it by "Merge a pull request".
 
 A PM session that managed an epic leaves one commit per story, each with that story's executor
 report. Bring them over one by one instead of squashing (`git cherry-pick <story-commit>`, oldest
-first), and run steps 3 and 4 for each story at its commit. Each story of an epic started with
+first), re-run each story's checks at its commit, and close it as in "Close" above. Each story of an epic started with
 `--review` is `review: pending` ("Register or start"), so its close runs the review and accepts
 `--review-commit <story-commit>`. Close the stories without `--archive`, then close and archive
 the epic.
@@ -321,7 +316,8 @@ first_squash_commit:
   - leave it where it is: do not reset, revert, amend, or rebase it. The branch is pushed, and
     the commit that records the `rejected` line stands on it.
 second_squash:
-  - run `git merge --squash FETCH_HEAD` as in step 2
+  - `git fetch origin <pm-session-branch>`, then `git merge --squash FETCH_HEAD`. `close_pm_card.py`
+    stops on a branch that already holds the card's squash commit, so this import is by hand.
   - if: a path conflicts and the PM session's branch changed it
     then: take the PM session's file whole — `git checkout FETCH_HEAD -- <path>`
   - if: a path conflicts and it is a `.stage/` record the PO session wrote
@@ -329,17 +325,18 @@ second_squash:
   - confirm the code equals the PM session's branch before committing:
     `git diff FETCH_HEAD -- <the card's scope paths and every path the report lists>`
     prints nothing. When it prints a difference, the squash is wrong: resolve again, do not commit.
-  - commit as in step 2. The body is the newest report, whose `Changed paths (JSON)` lists every
-    path of both attempts.
+  - commit with `git commit -F <file>`: the subject `<type>(<scope>): <the card's whole change>
+    (<W-id>)`, the body `git log -1 --format=%b FETCH_HEAD` unchanged. That body is the newest
+    report, whose `Changed paths (JSON)` lists every path of both attempts.
 then:
-  - step 3 as before
+  - re-run the card's stored checks
   - import with one `--commit` per squash commit, oldest first ("Import the report"):
     `import_executor_report.py <W-id> --commit <first-squash> --commit HEAD`
   - the review receives the paths of HEAD, which are the paths the second attempt changed; the
     first attempt's paths are in the imported report. To hand the reviewer both attempts' paths,
     close with `--review-commit <first-squash> --review-commit HEAD`.
-  - the retrospective keeps its id: commit it together with the `rejected` line, and rewrite it
-    to cover both attempts before the second close
+  - the retrospective keeps its id: rewrite it to cover both attempts before the second close
+  - close with `close_work.py` as in "Close" above, then commit, merge `origin/main`, and push
 ```
 
 ### Merge a card that waits for the user's machine
