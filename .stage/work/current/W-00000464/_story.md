@@ -82,3 +82,7 @@ PO 세션이 PM 세션에 맡긴 카드를 닫을 때 판단이 필요 없는 �
 ## Verification
 
 - Observed 2026-12-15 by PO session: 이 카드의 닫기를 새 명령으로 했다. PM 세션에 리뷰 시작을 알린 `send_message` 부터 `finish` 호출까지 PO 의 도구 호출은 `finish` 를 포함해 8번이다(리뷰 시작 알림, `prepare`, 결과 확인 셋, 비용 `get_session`, 기록 쓰기, `finish`). 그중 명령 호출은 `prepare` 와 `finish` 두 번이다. 게이트 거부는 `prepare` 까지 0번이다. 이 수에 PR 열기, CI 세기, 머지, 세션 보관은 들지 않는다. 비교: W-00000460, W-00000461, W-00000463 의 닫기는 카드마다 15번 안팎이었고 닫기 쪽 거부가 넷이었다(카드 Scope).
+
+- Close review 2026-12-15: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
+
+- Review at close 2026-12-15 by claude_review_companion: rejected (1 PASS ran, 2 PASS ran, 3 FAIL read)
