@@ -5,6 +5,13 @@
 
 ## Unreleased
 
+- Record the cost of each session a PO session hands a card to (`W-00000463`, DE-00000112).
+  Right before `close_work.py`, the PO session reads `external_metadata.usage.cost_usd` from
+  `get_session` for every non-`po` line of the card's `## Sessions` and appends
+  `— cost <usd> USD at close <date>`, or `— cost not available: <reason>` when the result has no
+  usage. `operations/cloud-execution.md` owns the format ("Sessions on the card") and the step
+  ("Close a PM session's card", `before_closing`). The value is a snapshot at close and leaves
+  out the PO session's own cost; no script checks it.
 - Refuse a close review that approves a card storing a check command while judging no criterion
   by running (`W-00000461`, DE-00000111). `close_work.py` fails the close and records the review
   as `rejected` when the verdict approves, the card's `acceptance` holds a command outside the
