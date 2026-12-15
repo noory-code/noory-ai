@@ -81,7 +81,7 @@ PO 세션이 PM 세션에 맡긴 카드를 닫을 때 판단이 필요 없는 �
 
 ## Verification
 
-- Observed 2026-12-15 by PO session: 이 카드의 닫기를 새 명령으로 했다. PM 세션에 리뷰 시작을 알린 `send_message` 부터 `finish` 호출까지 PO 의 도구 호출은 `finish` 를 포함해 8번이다(리뷰 시작 알림, `prepare`, 결과 확인 셋, 비용 `get_session`, 기록 쓰기, `finish`). 그중 명령 호출은 `prepare` 와 `finish` 두 번이다. 게이트 거부는 `prepare` 까지 0번이다. 이 수에 PR 열기, CI 세기, 머지, 세션 보관은 들지 않는다. 비교: W-00000460, W-00000461, W-00000463 의 닫기는 카드마다 15번 안팎이었고 닫기 쪽 거부가 넷이었다(카드 Scope).
+- Observed 2026-12-15 by PO session (this cloud container, branch claude/compassionate-brown-akt8im): criterion 3 (이 카드 자신의 닫기를 새 명령으로 하고 도구 호출 수와 게이트 거부 수를 남긴다) held. Action: 이 카드를 `close_pm_card.py prepare` 와 `close_pm_card.py finish` 로 닫았고, PO 세션 자신의 도구 호출을 대화 기록에서 셌다. Showed: PM 세션에 리뷰 시작을 알린 `send_message` 부터 이 줄을 읽는 두 번째 `finish` 까지 PO 의 도구 호출은 10번이다(리뷰 시작 알림, `prepare`, 결과 확인 셋, 비용 `get_session`, 기록 쓰기와 커밋, 첫 `finish`, 이 줄 고치기와 커밋, 두 번째 `finish`). 그중 명령 호출은 `prepare` 한 번과 `finish` 두 번이다. 게이트 거부는 1번이다: 첫 `finish` 의 닫기 리뷰가 이 기준을 FAIL 로 봤다(그때 이 줄에 held 와 확인 자리가 없었고 거부 수를 `prepare` 까지만 셌다). 명령 자체의 단계가 거부된 일은 0번이다. 두 번째 `finish` 의 결과는 이 줄을 읽는 리뷰 자체라 이 줄에 들 수 없다. 이 수에 PR 열기, CI 세기, 머지, 세션 보관은 들지 않는다. 비교: W-00000460, W-00000461, W-00000463 의 닫기는 카드마다 15번 안팎이었고 닫기 쪽 거부가 넷이었다(카드 Scope).
 
 - Close review 2026-12-15: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
 
