@@ -16,7 +16,9 @@ failure shows before the close review.
     close_pm_card.py --project-root . finish W-00000001 --promotion <final-choice> \
         [--trailer "Key: value"]... [--base main]
 
-closes the card with its review (`close_work.py --archive`, reading the squash commit's paths),
+refuses a card that lacks a `## Sessions` cost tail, a verify session's `- Observed` line, or the
+`Follow-up candidates:` line (DE-00000116), then closes the card with its review
+(`close_work.py --archive`, reading the squash commit's paths),
 commits the close, merges `origin/<base>`, and pushes the current branch. When the review
 command needs the Codex companion and none is installed, a card whose `environment` is `cloud`
 is reviewed by `claude_review_companion.py` and the card says so; any other card stops.
@@ -29,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -215,6 +218,42 @@ def prepare(root: Path, item: str, pm_branch: str, reported: str, subject: str) 
     return 0
 
 
+def card_section(text: str, heading: str) -> str:
+    match = re.search(rf"^## {re.escape(heading)}[ \t]*$(.*?)(?=^## |\Z)", text,
+                      re.MULTILINE | re.DOTALL)
+    return match.group(1) if match else ""
+
+
+def records_before_close_errors(text: str) -> list[str]:
+    """The card lines the PO session writes before the close (DE-00000116, D1).
+
+    Each refusal names the decision the line comes from; `operations/cloud-execution.md`,
+    "Close a PM session's card", owns the lines.
+    """
+
+    errors: list[str] = []
+    verification = card_section(text, "Verification")
+    for line in card_section(text, "Sessions").splitlines():
+        parts = [part.strip() for part in line.lstrip("- ").split(" — ")]
+        if not line.startswith("- ") or len(parts) < 2 or parts[1] == "po":
+            continue
+        session = parts[0]
+        if not any(part.startswith("cost ") for part in parts[2:]):
+            errors.append(f"`## Sessions` line of {session} ({parts[1]}) has no cost tail: append "
+                          "`— cost <usd> USD at close <date>` or `— cost not available: <reason>` "
+                          "from `get_session` (DE-00000112)")
+        if parts[1] == "verify" and not re.search(
+                rf"^- Observed .* by (verify|verification) session {re.escape(session)}\b",
+                verification, re.MULTILINE):
+            errors.append(f"`## Verification` has no `- Observed ... by verify session {session}` "
+                          "line; write it from that session's observation (DE-00000101)")
+    if not re.search(r"^- Follow-up candidates: registered \d+, discarded \d+",
+                     card_section(text, "Progress"), re.MULTILINE):
+        errors.append("`## Progress` has no `- Follow-up candidates: registered <n>, discarded <m>` "
+                      "line, also when both are 0 (DE-00000102)")
+    return errors
+
+
 def review_command_for(root: Path, fields: dict, work_item) -> str | None:  # noqa: ANN001
     """The review command close_work.py will run for this card, or None when it runs none."""
 
@@ -291,6 +330,10 @@ def finish(root: Path, item: str, promotion: str, trailers: list[str], base: str
         raise Stop(f"no commit here ends with `({item})` and carries a report; run prepare")
     if len(found) > 1:
         raise Stop(f"{len(found)} squash commits of {item} on this branch; {REIMPORT_SECTION}")
+    missing = records_before_close_errors(path.read_text(encoding="utf-8"))
+    if missing:
+        raise Stop(f"{item}: write and commit these card lines before finish (DE-00000116):\n- "
+                   + "\n- ".join(missing))
     env = dict(environ)
     choice = reviewer_choice(review_command_for(root, fields, work_item), environ, home,
                              str(fields.get("environment") or ""))

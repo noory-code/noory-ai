@@ -265,7 +265,8 @@ class OrchestraSkillTest(unittest.TestCase):
         self.assertIn("no close review runs", cloud)
         self.assertIn("`This change was merged without a close review.`", cloud)
         self.assertIn("that close review is the card's\n    first", cloud)
-        self.assertIn("- if: the card's `## Sessions` has a `verify` line", cloud)
+        self.assertIn("a `- Observed` line from each\n   `verify` session", cloud)
+        self.assertIn("Run neither `prepare` nor `finish`", cloud)
 
     def test_the_procedures_state_the_judgment_contract_and_the_stand_in_permission(self) -> None:
         cloud = (SKILLS.parent / "operations" / "cloud-execution.md").read_text(encoding="utf-8")
@@ -343,7 +344,7 @@ class OrchestraSkillTest(unittest.TestCase):
         self.assertIn("  - if: a device session recorded the check\n", section)
         # The card's own waiting line carries the rule to the session that gets no brief
         # (DE-00000106).
-        self.assertIn("(<which criterion>). <the device-session sentence>`\n", section)
+        self.assertIn("(<which criterion>). <the device-session sentence>` |\n", section)
         self.assertIn(
             "written in the project's\n    document language (`.stage/settings.json`, `language`)",
             section,

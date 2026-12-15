@@ -24,7 +24,12 @@ import close_pm_card  # noqa: E402
 
 ITEM = "W-00000001"
 CARD = Path(".stage") / "work" / "current" / ITEM / "_story.md"
-CARD_TEXT = "---\nid: W-00000001\n---\n\n# card\n\n## Verification\n"
+CARD_TEXT = (
+    "---\nid: W-00000001\n---\n\n# card\n\n## Sessions\n\n"
+    "- session_pm — pm — 2026-12-15 — opened from the index: none — cost 1.00 USD at close "
+    "2026-12-15\n\n## Progress\n\n- Follow-up candidates: registered 0, discarded 0\n\n"
+    "## Verification\n"
+)
 REPORT_BODY = "### Executor report\nWhat changed: x\nChanged paths (JSON):\n[\"code.txt\"]\n"
 CODEX_COMMAND = "python3 run_review.py -- python3 stage/scripts/codex_companion.py task"
 
@@ -71,6 +76,36 @@ class ReviewerChoiceTest(unittest.TestCase):
         for environment in ("device", "local", ""):
             with self.subTest(environment=environment):
                 self.assertEqual(self.choose(CODEX_COMMAND, environment), "stop")
+
+
+class RecordsBeforeCloseTest(unittest.TestCase):
+    """DE-00000116 D1: finish refuses a card that lacks the lines the PO session writes."""
+
+    def errors(self, sessions: str, progress: str, verification: str = "") -> list[str]:
+        text = (f"# card\n\n## Sessions\n\n{sessions}\n\n## Progress\n\n{progress}\n\n"
+                f"## Verification\n\n{verification}\n")
+        return close_pm_card.records_before_close_errors(text)
+
+    def test_a_complete_card_passes(self) -> None:
+        self.assertEqual(self.errors(
+            "- s_po — po — 2026-12-15 — opened from the index: none\n"
+            "- s_v — verify — 2026-12-15 — opened from the index: none — cost not available: x",
+            "- Follow-up candidates: registered 1, discarded 0",
+            "- Observed 2026-12-15 by verify session s_v at abc: 1 — held; ran it",
+        ), [])
+
+    def test_each_missing_line_is_named_with_its_decision(self) -> None:
+        errors = self.errors(
+            "- s_pm — pm — 2026-12-15 — opened from the index: none\n"
+            "- s_v — verify — 2026-12-15 — opened from the index: none — cost 0.50 USD at close x",
+            "- Follow-up candidates discarded: 2",
+        )
+        self.assertEqual(len(errors), 3, errors)
+        self.assertIn("s_pm (pm) has no cost tail", errors[0])
+        self.assertIn("DE-00000112", errors[0])
+        self.assertIn("by verify session s_v", errors[1])
+        self.assertIn("DE-00000101", errors[1])
+        self.assertIn("DE-00000102", errors[2])
 
 
 class RepositoryTest(unittest.TestCase):
@@ -223,6 +258,17 @@ class FinishTest(RepositoryTest):
         self.scripts.side_effect = self.close_that("", 1)
         self.assertEqual(self.finish(), 1)
         self.assertEqual(git(self.root, "status", "--porcelain"), "")
+
+    def test_a_card_without_the_follow_up_line_stops_before_the_close(self) -> None:
+        card = self.root / CARD
+        card.write_text(CARD_TEXT.replace("- Follow-up candidates: registered 0, discarded 0\n", ""),
+                        encoding="utf-8")
+        git(self.root, "commit", "-q", "-am", "drop the line")
+        self.scripts.reset_mock()
+        with self.assertRaises(close_pm_card.Stop) as stop:
+            self.finish({"STAGE_CODEX_COMPANION": "x"})
+        self.assertIn("DE-00000102", str(stop.exception))
+        self.scripts.assert_not_called()
 
     def test_an_installed_codex_is_used_as_configured(self) -> None:
         self.scripts.side_effect = self.close_that("- closed\n", 0)

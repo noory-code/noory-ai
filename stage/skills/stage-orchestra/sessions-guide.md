@@ -2,36 +2,16 @@
 
 ## Start a PM session
 
-A cloud session cannot reserve record ids on the remote, because its proxy refuses pushes outside
-its own branch, so you hold the ids its card may need (DE-00000094).
+A cloud session cannot push outside its own branch, so you start the card and hold its ids
+(DE-00000094).
 
-1. `git fetch origin`, then start the card: `start_work.py <W-id> --scope "<paths>"
-   --environment cloud --review`. Starting an epic starts its stories with it, and each story
-   takes the epic's `review: pending`, its `environment`, and that environment's venue, so every
-   story closes with its own review (`operations/cloud-execution.md`, "Register or start").
-   `start_work.py` refuses the start when a story names another venue or environment, and
-   refuses a card another fetched branch already started or archived.
-2. When the card may create records with new ids (a decision, an observation), hold a block:
-   `stage_record_ids.py --project-root . --reserve-for <W-id> --count <n> <PREFIX>`. It writes the
-   ids to the card's `reserved_ids:`. Reserve nothing for a card that creates no records; the
-   brief then forbids new records.
-3. Commit and push the start and the block before creating the session.
-4. Create the session and give it its brief ("Give a session its brief", `--role pm`). Record
-   its report ("Keep the records current"), ask the user what the report says needs the user, and
-   send the answer back to that session.
-
-The PM session decides whether the card is one piece it does itself or several pieces for
-specialist sub-agents; its brief owns that rule and the specialists' names.
-
-### The release commit needs no PM session
-
-[SKILL.md](SKILL.md), "Session or sub-agent", owns the `release_commit` rule; this section owns
-its reason.
-
-`release_commit` is the only change this session builds. A release commit is one command's
-output: a PM session for it reads the same documents again to run that command once, and has
-nothing to decide or inspect (R-00000449, R-00000451). It gives no ground for building any other
-card's change here, however small that change is.
+1. `git fetch origin`, then `start_work.py <W-id> --scope "<paths>" --environment cloud --review`.
+   An epic starts its stories with it (`operations/cloud-execution.md`, "Register or start").
+2. When the card may create records with new ids, hold a block:
+   `stage_record_ids.py --project-root . --reserve-for <W-id> --count <n> <PREFIX>`. Reserve
+   nothing otherwise; the brief then forbids new records.
+3. Commit and push the start and the block, then create the session with `--role pm`
+   ([SKILL.md](SKILL.md), "Give a session its brief").
 
 ## Start a plan session
 

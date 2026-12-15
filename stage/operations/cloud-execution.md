@@ -126,9 +126,9 @@ first. A decision binds work; a candidate is not yet a rule.
 
 ## Sessions on the card
 
-A card's `## Sessions` section names each session that worked on it, so a later reader can open
-that session's transcript. The PO session writes the line when it records the session's report;
-a session that works alone on the device writes its own.
+A card's `## Sessions` names each session that worked on it, so a later reader can open its
+transcript. The PO session writes the line with the session's report; a session working alone on
+the device writes its own.
 
 ```markdown
 ## Sessions
@@ -140,35 +140,21 @@ a session that works alone on the device writes its own.
 ```yaml
 one_line_per_session:
   - the session id as the platform prints it; `unknown` when the host gives the session none
-  - its role: `po`, `plan`, `pm`, `verify`, or `research` (DE-00000103; `po` aside, the
-    `--role` values of `subsession_brief.py`). A line written before that decision keeps its
-    role: `work` is today's `pm`, `orchestrator` is `po`, `planning` is `plan`, and
-    `discussion` and `consolidation` are seats that no longer exist
+  - its role: `po`, `plan`, `pm`, `verify`, or `research` (DE-00000103); an older line keeps
+    `work` (`pm`), `orchestrator` (`po`), `planning` (`plan`), `discussion`, or `consolidation`
   - the date it reported
   - "opened from the index: <ids>": the records the session says it opened because the session
     index listed them, copied from its report; `none` when it opened none; `not reported` when
     the report does not say
-  - the cost tail (DE-00000112), on the line of every session the PO session handed the card
-    to — every role but `po`; a session working alone on the device writes none. The PO session
-    adds it right before the close ("Close a PM session's card", `before_closing`):
-    - if: `get_session` for that session id returns `external_metadata.usage.cost_usd`
-      then: append `— cost <usd> USD at close <date>`, the value rounded to two decimals and
-      the date the PO session read it
-    - if: the result has no `usage.cost_usd`, or the call fails
-      then: append `— cost not available: <reason>`, for example `get_session has no usage`
-      (a session whose first turn has not ended has none)
+  - the cost tail (DE-00000112), on every line but `po`'s, which the PO session adds right
+    before the close from `get_session`:
+    - if: it returns `external_metadata.usage.cost_usd`
+      then: append `— cost <usd> USD at close <date>`, rounded to two decimals
+    - else: append `— cost not available: <reason>`, for example `get_session has no usage`
 ```
 
-The "opened from the index" item is the only record of whether a session used the lines it was
-given. It is the session's own account, not a measurement.
-
-The cost tail is a measurement, but a snapshot: turns the session takes after the close (the
-review result it is sent) are not in it, and neither is the PO session's own cost. Whether the
-cost of a session's sub-agents is inside its `usage` has not been confirmed.
-
-What the line does not give: a transcript the platform no longer keeps, a session that ran on
-another device, and a run by another executor (codex, agy) cannot be read from this id. Keeping
-the raw work log in a committed place is a separate matter and is not decided here.
+The cost tail is a snapshot: it leaves out later turns and the PO session's own cost
+(DE-00000112).
 
 ## Import the report
 
@@ -214,18 +200,14 @@ not committed.
    It appends what those checks printed to the work log as `### Checks at close` before the
    review command starts, so the reviewer reads their output there (`operations/review.md`).
 
-   The reviewer judges by running (DE-00000101; `operations/review.md`, "How the reviewer
-   judges"), so the stand-in lets it run any shell command: the card's checks (for example
-   `audit_stage.py`) and commands it chooses itself. Its file-edit tools may write only the
-   verdict file, and it may read the changed-path folder. The project's own Claude reviewer
-   command runs through the same stand-in. Never write a verdict file by hand.
-
-   | What could go wrong | What holds it |
-   |---|---|
-   | a shell command, or code the tests run, writes a project file | `close_work.py` compares the repository before and after every review command: when any file other than the verdict changed, or was changed and restored, it removes the verdict, names the paths, and fails the close review. Inspect and discard those changes before closing again. |
-   | the reviewer writes a file Git ignores, or reads the session record folder (`~/.claude`) or GitHub | `close_work.py` prints a `WARNING` and writes a `- Reviewer traces at close` line on the card; the review is not failed. `operations/review.md`, "What the close sees of the reviewer", says what to do with it and what is not seen. |
-   | the reviewer commits or pushes | the stand-in denies `git push` and `git commit`, alone or inside a compound command line. A command hidden inside another program (`sh -c`, a script) is not seen. |
-   | the reviewer changes something outside the repository (another checkout, the home folder, a remote service) | nothing. DE-00000101 accepted this weakness; when you see one case, record an observation, because it is that decision's stated reason to be revisited. |
+   The reviewer judges by running (DE-00000101), so the stand-in lets it run any shell command
+   and write only the verdict file; never write a verdict by hand. What the code holds:
+   `close_work.py` fails the review when a project file changed, and warns and writes
+   `- Reviewer traces at close` for an ignored file or a read of `~/.claude` or GitHub
+   (`operations/review.md`, "What the close sees of the reviewer");
+   the stand-in denies `git push` and `git commit` on the command line. Nothing holds the case where
+   the reviewer changes something outside the repository: record an observation when you see one
+   (DE-00000101).
 4. State on the card's `## Verification` that the close review was a same-model
    review, not a cross-venue one.
 
@@ -256,40 +238,23 @@ starts at the PO session's start commit, so its diff is exactly the card's chang
      --promotion <final-choice> --trailer "<commit trailer>"
    ```
 
-3. Write and commit what needs judgement: the retrospective and its link on the card, the PM
-   session's `## Sessions` line ("Sessions on the card"), the report's `## Progress` lines, and
-   `before_closing`. A verify session's observation is on `## Verification` by now. The close review
-   is the only gate; no verify session (`stage-orchestra`, "Start a verify session") passes first.
+3. Write and commit the retrospective and its link on the card, the PM session's `## Sessions`
+   line ("Sessions on the card"), and the report's `## Progress` lines. The close review
+   is the only gate; a verify session passes nothing first. `finish` refuses the close until the
+   card has a cost tail on every `## Sessions` line but `po`'s, a `- Observed` line from each
+   `verify` session, and `Follow-up candidates: registered <n>, discarded <m>` in `## Progress`
+   (DE-00000116; `operations/before.md`, "Follow-up candidates"). What it cannot see:
 
    ```yaml
    before_closing:
-     - always: for each line of the card's `## Sessions` other than `po` that has no cost tail,
-         call `get_session` with its session id and append the cost tail ("Sessions on the
-         card"). Commit it before `close_work.py` runs, so the close review reads it.
-     - if: the card's `## Sessions` has a `verify` line
-       then: confirm `## Verification` has a `- Observed ... by verify session <that id>`
-         line for each criterion that session was given (a line written before DE-00000103 says
-         `verification session`). When one is missing, write it from the
-         session's observation and commit it first: the reviewer fails a criterion it has no
-         evidence for, and an observation left in a session's message does not reach it.
-     - if: a criterion names something only the user's machine or the user can show
-       then: confirm `## Verification` has a `- Checked` or `- User verdict` line for it
-         (`operations/review.md`, "A check recorded on the card"). When the check ran and only
-         prose records it, write the line from that prose and commit it first. When a device
-         session recorded it in a check file, copy the line onto the card and delete the file
-         first (`when_the_users_check_arrives`). When no check ran,
-         take "Merge a card that waits for the user's machine" or ask the user.
-     - if: a criterion states a trial of a changed procedure or a new path
-         (`operations/verification.md`, "Rules")
-       then: confirm `## Verification` has a `- Observed` or `- Checked` line for it. When the
-         trial can run before the merge and no line exists, run the trial and write the line
-         first. When it can run only after the merge, take "Merge a card that waits for the
-         user's machine".
-     - always: confirm the card's `## Progress` has the line
-         `Follow-up candidates: registered <n>, discarded <m>` (`stage-orchestra`, "Close and
-         merge"). A candidate is registered only with evidence that it is broken now or with one
-         quoted line of an open milestone's completion criteria; `operations/before.md`,
-         "Follow-up candidates", owns the conditions.
+     - if: a criterion only the user's machine or the user can show has no `- Checked` or
+         `- User verdict` line (`operations/review.md`, "A check recorded on the card")
+       then: write it from the prose or check file that records the check; with no check, take
+         "Merge a card that waits for the user's machine" or ask the user
+     - if: a criterion states a trial (`operations/verification.md`, "Rules") with no
+         `- Observed` or `- Checked` line
+       then: run the trial and write the line; when it can run only after the merge, take
+         "Merge a card that waits for the user's machine"
    ```
 
 4. Run `finish`. When the review needs the Codex companion and none is installed, a card whose
@@ -308,98 +273,64 @@ the epic.
 
 ### Import again after a rejected close review
 
-The PO session's branch already holds the first squash commit and, above it, the commit that
-records the `rejected` line. The PM session's branch holds the first change and the fix as its
-own commits, so the second `git merge --squash FETCH_HEAD` conflicts in every file both attempts
-changed (W-00000410: six files).
+The PO session's branch holds the first squash commit and the `rejected` line's commit; the PM
+session's branch holds both attempts as its own commits, so the second squash conflicts in every
+file both changed (W-00000410).
 
 ```yaml
 first_squash_commit:
   - leave it where it is: do not reset, revert, amend, or rebase it. The branch is pushed, and
     the commit that records the `rejected` line stands on it.
 second_squash:
-  - `git fetch origin <pm-session-branch>`, then `git merge --squash FETCH_HEAD`. `close_pm_card.py`
-    stops on a branch that already holds the card's squash commit, so this import is by hand.
+  - `git fetch origin <pm-session-branch>`, then `git merge --squash FETCH_HEAD` (by hand:
+    `close_pm_card.py` stops on a branch that already holds the card's squash commit)
   - if: a path conflicts and the PM session's branch changed it
     then: take the PM session's file whole — `git checkout FETCH_HEAD -- <path>`
   - if: a path conflicts and it is a `.stage/` record the PO session wrote
     then: keep the PO session's file — `git checkout HEAD -- <path>`
   - confirm the code equals the PM session's branch before committing:
     `git diff FETCH_HEAD -- <the card's scope paths and every path the report lists>`
-    prints nothing. When it prints a difference, the squash is wrong: resolve again, do not commit.
+    prints nothing; else resolve again
   - commit with `git commit -F <file>`: the subject `<type>(<scope>): <the card's whole change>
-    (<W-id>)`, the body `git log -1 --format=%b FETCH_HEAD` unchanged. That body is the newest
-    report, whose `Changed paths (JSON)` lists every path of both attempts.
+    (<W-id>)`, the body `git log -1 --format=%b FETCH_HEAD` unchanged (the newest report)
 then:
   - re-run the card's stored checks
   - import with one `--commit` per squash commit, oldest first ("Import the report"):
     `import_executor_report.py <W-id> --commit <first-squash> --commit HEAD`
-  - the review receives the paths of HEAD, which are the paths the second attempt changed; the
-    first attempt's paths are in the imported report. To hand the reviewer both attempts' paths,
-    close with `--review-commit <first-squash> --review-commit HEAD`.
-  - the retrospective keeps its id: rewrite it to cover both attempts before the second close
+  - close with `--review-commit <first-squash> --review-commit HEAD`, so the review gets both
+    attempts' paths; the retrospective keeps its id and covers both attempts
   - close with `close_work.py` as in "Close" above, then commit, merge `origin/main`, and push
 ```
 
 ### Merge a card that waits for the user's machine
 
-A success criterion that only the user's machine can show (another OS, an installed plugin, a
-device) cannot be judged by a command in a cloud session. The close review judges it from a check
-recorded on the card (`operations/review.md`, "A check recorded on the card") and fails it while
-no check is recorded. Such a card's code may be merged while the card stays open and the check is
-outstanding (W-00000372, W-00000407).
+A card's code may merge while the card stays open (W-00000372, W-00000407) when every criterion
+still open after step 3 is one of the kinds below and has no line on `## Verification` yet. The
+close review judges such a criterion only from a line on the card (`operations/review.md`,
+"A check recorded on the card"), and fails it while there is none.
 
-The same path applies to a success criterion that states a trial of a changed procedure or a new
-path (`operations/verification.md`, "Rules") when the trial can run only after this card's change
-is merged: a changed close procedure whose first real use is the next card's close, a new brief
-that only the next session receives (R-00000404, R-00000418, R-00000420).
+| Open criterion | Merge with the card open when | Otherwise | `## Next action` line |
+|---|---|---|---|
+| only a machine other than the PO session's can show it (another OS, an installed plugin, a device) | the user has said to merge without waiting for its check | ask the user: wait for the check, or merge with the card open | `Waiting on user: <what to run or look at, and on which machine> (<which criterion>). <the device-session sentence>` |
+| the machine the PO session runs on shows it | its check can run only after the merge, for example on the released, installed plugin | run the check on a tree with the change, write its `- Checked` line, close as in step 4 (R-00000443) | the next step in words: the PO session runs the check after the merge (<which criterion>) |
+| a trial of a changed procedure or a new path (`operations/verification.md`, "Rules") | the trial can run only after the merge; no word from the user is needed (R-00000404, R-00000418, R-00000420) | run the trial, record its line, close as in step 4 | the next step in words: which work runs the trial and which session does it (<which criterion>) |
 
-A criterion that names the machine the PO session itself runs on does not wait for the user: the
-PO session writes no `Waiting on user:` line for it, runs the check itself, and writes the
-`- Checked` line (`operations/review.md`, "A check recorded on the card", owns the form). A PO
-session running on the MacBook its card named deferred that check to a new device session until
-the user pointed it out (R-00000443).
+A criterion a command can judge, or one whose line is already on the card, takes step 4. Only
+a `Waiting on user:` line waits for the user; the other two rows write the next step in words.
 
 ```yaml
-take_this_path_when:
-  - every criterion still open after step 3 names something only the user's machine can show,
-    or states a trial that can run only after this card's change is merged, and its check or
-    trial is not recorded on the card yet
-  - and, for each open criterion that only the user's machine can show, the user has said to
-    merge without waiting for that check
-  - and, for each open criterion that names the machine the PO session runs on, its check can
-    run only after the merge (for example it needs the released, installed plugin) (R-00000443)
-  - an open criterion that states such a trial needs no word from the user for this card: the
-    rule itself lets the code merge while the card stays open (`operations/verification.md`,
-    "Rules")
-otherwise:
-  - if: an open criterion names the machine the PO session runs on, and its check can run before
-      the merge
-    then: this path does not apply; run the check on a tree that holds the card's change, write
-      its `- Checked` line on the card's `## Verification`, and close as in step 4 (R-00000443)
-  - if: an open criterion names something only the user's machine can show, and the user has not
-      said to merge without waiting for its check
-    then: ask the user: wait for the check, or merge with the card open
-  - if: an open criterion can be judged by a command the reviewer can run
-    then: this path does not apply; close as in step 4
-  - if: every such criterion already has its `- Checked` or `- User verdict` line on the card,
-      or for a trial its `- Observed` or `- Checked` line
-    then: this path does not apply; close as in step 4
-  - if: an open criterion states a trial that can run before the merge
-    then: this path does not apply; run the trial, record its line, and close as in step 4
 before_the_merge:
-  - steps 1 to 3 as written
-  - no close review runs, and no report is imported, no retrospective is written, and the card
-    is not closed or archived: it stays in `.stage/work/current/` with its status unchanged
+  - step 1, then squash and re-run the checks by hand: `git fetch origin <pm-session-branch>`,
+    `git merge --squash FETCH_HEAD`, commit with the subject of step 2 and the PM commit's body,
+    and run the card's stored checks. Run neither `prepare` nor `finish`: `prepare` imports the
+    report and reserves the retrospective, which this path leaves to the close
+  - no close review runs, no report is imported, no retrospective is written, and the card
+    stays in `.stage/work/current/` with its status unchanged
 written_on_the_card:
-  - under `## Progress` — which checks the PO session re-ran at the squash commit, and the
-    sentence `This change was merged without a close review.`
-  - under `## Progress` — for an open criterion that states a trial, one sentence more: the code
-    merged with the card open under the trial rule of `operations/verification.md`, and the user
-    was not asked for this card
-  - under `## Next action` — one line per open criterion that only a machine other than the one
-    the PO session runs on can show:
-    `Waiting on user: <what to run or look at, and on which machine> (<which criterion>). <the device-session sentence>`
+  - under `## Progress` — the checks the PO session re-ran at the squash commit, and the sentence
+    `This change was merged without a close review.` For a trial, one sentence more: the code
+    merged under the trial rule of `operations/verification.md`, and the user was not asked
+  - under `## Next action` — the line of the table above, one per open criterion
   - the device-session sentence is one sentence on the same line, written in the project's
     document language (`.stage/settings.json`, `language`). It says four things: the session
     that runs this check writes its `- Checked` line in a new file under
@@ -407,20 +338,12 @@ written_on_the_card:
     request, and it does not close the card. It ends with the pointer, kept in English as written:
     ``(`operations/cloud-execution.md`, "Merge a card that waits for the user's machine")``.
     The token `- Checked` and the path, with the card's real id, stay in English too. A device
-    session gets no brief (DE-00000106): the user points it at this card, so this sentence is
-    where it reads where to write and where to stop. The
+    session gets no brief (DE-00000106); this sentence is where it reads where to write and
+    where to stop. The
     whole line stays one line; `started_cards.py` prints it by its `Waiting on user:` start.
-  - under `## Next action` — for an open criterion that states a trial, the next step in words:
-    which work will run the trial and which session does it (<which criterion>). It is not a
-    `Waiting on user:` line, because the trial does not wait for the user.
-  - under `## Next action` — for an open criterion that names the machine the PO session runs
-    on, the next step in words: the PO session runs the check on that machine after the merge
-    (<which criterion>). It is not a `Waiting on user:` line, because the check does not wait
-    for the user (R-00000443).
 written_outside_the_card:
   - one unchecked line per open criterion, with the card id, in the project's open observation
-    that collects checks deferred to the user's machine; open that observation when none exists
-    (this repository's is O-00000062)
+    that collects checks deferred to the user's machine (this repository's is O-00000062)
 then: step 5 without archiving — push, open the pull request with the card still open, and
   merge it by "Merge a pull request"
 when_the_check_runs_on_the_users_machine:
@@ -443,45 +366,31 @@ when_the_check_runs_on_the_users_machine:
       merge a pull request, its own included, and does not push to the base branch. It does not
       change the card (its frontmatter or any section), a check file another session wrote,
       or the observation that collects the deferred checks.
-  why_a_file_per_check: the card has one writer, the PO session. Two device sessions that
-    check different criteria of one card add different files, so their branches merge without
-    a conflict and both checks remain.
   the_user:
     - tells the PO session that the check is done, and names the pull request or the card
   the_po_session:
-    - closes the card when the user has said so, by `when_the_users_check_arrives` below. Until
-      then the card stays open, and the pull request stays unmerged.
-    - if: the criterion names the machine the PO session runs on
-      then: runs the check itself after the merge, without waiting for the user's word, and
-        closes by `when_the_users_check_arrives` below (R-00000443)
+    - closes the card when the user has said so, by `when_the_users_check_arrives`; until then
+      the card stays open and the pull request unmerged
 when_the_users_check_arrives:
   - if: a device session recorded the check
     then: what arrives is the user's word that the check is done. Read the pull request's diff.
       When it only adds files under `.stage/state/checks/<that card's id>/`, merge it by
-      "Merge a pull request" and continue from the updated base branch. When it changes anything else, do not merge it:
-      tell the user which paths it changes. Then, in one commit, copy each check file's
-      `- Checked` line onto the card's `## Verification` unchanged and delete the file. A check
-      file that exists is a check the card does not carry: `started_cards.py` lists it under
-      `## Checks recorded, not on the card yet`, and `close_work.py` stops while the card has
-      one, because the reviewer reads the card and not the file.
-  - if: the user reports the result and no device session recorded it
+      "Merge a pull request"; when it changes anything else, do not merge it and tell the user
+      which paths it changes. Then, in one commit, copy each check file's
+      `- Checked` line onto the card's `## Verification` unchanged and delete the file
+      (`close_work.py` stops while a check file exists).
+  - if: the user reports the result and no device session recorded it, or the criterion names
+      the machine the PO session runs on and the PO session ran the check itself (R-00000443)
     then: write it on the card's `## Verification` as one `- Checked` line per criterion
-      (`operations/review.md`, "A check recorded on the card", owns the form: the date, the
-      machine, the commit, the command or action, and what it showed)
-  - if: the criterion names the machine the PO session runs on
-    then: what arrives is the PO session's own check, not the user's word. Run it on a tree that
-      holds the card's change and write it on the card's `## Verification` as one `- Checked`
-      line per criterion, in the same form (R-00000443)
+      (`operations/review.md`, "A check recorded on the card", owns the form)
   - always: remove the criterion's `Waiting on user:` line, or its `## Next action` line that
       names the PO session's own check, and check the observation's line
   - if: the check does not match the criterion's words and the user says how to judge it
     then: add a `- User verdict` line with the user's words under the `- Checked` line
   - if: the open criterion states a trial
-    then: what arrives is the trial, not the user's check. When the work that runs it is done,
-      write one line for the criterion on the card's `## Verification`: the `- Observed` line
-      when a verify session did the work (`stage-orchestra`, "Start a verify session", owns
-      the form), else a `- Checked` line in the form above. Remove the criterion's
-      `## Next action` line and check the observation's line.
+    then: when the work that runs it is done, write its `- Observed` line (a verify session's,
+      `stage-orchestra`, "Start a verify session") or else a `- Checked` line, remove its
+      `## Next action` line, and check the observation's line
   - close from a worktree at the squash commit as in step 4; that close review is the card's
     first, and it judges every criterion: the ones a command can show by running, the ones
     only a whole session, the user's machine, or the user can show with method `read` from
@@ -492,60 +401,34 @@ when_the_users_check_arrives:
 
 ## Merge a pull request
 
-The PO session merges every pull request of its project: a closed PM session's card, a card
-that stays open, a device session's pull request, a release. Before it presses the merge button
-it merges the base branch into the pull request's branch with git and pushes. It does so for
-every pull request, not only for one the button reports as conflicting.
-
-GitHub's merge button ignores `merge=union`. Two branches that each add a line to a plugin
-`CHANGELOG.md` or a row to an official archive index merge cleanly in git (DE-00000091), and the
-button refuses the second pull request as conflicting. A pull request branch that already holds
-the base branch gives the button nothing to merge by content, so the button's answer no longer
-depends on that attribute.
+The PO session merges every pull request of its project. Before the merge button it merges the
+base branch into the pull request's branch with git and pushes, for every pull request: the
+button ignores `merge=union` and refuses two branches that each add a changelog line, which git
+merges cleanly (DE-00000091). `close_pm_card.py finish` has already done this for a closed PM
+session's card when the base branch has not moved since.
 
 ```yaml
 before_the_merge_button:
-  - `git fetch origin`
-  - check out the pull request's branch at its pushed head. For a branch another session
-    pushed (a device session's): `git fetch origin <branch>` and
-    `git switch <branch>`.
+  - `git fetch origin`; check out the pull request's branch at its pushed head (another
+    session's branch: `git fetch origin <branch>` and `git switch <branch>`)
   - `git merge origin/<base branch>`
   - if: git prints `Already up to date.`
-    then: the branch already holds the base branch; push nothing
-  - if: git makes a merge commit and stops on no path
-    then: edit no line of the merge; continue with `after_the_merge`
+    then: push nothing
   - if: git stops on a conflict
-    then: the path has no `merge=union`. Resolve it in the files git names and commit the
-      merge (DE-00000107: the commit gate lets a merge commit that resolves a conflict
-      through, whichever command makes it). Do not press the merge button to find out.
-after_the_merge:
-  - if: the pull request's branch holds a release commit and the merge brought a card's
-      changelog entry from the base branch
-    then: follow the project's rule for a release branch that takes the base branch before
-      pushing. A project that releases with `scripts/release_plugin.py` runs
-      `release_plugin.py <plugin-directory> --check-released`; when it fails, move each entry
-      it names from the released section to `## Unreleased` and commit.
-  - push the branch
-  - the push changes the pull request's head commit, so CI runs again. Wait for that run, then
-    count its jobs by `ci_jobs_before_merge`. A run on an earlier head does not count.
+    then: resolve it and commit the merge (DE-00000107); do not press the button to find out
+  - if: the branch holds a release commit and the merge brought a card's changelog entry
+    then: run `release_plugin.py <plugin-directory> --check-released` and move each entry it
+      names to `## Unreleased`
+  - push the branch, and wait for the CI run on the new head commit
 ci_jobs_before_merge:
-  read: the whole list of jobs of the CI run on the pull request's head commit, not the end of
-    its output — a failed job earlier in the list does not show at its end (R-00000372)
-  count: the jobs whose result is not a pass — failed, cancelled, timed out, or not finished
-  rules:
-    - if: the count is 0
-      then: press the merge button
-    - if: the count is not 0
-      then: do not merge, and name each job that did not pass
-between_the_push_and_the_button:
+  - read the whole list of jobs of the run on the head commit, not the end of its output, and
+    count the jobs that did not pass: failed, cancelled, timed out, or not finished (R-00000372)
+  - if: the count is 0
+    then: press the merge button
+  - else: do not merge, and name each job that did not pass
   - if: the base branch gained a commit after `git fetch origin`
-    then: start `before_the_merge_button` again. One PO session merges at a time
-      (`stage-orchestra`, "One PO session at a time"), so this happens only when something
-      else pushed to the base branch.
+    then: start `before_the_merge_button` again
 ```
-
-What the merge leaves: a pull request may gain one merge commit. Lines that union keeps may
-stand in another order than the two branches added them.
 
 ## What this does not cover
 
