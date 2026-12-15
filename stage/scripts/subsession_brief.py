@@ -78,6 +78,7 @@ from stage_record_ids import RESERVED_FIELD  # noqa: E402
 from stage_record_paths import record_paths  # noqa: E402
 from stage_work import WORK_FINAL_STATUSES, parse_frontmatter, parse_string_list  # noqa: E402
 import stage_context  # noqa: E402
+from import_executor_report import REPORT_LABELS  # noqa: E402
 from stage_memory_index import SESSION_CONTEXT_CHAR_LIMIT  # noqa: E402
 
 CARD_ROLES = ("pm", "verify")
@@ -99,7 +100,8 @@ FOLLOW_UP_REPORT_ITEM = (
     "(DE-00000102); write `none` when there is no candidate"
 )
 LIFECYCLE_RULE = (
-    "- Do not run `start_work.py`, `register_work.py`, `close_work.py`, or `archive_work.py`."
+    "- Do not run `start_work.py`, `register_work.py`, `close_work.py`, or `archive_work.py`"
+    " (DE-00000094)."
 )
 USER_RULE = (
     "- Do not ask the user anything in this session's conversation: the user talks with the PO",
@@ -120,6 +122,17 @@ DECISION_RULE = (
     "- A how-detail that touches one file and is undone by undoing that file is yours to settle.",
 )
 RECORD_FIELDS = ("status", "verification", "review", "retrospective", "retrospective_ref", "promotion")
+# What a PM session writes after each label of its `### Executor report`. The labels and their
+# order are the importer's (`import_executor_report.REPORT_LABELS`); the review dispositions
+# answer a failed close review and are left out of a first report (DE-00000115).
+REPORT_PLACEHOLDERS = {
+    "What changed": "...",
+    "Why": "...",
+    "Decisions made": "... or None",
+    "Work not done": "... or None",
+    "Changed paths (JSON)": '["<path>", ...]',
+    "Review request": "...",
+}
 REPORT_ITEMS = (
     "branch and head commit",
     "every path changed for the card",
@@ -166,6 +179,29 @@ def stage_path(project_root: Path, relative: str) -> str:
         return target.relative_to(project_root).as_posix()
     except ValueError:
         return f"<installed Stage plugin>/{relative}"
+
+
+def report_lines(project_root: Path, item_id: str, unit: str, paths: str) -> list[str]:
+    """How a PM session writes and checks its executor report, without a document to read."""
+
+    template = ["### Executor report"]
+    for label in REPORT_LABELS:
+        if label not in REPORT_PLACEHOLDERS:
+            continue
+        if label.endswith("(JSON)"):
+            template += [f"{label}:", REPORT_PLACEHOLDERS[label]]
+        else:
+            template.append(f"{label}: {REPORT_PLACEHOLDERS[label]}")
+    importer = stage_path(project_root, "scripts/import_executor_report.py")
+    return [
+        f"- Write it in the body of {unit}, each field on one line and a blank line after it",
+        f"  (DE-00000082). `Changed paths (JSON)` lists every path {paths}, across commits:",
+        "  ```",
+        *[f"  {line}" for line in template],
+        "  ```",
+        "- Push only when this passes, one `--commit` per commit of yours, oldest first",
+        f"  (DE-00000115): `python3 {importer} --project-root . {item_id} --check --commit <rev>...`",
+    ]
 
 
 def decision_paths(stage_root: Path, refs: str) -> list[str]:
@@ -278,7 +314,6 @@ def pm_brief(
     acceptance = list(parse_string_list(fields.get("acceptance")))
     reserved = str(fields.get(RESERVED_FIELD) or "").strip()
     stories = story_cards(card)
-    cloud_doc = stage_path(project_root, "operations/cloud-execution.md")
 
     if stories:
         lines = [
@@ -305,7 +340,7 @@ def pm_brief(
                 project_root,
                 card,
                 decision_paths(project_root / ".stage", str(fields.get("decision_refs") or "")),
-                "operations/cloud-execution.md",
+                "",
             )
         ],
         "",
@@ -362,30 +397,27 @@ def pm_brief(
         LIFECYCLE_RULE,
         f"- Do not edit {card_word} `{'`, `'.join(RECORD_FIELDS)}` fields.",
         f"- Do not edit {card_word} `## Progress` or `## Next action` section; the PO session writes",
-        "  them from your report.",
-        "- Do not open or merge a pull request.",
-        f"- Commit and push only to your own branch{f' `{branch}`' if branch else ''}.",
+        "  them from your report (DE-00000103).",
+        "- Do not open or merge a pull request (DE-00000094).",
+        f"- Commit and push only to your own branch{f' `{branch}`' if branch else ''} (DE-00000082).",
     ]
-    if stories:
-        lines += [
-            "- Write one `### Executor report` per story, in the body of that story's commit, as",
-            f"  `{cloud_doc}` describes; its",
-            "  `Changed paths (JSON):` lists every path changed for that story, across all its commits.",
-        ]
-    else:
-        lines += [
-            "- Write the `### Executor report` in the body of your last commit, as",
-            f"  `{cloud_doc}` describes; its",
-            "  `Changed paths (JSON):` lists every path you changed for the card, across all commits.",
-        ]
     lines += [
-        "- Name every path you changed outside the scope, and why, in that report's `Decisions made:`",
+        "- Name every path you changed outside the scope, and why, in the report's `Decisions made:`",
         "  line too. The reviewer reads only the commit's report, not your message (W-00000382).",
         "- Checks that must run on another OS (for example Windows) are not yours to run: say which",
         "  ones in your report. The PO session opens the pull request and reads its CI jobs.",
         "- Do not write a `- Checked` or `- User verdict` line on the card's `## Verification`; the",
         f"  close reviewer judges from them (`{stage_path(project_root, 'operations/review.md')}`,",
         "  \"A check recorded on the card\").",
+        "",
+        "## Executor report",
+        "",
+        *report_lines(
+            project_root,
+            "<story id>" if stories else item_id,
+            "each story's commit" if stories else "your last commit",
+            "changed for that story" if stories else "you changed for the card",
+        ),
         "",
         "## Report",
         "",

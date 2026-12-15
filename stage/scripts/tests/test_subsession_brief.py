@@ -72,8 +72,30 @@ class SubsessionBriefTest(unittest.TestCase):
 
         out = brief(self.root, "W-00000002").stdout
 
-        self.assertIn("outside the scope, and why, in that report's `Decisions made:`", out)
+        self.assertIn("outside the scope, and why, in the report's `Decisions made:`", out)
         self.assertIn("reads only the commit's report, not your message", out)
+
+    def test_the_pm_brief_carries_the_report_form_instead_of_a_document(self) -> None:
+        sys.path.insert(0, str(SCRIPTS))
+        from import_executor_report import REPORT_LABELS
+
+        self.card()
+
+        out = brief(self.root, "W-00000002").stdout
+        read_first = out.split("Read first, in order:", 1)[1].split("\n\n", 1)[0]
+
+        self.assertNotIn("operations/", read_first)
+        self.assertNotIn("cloud-execution.md", out)
+        form = out.split("  ```\n", 2)[1]
+        labels = [label for label in REPORT_LABELS if label != "Review dispositions (JSON)"]
+        positions = [form.index(f"  {label}:") for label in labels]
+        self.assertEqual(sorted(positions), positions)
+        self.assertNotIn("Review dispositions", form)
+        self.assertTrue(form.startswith("  ### Executor report\n"))
+        self.assertIn("(DE-00000082)", out)
+        self.assertIn(
+            "import_executor_report.py --project-root . W-00000002 --check --commit <rev>...", out
+        )
 
     def test_the_brief_leaves_other_os_checks_to_the_po_session(self) -> None:
         self.card()
@@ -162,7 +184,10 @@ class SubsessionBriefTest(unittest.TestCase):
         self.assertIn("status is not one of `archived`, `completed`, `rejected`", out)
         self.assertIn("Do\n  not create another cloud session for a story", out)
         self.assertIn("Commit each story as its own commit, with the story's id", out)
-        self.assertIn("Write one `### Executor report` per story", out)
+        self.assertIn("in the body of each story's commit", out)
+        self.assertIn("lists every path changed for that story", out)
+        self.assertIn("<story id> --check --commit <rev>...", out)
+        self.assertNotIn("cloud-execution.md", out)
         self.assertIn("each story's id and the commit that carries its executor report", out)
         self.assertIn("Do not edit any card's `status`", out)
 
@@ -173,7 +198,8 @@ class SubsessionBriefTest(unittest.TestCase):
 
         self.assertNotIn("## Stories", out)
         self.assertIn("## Pieces and specialists", out)
-        self.assertIn("Write the `### Executor report` in the body of your last commit", out)
+        self.assertIn("in the body of your last commit", out)
+        self.assertIn("lists every path you changed for the card", out)
 
     SESSION_ONLY = "A new cloud session takes the role and reports back"
 

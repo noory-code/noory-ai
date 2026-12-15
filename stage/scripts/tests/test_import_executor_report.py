@@ -232,6 +232,36 @@ class ImportExecutorReportTest(unittest.TestCase):
                 self.assertIn(expected, proc.stderr)
                 self.assertEqual(before, after)
 
+    def test_check_passes_a_valid_report_and_writes_nothing(self):
+        self.commit(WRAPPED_MESSAGE, "src/app.py", "src/settings.py")
+
+        proc = self.run_cli("--check")
+
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertIn("passes the contract", proc.stdout)
+        self.assertFalse((self.root / LOG).exists())
+        self.assertFalse((self.root / LOG).parent.exists())
+
+    def test_check_refuses_a_failing_report_and_names_the_contract(self):
+        self.commit(WRAPPED_MESSAGE, "src/app.py")
+
+        proc = self.run_cli("--check", "--commit", "HEAD")
+
+        self.assertEqual(1, proc.returncode, proc.stdout)
+        self.assertIn("src/settings.py", proc.stderr)
+        self.assertIn("docs/SCHEMA_V4.md", proc.stderr)
+        self.assertIn("DE-00000082", proc.stderr)
+        self.assertFalse((self.root / LOG).exists())
+
+    def test_check_reads_every_listed_commit(self):
+        self.commit("feat(app): first part\n", "src/app.py")
+        first = self.head()
+        self.commit(WRAPPED_MESSAGE, "src/settings.py")
+
+        self.assertEqual(1, self.run_cli("--check").returncode)
+        proc = self.run_cli("--check", "--commit", first, "--commit", "HEAD")
+        self.assertEqual(0, proc.returncode, proc.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

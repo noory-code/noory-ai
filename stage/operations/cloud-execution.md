@@ -79,6 +79,8 @@ with a `not reserved on the remote` line; fetch before registering and push righ
   commit body. Keep each field on one line; the importer also joins wrapped lines.
 - The SessionStart text does not exist either. A session started with
   `scripts/subsession_brief.py` gets the same index at the end of its brief ("Session index").
+- A PM session does not read this document: its brief carries the report's form and the
+  command that checks it before the push, `import_executor_report.py --check` (DE-00000115).
 
 ## Session index
 

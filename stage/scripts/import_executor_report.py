@@ -11,6 +11,8 @@ paths that commit changed, and appends it only when it passes.
 
 Usage:
     python3 stage/scripts/import_executor_report.py --project-root . W-00000001 [--commit <rev>]...
+    python3 stage/scripts/import_executor_report.py --project-root . W-00000001 --check \
+        [--commit <rev>]...
 
 Pass --commit once per attempt when a card took several: the report is read from the
 last commit and checked against every path those commits changed, because the
@@ -20,6 +22,10 @@ The imported report ends with one line the importer adds, `Attempt commits: <n> 
 how many distinct commits were passed and which. A squashed card keeps one report however
 many attempts it took, and the work log is not committed, so `work_load.py` counts the card's
 attempts from this line and `close_work.py` writes the count onto the card.
+
+`--check` validates the same way and writes nothing. A PM session runs it on its own commits
+before it pushes, because it has no work log and its report is imported only when the PO
+session closes the card (DE-00000115). A refusal names where the contract is defined.
 """
 
 from __future__ import annotations
@@ -130,7 +136,14 @@ def attempt_commits_line(project_root: Path, revisions: list[str]) -> str:
     return f"{ATTEMPT_COMMITS_LABEL}: {len(commits)} ({listed})\n"
 
 
-def import_report(project_root: Path, item_id: str, revisions: list[str]) -> Path:
+# Where a refusal points: the report contract, and the decision that puts the report in the
+# commit body of a cloud session (DE-00000082).
+CONTRACT_REFERENCE = "contract: `docs/SCHEMA_V4.md` \"### Executor report\"; DE-00000082"
+
+
+def checked_report(project_root: Path, item_id: str, revisions: list[str]) -> str:
+    """The text to append to the work log; ValueError when the report fails the contract."""
+
     stage_root = project_root / ".stage"
     message = os.fsdecode(git(project_root, "log", "-1", "--format=%B", revisions[-1]))
     report = render_report(parse_report(message)) + attempt_commits_line(project_root, revisions)
@@ -159,7 +172,12 @@ def import_report(project_root: Path, item_id: str, revisions: list[str]) -> Pat
     )
     if error:
         raise ValueError(error)
-    log_path = ensure_work_log(stage_root, item_id)
+    return addition
+
+
+def import_report(project_root: Path, item_id: str, revisions: list[str]) -> Path:
+    addition = checked_report(project_root, item_id, revisions)
+    log_path = ensure_work_log(project_root / ".stage", item_id)
     with log_path.open("a", encoding="utf-8") as handle:
         handle.write(addition)
     return log_path
@@ -174,14 +192,27 @@ def main() -> int:
         action="append",
         help="Commit of one attempt, repeatable; the last one holds the report (default: HEAD).",
     )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Validate the report against the commits and write nothing.",
+    )
     args = parser.parse_args()
     project_root = Path(args.project_root).expanduser().resolve()
+    revisions = ", ".join(args.commit or ["HEAD"])
+    if args.check:
+        try:
+            checked_report(project_root, args.item, args.commit or ["HEAD"])
+        except (RuntimeError, ValueError) as exc:
+            print(f"{args.item}: {exc} ({CONTRACT_REFERENCE})", file=sys.stderr)
+            return 1
+        print(f"{args.item}: the executor report in {revisions} passes the contract")
+        return 0
     try:
         log_path = import_report(project_root, args.item, args.commit or ["HEAD"])
     except (RuntimeError, ValueError) as exc:
         print(f"{args.item}: {exc}; work log unchanged", file=sys.stderr)
         return 1
-    revisions = ", ".join(args.commit or ["HEAD"])
     print(f"{args.item}: imported the executor report from {revisions} into {log_path}")
     return 0
 
