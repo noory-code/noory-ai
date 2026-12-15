@@ -19,6 +19,7 @@ review: pending
 scope: pencil_m3_flutter/CHANGELOG.md,evonest/CHANGELOG.md
 promotes:
 decision_refs:
+decision_refs: DE-00000117
 ---
 
 # W-00000462 저장소 CLAUDE.md 가 적은 릴리스 검사 명령이 pencil_m3_flutter 와 evonest 에서도 통과하게 한다
