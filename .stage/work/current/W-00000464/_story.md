@@ -11,8 +11,8 @@ acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000464
 promotion: pending
 review: pending
 scope: stage/scripts,stage/operations,stage/skills/stage-orchestra,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
@@ -70,6 +70,15 @@ PO 세션이 PM 세션에 맡긴 카드를 닫을 때 판단이 필요 없는 �
 
 ## Sessions
 
+- session_018VXR6RojqPTtp9gKAJDKfK — pm — 2026-12-15 — opened from the index: none — cost 4.24 USD at close 2026-12-15
+
 ## Progress
 
+- 2026-12-15 session_018VXR6RojqPTtp9gKAJDKfK (pm): 68b35a37 을 보고함. 새 `stage/scripts/close_pm_card.py`(362줄, `prepare`/`finish`)와 테스트 15개(`test_close_pm_card.py`), `cloud-execution.md` "Close a PM session's card" 를 75줄/5385B 에서 70줄/4787B 로 줄여 1~5단계가 두 호출을 가리키게 함. BLUEPRINT 레이어 표와 CHANGELOG 를 고침. 스크립트 스위트 1109개 OK(skipped 2), 감사 errors=0. D6 은 `close_work.py` 가 이미 리뷰 전에 promotion 을 거부하므로 새 코드 없이 그 거부를 전달함(SSOT). 실제 이 카드로 스크래치 원격에서 `prepare` 를 끝까지 돌려 봄. 범위 밖 없음, 사용자 확인 필요 없음.
+- 2026-12-15 PO 세션이 PM 브랜치를 작업 트리로 꺼내 그 스크립트로 `prepare` 를 돌림(스크립트가 squash 뒤에야 PO 브랜치에 생기므로 첫 실행만). 보고 sha 대조, 3752ef66 으로 squash, acceptance 둘, 보고 가져오기, R-00000464 예약, 감사까지 exit 0, 2분 19초.
+- Follow-up candidates: registered 0, discarded 1
+  - discarded: `prepare` 가 감사 출력을 모두 찍어 기존 WORK029 경고 32줄이 결과를 덮는다. 지금 깨진 것은 아니고 열린 마일스톤의 완료 기준 줄도 없다.
+
 ## Verification
+
+- Observed 2026-12-15 by PO session: 이 카드의 닫기를 새 명령으로 했다. PM 세션에 리뷰 시작을 알린 `send_message` 부터 `finish` 호출까지 PO 의 도구 호출은 `finish` 를 포함해 8번이다(리뷰 시작 알림, `prepare`, 결과 확인 셋, 비용 `get_session`, 기록 쓰기, `finish`). 그중 명령 호출은 `prepare` 와 `finish` 두 번이다. 게이트 거부는 `prepare` 까지 0번이다. 이 수에 PR 열기, CI 세기, 머지, 세션 보관은 들지 않는다. 비교: W-00000460, W-00000461, W-00000463 의 닫기는 카드마다 15번 안팎이었고 닫기 쪽 거부가 넷이었다(카드 Scope).
