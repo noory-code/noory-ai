@@ -34,3 +34,4 @@
 | DE-00000111 | 닫기 리뷰의 ran 하한은 프로젝트가 지정한 기록 점검 명령 밖의 검사 명령이 있는 카드에 걸고, 기록된 확인으로만 판정한 기준은 예외로 둔다 | decided | [W-00000461](../official/work/archive/items/W-00000461/_story.md) | archived | [pending/DE-00000111.md](pending/DE-00000111.md) |
 | DE-00000112 | PO 세션은 서브세션에 맡긴 카드를 닫기 직전에 그 세션의 비용을 읽어 `## Sessions` 줄 끝에 적고, 이는 절차 문서로만 정한다 | decided | [W-00000463](../official/work/archive/items/W-00000463/_story.md) | archived | [pending/DE-00000112.md](pending/DE-00000112.md) |
 | DE-00000113 | PM 카드 닫기는 `close_pm_card.py` 의 `prepare` 와 `finish` 두 번으로 푸시까지 하고, 클라우드 카드에서만 Codex 대신 같은 모델 리뷰로 바꾼다 | decided | [W-00000464](../official/work/archive/items/W-00000464/_story.md) | archived | [pending/DE-00000113.md](pending/DE-00000113.md) |
+| DE-00000114 | 규칙 정리는 읽는 사람 단위로 PM 쪽(W-00000465)부터 하고, 처음에 읽는 바이트와 이후 3장의 거부 수로 재며, 근거는 규칙 줄 끝의 R/DE id 와 거부 메시지로만 남긴다 | decided | [W-00000465](../work/current/W-00000465/_story.md) | active | [pending/DE-00000114.md](pending/DE-00000114.md) |
