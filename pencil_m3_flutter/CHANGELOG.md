@@ -1,5 +1,11 @@
+<!-- Sections before 1.0.0 gained lines before `release_plugin.py --check-released` existed. -->
+<!-- check-released-since: 1.0.0 -->
+
 ## Unreleased
 
+- Start the release check at 1.0.0: the 0.8.0 section gained a line after its release, before
+  `release_plugin.py --check-released` existed, so the check the repository `CLAUDE.md` gives
+  for a release branch failed on this plugin (`W-00000462`, DE-00000117).
 - Pause development. No new features or releases are planned; the plugin stays installable and
   its code stays in the repository.
 

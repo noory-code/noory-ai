@@ -2,6 +2,18 @@
 
 All notable changes to Evonest are documented here.
 
+<!-- Sections before 1.1.3 gained lines before `release_plugin.py --check-released` existed. -->
+<!-- check-released-since: 1.1.3 -->
+
+## Unreleased
+
+### Changed
+
+- Start the release check at 1.1.3: the 0.3.0, 1.0.0, 1.0.4, and 1.1.2 sections gained lines
+  after their release, before `release_plugin.py --check-released` existed, so the check the
+  repository `CLAUDE.md` gives for a release branch failed on this plugin (`W-00000462`,
+  DE-00000117).
+
 ## [1.2.1] — 2026-11-20
 
 ### Fixed
