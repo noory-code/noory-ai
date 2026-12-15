@@ -131,8 +131,8 @@ a session that works alone on the device writes its own.
 ```markdown
 ## Sessions
 
-- session_01AbC… — pm — 2026-11-23 — opened from the index: DE-00000094, DE-00000100
-- session_01XyZ… — verify — 2026-11-24 — opened from the index: none
+- session_01AbC… — pm — 2026-11-23 — opened from the index: DE-00000094, DE-00000100 — cost 4.29 USD at close 2026-11-25
+- session_01XyZ… — verify — 2026-11-24 — opened from the index: none — cost not available: get_session has no usage
 ```
 
 ```yaml
@@ -146,10 +146,23 @@ one_line_per_session:
   - "opened from the index: <ids>": the records the session says it opened because the session
     index listed them, copied from its report; `none` when it opened none; `not reported` when
     the report does not say
+  - the cost tail (DE-00000112), on the line of every session the PO session handed the card
+    to — every role but `po`; a session working alone on the device writes none. The PO session
+    adds it right before the close ("Close a PM session's card", `before_closing`):
+    - if: `get_session` for that session id returns `external_metadata.usage.cost_usd`
+      then: append `— cost <usd> USD at close <date>`, the value rounded to two decimals and
+      the date the PO session read it
+    - if: the result has no `usage.cost_usd`, or the call fails
+      then: append `— cost not available: <reason>`, for example `get_session has no usage`
+      (a session whose first turn has not ended has none)
 ```
 
-The last item is the only record of whether a session used the lines it was given. It is the
-session's own account, not a measurement.
+The "opened from the index" item is the only record of whether a session used the lines it was
+given. It is the session's own account, not a measurement.
+
+The cost tail is a measurement, but a snapshot: turns the session takes after the close (the
+review result it is sent) are not in it, and neither is the PO session's own cost. Whether the
+cost of a session's sub-agents is inside its `usage` has not been confirmed.
 
 What the line does not give: a transcript the platform no longer keeps, a session that ran on
 another device, and a run by another executor (codex, agy) cannot be read from this id. Keeping
@@ -249,6 +262,9 @@ starts at the PO session's start commit, so its diff is exactly the card's chang
 
    ```yaml
    before_closing:
+     - always: for each line of the card's `## Sessions` other than `po` that has no cost tail,
+         call `get_session` with its session id and append the cost tail ("Sessions on the
+         card"). Commit it before `close_work.py` runs, so the close review reads it.
      - if: the card's `## Sessions` has a `verify` line
        then: confirm `## Verification` has a `- Observed ... by verify session <that id>`
          line for each criterion that session was given (a line written before DE-00000103 says
