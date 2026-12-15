@@ -18,6 +18,7 @@ promotion: pending
 review: pending
 scope: stage/skills/stage-orchestra,stage/operations,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
 promotes:
+decision_refs: DE-00000116
 ---
 
 # W-00000466 PO 세션이 카드를 열고 닫을 때 읽고 지켜야 하는 규칙을 줄인다
@@ -58,6 +59,9 @@ PO 세션이 stage-orchestra 스킬과 그것이 가리키는 operations 절에�
 - 이 카드 뒤에 PO 세션이 닫은 카드 3장의 카드당 PO 도구 호출 수와 게이트 거부 수가 W-00000460, W-00000461, W-00000463, W-00000464 의 값과 나란히 이 카드의 기록에 있다
 
 ## Next action
+
+- 2026-12-15 session_018VXR6Rai1UQTZWLzXPCAZF (pm): 구현 전에 결정 넷(D1 닫기 전 손 확인 세 줄, D2 연 채 머지하는 절, D3 review.md 범위, D4 인수인계와 CI 세기)과 등록 쪽 거부가 무엇이었는지 질문을 보냄. 닫기 쪽 거부 넷은 이미 코드가 막는다고 확인함. PO 세션이 질문에 사실로 답함(목적 문장·kind 거부, `--environment` 누락, WORK015).
+- 2026-12-15 사용자가 추천 묶음을 고름("추천대로 ABAA 답하기"). DE-00000116 에 기록하고 PM 세션에 보냄.
 
 - 2026-12-15 사용자가 W-00000465 의 머지 뒤 이 카드를 시작하라고 정함("머지되면 W-466 시작해 주세요"). W-00000465 의 세 번째 기준(이후 PM 카드 3장)은 이 카드의 PM 카드부터 센다.
 
