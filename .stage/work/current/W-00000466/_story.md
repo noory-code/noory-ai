@@ -103,6 +103,8 @@ PO 세션이 stage-orchestra 스킬과 그것이 가리키는 operations 절에�
 
 ## Verification
 
+- Observed 2026-12-15 by PO session (sample 2 of 3, W-00000467): 리뷰 시작 알림부터 `finish` 까지 PO 도구 호출 4번(리뷰 시작 알림과 `prepare` 와 비용 `get_session` 을 한 번에 냄, 기록·회고 쓰기와 `finish` 를 한 호출로 냄), 게이트 거부 0, 닫기 리뷰 첫 회 통과. 이 카드는 코드 10개 경로를 바꾼 카드로 W-00000462(CHANGELOG 둘, 5번)보다 무겁다.
+
 - Observed 2026-12-15 by PO session (sample 1 of 3, W-00000462): PM 세션에 리뷰 시작 알림부터 `finish` 까지 PO 도구 호출 5번(리뷰 시작 알림, `prepare`, 비용 `get_session`, 기록·회고 쓰기와 커밋, `finish`), 게이트 거부 0, 닫기 리뷰 첫 회 통과. 비교: W-00000460, W-00000461, W-00000463 은 카드당 15번 안팎과 닫기 쪽 거부 넷, W-00000464 는 10번과 거부 1. PR 열기, CI 세기, 머지, 세션 보관은 들지 않는다.
 
 - Measured 2026-12-15 by PO session (38d89f17 → 934f5947, `wc -c`; 절 값은 PM 보고): stage-orchestra/SKILL.md 24,535 → 16,699; sessions-guide.md 5,915 → 4,597; cloud-execution.md 34,757 → 26,058 (Sessions on the card 2,673→1,553, Import the report 871→871, Close 3,867→2,846, Close a PM session's card 4,846→3,439, Import again 2,241→1,802, Merge a card that waits 10,704→7,574, Merge a pull request 3,194→1,612); review.md 28,345 → 26,119 (A check recorded on the card 5,337→4,405, What close writes on the card 4,646→3,352); before.md 2,839 → 2,839. 합계 96,391 → 76,312 (−20.8%).
