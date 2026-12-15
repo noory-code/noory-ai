@@ -18,7 +18,7 @@ promotion: pending
 review: pending
 scope: stage/hooks/stage_process.py,stage/hooks/tests/test_stage_process.py,stage/scripts/tests/test_drive.py,stage/scripts/tests/test_close_work.py,stage/CHANGELOG.md,.stage/state/observations/O-00000063.md
 promotes:
-decision_refs:
+decision_refs: DE-00000119
 ---
 
 # W-00000468 Windows 에서 제한 시간을 넘긴 프로세스 트리 종료 시험이 가끔 실패하는 원인을 가린다
