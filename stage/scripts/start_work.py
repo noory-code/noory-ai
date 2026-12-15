@@ -40,7 +40,11 @@ from stage_work import (  # noqa: E402
     parse_bool_field,
     parse_frontmatter,
     parse_string_list,
+    cloud_environment_error,
+    decision_backlink_error,
     environment_venue_error,
+    resolve_decision_record,
+    split_scope,
     venue_exception_error,
 )
 from stage_model_tiers import TierConfig, load_tier_config  # noqa: E402
@@ -293,6 +297,38 @@ def started_on_other_branches(
     return found
 
 
+def decision_backlink_check(
+    stage_root: Path, item_id: str, decision_refs: str
+) -> tuple[str, list[str]]:
+    """The refusal for a linked decision record whose `work_item` names another
+    card, else ('', reminders for records whose `work_item` is still empty).
+
+    Uses the audit's WORK015 comparison (DE-00000118). A record that does not
+    exist is left to the audit (WORK014)."""
+    reminders: list[str] = []
+    for ref in split_scope(decision_refs):
+        path = resolve_decision_record(stage_root, ref)
+        if not path.is_file():
+            continue
+        decision_fields = parse_frontmatter(path)
+        error = decision_backlink_error(decision_fields, item_id)
+        if not error:
+            continue
+        linked_item = (decision_fields.get("work_item") or "").strip()
+        if linked_item:
+            return (
+                f"{ref} is bound to {linked_item} (work_item), not {item_id}; "
+                f"WORK015: {error}. Link a decision record of this card, or register a "
+                "new decision for it",
+                [],
+            )
+        reminders.append(
+            f"decision {ref} has no work_item: set its work_item to {item_id}; "
+            "the audit checks the back-link (WORK015)"
+        )
+    return "", reminders
+
+
 def main() -> int:
     args = parse_args()
     project_root = Path(args.project_root).expanduser().resolve()
@@ -378,6 +414,11 @@ def main() -> int:
     if args.review:
         fields["review"] = "pending"
     environment = (args.environment or fields.get("environment") or "").strip().lower()
+    # Cloud session policy (DE-00000118), the same check register uses.
+    cloud_error = cloud_environment_error(stage_root, environment)
+    if cloud_error:
+        print(f"refusing: {cloud_error}; pass --environment cloud", file=sys.stderr)
+        return 1
     # Execution environment policy (DE-00000082), the same contract register uses.
     if environment:
         if not venue:
@@ -429,6 +470,15 @@ def main() -> int:
         return 1
     fields = fill_missing_tier(fields, tier_config, planned_dir, source_path)
     fields = started_fields(fields, scope=args.scope, decision=args.decision)
+    item_id = (fields.get("id") or args.item).strip()
+    backlink_refusal, backlink_reminders = decision_backlink_check(
+        stage_root, item_id, fields.get("decision_refs") or ""
+    )
+    if backlink_refusal:
+        print(f"refusing: {backlink_refusal}", file=sys.stderr)
+        return 1
+    for reminder in backlink_reminders:
+        print(reminder)
 
     body = body_after_frontmatter(text)
     body = ensure_record_sections(body, maintenance=is_maintenance(fields))

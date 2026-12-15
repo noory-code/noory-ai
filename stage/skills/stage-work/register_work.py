@@ -47,6 +47,7 @@ from stage_work import (  # noqa: E402
     format_yaml_string_list,
     join_scope_args,
     parse_frontmatter,
+    cloud_environment_error,
     environment_venue_error,
     venue_exception_error,
 )
@@ -722,6 +723,16 @@ def main() -> int:
         if inherit_error:
             print(f"refusing: {inherit_error}", file=sys.stderr)
             return 1
+
+    # Cloud session policy (DE-00000118): after the epic inheritance, before any id.
+    cloud_error = cloud_environment_error(stage_root, args.environment)
+    if cloud_error:
+        print(
+            f"refusing: {cloud_error}; pass --environment cloud, or --backlog to capture "
+            "a planned card",
+            file=sys.stderr,
+        )
+        return 1
 
     # Role policy (DE-00000004/DE-00000005): derive an omitted venue from the
     # declared kind -> venue routing. A split-marked kind or a

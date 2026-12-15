@@ -556,13 +556,9 @@ class Audit:
                 self.error("WORK014", f"decision_refs file not found: {raw_ref}", item.path)
                 continue
             decision_fields = stage_guard.parse_frontmatter(decision_path)
-            linked_item = decision_fields.get("work_item", "").strip()
-            if linked_item != item.item_id:
-                self.error(
-                    "WORK015",
-                    f"Decision record work_item does not match the work item: {linked_item or 'missing'}",
-                    decision_path,
-                )
+            backlink_error = stage_guard.decision_backlink_error(decision_fields, item.item_id)
+            if backlink_error:
+                self.error("WORK015", backlink_error, decision_path)
             # Finished work must not rest on undecided decisions (DE-00000005).
             if (
                 item.status in stage_guard.WORK_FINAL_STATUSES
@@ -1814,7 +1810,7 @@ class Audit:
             fields = stage_guard.parse_frontmatter(
                 stage_records.resolve_decision_ref(self.project_root, self.stage_root, ref)
             )
-            if (fields.get("work_item") or "").strip() == audited_item.item.item_id:
+            if not stage_guard.decision_backlink_error(fields, audited_item.item.item_id):
                 return True
         return False
 

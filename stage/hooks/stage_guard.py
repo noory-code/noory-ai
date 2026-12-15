@@ -82,6 +82,7 @@ from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     AUDIT_FIELD_DEFAULTS,
     VENUE_EXCEPTION_AUTHORIZATION,
     VENUE_SPLIT_TOKEN,
+    decision_backlink_error,
     decision_status,
     venue_exception_error,
     PROMOTION_FINAL,
