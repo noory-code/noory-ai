@@ -18,7 +18,6 @@ promotion: pending
 review: pending
 scope: stage/skills/stage-orchestra,stage/operations,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
 promotes:
-decision_refs: DE-00000114
 ---
 
 # W-00000466 PO 세션이 카드를 열고 닫을 때 읽고 지켜야 하는 규칙을 줄인다
