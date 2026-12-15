@@ -98,3 +98,5 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 - 세 번째 성공 기준은 이 카드의 변경이 머지된 뒤에야 돌 수 있는 시험이라(`operations/verification.md`, "Rules"), 카드를 연 채로 코드를 머지했고 이 카드에 대해 사용자에게 묻지 않았다.
 
 ## Verification
+
+- Observed 2026-12-15 by PO session (sample 1 of 3, W-00000462, PM session session_018VXR6SeDNfH17YYsuEguTz): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 `import_executor_report.py --check` 를 돌려 통과시켰고 결정 둘을 구현 전에 물었으며 범위 밖 변경이 없었다. 덧붙임: 그 PM 의 브리프 색인에 DE-00000110 이 없었고 카드 본문이 가리켜서 열었다(이 카드가 색인의 결정 제목을 14개에서 8개로 줄인 대가와 맞물림, 누락은 일어나지 않음).
