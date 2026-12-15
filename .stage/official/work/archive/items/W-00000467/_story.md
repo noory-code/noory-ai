@@ -10,12 +10,13 @@ acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -q"
   - "python3 -m unittest discover -s stage/hooks/tests -q"
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000467
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: stage/skills/stage-work,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
 promotes:
 decision_refs:
@@ -78,4 +79,19 @@ PO 세션이 카드를 등록하거나 시작하는 명령이, 지금은 커밋�
 - Follow-up candidates: registered 0, discarded 1
   - discarded: DECISION001 이 계획 카드를 가리키는 결정의 work_item 을 '없는 카드' 로 본다(Scope 의 증거 2). 카드를 시작하면 사라지고 손해가 없었으며, 오늘 명령으로 다시 재현하지 않았고 열린 마일스톤의 완료 기준 줄도 없다(DE-00000102).
 
+### Executor report at close — 2026-12-15
+
+```
+What changed: start_work.py refuses, before moving the card, a linked decision record whose work_item names another card (message names that card and WORK015); an empty work_item prints a reminder. The audit's WORK015 and start_work share decision_backlink_error in hooks/stage_work.py (re-exported by stage_guard; audit valid_venue_exception uses it too). cloud_environment_error in hooks/stage_work.py makes register_work.py (direct, after epic inheritance, before any id) and start_work.py refuse a card without an environment when CLAUDE_CODE_REMOTE=true and environment_venues declares cloud. SKILL.md documents it and the Codex-cloud limitation; CHANGELOG note under Unreleased.
+Why: card W-00000467 success criteria 1-3; evidence WORK015 on W-00000466 (2026-12-15) and the environment-less registration of W-00000461 (2026-12-12).
+Decisions made: DE-00000118 (D1-D4, made by the PO with the user). Settled here: only the top-level card's decision_refs are checked at start, because epic children get --decision appended and the audit still reports them. test_epic_story_review.py's run() helper strips CLAUDE_CODE_REMOTE so the suite is deterministic in a cloud container. No path outside the card's scope changed.
+Work not done: DECISION001 on a decision pointing at a planned card (evidence 2) is left as a follow-up candidate per the PO. An --scale action registered under a cloud story is refused without --environment cloud (actions do not inherit the story's environment); kept literal to D3, sent to the PO for confirmation. Windows CI not run here.
+```
+
 ## Verification
+
+- Close review 2026-12-15: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
+
+- Checks at close 2026-12-15: 3 passed — `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-15 by claude_review_companion: approved (1 PASS ran, 2 PASS ran, 3 PASS ran, 4 PASS read)
+- Load at close 2026-12-15: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
