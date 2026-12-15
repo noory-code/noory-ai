@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
+import process_tree_timing
 from python_shell_command import python_command
 
 # A check every platform shell runs. `true` is not a cmd.exe command, so a Windows host
@@ -1147,14 +1148,20 @@ class CloseWorkTest(unittest.TestCase):
         # A shell (cmd.exe on Windows) or a script that starts its own child leaves a
         # descendant holding the output pipes. On Windows the call then waited for that
         # descendant; on POSIX it returned and left the descendant running. The time limit
-        # must end the descendant on both (W-00000381).
+        # must end the descendant on both (W-00000381). The bound and the marker delay come
+        # from run_bounded's own drain limit, and a failure says where the time went
+        # (W-00000468, DE-00000119).
         close_work = load_close_module()
+        limit = 1
+        bound = process_tree_timing.elapsed_bound(close_work.run_bounded, limit)
+        delay = process_tree_timing.marker_delay(close_work.run_bounded, limit)
+        check_at = process_tree_timing.marker_check_time(close_work.run_bounded, limit)
         for label in ("direct", "grandchild"):
             with self.subTest(command=label):
                 with tempfile.TemporaryDirectory() as tmp:
                     marker = Path(tmp) / "survived.txt"
                     sleeper = (
-                        "import time; from pathlib import Path; time.sleep(1.5); "
+                        f"import time; from pathlib import Path; time.sleep({delay}); "
                         f"Path({str(marker)!r}).write_text('x', encoding='utf-8')"
                     )
                     command = python_command(
@@ -1163,18 +1170,24 @@ class CloseWorkTest(unittest.TestCase):
                         else "import subprocess, sys\n"
                         f"subprocess.run([sys.executable, '-c', {sleeper!r}])"
                     )
-                    started = time.monotonic()
-                    ok, evidence, _ = close_work.run_check(
-                        command, 1, Path(tmp), timeout_source="--timeout"
-                    )
-                    elapsed = time.monotonic() - started
-                    time.sleep(max(0.0, 2.5 - elapsed))
+                    with process_tree_timing.timed_tree_kill(close_work.run_bounded) as timings:
+                        started = time.monotonic()
+                        ok, evidence, _ = close_work.run_check(
+                            command, limit, Path(tmp), timeout_source="--timeout"
+                        )
+                        elapsed = time.monotonic() - started
+                    time.sleep(max(0.0, check_at - elapsed))
                     survived = marker.exists()
 
+                breakdown = process_tree_timing.describe(
+                    close_work.run_bounded, limit, elapsed, timings
+                )
                 self.assertFalse(ok)
                 self.assertIn("[TIMED OUT after 1s] (--timeout)", evidence)
-                self.assertLess(elapsed, 2.0)
-                self.assertFalse(survived, "a descendant outlived the time limit")
+                self.assertLess(elapsed, bound, breakdown)
+                self.assertFalse(
+                    survived, f"a descendant outlived the time limit; {breakdown}"
+                )
 
     def test_timeouts_default_to_900_for_checks_and_3600_for_reviews(self):
         for label, item_fields, review in self.review_path_cases(python_command("print(1)")):

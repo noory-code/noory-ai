@@ -16,6 +16,7 @@ from unittest import mock
 
 from driver_test_environment import sanitize_current_driver_test_environment
 from git_test_config import isolate_git_config
+import process_tree_timing
 from python_shell_command import python_command
 
 
@@ -551,14 +552,21 @@ class DriveTest(unittest.TestCase):
     def assert_timeout_ends_the_process_tree(self, script_name: str, call) -> None:
         # The called script starts a child that writes a marker after the limit, through
         # run_bounded as close_work does, so the child sits in a process group of its own.
-        # The limit must end both, on Windows as well as POSIX (W-00000391).
+        # The limit must end both, on Windows as well as POSIX (W-00000391). The bound and the
+        # marker delay come from run_bounded's own drain limit, and a failure says where the
+        # time went (W-00000468, DE-00000119).
         tmp, root = self.make_project()
         self.addCleanup(tmp.cleanup)
         write_card(root / ".stage", "W-00000001", promotion="deferred")
         drive = self.load_module()
+        run_bounded = sys.modules["driver_lifecycle"].run_bounded
+        limit = 1
+        bound = process_tree_timing.elapsed_bound(run_bounded, limit)
+        delay = process_tree_timing.marker_delay(run_bounded, limit)
+        check_at = process_tree_timing.marker_check_time(run_bounded, limit)
         marker = root / "survived.txt"
         sleeper = (
-            "import time; from pathlib import Path; time.sleep(2); "
+            f"import time; from pathlib import Path; time.sleep({delay}); "
             f"Path({str(marker)!r}).write_text('x', encoding='utf-8')"
         )
         script = root / "slow_script.py"
@@ -570,16 +578,19 @@ class DriveTest(unittest.TestCase):
             encoding="utf-8",
         )
 
-        with mock.patch.object(sys.modules["driver_lifecycle"], script_name, script):
+        with mock.patch.object(
+            sys.modules["driver_lifecycle"], script_name, script
+        ), process_tree_timing.timed_tree_kill(run_bounded) as timings:
             started = time.monotonic()
             ok, output = call(drive, root)
             elapsed = time.monotonic() - started
-        time.sleep(max(0.0, 3.0 - elapsed))
+        time.sleep(max(0.0, check_at - elapsed))
 
+        breakdown = process_tree_timing.describe(run_bounded, limit, elapsed, timings)
         self.assertFalse(ok)
         self.assertIn("timed out after 1s", output)
-        self.assertLess(elapsed, 2.0)
-        self.assertFalse(marker.exists(), "a descendant outlived the time limit")
+        self.assertLess(elapsed, bound, breakdown)
+        self.assertFalse(marker.exists(), f"a descendant outlived the time limit; {breakdown}")
 
     def test_close_timeout_ends_the_whole_close_work_process_tree(self):
         # With no check or review budget the outer limit is the margin alone.
