@@ -61,7 +61,6 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 
 ## Next action
 
-- 이 카드 뒤에 PM 세션에 맡겨 닫는 카드 3장의 닫기에서 PO 세션이 PM 쪽 누락과 게이트 거부 수를 세어 이 카드의 `## Verification` 에 `- Observed` 줄로 적는다. 3장이 차면 보고를 가져오고 회고를 쓰고 닫기 리뷰로 닫는다(세 번째 성공 기준).
 
 - 2026-12-15 session_018VXR6PVebkFeHKgfn6AkXC (pm): 구현 전에 결정 넷(D1 브리프의 대체, D2 보고 양식 검사, D3 기록 필드 편집 금지, D4 분류 목록의 자리)을 요청함. PM 쪽 원인의 거부나 누락은 지난 네 카드에서 0건이라고 확인함.
 - 2026-12-15 사용자가 PO 세션의 추천 묶음을 고름("내 추천 AABB로 답하기"). DE-00000115 에 기록하고 PM 세션에 보냄.
@@ -98,6 +97,8 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 - 세 번째 성공 기준은 이 카드의 변경이 머지된 뒤에야 돌 수 있는 시험이라(`operations/verification.md`, "Rules"), 카드를 연 채로 코드를 머지했고 이 카드에 대해 사용자에게 묻지 않았다.
 
 ## Verification
+
+- Observed 2026-12-16 by PO session (sample 3 of 3, W-00000468, PM session session_018VXR6QnfaABUPy6DM8Wv46): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 구현 전에 결정을 물었고, `import_executor_report.py --check` 를 통과시켰으며, 범위 밖에 새로 만든 공용 시험 도우미 `stage/scripts/tests/process_tree_timing.py` 를 보고서의 Decisions made 에 적었다. 그 카드의 거부 하나(닫기 리뷰가 성공 기준 3 의 근거 없음으로 거부)는 PO 세션이 PR 을 열기 전에 `finish` 를 돌린 탓이다. 세 표본 합계: PM 쪽 누락 0, PM 쪽 거부 0. 이 카드 앞의 네 카드도 0 이었으므로 이 수로는 줄었는지 보이지 않는다. 보이는 것은 PM 이 Stage 문서를 처음에 통째로 읽지 않고도(34,576B → 0B) 누락이 늘지 않았다는 것이다.
 
 - Observed 2026-12-15 by PO session (sample 2 of 3, W-00000467, PM session session_018VXR6RoPVwhq8MvG83teow): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 `--check` 를 통과시켰고 결정 넷을 구현 전에 물었으며, 성공 기준 3 을 검사를 끄고 켜서 직접 확인했다. 범위 밖 변경 없음.
 
