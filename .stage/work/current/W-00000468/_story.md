@@ -58,3 +58,7 @@ Windows CI 에서 프로세스 트리 종료 시간을 재는 시험이 서로 �
 - Follow-up candidates: registered 0, discarded 0
 
 ## Verification
+
+- Close review 2026-12-16: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
+
+- Review at close 2026-12-16 by claude_review_companion: rejected (1 PASS read, 2 PASS ran, 3 FAIL unable)
