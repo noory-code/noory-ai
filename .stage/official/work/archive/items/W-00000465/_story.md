@@ -111,6 +111,8 @@ Work not done: The third success criterion (PM-side misses and gate refusals ove
 
 ## Verification
 
+- Close review 2026-12-16: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
+
 - Observed 2026-12-16 by PO session (sample 3 of 3, W-00000468, PM session session_018VXR6QnfaABUPy6DM8Wv46): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 구현 전에 결정을 물었고, `import_executor_report.py --check` 를 통과시켰으며, 범위 밖에 새로 만든 공용 시험 도우미 `stage/scripts/tests/process_tree_timing.py` 를 보고서의 Decisions made 에 적었다. 그 카드의 거부 하나(닫기 리뷰가 성공 기준 3 의 근거 없음으로 거부)는 PO 세션이 PR 을 열기 전에 `finish` 를 돌린 탓이다. 세 표본 합계: PM 쪽 누락 0, PM 쪽 거부 0. 이 카드 앞의 네 카드도 0 이었으므로 이 수로는 줄었는지 보이지 않는다. 보이는 것은 PM 이 Stage 문서를 처음에 통째로 읽지 않고도(34,576B → 0B) 누락이 늘지 않았다는 것이다.
 
 - Observed 2026-12-15 by PO session (sample 2 of 3, W-00000467, PM session session_018VXR6RoPVwhq8MvG83teow): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 `--check` 를 통과시켰고 결정 넷을 구현 전에 물었으며, 성공 기준 3 을 검사를 끄고 켜서 직접 확인했다. 범위 밖 변경 없음.
