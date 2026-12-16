@@ -5,6 +5,14 @@
 
 ## Unreleased
 
+- Make the Windows process-tree timeout tests say where the time went (`W-00000468`,
+  DE-00000119). The `run_check` test in `scripts/tests/test_close_work.py` and the close/escalate
+  tests in `scripts/tests/test_drive.py` time `run_bounded`'s tree kill and drain through the new
+  `scripts/tests/process_tree_timing.py` and put the breakdown (limit, kill time, drain time,
+  whether the drain timed out) in the failure message, so the next failure tells a slow `taskkill`
+  from a descendant that escaped it. Their bound is now the limit plus a full drain
+  (`DRAIN_SECONDS`, read from `hooks/stage_process.py`) instead of a literal 2 seconds, and the
+  marker a surviving descendant writes comes after that bound. `run_bounded` is unchanged.
 - Refuse at registration and start two mistakes the audit used to catch only after the commit
   (`W-00000467`, DE-00000118). `scripts/start_work.py` refuses, before moving the card, a linked
   decision record whose `work_item` names another card, naming that card and WORK015; an empty

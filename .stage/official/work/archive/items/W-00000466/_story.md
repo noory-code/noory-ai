@@ -10,12 +10,13 @@ acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -q"
   - "python3 -m unittest discover -s stage/hooks/tests -q"
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
-review: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
+retrospective: completed
+retrospective_ref: R-00000466
+promotion: deferred
+review: passed
 scope: stage/skills/stage-orchestra,stage/operations,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
 promotes:
 decision_refs: DE-00000116
@@ -60,7 +61,6 @@ PO 세션이 stage-orchestra 스킬과 그것이 가리키는 operations 절에�
 
 ## Next action
 
-- 이 카드 뒤에 PO 세션이 닫는 카드 3장의 카드당 PO 도구 호출 수와 게이트 거부 수를 W-00000460, W-00000461, W-00000463, W-00000464 의 값과 나란히 이 카드의 `## Verification` 에 `- Observed` 줄로 적는다. 3장이 차면 보고를 가져오고 회고를 쓰고 닫기 리뷰로 닫는다(세 번째 성공 기준).
 
 - 2026-12-15 session_018VXR6Rai1UQTZWLzXPCAZF (pm): 구현 전에 결정 넷(D1 닫기 전 손 확인 세 줄, D2 연 채 머지하는 절, D3 review.md 범위, D4 인수인계와 CI 세기)과 등록 쪽 거부가 무엇이었는지 질문을 보냄. 닫기 쪽 거부 넷은 이미 코드가 막는다고 확인함. PO 세션이 질문에 사실로 답함(목적 문장·kind 거부, `--environment` 누락, WORK015).
 - 2026-12-15 사용자가 추천 묶음을 고름("추천대로 ABAA 답하기"). DE-00000116 에 기록하고 PM 세션에 보냄.
@@ -71,7 +71,7 @@ PO 세션이 stage-orchestra 스킬과 그것이 가리키는 operations 절에�
 
 ## Sessions
 
-- session_018VXR6Rai1UQTZWLzXPCAZF — pm — 2026-12-15 — opened from the index: none
+- session_018VXR6Rai1UQTZWLzXPCAZF — pm — 2026-12-15 — opened from the index: none — cost 5.59 USD at close 2026-12-15
 
 ## Progress
 
@@ -100,11 +100,30 @@ PO 세션이 stage-orchestra 스킬과 그것이 가리키는 operations 절에�
   - 비용 꼬리가 스냅샷인 이유, 리뷰어 가드 표의 이유, 재-import 충돌 사례, release commit 이유, 대기 머지 도입 사례 / rationale / DE-00000112, DE-00000101, W-00000410, R-00000449, W-00000372, W-00000407
 - This change was merged without a close review.
 - 세 번째 성공 기준은 이 카드의 변경이 머지된 뒤에야 돌 수 있는 시험이라(`operations/verification.md`, "Rules"), 카드를 연 채로 코드를 머지했고 이 카드에 대해 사용자에게 묻지 않았다.
+- 2026-12-16 세 번째 표본(W-00000468)을 적고 닫기 리뷰로 닫음.
+- Follow-up candidates: registered 0, discarded 0
+
+### Executor report at close — 2026-12-16
+
+```
+What changed: `stage/scripts/close_pm_card.py finish` now refuses before close_work.py runs while a `## Sessions` line other than `po` has no cost tail (DE-00000112), a `verify` line has no `- Observed ... by verify session <id>` line (DE-00000101), or `## Progress` lacks `- Follow-up candidates: registered <n>, discarded <m>` (DE-00000102); the refusal names DE-00000116 and each line's decision (new `records_before_close_errors`, 3 new tests in test_close_pm_card.py, the existing card fixture gains the lines). `stage/operations/cloud-execution.md`: "Close a PM session's card" step 3 states what finish checks and `before_closing` keeps only the user-machine and trial cases; "Merge a card that waits for the user's machine" keeps its place and title, states its three criterion kinds in one table, and says the path squashes and re-runs checks by hand and runs neither `prepare` nor `finish` (prepare imports and reserves the retrospective); "Merge a pull request", "Sessions on the card", "Close", "Import again" shortened with reasons left as R/DE ids. `stage/operations/review.md`: only "A check recorded on the card" and "What close writes on the card" shortened. `stage/skills/stage-orchestra/SKILL.md` and `sessions-guide.md` keep every rule in fewer words; take-over and CI counting stay prose (D4-A). Two wording pins in test_orchestra_skill.py follow the new text. CHANGELOG Unreleased entry. Bytes (38d89f1 -> this commit): SKILL.md 24,535 -> 16,699; sessions-guide.md 5,915 -> 4,597; cloud-execution.md 34,757 -> 26,058 (Sessions on the card 2,673 -> 1,553, Close 3,867 -> 2,846, Close a PM session's card 4,846 -> 3,439, Import again 2,241 -> 1,802, Merge a card that waits 10,704 -> 7,574, Merge a pull request 3,194 -> 1,612, Import the report 871 unchanged); review.md 28,345 -> 26,119 (A check recorded 5,337 -> 4,405, What close writes 4,646 -> 3,352); before.md 2,839 unchanged; total 96,391 -> 76,312.
+Why: W-00000466 purpose: fewer rules for the PO session to read and fewer hand checks when it opens and closes a card (DE-00000114, DE-00000116).
+Decisions made: Followed DE-00000116 D1-A, D2-B, D3-A, D4-A. How-details settled in one file each: the check lives in close_pm_card.py as `records_before_close_errors` and runs before the same-model Verification line is written; an older `verification session` Observed line also counts; before.md left unchanged because its "Follow-up candidates" section is the owner the other documents point at. No path outside the card's scope changed.
+Work not done: The open-side misses the PO session named (W-00000461 registered without `--environment cloud` and started on venue codex; WORK015 surfacing only after start_work for a decision on two cards' decision_refs) are not changed: registration is outside this card's decided scope and each would need a decision. Success criterion 3 is observable only after the merge. Windows and macOS runs are left to CI.
+```
 
 ## Verification
+
+- Close review 2026-12-16: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
+
+- Observed 2026-12-16 by PO session (sample 3 of 3, W-00000468): `prepare` 부터 두 번째 `finish` 까지 PO 도구 호출 16번을 묶지 않고 셈, 게이트 거부 1. 거부는 닫기 리뷰가 성공 기준 3(PR 의 Windows CI)의 근거 없음으로 낸 것이고, PO 세션이 PR 을 열기 전에 `finish` 를 돌린 순서 실수다. 16번의 내역: `prepare` 1, 비용 `get_session` 1, 카드와 W-00000467 기록을 본보기로 읽기 2(맥락 요약 뒤), squash 읽기 1, 회고·기록 쓰기 1, `finish` 의 거부 조건 읽기 1, `finish` 2, PR CI 읽기 4, `- Observed` 쓰기 1, 리뷰어가 어느 것이었는지 확인 2. 같은 일을 한 호출로 묶으면 약 10번이다. 리뷰 시작 알림은 이번에 보내지 않았다. 카드 시작 때 감사 오류(STATE001) 하나를 커밋해 푸시하고 다음 커밋에서 고쳤다(닫기 밖). 나란히: W-00000460, W-00000461, W-00000463 카드당 15번 안팎과 닫기 쪽 거부 넷, W-00000464 10번과 거부 1, 표본 1(W-00000462) 5번과 0, 표본 2(W-00000467) 묶어서 4번과 0, 표본 3(W-00000468) 16번과 1. 표본 1·2 의 작은 수에는 묶어 센 몫이 있고, 표본 3 은 PR 뒤에만 볼 수 있는 성공 기준을 가진 카드였다. 이 세 표본으로는 규칙을 줄인 것이 호출 수를 줄였다고 말할 수 없다.
 
 - Observed 2026-12-15 by PO session (sample 2 of 3, W-00000467): 리뷰 시작 알림부터 `finish` 까지 PO 도구 호출 4번(리뷰 시작 알림과 `prepare` 와 비용 `get_session` 을 한 번에 냄, 기록·회고 쓰기와 `finish` 를 한 호출로 냄), 게이트 거부 0, 닫기 리뷰 첫 회 통과. 이 카드는 코드 10개 경로를 바꾼 카드로 W-00000462(CHANGELOG 둘, 5번)보다 무겁다.
 
 - Observed 2026-12-15 by PO session (sample 1 of 3, W-00000462): PM 세션에 리뷰 시작 알림부터 `finish` 까지 PO 도구 호출 5번(리뷰 시작 알림, `prepare`, 비용 `get_session`, 기록·회고 쓰기와 커밋, `finish`), 게이트 거부 0, 닫기 리뷰 첫 회 통과. 비교: W-00000460, W-00000461, W-00000463 은 카드당 15번 안팎과 닫기 쪽 거부 넷, W-00000464 는 10번과 거부 1. PR 열기, CI 세기, 머지, 세션 보관은 들지 않는다.
 
 - Measured 2026-12-15 by PO session (38d89f17 → 934f5947, `wc -c`; 절 값은 PM 보고): stage-orchestra/SKILL.md 24,535 → 16,699; sessions-guide.md 5,915 → 4,597; cloud-execution.md 34,757 → 26,058 (Sessions on the card 2,673→1,553, Import the report 871→871, Close 3,867→2,846, Close a PM session's card 4,846→3,439, Import again 2,241→1,802, Merge a card that waits 10,704→7,574, Merge a pull request 3,194→1,612); review.md 28,345 → 26,119 (A check recorded on the card 5,337→4,405, What close writes on the card 4,646→3,352); before.md 2,839 → 2,839. 합계 96,391 → 76,312 (−20.8%).
+
+- Checks at close 2026-12-16: 3 passed — `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-16 by claude_review_companion: approved (1 PASS ran, 2 PASS read, 3 PASS read)
+- Load at close 2026-12-16: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)

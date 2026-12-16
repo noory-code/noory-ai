@@ -380,3 +380,6 @@
 | W-00000464 | completed | [items/W-00000464/_story.md](items/W-00000464/_story.md) | PM 세션에 맡긴 카드의 닫기를 명령 하나로 돌린다 |
 | W-00000462 | completed | [items/W-00000462/_story.md](items/W-00000462/_story.md) | 저장소 CLAUDE.md 가 적은 릴리스 검사 명령이 pencil_m3_flutter 와 evonest 에서도 통과하게 한다 |
 | W-00000467 | completed | [items/W-00000467/_story.md](items/W-00000467/_story.md) | 카드를 등록하거나 시작할 때 감사가 뒤늦게 잡던 실수를 그 자리에서 막는다 |
+| W-00000468 | completed | [items/W-00000468/_story.md](items/W-00000468/_story.md) | Windows 에서 제한 시간을 넘긴 프로세스 트리 종료 시험이 가끔 실패하는 원인을 가린다 |
+| W-00000465 | completed | [items/W-00000465/_story.md](items/W-00000465/_story.md) | PM 세션이 카드마다 읽고 지켜야 하는 규칙을 줄인다 |
+| W-00000466 | completed | [items/W-00000466/_story.md](items/W-00000466/_story.md) | PO 세션이 카드를 열고 닫을 때 읽고 지켜야 하는 규칙을 줄인다 |
