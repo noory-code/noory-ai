@@ -10,12 +10,13 @@ autonomous: false
 acceptance:
   - "python3 -m unittest discover -s stage/hooks/tests -q"
   - "python3 -m unittest discover -s stage/scripts/tests -q"
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000468
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: stage/hooks/stage_process.py,stage/hooks/tests/test_stage_process.py,stage/scripts/tests/test_drive.py,stage/scripts/tests/test_close_work.py,stage/CHANGELOG.md,.stage/state/observations/O-00000063.md
 promotes:
 decision_refs: DE-00000119
@@ -57,6 +58,15 @@ Windows CI 에서 프로세스 트리 종료 시간을 재는 시험이 서로 �
 - 2026-12-16 PO 세션이 본 한계: 고정 기준 3초는 두 번째 실패(3.235초)와 같은 일을 여전히 실패시킨다. 이 카드는 그 실패를 없애지 않고 다음 실패가 원인을 말하게 했다. Windows CI 는 PO 세션이 PR 에서 본다(성공 기준 3).
 - Follow-up candidates: registered 0, discarded 0
 
+### Executor report at close — 2026-12-16
+
+```
+What changed: Added stage/scripts/tests/process_tree_timing.py, which wraps run_bounded's kill_process_tree and _drain with timers (mock.patch.dict on run_bounded.__globals__) and derives the bound (limit + DRAIN_SECONDS read from stage_process, 3.0s), the marker delay (bound + 0.5s) and the marker check time (limit + delay + 0.5s). test_close_work.py's run_check tree test and test_drive.py's assert_timeout_ends_the_process_tree (close and escalate) use them, replacing the literal 2.0s bound and 1.5s/2s marker delays, and both assertions carry the breakdown "limit, elapsed, bound; kill_process_tree time; drain time of DRAIN_SECONDS, timed out yes/no". O-00000063 gains the analysis as evidence and a Next action that maps the next failure's breakdown to (a) slow taskkill or (b) an escaped descendant (then a Job Object card). CHANGELOG Unreleased entry added. stage_process.py behaviour unchanged.
+Why: Failure 1 (job 149030893495, test_close_work direct) passed elapsed < 2.0 and failed only on the marker; a surviving descendant holding the pipes would have made _drain wait DRAIN_SECONDS and elapsed exceed 3.0, so the kill landed more than ~0.5s after the 1s limit (taskkill start and tree walk), after the 1.5s marker. Failure 2 (job 152237697839, test_drive escalate, 3.235s) is 1s + 2.235s: either (a) taskkill took ~2.2s or (b) a grandchild spawned after taskkill's snapshot survived and _drain waited its full 2.0s; the log cannot tell them apart. Both tests asserted a bound tighter than run_bounded allows (limit + taskkill + DRAIN_SECONDS). The fixed bound still catches W-00000381's defect: a call that waits for its descendant returns at or after the descendant's marker delay (3.5s) > bound 3.0s; checked on Linux by reverting stage_process to kill only the direct child and drain without a limit, which failed all three cases (3.53s, 3.56s, and a surviving marker), and by a 2.2s sleep in kill_process_tree, which failed with "kill_process_tree 4.200s; drain 0.001s, timed out: no".
+Decisions made: DE-00000119 (PO session, user's choice 2026-12-15): test-side fix with a fixed bound from DRAIN_SECONDS, timing breakdown only in the message, marker delay raised (~+2.5s per test). Outside the card's scope: added stage/scripts/tests/process_tree_timing.py so the bound, marker timing and breakdown have one source for both test files (SSOT) instead of duplicated helpers.
+Work not done: The Windows CI jobs (test (windows-latest, ...) shards running test_close_work.py and test_drive.py) cannot run here; the PO session reads them on the PR. With the fixed bound a recurrence of failure 2 under cause (a) still fails (by design), now with the breakdown that settles (a) vs (b).
+```
+
 ## Verification
 
 - Observed 2026-12-16 for success criterion 3 (PO 가 연 PR 의 Windows CI 작업이 첫 시도에 모두 통과한다): held. Where: PR noory-code/noory-ai#182, head fc708c78, stage workflow run 49680024028 attempt 1. Action: PO session read the check runs on the head with `gh api repos/noory-code/noory-ai/commits/fc708c78d9c01e780f8645f72157682ffe97da72/check-runs?per_page=100` and the job logs. Showed: all 12 `test (windows-latest, ...)` jobs (3.9 shards 1-6, 3.12 shards 1-6) plus `windows-latest, 3.11` and `3.12` concluded success on attempt 1; scripts shards 2/6, 3/6, 4/6, 6/6 on 3.12 logged `Ran 188-189 tests ... OK`. One first-try pass is not evidence the flake is gone; O-00000063 stays open with its Next action.
@@ -64,3 +74,8 @@ Windows CI 에서 프로세스 트리 종료 시간을 재는 시험이 서로 �
 - Close review 2026-12-16: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
 
 - Review at close 2026-12-16 by claude_review_companion: rejected (1 PASS read, 2 PASS ran, 3 FAIL unable)
+
+- Checks at close 2026-12-16: 2 passed — `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s stage/scripts/tests -q`
+- Review at close 2026-12-16 by claude_review_companion: approved (1 PASS read, 2 PASS ran, 3 PASS read)
+- Reviewer traces at close 2026-12-16: commands naming GitHub 1
+- Load at close 2026-12-16: attempts 2, review FAIL rounds 1, repeated findings unknown, driver rounds 0, driver failures 0 (timed out 0)
