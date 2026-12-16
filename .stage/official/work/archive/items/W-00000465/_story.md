@@ -10,12 +10,13 @@ acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -q"
   - "python3 -m unittest discover -s stage/hooks/tests -q"
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000465
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: stage/scripts,stage/hooks,stage/operations,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
 promotes:
 decision_refs: DE-00000114,DE-00000115
@@ -99,6 +100,15 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 - 2026-12-16 닫기 리뷰가 성공 기준 2 를 거부함: `code` 로 분류한 두 규칙(자기 브랜치에만 push, 예약 블록의 id 만 쓰기)은 어겨도 Stage 코드가 근거 id 를 찍으며 실패하지 않는다. PO 세션이 두 규칙을 `prose` 로 다시 분류하고 이유를 적었다. 규칙 자체와 코드는 바꾸지 않았다.
 - Follow-up candidates: registered 0, discarded 0
 
+### Executor report at close — 2026-12-16
+
+```
+What changed: The PM and epic briefs of `stage/scripts/subsession_brief.py` no longer list `stage/operations/cloud-execution.md` (34,576 B) under "Read first"; a new "## Executor report" section carries the report form built from `import_executor_report.REPORT_LABELS` (review dispositions left out of a first report) and tells the session to run `import_executor_report.py <W-id> --check --commit <rev>...` before pushing. `import_executor_report.py` gains `--check`, which validates exactly as an import does, writes nothing, and on refusal names the contract (`docs/SCHEMA_V4.md` "### Executor report") and DE-00000082. Prose rules left in the brief end with their decision id (DE-00000094 lifecycle and pull request, DE-00000103 Progress/Next action, DE-00000082 own branch). `cloud-execution.md` "Execute" says a PM session does not read it. Tests: 3 new `--check` tests and 1 new brief test; 4 existing brief assertions follow the new wording. CHANGELOG `## Unreleased` names the change. Measured on this card: Stage documents read whole at the start 34,576 B -> 0 B; brief text before the session index 5,585 B -> 5,987 B (same records, DE-00000115 included); whole brief 11,411 B -> 11,046 B.
+Why: W-00000465 - a PM session read a 34,576 B document for four lines that concern it; the report form it needs was not in that document at all (DE-00000114, DE-00000115).
+Decisions made: Followed DE-00000115: D1-A (no new document, the form is generated from the importer's labels), D2-A (`--check`), D3-B (record fields, `## Progress`, `## Next action` stay one prose line; `--check` does not check them), D4-B (the rule classification follows this report as a `Rule classification:` block). How-details in one file each: `checked_report()` is split out of `import_report()` so both paths share one validation; the refusal suffix is one constant; placeholders are `...` to keep the brief short. No path outside the card's scope changed.
+Work not done: The third success criterion (PM-side misses and gate refusals over the next three PM cards) can only be observed after the merge. Windows and macOS runs are left to CI.
+```
+
 ## Verification
 
 - Observed 2026-12-16 by PO session (sample 3 of 3, W-00000468, PM session session_018VXR6QnfaABUPy6DM8Wv46): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 구현 전에 결정을 물었고, `import_executor_report.py --check` 를 통과시켰으며, 범위 밖에 새로 만든 공용 시험 도우미 `stage/scripts/tests/process_tree_timing.py` 를 보고서의 Decisions made 에 적었다. 그 카드의 거부 하나(닫기 리뷰가 성공 기준 3 의 근거 없음으로 거부)는 PO 세션이 PR 을 열기 전에 `finish` 를 돌린 탓이다. 세 표본 합계: PM 쪽 누락 0, PM 쪽 거부 0. 이 카드 앞의 네 카드도 0 이었으므로 이 수로는 줄었는지 보이지 않는다. 보이는 것은 PM 이 Stage 문서를 처음에 통째로 읽지 않고도(34,576B → 0B) 누락이 늘지 않았다는 것이다.
@@ -108,3 +118,7 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 - Observed 2026-12-15 by PO session (sample 1 of 3, W-00000462, PM session session_018VXR6SeDNfH17YYsuEguTz): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 `import_executor_report.py --check` 를 돌려 통과시켰고 결정 둘을 구현 전에 물었으며 범위 밖 변경이 없었다. 덧붙임: 그 PM 의 브리프 색인에 DE-00000110 이 없었고 카드 본문이 가리켜서 열었다(이 카드가 색인의 결정 제목을 14개에서 8개로 줄인 대가와 맞물림, 누락은 일어나지 않음).
 
 - Review at close 2026-12-16 by claude_review_companion: rejected (1 PASS ran, 2 FAIL ran, 3 PASS read)
+
+- Checks at close 2026-12-16: 3 passed — `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-16 by claude_review_companion: approved (1 PASS ran, 2 PASS ran, 3 PASS read)
+- Load at close 2026-12-16: attempts 2, review FAIL rounds 1, repeated findings unknown, driver rounds 0, driver failures 0 (timed out 0)
