@@ -362,6 +362,10 @@ def register_backlog_card(stage_root: Path, args) -> int:
             after="priority",
         )
         text = set_list_field(text, "acceptance", args.acceptance, after="autonomous")
+        if args.review:
+            # start_work.py starts the card with the review it carries, so a planned
+            # card must keep --review or a code card can close unreviewed.
+            text = set_field(text, "review", "pending")
         text = set_optional_field(text, "scope", args.scope, after="review")
         if args.priority:
             text = set_field(text, "priority", args.priority)

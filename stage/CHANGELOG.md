@@ -5,6 +5,10 @@
 
 ## Unreleased
 
+- Keep `--review` on a planned card (`W-00000469`). `register_work.py --backlog --review` wrote
+  `review: not_required`, so a code card captured for later started and could close without a
+  review; it now writes `review: pending`, which `start_work.py` carries into the started card.
+
 - Make the Windows process-tree timeout tests say where the time went (`W-00000468`,
   DE-00000119). The `run_check` test in `scripts/tests/test_close_work.py` and the close/escalate
   tests in `scripts/tests/test_drive.py` time `run_bounded`'s tree kill and drain through the new
