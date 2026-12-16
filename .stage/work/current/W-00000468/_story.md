@@ -59,6 +59,8 @@ Windows CI 에서 프로세스 트리 종료 시간을 재는 시험이 서로 �
 
 ## Verification
 
+- Observed 2026-12-16 for success criterion 3 (PO 가 연 PR 의 Windows CI 작업이 첫 시도에 모두 통과한다): held. Where: PR noory-code/noory-ai#182, head fc708c78, stage workflow run 49680024028 attempt 1. Action: PO session read the check runs on the head with `gh api repos/noory-code/noory-ai/commits/fc708c78d9c01e780f8645f72157682ffe97da72/check-runs?per_page=100` and the job logs. Showed: all 12 `test (windows-latest, ...)` jobs (3.9 shards 1-6, 3.12 shards 1-6) plus `windows-latest, 3.11` and `3.12` concluded success on attempt 1; scripts shards 2/6, 3/6, 4/6, 6/6 on 3.12 logged `Ran 188-189 tests ... OK`. One first-try pass is not evidence the flake is gone; O-00000063 stays open with its Next action.
+
 - Close review 2026-12-16: a same-model review through `stage/scripts/claude_review_companion.py`, not a cross-venue one; this cloud environment has no Codex companion
 
 - Review at close 2026-12-16 by claude_review_companion: rejected (1 PASS read, 2 PASS ran, 3 FAIL unable)
