@@ -12,8 +12,8 @@ acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -q"
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000468
 promotion: pending
 review: pending
 scope: stage/hooks/stage_process.py,stage/hooks/tests/test_stage_process.py,stage/scripts/tests/test_drive.py,stage/scripts/tests/test_close_work.py,stage/CHANGELOG.md,.stage/state/observations/O-00000063.md
@@ -46,6 +46,15 @@ Windows CI 에서 프로세스 트리 종료 시간을 재는 시험이 서로 �
 
 ## Sessions
 
+- session_018VXR6QnfaABUPy6DM8Wv46 — pm — 2026-12-15 — opened from the index: O-00000063 — cost 3.41 USD at close 2026-12-16
+
 ## Progress
+
+- 2026-12-15 session_018VXR6QnfaABUPy6DM8Wv46 (pm): 원인 분석을 보내고 결정을 기다림. 두 작업의 로그에는 확인문만 있고 시간 내역이 없음. 첫 번째 실패는 `elapsed < 2.0` 을 통과하고 표식만 생겨 출력 비우기가 아니라 taskkill 이 늦은 것, 두 번째(3.235초)는 (a) taskkill 약 2.2초 또는 (b) taskkill 목록 뒤에 생긴 손자가 살아남아 출력 비우기가 2초를 채운 것으로, 로그로 가를 수 없음. 시험의 2초 기준은 코드가 약속하는 것보다 빡빡함.
+- 2026-12-15 사용자가 PO 세션에서 1안을 고정 기준으로 고름(DE-00000119). PM 원안은 측정한 kill 시간을 기준에 더하는 것이었음.
+- 2026-12-15 session_018VXR6QnfaABUPy6DM8Wv46 (pm): fc0e3ffb 를 보고함. 새 `stage/scripts/tests/process_tree_timing.py` 가 `run_bounded` 의 `kill_process_tree` 와 `_drain` 시간을 재고, 기준(제한 + `DRAIN_SECONDS` = 3.0초), 표식 시점(기준 + 0.5초), 표식 확인 시점을 정함. `test_close_work.py` 와 `test_drive.py` 의 세 시험이 이를 쓰고, 두 확인문에 시간 내역을 붙임. O-00000063 에 분석과 (a)/(b) 를 가리는 Next action 을 적음. `stage_process.py` 는 바뀌지 않음. Linux 에서 `stage_process` 를 W-00000381 이전 동작으로 되돌리면 세 경우가 모두 실패하고(3.53초, 3.56초, 살아남은 표식), kill 에 2.2초를 넣으면 시간 내역과 함께 실패함을 봄. 범위 밖: 공용 도우미 `process_tree_timing.py` 를 새로 만듦(두 시험 파일의 SSOT).
+- 2026-12-16 PO 세션이 `close_pm_card.py prepare` 로 5f8a7cfb 에 squash 하고 세 검사를 다시 돌려 통과를 봄.
+- 2026-12-16 PO 세션이 본 한계: 고정 기준 3초는 두 번째 실패(3.235초)와 같은 일을 여전히 실패시킨다. 이 카드는 그 실패를 없애지 않고 다음 실패가 원인을 말하게 했다. Windows CI 는 PO 세션이 PR 에서 본다(성공 기준 3).
+- Follow-up candidates: registered 0, discarded 0
 
 ## Verification
