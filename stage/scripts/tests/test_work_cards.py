@@ -98,6 +98,38 @@ class WorkCardFlowTest(unittest.TestCase):
         self.assertEqual([], listed)
         self.assertEqual([], [f.code for f in findings if f.severity == "error"])
 
+    def test_backlog_capture_records_review_when_asked(self):
+        # O-00000101 (noory-workspace): --backlog dropped --review, so a code card
+        # captured for later could start and close without a review.
+        tmp, root = self.make()
+        with tmp:
+            self.declare_routing(root, {"fix": "claude"})
+            asked = run_cli(
+                REGISTER, root, "--backlog", "--title", "Needs review", "--kind", "fix",
+                "--scope", "", "--review",
+            )
+            plain = run_cli(
+                REGISTER, root, "--backlog", "--title", "No review", "--kind", "fix",
+                "--scope", "",
+            )
+            self.assertEqual(0, asked.returncode, asked.stderr)
+            self.assertEqual(0, plain.returncode, plain.stderr)
+            asked_body = (root / ".stage/work/planned/W-00000001/_story.md").read_text(
+                encoding="utf-8"
+            )
+            plain_body = (root / ".stage/work/planned/W-00000002/_story.md").read_text(
+                encoding="utf-8"
+            )
+            started = run_cli(START, root, "W-00000001", "--scope", "src")
+            self.assertEqual(0, started.returncode, started.stderr)
+            started_body = (root / ".stage/work/current/W-00000001/_story.md").read_text(
+                encoding="utf-8"
+            )
+
+        self.assertIn("\nreview: pending\n", asked_body)
+        self.assertIn("\nreview: not_required\n", plain_body)
+        self.assertIn("\nreview: pending\n", started_body)
+
     def test_capture_allows_split_kind_without_decision(self):
         tmp, root = self.make()
         with tmp:
