@@ -12,8 +12,8 @@ acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000465
 promotion: pending
 review: pending
 scope: stage/scripts,stage/hooks,stage/operations,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
@@ -69,7 +69,7 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 
 ## Sessions
 
-- session_018VXR6PVebkFeHKgfn6AkXC — pm — 2026-12-15 — opened from the index: none
+- session_018VXR6PVebkFeHKgfn6AkXC — pm — 2026-12-15 — opened from the index: none — cost 3.91 USD at close 2026-12-15
 
 ## Progress
 
@@ -95,6 +95,8 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
   - cloud-execution.md Policy, Register or start, Sessions on the card, Import, Close, Close a PM session's card, re-import, waiting merge, Merge a pull request / rationale for the PM (PO's rules, W-00000466) / DE-00000082, DE-00000094, DE-00000112, DE-00000113
 - This change was merged without a close review.
 - 세 번째 성공 기준은 이 카드의 변경이 머지된 뒤에야 돌 수 있는 시험이라(`operations/verification.md`, "Rules"), 카드를 연 채로 코드를 머지했고 이 카드에 대해 사용자에게 묻지 않았다.
+- 2026-12-16 세 번째 표본(W-00000468)을 적고 닫기 리뷰로 닫음.
+- Follow-up candidates: registered 0, discarded 0
 
 ## Verification
 

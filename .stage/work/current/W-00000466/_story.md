@@ -12,8 +12,8 @@ acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000466
 promotion: pending
 review: pending
 scope: stage/skills/stage-orchestra,stage/operations,stage/scripts,stage/hooks,stage/docs/BLUEPRINT.md,stage/CHANGELOG.md
@@ -70,7 +70,7 @@ PO 세션이 stage-orchestra 스킬과 그것이 가리키는 operations 절에�
 
 ## Sessions
 
-- session_018VXR6Rai1UQTZWLzXPCAZF — pm — 2026-12-15 — opened from the index: none
+- session_018VXR6Rai1UQTZWLzXPCAZF — pm — 2026-12-15 — opened from the index: none — cost 5.59 USD at close 2026-12-15
 
 ## Progress
 
@@ -99,6 +99,8 @@ PO 세션이 stage-orchestra 스킬과 그것이 가리키는 operations 절에�
   - 비용 꼬리가 스냅샷인 이유, 리뷰어 가드 표의 이유, 재-import 충돌 사례, release commit 이유, 대기 머지 도입 사례 / rationale / DE-00000112, DE-00000101, W-00000410, R-00000449, W-00000372, W-00000407
 - This change was merged without a close review.
 - 세 번째 성공 기준은 이 카드의 변경이 머지된 뒤에야 돌 수 있는 시험이라(`operations/verification.md`, "Rules"), 카드를 연 채로 코드를 머지했고 이 카드에 대해 사용자에게 묻지 않았다.
+- 2026-12-16 세 번째 표본(W-00000468)을 적고 닫기 리뷰로 닫음.
+- Follow-up candidates: registered 0, discarded 0
 
 ## Verification
 
