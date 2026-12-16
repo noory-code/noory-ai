@@ -78,8 +78,8 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 - 2026-12-15 PO 세션이 2c1a2aa8 을 26e83284 로 squash 하고 그 커밋에서 다시 돌렸다: `python3 -m unittest discover -s stage/scripts/tests -q`(1113 OK, skipped 2), `python3 -m unittest discover -s stage/hooks/tests -q`(506 OK, skipped 2), `python3 stage/scripts/audit_stage.py --project-root .`(errors=0, warnings=32). fad8eae3 과 26e83284 에서 이 카드의 PM 브리프를 뽑아 비교했다: Read first 에서 `stage/operations/cloud-execution.md` 줄만 빠졌고 브리프는 11,563B → 11,079B(PO 의 브리프 인자로 잰 값).
 - Rule classification (PM 보고, DE-00000115 D4-B 로 PO 가 옮김; 규칙 / 코드·산문·근거 / 자리 또는 id / 이유):
   - report form, one-line fields, None, Changed paths match the commits / code / `import_executor_report.py --check` and the PO's `prepare` import; refusal names SCHEMA_V4 and DE-00000082
-  - push only to your own branch / code / the platform's git proxy refuses other branches; line ends DE-00000082
-  - take ids only from the reserved block / code / `stage_record_ids.py --from-card`
+  - push only to your own branch / prose / DE-00000082; the platform's git proxy refuses other branches, and no Stage script sees the push target (PO reclassified at close 2026-12-16: was `code`)
+  - take ids only from the reserved block / prose / DE-00000082; `stage_record_ids.py --from-card` only prints the next id and nothing refuses an id outside the block (PO reclassified at close 2026-12-16: was `code`)
   - do not ask the user; relay the user's words / prose / DE-00000103; no script sees the conversation
   - what counts as a decision; send options before building / prose / DE-00000103; judging whether a choice is a decision is the rule
   - a one-file how-detail is yours / prose / DE-00000103; judging reversibility
@@ -96,6 +96,7 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 - This change was merged without a close review.
 - 세 번째 성공 기준은 이 카드의 변경이 머지된 뒤에야 돌 수 있는 시험이라(`operations/verification.md`, "Rules"), 카드를 연 채로 코드를 머지했고 이 카드에 대해 사용자에게 묻지 않았다.
 - 2026-12-16 세 번째 표본(W-00000468)을 적고 닫기 리뷰로 닫음.
+- 2026-12-16 닫기 리뷰가 성공 기준 2 를 거부함: `code` 로 분류한 두 규칙(자기 브랜치에만 push, 예약 블록의 id 만 쓰기)은 어겨도 Stage 코드가 근거 id 를 찍으며 실패하지 않는다. PO 세션이 두 규칙을 `prose` 로 다시 분류하고 이유를 적었다. 규칙 자체와 코드는 바꾸지 않았다.
 - Follow-up candidates: registered 0, discarded 0
 
 ## Verification
@@ -105,3 +106,5 @@ PM 세션이 카드를 맡을 때 읽고 지켜야 하는 규칙을 코드가 �
 - Observed 2026-12-15 by PO session (sample 2 of 3, W-00000467, PM session session_018VXR6RoPVwhq8MvG83teow): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 `--check` 를 통과시켰고 결정 넷을 구현 전에 물었으며, 성공 기준 3 을 검사를 끄고 켜서 직접 확인했다. 범위 밖 변경 없음.
 
 - Observed 2026-12-15 by PO session (sample 1 of 3, W-00000462, PM session session_018VXR6SeDNfH17YYsuEguTz): PM 쪽 누락 0, PM 쪽 원인의 게이트 거부 0. PM 은 `import_executor_report.py --check` 를 돌려 통과시켰고 결정 둘을 구현 전에 물었으며 범위 밖 변경이 없었다. 덧붙임: 그 PM 의 브리프 색인에 DE-00000110 이 없었고 카드 본문이 가리켜서 열었다(이 카드가 색인의 결정 제목을 14개에서 8개로 줄인 대가와 맞물림, 누락은 일어나지 않음).
+
+- Review at close 2026-12-16 by claude_review_companion: rejected (1 PASS ran, 2 FAIL ran, 3 PASS read)
