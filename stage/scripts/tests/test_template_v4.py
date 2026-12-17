@@ -152,6 +152,12 @@ class TemplateV4Test(unittest.TestCase):
                 elif name == "reviewer.claude":
                     # The guarded companion builds the claude command from this pin.
                     self.assertIn('--env "STAGE_CLAUDE_REVIEW_MODEL=opus[1m]" -- python3 ', command)
+                elif name.startswith("strength."):
+                    # The close review runs on agy; its companion builds the command from this pin.
+                    self.assertIn(
+                        '--label agy --env "STAGE_AGY_REVIEW_MODEL=gemini-4-carbon-medium" -- python3 ',
+                        command,
+                    )
                 else:
                     self.assertIn("--model gpt-6-astra --effort high", command)
                     self.assertNotIn("--model gpt-6-sol", command)
@@ -319,7 +325,8 @@ class TemplateV4Test(unittest.TestCase):
         self.assertIsNone(strengths["off"])
         for name in ("light", "standard", "deep", "red-team"):
             with self.subTest(name=name):
-                self.assertIn("--fresh --write ", strengths[name])
+                # The companion runs agy in accept-edits mode and adds the verdict file's folder.
+                self.assertIn("python3 stage/scripts/agy_review_companion.py ", strengths[name])
 
     def test_project_driver_commands_do_not_run_backtick_command_substitution(self):
         settings = json.loads(PROJECT_SETTINGS.read_text(encoding="utf-8"))

@@ -138,14 +138,8 @@ class ProjectSettingsTest(unittest.TestCase):
         commands = {
             "executor.codex": settings["executors"]["codex"],
             "reviewer.codex": review["reviewers"]["codex"],
-            **{
-                f"strength.{name}": command
-                for name, command in review["strengths"].items()
-                if command
-            },
         }
 
-        self.assertEqual(6, len(commands))
         for name, command in commands.items():
             with self.subTest(name=name):
                 self.assertIn("python3 stage/scripts/codex_companion.py task ", command)

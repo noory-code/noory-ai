@@ -56,3 +56,4 @@ register_work.py --backlog --review 로 등재하면 카드에 review: not_requi
 - 2026-12-16 Claude 리뷰(stage_review 프롬프트): 두 기준 모두 PASS(ran: 새 시험 통과, origin/main 의 `register_work.py` 로 바꾸면 실패, 전체 1131 통과). approved: true.
 - 2026-12-17 닫기 시도(Codex 리뷰, `noory-ai 의 settings.json 리뷰 명령`): 카드의 acceptance 검사는 통과했지만 리뷰가 시작되지 않아 닫지 못했다. 고정된 모델 `gpt-6-astra` 를 이 ChatGPT 계정에서 쓸 수 없다는 오류다(codex-cli 0.171.0-alpha.13). 리뷰 모델은 사용자가 정한 값이라 바꾸지 않았다.
 - 2026-12-17 참고 리뷰(`gpt-6-luna` high, 읽기 전용 샌드박스, noory-workspace 의 stage_review.py 지시문, 닫기에는 쓰지 않음): 두 기준 모두 PASS(read). 시험은 샌드박스가 임시 폴더를 막아 리뷰어가 돌리지 못했다.
+- 2026-12-17 사용자 결정: 닫기 리뷰를 agy 로 돌린다. `.stage/settings.json` 의 `review.strengths` 네 명령을 `agy_review_companion.py`(Gemini 4 Carbon Medium)로 바꾸고, 명령을 고정한 시험 둘을 맞췄다. 실행자(`executors`)와 자율 카드의 판정자(`review.reviewers`)는 그대로다.
