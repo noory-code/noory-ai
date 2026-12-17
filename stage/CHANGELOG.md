@@ -8,6 +8,10 @@
 - Keep `--review` on a planned card (`W-00000469`). `register_work.py --backlog --review` wrote
   `review: not_required`, so a code card captured for later started and could close without a
   review; it now writes `review: pending`, which `start_work.py` carries into the started card.
+- Let a project name the shell commands an `agy` review may run (`W-00000469`).
+  `scripts/agy_review_companion.py` reads `STAGE_AGY_REVIEW_COMMANDS`, a comma-separated list of
+  command prefixes, passes them to `agy` as allow rules for that run, and lists them in the prompt.
+  Without allow rules `agy` refused the reviewer's first shell command and ended with no verdict.
 
 - Make the Windows process-tree timeout tests say where the time went (`W-00000468`,
   DE-00000119). The `run_check` test in `scripts/tests/test_close_work.py` and the close/escalate

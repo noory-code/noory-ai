@@ -155,7 +155,8 @@ class TemplateV4Test(unittest.TestCase):
                 elif name.startswith("strength."):
                     # The close review runs on agy; its companion builds the command from this pin.
                     self.assertIn(
-                        '--label agy --env "STAGE_AGY_REVIEW_MODEL=gemini-4-carbon-medium" -- python3 ',
+                        '--label agy --env "STAGE_AGY_REVIEW_MODEL=gemini-4-carbon-medium" '
+                        '--env "STAGE_AGY_REVIEW_COMMANDS=git log,git show,git diff,git status,ls,cat,grep,head,tail,wc,python3 -m unittest" -- python3 ',
                         command,
                     )
                 else:

@@ -5,6 +5,11 @@ Modeled after `claude_review_companion.py`, this companion builds an attached
 `--print=<prompt>` command for `agy`, relays `stream-json` tool calls into
 `$STAGE_REVIEW_TOOL_CALLS_FILE` so close containment can inspect them, and prints
 the final `result.response`.
+
+`agy` cannot ask for permission in print mode: it refuses a shell command that no allow
+rule covers and ends the run without an answer. `$STAGE_AGY_REVIEW_COMMANDS` names the
+command prefixes this review may run, separated by commas. They become allow rules for
+this run only, and the prompt lists them. Unset, the host's own settings decide.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from typing import IO, Iterable
 MODEL_ENV = "STAGE_AGY_REVIEW_MODEL"
 FALLBACK_MODEL_ENV = "STAGE_MODEL"
 EFFORT_ENV = "STAGE_EFFORT"
+COMMANDS_ENV = "STAGE_AGY_REVIEW_COMMANDS"
 # `review_containment.TOOL_CALLS_ENV`; this script imports nothing from the plugin.
 TOOL_CALLS_ENV = "STAGE_REVIEW_TOOL_CALLS_FILE"
 REVIEWER_RULES = (
@@ -34,6 +40,21 @@ REVIEWER_RULES = (
     "the commands you run are recorded. When a criterion can only be judged from there, its "
     "method is `unable`.\n"
 )
+
+
+def allowed_commands(environ: dict[str, str]) -> list[str]:
+    prefixes = (prefix.strip() for prefix in environ.get(COMMANDS_ENV, "").split(","))
+    return [prefix for prefix in prefixes if prefix]
+
+
+def command_rules(prefixes: list[str]) -> str:
+    listed = "".join(f"  - {prefix}\n" for prefix in prefixes)
+    return (
+        "- You cannot ask for permission. A shell command that does not start with one of the "
+        "prefixes below is refused, and a refused command ends the review without a verdict. "
+        "Run one command at a time from the project root, with no `cd`, `&&`, `;`, pipe, or "
+        "redirection. Read and write files with your file tools.\n" + listed
+    )
 
 
 def agy_command(
@@ -71,8 +92,15 @@ def agy_command(
     if effort:
         command += ["--effort", effort]
 
+    rules = REVIEWER_RULES
+    prefixes = allowed_commands(environ)
+    if prefixes:
+        allow = [f"command({prefix})" for prefix in prefixes]
+        command += ["--settings", json.dumps({"permissions": {"allow": allow}})]
+        rules += command_rules(prefixes)
+
     # `agy -p` / `--print` consumes its prompt as an attached flag value (`--print=<prompt>`).
-    command.append(f"--print={argv[-1] + REVIEWER_RULES}")
+    command.append(f"--print={argv[-1] + rules}")
     return command
 
 

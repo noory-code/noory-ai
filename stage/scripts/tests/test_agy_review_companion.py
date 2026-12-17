@@ -66,6 +66,32 @@ class AgyCommandTest(unittest.TestCase):
         )
         self.assertEqual("gemini-4-carbon-high", command[command.index("--model") + 1])
 
+    def test_allows_only_the_named_command_prefixes_and_tells_the_reviewer(self) -> None:
+        environ = {
+            "STAGE_REVIEW_VERDICT_FILE": "/tmp/run/verdict.json",
+            "STAGE_AGY_REVIEW_COMMANDS": "git show, cat,,python3 -m unittest",
+        }
+        command = agy_review_companion.agy_command(["Review."], environ, "agy")
+
+        self.assertEqual(
+            {
+                "permissions": {
+                    "allow": ["command(git show)", "command(cat)", "command(python3 -m unittest)"]
+                }
+            },
+            json.loads(command[command.index("--settings") + 1]),
+        )
+        self.assertIn("--sandbox", command)
+        self.assertNotIn("--dangerously-skip-permissions", command)
+        self.assertIn("\n  - git show\n  - cat\n  - python3 -m unittest\n", command[-1])
+
+    def test_without_named_commands_the_permissions_stay_the_hosts(self) -> None:
+        command = agy_review_companion.agy_command(
+            ["Review."], {"STAGE_REVIEW_VERDICT_FILE": "/tmp/run/verdict.json"}, "agy"
+        )
+        self.assertNotIn("--settings", command)
+        self.assertNotIn("refused", command[-1])
+
 
 class AgyRelayStreamTest(unittest.TestCase):
     STREAM = [
