@@ -9,12 +9,12 @@ milestone:
 autonomous: false
 acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -q"
-status: active
-verification: pending
+status: completed
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000469
-promotion: pending
-review: pending
+promotion: not_applicable
+review: passed
 scope: stage/skills/stage-work/register_work.py,stage/scripts/tests/test_work_cards.py,stage/CHANGELOG.md
 promotes:
 decision_refs:
@@ -57,3 +57,7 @@ register_work.py --backlog --review 로 등재하면 카드에 review: not_requi
 - 2026-12-17 닫기 시도(Codex 리뷰, `noory-ai 의 settings.json 리뷰 명령`): 카드의 acceptance 검사는 통과했지만 리뷰가 시작되지 않아 닫지 못했다. 고정된 모델 `gpt-6-astra` 를 이 ChatGPT 계정에서 쓸 수 없다는 오류다(codex-cli 0.171.0-alpha.13). 리뷰 모델은 사용자가 정한 값이라 바꾸지 않았다.
 - 2026-12-17 참고 리뷰(`gpt-6-luna` high, 읽기 전용 샌드박스, noory-workspace 의 stage_review.py 지시문, 닫기에는 쓰지 않음): 두 기준 모두 PASS(read). 시험은 샌드박스가 임시 폴더를 막아 리뷰어가 돌리지 못했다.
 - 2026-12-17 사용자 결정: 닫기 리뷰를 agy 로 돌린다. `.stage/settings.json` 의 `review.strengths` 네 명령을 `agy_review_companion.py`(Gemini 4 Carbon Medium)로 바꾸고, 명령을 고정한 시험 둘을 맞췄다. 실행자(`executors`)와 자율 카드의 판정자(`review.reviewers`)는 그대로다.
+
+- Checks at close 2026-12-17: 1 passed — `python3 -m unittest discover -s stage/scripts/tests -q`
+- Review at close 2026-12-17 by agy: approved (1 PASS ran, 2 PASS ran)
+- Load at close 2026-12-17: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
