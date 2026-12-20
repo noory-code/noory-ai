@@ -5,6 +5,12 @@
 
 ## Unreleased
 
+- Leave the purpose sentences out of an allowed scope crossing (`W-00000470`, DE-00000120). The
+  `PreToolUse` context for a write outside the card scope now carries the scope, the instruction to
+  report the crossing, and the crossed paths; a denied call still ends with the hierarchy's purpose
+  sentences. Cloud cards ran without them and showed no extra silent crossing
+  (`.stage/research/claude-fit/b1-load.md`).
+
 - Keep `--review` on a planned card (`W-00000469`). `register_work.py --backlog --review` wrote
   `review: not_required`, so a code card captured for later started and could close without a
   review; it now writes `review: pending`, which `start_work.py` carries into the started card.
