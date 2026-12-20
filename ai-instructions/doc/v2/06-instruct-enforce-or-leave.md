@@ -196,4 +196,4 @@ flowchart TD
 
 ---
 
-**이전**: [5장. 확인하는 법](05-how-to-check.md) | **부록**: 부록 A. 2026년 비개발자 실행법 (준비 중)
+**이전**: [5장. 확인하는 법](05-how-to-check.md) | **부록**: [부록 A. 2026년 비개발자 실행법](appendix-a-non-developers-2026.md)
