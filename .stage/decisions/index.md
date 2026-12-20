@@ -40,4 +40,4 @@
 | DE-00000117 | pencil_m3_flutter 와 evonest 의 CHANGELOG.md 에 check-released-since 줄을 검사가 통과하는 가장 낮은 버전으로 넣고, 저장소 규칙대로 `## Unreleased` 노트도 적는다 | decided | [W-00000462](../official/work/archive/items/W-00000462/_story.md) | archived | [pending/DE-00000117.md](pending/DE-00000117.md) |
 | DE-00000118 | 시작 명령은 다른 카드에 묶인 결정 기록을 감사와 같은 함수로 거부하고, `CLAUDE_CODE_REMOTE=true` 인 세션에서는 등록과 시작 모두 환경 없는 즉시 시작을 거부한다 | decided | [W-00000467](../official/work/archive/items/W-00000467/_story.md) | archived | [pending/DE-00000118.md](pending/DE-00000118.md) |
 | DE-00000119 | Windows 프로세스 트리 종료 시험은 실패 메시지에 시간 내역을 남기고, 확인 기준을 코드 상수로 정한 고정값으로 바꾼다 | decided | [W-00000468](../official/work/archive/items/W-00000468/_story.md) | archived | [pending/DE-00000119.md](pending/DE-00000119.md) |
-| DE-00000120 | B1 은 범위를 넘을 때 붙는 목적 줄만 덜어낸다 | decided | [W-00000470](../work/current/W-00000470/_story.md) | active | [pending/DE-00000120.md](pending/DE-00000120.md) |
+| DE-00000120 | B1 은 범위를 넘을 때 붙는 목적 줄만 덜어낸다 | decided | [W-00000470](../official/work/archive/items/W-00000470/_story.md) | archived | [pending/DE-00000120.md](pending/DE-00000120.md) |
