@@ -208,4 +208,4 @@ Anthropic 모델 문서는 2026년 12월 20일에 확인했고, 나머지는 202
 
 ---
 
-**이전**: [부록 A. 2026년 비개발자 실행법](appendix-a-non-developers-2026.md) | **다음**: 부록 C. 여럿이 함께 쓰는 지시 (준비 중)
+**이전**: [부록 A. 2026년 비개발자 실행법](appendix-a-non-developers-2026.md) | **다음**: [부록 C. 여럿이 함께 쓰는 지시](appendix-c-shared-instructions.md)
