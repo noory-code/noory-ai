@@ -2579,7 +2579,7 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual(decision(second_a), "allow")
         self.assertEqual(decision(second_b), "allow")
 
-    def test_purpose_context_is_non_blocking_and_ends_with_each_hierarchy_purpose(self):
+    def test_scope_crossing_context_carries_scope_and_path_without_purpose_lines(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_purpose_reminder_fixture(root)
@@ -2605,23 +2605,13 @@ class StageGuardTest(unittest.TestCase):
                 self.assertEqual(len(message(result).splitlines()), 1)
                 self.assertIn("Scope for W-0003: stage/hooks/", context)
                 self.assertIn("Report every scope boundary crossing.", context)
-                self.assertIn("Theme TH-0001: Keep products alive for one builder.", context)
-                self.assertIn("Milestone M-0001: Work starts from user intent.", context)
-                self.assertIn(
-                    "Epic W-0001: Keep purpose visible before governed writing.",
-                    context,
-                )
-                self.assertIn(
-                    "Story W-0002: Keep the story purpose visible.",
-                    context,
-                )
+                # DE-00000120: an allowed crossing leaves out the purpose sentences.
                 self.assertTrue(
-                    context.endswith(
-                        "Action W-0003: Show the current action before every tool call."
-                    )
+                    context.endswith("Scope boundary crossed: pkg/README.md.")
                 )
-                self.assertNotIn("This second sentence", context)
-                self.assertNotIn("User value", context)
+                for absent in ("Theme TH-0001", "Milestone M-0001", "Epic W-0001",
+                               "Story W-0002", "Action W-0003"):
+                    self.assertNotIn(absent, context)
         self.assertFalse((root / ".stage/.runtime/purpose-ack").exists())
 
     def test_purpose_context_is_silent_when_nothing_is_crossed_or_denied(self):
@@ -2681,14 +2671,10 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual(decision(result), "allow")
         self.assertEqual(message(result), "Scope boundary crossed: src/app.py.")
         self.assertEqual(len(message(result).splitlines()), 1)
-        self.assertIn(
-            "Scope boundary crossed: src/app.py.", additional_context(result)
-        )
         self.assertTrue(
-            additional_context(result).endswith(
-                "Action W-0003: Show the current action before every tool call."
-            )
+            additional_context(result).endswith("Scope boundary crossed: src/app.py.")
         )
+        self.assertNotIn("Action W-0003", additional_context(result))
 
     def scope_message(self, root: Path, payload: dict) -> str:
         payload = {"cwd": str(root), "session_id": "sess-scope", **payload}
@@ -2996,14 +2982,10 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual(message(result), "Scope boundary crossed: other/file.py.")
         self.assertIn("Scope for W-0003: stage/hooks/", additional_context(result))
         self.assertNotIn("Scope for W-0004", additional_context(result))
-        self.assertIn(
-            "Scope boundary crossed: other/file.py.", additional_context(result)
-        )
         self.assertTrue(
-            additional_context(result).endswith(
-                "Action W-0003: Show the current action before every tool call."
-            )
+            additional_context(result).endswith("Scope boundary crossed: other/file.py.")
         )
+        self.assertNotIn("Action W-0003", additional_context(result))
 
     def test_purpose_context_is_last_when_another_gate_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -795,12 +795,13 @@ def is_relative_to(path: Path, base: Path) -> bool:
 
 
 def purpose_tool_context(
-    workspace_root: Path, payload: dict[str, Any]
+    workspace_root: Path, payload: dict[str, Any], *, include_purpose: bool = True
 ) -> tuple[str, str]:
     """Render scope signals first and one purpose sentence per hierarchy level last.
 
     Returns the rendered context and the one-line boundary message for the user.
     A caller that only reports signals uses the empty message to stay silent on a clean call.
+    `include_purpose=False` leaves out the purpose sentences and keeps the scope signals.
     """
     stage_root = workspace_root / ".stage"
     if not stage_root.exists():
@@ -844,7 +845,7 @@ def purpose_tool_context(
 
     purpose_lines: list[str] = []
     seen_records: set[str] = set()
-    for chain in chains:
+    for chain in chains if include_purpose else ():
         milestone_id = ""
         for item in chain:
             candidate = str(parse_frontmatter(item.path).get("milestone") or "").strip()
@@ -883,12 +884,17 @@ def purpose_tool_context(
 def append_purpose_context(
     result: dict[str, Any], workspace_root: Path, payload: dict[str, Any]
 ) -> dict[str, Any]:
-    context, boundary_message = purpose_tool_context(workspace_root, payload)
+    hook_output = result.get("hookSpecificOutput")
+    denied = isinstance(hook_output, dict) and hook_output.get("permissionDecision") == "deny"
+    # An allowed crossing carries the scope and the crossed paths only. Cloud cards ran
+    # without the purpose sentences and showed no extra silent crossing (DE-00000120).
+    context, boundary_message = purpose_tool_context(
+        workspace_root, payload, include_purpose=denied
+    )
     if not context:
         return result
     output = dict(result)
-    hook_output = output.get("hookSpecificOutput")
-    if isinstance(hook_output, dict) and hook_output.get("permissionDecision") == "deny":
+    if denied:
         updated_hook = dict(hook_output)
         existing = str(updated_hook.get("permissionDecisionReason") or "").rstrip()
         updated_hook["permissionDecisionReason"] = (
