@@ -76,5 +76,6 @@ decision_refs:
 
 - 닫기 리뷰는 같은 모델 리뷰다. 이 클라우드 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다. 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 판정했고, `close_work.py` 에는 그 판정 파일을 넘기는 명령만 이번 닫기에 한해 줬다. `settings.json` 은 커밋하지 않았다.
 - Checked 2026-12-22 on Linux (x86_64, Claude Code 2.1.355, 클라우드 컨테이너) at 8129c431: 설정이 빈 Claude Code 에 이 저장소를 마켓플레이스로 더해 stage 를 설치하면 claude plugin list 가 0.72.0 을 보여 주고, 설치된 그 폴더의 SessionStart 훅이 세션 시작 글을 낸다 — held; 빈 `CLAUDE_CONFIG_DIR` 에서 `claude plugin marketplace add`, `claude plugin install stage@noory-ai`, `claude plugin list` 를 실행했고 `Version: 0.72.0`, `Status: √ enabled` 가 나왔다. 설치된 `plugins/cache/noory-ai/stage/0.72.0` 의 `init_stage.py` 로 만든 새 프로젝트에서 그 폴더의 `stage_guard.py SessionStart` 가 `## Stage context` 로 시작하는 글을 냈고 `audit_stage.py --strict` 는 오류 0, 경고 0 이었다. 훅은 Claude Code 세션이 아니라 명령으로 직접 실행했다
+- 닫기 리뷰어가 짚은 것: 로컬 경로로 더한 설치본은 저장소 폴더에서 읽힌다(`Read from: /home/claude/noory-ai/stage`). 위 `- Checked` 줄이 손으로 실행한 `plugins/cache` 의 훅은 그 설정의 실제 세션이 쓰는 폴더가 아니다. 리뷰어가 GitHub 의 `noory-code/noory-ai` 에서 따로 설치해 `claude -p` 를 띄웠고, 그 세션은 `cache/noory-ai/stage/0.72.0` 의 훅을 읽어 `SessionStart` 가 상태 0 으로 끝났다.
 - 2026-12-22 릴리스 커밋 전 트리(`8f065029`, 릴리스는 버전 줄과 제목만 바꾼다)에서 `stage/hooks/tests` 506개, `stage/scripts/tests` 1133개, `tests` 11개, `plainly/tests` 22개가 통과했다. 맥과 Windows 는 PR 의 CI 가 본다.
 
