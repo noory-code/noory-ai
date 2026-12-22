@@ -90,7 +90,9 @@ record in `state/questions/` when durable records still cite it without presenti
 
 A `PreToolUse` result sends live purpose context when active work exists **and the call carries a
 signal** — it was denied, or a recognized write or commit call left the leaf scope. An allowed call
-that crosses nothing returns empty output. The context never blocks. The hook selects the
+that crosses nothing returns empty output. The context never blocks. Only a denied call carries the
+hierarchy's purpose first sentences; an allowed crossing carries the leaf scope, the instruction to
+report the crossing, and the crossed paths (DE-00000120). The hook selects the
 driver-provided item when `STAGE_WORK_ITEM_PATH` names an active card; otherwise it renders every
 active leaf and its ancestors.
 

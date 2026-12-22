@@ -383,3 +383,4 @@
 | W-00000468 | completed | [items/W-00000468/_story.md](items/W-00000468/_story.md) | Windows 에서 제한 시간을 넘긴 프로세스 트리 종료 시험이 가끔 실패하는 원인을 가린다 |
 | W-00000465 | completed | [items/W-00000465/_story.md](items/W-00000465/_story.md) | PM 세션이 카드마다 읽고 지켜야 하는 규칙을 줄인다 |
 | W-00000466 | completed | [items/W-00000466/_story.md](items/W-00000466/_story.md) | PO 세션이 카드를 열고 닫을 때 읽고 지켜야 하는 규칙을 줄인다 |
+| W-00000470 | completed | [items/W-00000470/_story.md](items/W-00000470/_story.md) | 범위를 넘을 때 붙는 목적 줄을 훅에서 뺀다 (B1) |
