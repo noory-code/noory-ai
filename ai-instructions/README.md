@@ -28,6 +28,7 @@
 - [4장. 하면 안 되는 것](doc/v2/04-what-not-to-do.md)
 - [5장. 확인하는 법](doc/v2/05-how-to-check.md)
 - [6장. 지시할까, 도구로 강제할까, 모델에 맡길까](doc/v2/06-instruct-enforce-or-leave.md)
+- [7장. 같은 말, 같은 뜻](doc/v2/07-same-word-same-meaning.md)
 
 ### 부록: 독자별 실행법
 
