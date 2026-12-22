@@ -51,6 +51,7 @@ decision_refs:
 
 ## Next action
 
+사용자가 PR 의 병합과 두 마일스톤(M-00000005, M-00000006)을 어떻게 할지 정한다. 병합하라고 하면 이 브랜치에서 닫기 리뷰와 회고를 마치고 카드를 닫아 보관한 뒤 병합한다.
 
 ## Related truth
 
@@ -60,5 +61,14 @@ decision_refs:
 
 ## Progress
 
+- 2026-12-22 사용자가 지휘 세션의 정리(열린 PR 과 대기 카드 없음, 남은 것은 리뷰 품질·덜어내기·릴리스)를 보고 매듭짓자고 했다("스테이지 그럼 매듭짓자"). 목적과 성공 기준은 이 세션이 그 말과 앞 릴리스 카드 W-00000455 를 본떠 적었다.
+- 올리는 자리는 minor 다. 새 명령(`close_pm_card.py`, `import_executor_report.py --check`)이 들어가고, 전에는 통과하던 것을 거절한다: 검사 명령이 있는 카드인데 리뷰어가 한 기준도 실행하지 않은 승인, 클라우드 세션에서 환경을 적지 않은 등록과 시작. 1.0 전이라 깨는 변경도 minor 로 올린다(W-00000431 과 같다).
+- `origin/main`(`8f065029`)을 받은 뒤 `python3 stage/scripts/release_plugin.py stage --bump minor` 를 한 번 실행했고 커밋 `8129c431` 로 만들었다. `stage-orchestra` 의 `release_commit` 규칙에 따라 PM 세션을 열지 않았다.
+- 클라우드 세션이라 `--environment cloud --review` 로 등록해야 했다(W-00000467). 앞의 릴리스 카드들과 달리 닫기 리뷰를 받는다. 이 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다. 리뷰를 Claude 서브에이전트로 받을지는 W-00000470 때처럼 사용자에게 묻는다.
+- 맥북에서 설치본을 보는 기준은 넣지 않았다. 매듭짓는 카드가 사용자의 기계를 기다리며 열려 있지 않게, 빈 설정의 Claude Code 에 설치해 보는 기준으로 바꿨다.
 
 ## Verification
+
+- Checked 2026-12-22 on Linux (x86_64, Claude Code 2.1.355, 클라우드 컨테이너) at 8129c431: 설정이 빈 Claude Code 에 이 저장소를 마켓플레이스로 더해 stage 를 설치하면 claude plugin list 가 0.72.0 을 보여 주고, 설치된 그 폴더의 SessionStart 훅이 세션 시작 글을 낸다 — held; 빈 `CLAUDE_CONFIG_DIR` 에서 `claude plugin marketplace add`, `claude plugin install stage@noory-ai`, `claude plugin list` 를 실행했고 `Version: 0.72.0`, `Status: √ enabled` 가 나왔다. 설치된 `plugins/cache/noory-ai/stage/0.72.0` 의 `init_stage.py` 로 만든 새 프로젝트에서 그 폴더의 `stage_guard.py SessionStart` 가 `## Stage context` 로 시작하는 글을 냈고 `audit_stage.py --strict` 는 오류 0, 경고 0 이었다. 훅은 Claude Code 세션이 아니라 명령으로 직접 실행했다
+- 2026-12-22 릴리스 커밋 전 트리(`8f065029`, 릴리스는 버전 줄과 제목만 바꾼다)에서 `stage/hooks/tests` 506개, `stage/scripts/tests` 1133개, `tests` 11개, `plainly/tests` 22개가 통과했다. 맥과 Windows 는 PR 의 CI 가 본다.
+
