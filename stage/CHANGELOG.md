@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+## 0.72.0 — 2026-12-22
+
 - Leave the purpose sentences out of an allowed scope crossing (`W-00000470`, DE-00000120). The
   `PreToolUse` context for a write outside the card scope now carries the scope, the instruction to
   report the crossing, and the crossed paths; a denied call still ends with the hierarchy's purpose

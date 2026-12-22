@@ -71,3 +71,4 @@
 | DE-00000082 | 실행 환경을 venue 와 다른 칸으로 두고 클라우드 실행을 정책으로 허용한다 | promoted | W-00000292 | [records/DE-00000082.md](records/DE-00000082.md) |
 | DE-00000088 | Pursue M-00000005 Stage 로 일하면 성능은 좋고 비용은 줄어든다 | decided | M-00000005 | [records/DE-00000088.md](records/DE-00000088.md) |
 | DE-00000097 | Pursue M-00000006 Stage 가 Claude 의 지금 능력에 맞는 장치만 남긴다 | decided | M-00000006 | [records/DE-00000097.md](records/DE-00000097.md) |
+| DE-00000121 | Close M-00000005 Stage 로 일하면 성능은 좋고 비용은 줄어든다 | decided | M-00000005 | [records/DE-00000121.md](records/DE-00000121.md) |
