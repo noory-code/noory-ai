@@ -10,12 +10,13 @@ acceptance:
   - "python3 stage/scripts/release_plugin.py stage --check-released"
   - "python3 -m unittest discover -s stage/hooks/tests -q"
   - "python3 -m unittest discover -s tests -q"
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000475
-promotion: pending
-review: pending
+promotion: not_applicable
+review: passed
 scope: stage/CHANGELOG.md,stage/.claude-plugin,stage/.codex-plugin,stage/.antigravity-plugin
 promotes:
 decision_refs:
@@ -72,6 +73,15 @@ decision_refs:
 - Follow-up candidates: registered 0, discarded 0
 - 맥북에서 설치본을 보는 기준은 넣지 않았다. 매듭짓는 카드가 사용자의 기계를 기다리며 열려 있지 않게, 빈 설정의 Claude Code 에 설치해 보는 기준으로 바꿨다.
 
+### Executor report at close — 2026-12-22
+
+```
+What changed: Titled the queued changelog entries as 0.72.0 and moved the Claude, Codex and Antigravity manifests to 0.72.0 with one run of release_plugin.py stage --bump minor (commit 8129c431).
+Why: W-00000475 purpose: the changes queued since 0.71.3 reach people who install the plugin, and Stage work stops here for now.
+Decisions made: Minor bump because new commands were added and closes and registrations that used to pass are now refused; replaced the usual MacBook install criterion with an install into an empty Claude Code config so the card does not wait for the user's machine; merged only after all 31 CI jobs passed, re-running macOS jobs GitHub had cancelled for lack of a runner; merged with the card open. No path outside the card scope was changed by the release commit.
+Work not done: The installed plugin was not looked at on the user's Mac or on Windows; the installed hook was run as a command, not inside a Claude Code session.
+```
+
 ## Verification
 
 - 닫기 리뷰는 같은 모델 리뷰다. 이 클라우드 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다. 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 판정했고, `close_work.py` 에는 그 판정 파일을 넘기는 명령만 이번 닫기에 한해 줬다. `settings.json` 은 커밋하지 않았다.
@@ -79,3 +89,7 @@ decision_refs:
 - 닫기 리뷰어가 짚은 것: 로컬 경로로 더한 설치본은 저장소 폴더에서 읽힌다(`Read from: /home/claude/noory-ai/stage`). 위 `- Checked` 줄이 손으로 실행한 `plugins/cache` 의 훅은 그 설정의 실제 세션이 쓰는 폴더가 아니다. 리뷰어가 GitHub 의 `noory-code/noory-ai` 에서 따로 설치해 `claude -p` 를 띄웠고, 그 세션은 `cache/noory-ai/stage/0.72.0` 의 훅을 읽어 `SessionStart` 가 상태 0 으로 끝났다.
 - 2026-12-22 릴리스 커밋 전 트리(`8f065029`, 릴리스는 버전 줄과 제목만 바꾼다)에서 `stage/hooks/tests` 506개, `stage/scripts/tests` 1133개, `tests` 11개, `plainly/tests` 22개가 통과했다. 맥과 Windows 는 PR 의 CI 가 본다.
 
+
+- Checks at close 2026-12-22: 3 passed — `python3 stage/scripts/release_plugin.py stage --check-released`; `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s tests -q`
+- Review at close 2026-12-22 by claude-subagent: approved (1 PASS ran, 2 PASS ran)
+- Load at close 2026-12-22: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)

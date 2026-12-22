@@ -8,12 +8,13 @@ milestone:
 autonomous: false
 acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000476
-promotion: pending
-review: pending
+promotion: not_applicable
+review: passed
 scope: .stage/state/rule-candidates.md
 promotes:
 decision_refs:
@@ -67,6 +68,18 @@ M-00000005 를 닫기 전에 그동안의 회고가 적은 규칙 후보가 한 
 - 닫기 리뷰어가 R-00000381 의 `## Decision points` 가 R-00000466 의 후보("PR 의 CI 를 성공 기준으로 두는 카드는 PR 을 연 뒤에 닫는다")와 비슷한 말을 한다고 짚었다. R-00000381 은 Windows 확인만 말하고 규칙 후보는 "없다"고 적어서 한 번 본 것으로 둔다.
 - Follow-up candidates: registered 0, discarded 0
 
+### Executor report at close — 2026-12-22
+
+```
+What changed: Brought .stage/state/rule-candidates.md from R-00000451 to R-00000470: 13 new bullets, 46 in total, one proposed: promote (R-00000455).
+Why: W-00000476 purpose: the candidates are in one list before M-00000005 closes (DE-00000100).
+Decisions made: Kept R-00000467 and R-00000294 as two bullets although the reading sub-agent had merged them, because it is unclear whether they are the same behaviour; left out R-00000458 because stage/operations/verification.md trial_before_close already states it. The same commit eb7788ed also holds work of the milestone closure, not of this card: the new record DE-00000121, its index row, the decision_refs line of M-00000005 and the progress of W-00000475.
+Work not done: The user has not judged the one proposed: promote line.
+```
+
 ## Verification
 
 - 닫기 리뷰는 같은 모델 리뷰다. 이 클라우드 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다. 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 판정했고, `close_work.py` 에는 그 판정 파일을 넘기는 명령만 이번 닫기에 한해 줬다. `settings.json` 은 커밋하지 않았다.
+- Checks at close 2026-12-22: 1 passed — `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-22 by claude-subagent: approved (1 PASS ran, 2 PASS ran)
+- Load at close 2026-12-22: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
