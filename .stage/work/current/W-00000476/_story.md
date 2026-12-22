@@ -1,0 +1,67 @@
+---
+id: W-00000476
+title: 규칙 후보 목록을 R-00000470 까지 반영한다
+kind: chore
+venue: claude
+environment: cloud
+milestone:
+autonomous: false
+acceptance:
+  - "python3 stage/scripts/audit_stage.py --project-root ."
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
+scope: .stage/state/rule-candidates.md
+promotes:
+decision_refs:
+---
+
+# W-00000476 규칙 후보 목록을 R-00000470 까지 반영한다
+
+## Purpose
+
+M-00000005 를 닫기 전에 그동안의 회고가 적은 규칙 후보가 한 목록에 모여 있다(DE-00000100)
+
+## Actions
+
+
+## User value
+
+
+## Scope
+
+### Included
+
+
+### Excluded
+
+
+## Risks
+
+
+## Success criteria
+
+- 목록의 through 가 R-00000470 이고, R-00000452 부터 R-00000470 까지의 회고가 적은 후보가 목록에 있거나 이미 있는 규칙 파일이 이름으로 적혀 있다
+- 회고, 결정, 규칙 파일의 본문은 바뀌지 않았다
+
+## Next action
+
+닫기 리뷰를 W-00000475 와 같은 길로 받는다.
+
+## Related truth
+
+
+## Sessions
+
+
+## Progress
+
+- 2026-12-22 M-00000005 를 닫기 전에 해야 하는 일이라 맡겼다(`stage-orchestra` 의 `sessions-guide.md`, "The rule-candidates task"). 세션을 따로 띄우지 않고 맥락이 빈 서브에이전트가 회고 19개(R-00000452 ~ R-00000470)를 읽고 목록만 고쳤다.
+- 후보 14개 가운데 13개가 목록에 들어갔다. 하나(R-00000458)는 `stage/operations/verification.md` 의 `trial_before_close` 가 이미 말해서 뺐다. 회고 6개는 후보를 적지 않았다.
+- 서브에이전트는 R-00000467 을 R-00000294 와 같은 행동으로 묶어 두 번 본 것으로 올렸다. 이 세션이 두 회고를 읽고 같은 행동인지 분명하지 않아 두 줄로 나눴다(`rule-promotion.md`, "When in doubt, two bullets").
+- 목록은 46줄이다. `proposed: promote` 는 한 줄(R-00000455, 사용자가 잡음)이고 사용자의 판정을 기다린다.
+
+## Verification
