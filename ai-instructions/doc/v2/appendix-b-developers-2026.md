@@ -60,6 +60,12 @@ SSOT, SoC, MECE, 원자성은 에이전트 지시를 설계할 때 자주 꺼내
 
 마지막 줄이 중요합니다. 지금 모델은 큰 일을 한 번에 꽤 잘 해냅니다. 그래도 일을 나누는 이유는 모델이 못해서가 아니라 **사람이 확인하고 되돌리기 위해서**예요(본문 5장).
 
+### 규칙만이 아니라 뜻도 한 곳에
+
+SSOT를 규칙과 값에만 적용하기 쉬운데, **말의 뜻**에도 똑같이 필요합니다(본문 7장). 뜻이 갈리는 말만 짧은 용어 문서 하나에 모으고, 루트 지시 파일에는 "이 말의 뜻은 저 문서를 따른다"는 한 줄만 두세요.
+
+2026년 4월에 나온 한 실험은 세 모델에게 판매 데이터에 관한 질문 100개쯤을 주고, 지표의 뜻과 관례를 적은 4KB짜리 문서가 있을 때와 없을 때를 비교했습니다. 문서를 주자 정확도가 17~23%포인트 올랐어요(Rumiantsau, Fokeev, 2026). 다만 데이터가 한 종류뿐이고, 이런 뜻풀이 계층을 제품으로 파는 회사 쪽에서 낸 결과입니다. 여러분의 질문 몇 개로 직접 비교해 보고 정하세요.
+
 ---
 
 ## B.3 위험에 비례해 통제한다
@@ -205,6 +211,7 @@ Anthropic 모델 문서는 2026년 12월 20일에 확인했고, 나머지는 202
 - Anthropic, Harness design for long-running apps (2026-03): https://anthropic.com/engineering/harness-design-long-running-apps
 - Anthropic, Demystifying evals for AI agents (2026-01): https://anthropic.com/engineering/demystifying-evals-for-ai-agents
 - Birgitta Böckeler, SDD 도구 3종 비교 (2025-10): https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
+- Rumiantsau, Fokeev, Semantic Layers for Reliable LLM-Powered Data Analytics (2026-04, 2026년 12월 22일 확인): https://arxiv.org/abs/2604.25149
 
 ---
 
