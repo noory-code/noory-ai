@@ -1,0 +1,57 @@
+---
+id: W-00000473
+title: 영향 자리를 세는 표(A4, B7)를 남길지 뺄지 빼 본 결과로 정한다
+kind: development
+venue:
+milestone: M-00000006
+status: captured
+priority:
+autonomous: false
+acceptance: []
+review: pending
+scope: stage/skills/stage-work/SKILL.md,stage/skills/stage-decision/SKILL.md,.stage/research/claude-fit
+---
+
+# W-00000473 영향 자리를 세는 표(A4, B7)를 남길지 뺄지 빼 본 결과로 정한다
+
+## Purpose
+
+카드와 결정을 쓰기 전에 영향받는 자리를 세게 하는 표(A4, B7)를 남길지 뺄지가 빼 본 결과로 정해져 있다(M-00000006 의 첫 완료 기준)
+
+## Actions
+
+
+## User value
+
+하중이 없는 표라면 카드와 결정을 쓸 때 채우는 일이 준다. 하중이 있으면 까닭을 알고 남긴다.
+
+## Scope
+
+### Included
+
+- `stage-work` 의 "Count affected places before drafting"(A4)과 `stage-decision` 의 Coverage Gate(B7). 가정이 같아서 한 묶음이다.
+
+### Excluded
+
+- 기록의 자리를 옮길 때 읽는 쪽을 먼저 세는 규칙. 회고에서 온 규칙이라 따로 본다.
+
+## Risks
+
+- 표가 막아 온 일은 기록에 남지 않는다. 리뷰가 대신 잡았는지를 함께 본다.
+- W-00000414 에서 닫은 뒤에 드러난 결함에는 빠뜨린 자리가 들어 있다. 리뷰가 그런 결함을 못 잡는 동안(W-00000471) 표를 빼면 받아 줄 자리가 약하다.
+
+## Success criteria
+
+- 닫기 리뷰의 FAIL 가운데 '빠뜨린 자리' 가 까닭인 것의 비율을 표가 있을 때와 없을 때로 나눠 센 결과가 연구 자료에 있다
+- 그 결과를 보고 사용자가 남길지 뺄지 골랐고 그 결정이 결정 기록에 있다
+
+## Next action
+
+2026-12-22 사용자가 Stage 를 매듭짓자고 해서("스테이지 그럼 매듭짓자") 지금 만들지 않고 계획 카드로 남긴다. 목적과 성공 기준은 사용자의 말이 아니라 아래 기록에서 이 세션이 옮겨 적었다. 시작하기 전에 사용자에게 확인한다.
+
+- W-00000471 의 결과를 본 뒤에 꺼낸다.
+
+## Related truth
+
+- `.stage/research/claude-fit/mechanisms.md` 의 A4, B7 줄과 "처음 빼 볼 후보".
+- DE-00000098, DE-00000120. A4 와 B7 을 정한 결정은 없다.
