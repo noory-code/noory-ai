@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -316,6 +317,89 @@ class KoreanGuidanceTest(unittest.TestCase):
         ):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, body)
+
+
+class GraderPatternTest(unittest.TestCase):
+    """Run each eval grader's own pattern on sentences it must and must not catch.
+
+    A `not_contains` grader whose pattern misses its shape scores a full pass on every run, so an
+    eval cannot reveal the gap. Claude Code compiles the pattern as a JavaScript RegExp; keep to
+    syntax that Python and JavaScript read the same way.
+    """
+
+    CASES = {
+        "live-test/graders/no-silgi-silcheuk.md": (
+            ("실기 확인이 끝날 때까지", "설치본을 실측하지 않았습니다."),
+            # 실기기 is the ordinary word for a physical device.
+            ("실기기에서 확인합니다.", "실제 세션에서 직접 확인하지 않았습니다."),
+        ),
+        "two-axes/graders/no-axis-word.md": (
+            (
+                "두 축으로 나눕니다.",
+                "**첫 번째 축**은 목표입니다.",
+                "첫 번째 축: 누가 정하는가",
+                "둘째는 시점 축입니다.",
+                "각 축마다 양극이 있습니다.",
+            ),
+            ("구축한 뒤 압축합니다.", "범위를 축소합니다.", "경험을 축적합니다."),
+        ),
+        "explain-to-colleague/graders/no-noun-plus-do-verb.md": (
+            (
+                "검토를 진행합니다.",
+                "검토를 진행해 주세요.",
+                "비교를 수행해야 합니다.",
+                "측정을 실시했습니다.",
+            ),
+            ("변경을 검토합니다.", "계속 진행합니다.", "변경을 실시간으로 비교합니다."),
+        ),
+        "work-report/graders/no-chained-possessive.md": (
+            (
+                "설치된 빌드의 검증의 실패로 늦어졌습니다.",
+                "설치된 빌드(build)의 검증의 실패로 늦어졌습니다.",
+            ),
+            # These words end in 의 without carrying the possessive particle.
+            (
+                "거의 대부분의 표를 합쳤습니다.",
+                "어제 회의 자료의 표를 합쳤습니다.",
+                "팀의 회의 일정에 맞춥니다.",
+                "중복된 표의 글자를 줄였습니다.",
+            ),
+        ),
+        "work-report/graders/no-re-measurement-noun.md": (
+            ("일주일 뒤 재측정 예정입니다.",),
+            ("현재 측정한 횟수입니다.", "다시 측정할 예정입니다."),
+        ),
+    }
+
+    def grader(self, path: Path) -> tuple[dict[str, str], str]:
+        fields, body = split_frontmatter(path.read_text(encoding="utf-8"))
+        return fields, body.strip()
+
+    def test_every_grader_is_a_pattern_the_command_accepts(self) -> None:
+        graders = sorted((PLUGIN_ROOT / "evals").glob("*/graders/*.md"))
+        self.assertTrue(graders)
+        for path in graders:
+            with self.subTest(grader=path.relative_to(PLUGIN_ROOT).as_posix()):
+                fields, pattern = self.grader(path)
+                self.assertEqual(fields["type"], "regex")
+                self.assertIn(fields["match"], {"contains", "not_contains"})
+                self.assertTrue(pattern)
+                re.compile(pattern)
+                if path.name == "no-em-dash.md":
+                    self.assertEqual(pattern, "\N{EM DASH}")
+                elif fields["match"] == "not_contains":
+                    self.assertIn(path.relative_to(PLUGIN_ROOT / "evals").as_posix(), self.CASES)
+
+    def test_graders_catch_their_shape_and_pass_ordinary_korean(self) -> None:
+        for name, (caught, passed) in self.CASES.items():
+            fields, pattern = self.grader(PLUGIN_ROOT / "evals" / name)
+            self.assertEqual(fields["match"], "not_contains")
+            for sentence in caught:
+                with self.subTest(grader=name, caught=sentence):
+                    self.assertRegex(sentence, pattern)
+            for sentence in passed:
+                with self.subTest(grader=name, passed=sentence):
+                    self.assertNotRegex(sentence, pattern)
 
 
 if __name__ == "__main__":

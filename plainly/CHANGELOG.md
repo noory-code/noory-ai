@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Evals: the Korean graders reported a pass on text they are meant to reject, such as
+  "검토를 진행해 주세요", "**첫 번째 축**은", "축입니다", and "빌드(build)의 검증의", and failed correct
+  Korean such as "실기기", "거의 대부분의", and "회의 자료의". They now catch the first group and
+  accept the second.
+
 ## 0.8.0 — 2026-11-16
 
 - Apply the style while the plugin is enabled: the style file declares `force-for-plugin: true`,
