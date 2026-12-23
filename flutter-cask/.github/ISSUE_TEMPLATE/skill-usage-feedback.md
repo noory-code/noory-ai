@@ -1,37 +1,37 @@
 ---
-name: 스킬 사용 피드백
-about: 어떤 스킬을 사용했는지, 어떻게 도움이 되었는지 알려주세요
-title: '[피드백] '
+name: Skill feedback
+about: Tell us which skill you used and how it helped
+title: '[Feedback] '
 labels: 'feedback, usage-metrics'
 assignees: ''
 ---
 
-## 사용한 스킬
+## Skill
 
-어떤 스킬을 사용하셨나요? (예: flutter-riverpod, flutter-go-router)
+Which skill did you use? (for example flutter-riverpod or flutter-go-router)
 
-## 사용 맥락
+## Context
 
-어떤 작업을 하고 계셨나요?
+What were you working on?
 
-- [ ] 새 프로젝트 시작
-- [ ] 기존 코드 리팩토링
-- [ ] 버그 수정
-- [ ] 새 기능 추가
-- [ ] 학습/참고용
-- [ ] 기타:
+- [ ] Starting a new project
+- [ ] Refactoring existing code
+- [ ] Fixing a bug
+- [ ] Adding a feature
+- [ ] Learning or looking something up
+- [ ] Other:
 
-## 도움이 된 부분
+## What helped
 
-이 스킬이 어떻게 도움이 되었나요?
+How did the skill help?
 
-- [ ] 빠른 참고 (Quick Reference)
-- [ ] 설치/설정 가이드
-- [ ] 코드 예제
-- [ ] 일반적인 이슈 해결
-- [ ] 베스트 프랙티스
-- [ ] 기타:
+- [ ] Quick Reference
+- [ ] Installation and setup guide
+- [ ] Code samples
+- [ ] Solving a common issue
+- [ ] Best practices
+- [ ] Other:
 
-## 개선 제안 (선택)
+## Suggestions (optional)
 
-이 스킬을 더 유용하게 만들 수 있는 방법이 있다면 알려주세요.
+Tell us what would make this skill more useful.
