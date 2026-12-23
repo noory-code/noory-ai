@@ -33,6 +33,17 @@
 - `README.md`: part of it was in Korean, and it did not say what happens after installing, how to use a
   skill, or what paused development means for someone who has the plugin. It is all in English, answers
   those, and says that some samples are behind the current packages.
+- `CONTRIBUTING.md`, `METRICS.md`, the skill template, the issue templates, the workflow, and
+  `update-flutter-skills` were wholly or partly in Korean, and are now in English. `CONTRIBUTING.md`
+  asked for skills to be written in Korean; it asks for English. It also said the `triggers` list starts
+  a skill, but Claude Code goes by the `description`.
+- `METRICS.md`: it called the issue templates "currently implemented", but GitHub does not read them from
+  this directory, and its thresholds use a pub.dev popularity score that is no longer shown. It now says
+  so.
+- `update-flutter-skills`: its `check` action compared the version of the skill with the version of the
+  package, which are unrelated numbers. It now looks for samples that use APIs the package's changelog
+  lists as removed or renamed, and says to run it in a clone of the repository.
+- `help`: say that samples can be behind the current packages, and how to name a guide directly.
 
 ## [1.3.0] — 2026-07-12
 
