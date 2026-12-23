@@ -421,14 +421,16 @@ before_the_merge_button:
     then: push nothing
   - if: git stops on a conflict
     then: resolve it and commit the merge (DE-00000107); do not press the button to find out
-  - if: the conflict is in `.stage/decisions/index.md` (a checkout whose `.gitattributes` lacks
-      the `merge=union` line for it)
-    then: edit no row; run the command of the next step, which writes the table again with the
-      conflict markers inside it, then `git add .stage/decisions/index.md` and commit the merge
+    one_file_is_resolved_by_a_command: `.stage/decisions/index.md` conflicts only in a checkout
+      whose `.gitattributes` lacks its `merge=union` line. Edit no row of it: run
+      `python3 stage/scripts/refresh_decision_index.py --project-root .`, which writes the table
+      again with the conflict markers inside it, then `git add .stage/decisions/index.md`.
+      Resolve every other conflicted file as before, then commit the merge
   - after a merge that was not `Already up to date.`, run
-    `python3 stage/scripts/refresh_decision_index.py --project-root .`
-  - if: it prints `Pending-decision index refreshed`
-    then: commit `.stage/decisions/index.md` alone, as its own commit after the merge commit
+    `python3 stage/scripts/refresh_decision_index.py --project-root .`, then `git status --short`
+  - if: `git status --short` names a file (the command wrote `.stage/decisions/index.md` again,
+      or filled a title in `.stage/official/decisions/index.md`)
+    then: commit what the command changed, alone, as its own commit after the merge commit
   - if: the branch holds a release commit and the merge brought a card's changelog entry
     then: run `release_plugin.py <plugin-directory> --check-released` and move each entry it
       names to `## Unreleased`
