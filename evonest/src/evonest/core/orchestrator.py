@@ -6,6 +6,7 @@ for each cycle. Tracks progress, archives history, handles git checkpoints.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import subprocess
 import time
@@ -356,7 +357,7 @@ async def run_cycles(
 
             # --- Cautious mode: pause after Plan ---
             if cautious:
-                plan_summary = plan_result.output[:500]
+                plan_summary = _plan_summary(state, plan_result.output)
                 pending_data = {
                     "created_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "project": str(state.project),
@@ -370,6 +371,7 @@ async def run_cycles(
                     },
                     "plan_summary": plan_summary,
                     "plan_path": str(state.plan_path),
+                    "plan_digest": _plan_digest(state),
                     "config_snapshot": {
                         "model": config.model,
                         "code_output": config.code_output,
@@ -605,6 +607,16 @@ def _has_pending(project: str) -> bool:
         return False
 
 
+def _plan_summary(state: ProjectState, plan: str) -> str:
+    if len(plan) <= 500:
+        return plan
+    return f"{plan[:500]}\n[... cut here; the whole plan is in {state.plan_path}]"
+
+
+def _plan_digest(state: ProjectState) -> str:
+    return hashlib.sha256(state.read_text(state.plan_path).encode("utf-8")).hexdigest()
+
+
 async def _resume_cautious(project: str) -> str:
     """Resume a paused cautious evolve cycle (Execute + Verify + commit)."""
     state = ProjectState(project)
@@ -619,6 +631,16 @@ async def _resume_cautious(project: str) -> str:
         pending = state.read_pending()
         if not pending:
             return "No paused cautious session found."
+        digest = _plan_digest(state)
+        if pending.get("plan_digest", digest) != digest:
+            # `improve` and another `evolve` write the same file.
+            state.write_pending({**pending, "plan_digest": digest})
+            plan = _plan_summary(state, state.read_text(state.plan_path))
+            return (
+                "Error: the plan was changed after it was shown to you, by another run or by hand. "
+                f"Nothing was executed. {state.plan_path} now holds:\n\n{plan}\n\n"
+                "Resume again to execute this plan, or cancel."
+            )
         snap = pending.get("config_snapshot", {})
         if snap.get("code_output"):
             config.code_output = snap["code_output"]

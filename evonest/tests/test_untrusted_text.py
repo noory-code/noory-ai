@@ -8,19 +8,22 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
 from evonest import server  # noqa: F401  registers the tools, which import it in turn
 from evonest.core.background import runner_command
+from evonest.core.claude_runner import EXECUTE_TOOLS, ClaudeResult
 from evonest.core.doc_updater import _parse_llm_output, apply_doc_changes
 from evonest.core.initializer import init_project
 from evonest.core.model_output import extract_json_object
+from evonest.core.orchestrator import run_cycles
 from evonest.core.phases import plan_commit_message
 from evonest.core.state import ProjectState
 
 from .conftest import git
-from .test_delivery import _improve
+from .test_delivery import _add_file, _edit_app, _evolve, _improve, _propose
 
 DATA = Path(".noory") / "evonest"
 
@@ -59,6 +62,37 @@ def test_broken_characters_in_an_answer(tmp_path: Path) -> None:
     answer = '{"files": [{"path": "CLAUDE.md", "new_content": "new \\ud83d"}]}'
     assert apply_doc_changes(tmp_path, _parse_llm_output(answer)) == ["CLAUDE.md"]
     assert (tmp_path / "CLAUDE.md").read_text(encoding="utf-8") == "new ?"
+
+
+async def test_resume_runs_only_the_plan_that_was_shown(git_project: Path) -> None:
+    assert "CAUTIOUS MODE" in await _evolve(git_project, cautious=True)
+    _propose(git_project, "Other work")
+    await _improve(git_project, _add_file)  # writes the same plan.md
+    prompts: list[str] = []
+
+    def run(prompt: str, **kwargs: object) -> ClaudeResult:
+        assert kwargs["allowed_tools"] == EXECUTE_TOOLS
+        prompts.append(prompt)
+        _edit_app(git_project)
+        return ClaudeResult(output="done", exit_code=0, success=True)
+
+    with patch("evonest.core.phases.claude_runner.run", side_effect=run):
+        refused = await run_cycles(str(git_project), resume=True)
+        assert refused.startswith("Error: the plan was changed") and "Other work" in refused
+        assert not prompts
+        # Shown now, so a second resume is an approval of this plan.
+        assert "complete" in await run_cycles(str(git_project), resume=True)
+    assert "Other work" in prompts[0]
+
+
+async def test_a_long_plan_says_that_it_is_cut(git_project: Path) -> None:
+    long = json.dumps({"selected_improvement": {"title": "x" * 600}})
+    with patch(
+        "evonest.core.phases.claude_runner.run",
+        side_effect=lambda prompt, **_: ClaudeResult(output=long, exit_code=0, success=True),
+    ):
+        result = await run_cycles(str(git_project), cycles=1, cautious=True)
+    assert "cut here; the whole plan is in" in result and "plan.md" in result
 
 
 def _link(path: Path, target: Path) -> None:

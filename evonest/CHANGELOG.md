@@ -33,6 +33,9 @@ All notable changes to Evonest are documented here.
 - A cloned repository can no longer make Evonest overwrite your files. When it shipped, for example,
   `.noory/evonest/logs/current.log` as a symbolic link to a file outside the project, the next run
   replaced that file. Evonest now stops and names the link. Links you made yourself still work.
+- Resuming a cautious run executes only the plan you were shown. After an `improve` in between, it
+  executed that proposal again in place of the plan. A changed plan is now shown first, and a second
+  resume runs it. A plan summary that is cut at 500 characters says so.
 - A run is refused while another one of the same project is starting. When a host sent two calls at
   once, or the second one came while the first still collected the test list, both answered
   "started", the second emptied the log of the first, and `improve` answered with lines of that log.
