@@ -63,6 +63,12 @@ All notable changes to Evonest are documented here.
   `--set verify.test null` removes the command instead of running one named `null`.
 - `"code_output": "PR"` is reported as an error instead of committing to the current branch, a
   boolean written as `"false"` is false, and `null` means the default instead of `AttributeError`.
+- An `identity.md` draft with code blocks is kept whole. `evonest init` and `identity --refresh`
+  used to reduce it to the text between two blocks.
+- `evonest_init` rejects an unknown `level` instead of writing a config that no later command can
+  load, and says so when an existing `config.json` keeps its own level.
+- `evonest init` and the `.evonest/` migration no longer fail on a `.gitignore` that is not UTF-8,
+  and a project that ignored `.evonest` without the trailing slash keeps ignoring the moved data.
 - `evonest status`, `progress`, and `history` no longer print `Last run: None`, `Adversarial: None`,
   and `Change: None`.
 

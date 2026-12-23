@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
 
+from evonest.core.config import _default_levels
 from evonest.core.data_root import GITIGNORE_ENTRY, evonest_data_root
 
 logger = logging.getLogger("evonest")
@@ -25,10 +26,16 @@ def _clean_identity_draft(raw: str) -> str:
     """Strip LLM preamble and code fences from identity.md draft output."""
     text = raw.strip()
 
-    # If the output is wrapped in a code fence, extract the content inside
-    fence_match = re.search(r"```(?:markdown|md)?\s*\n(.*?)```", text, re.DOTALL)
-    if fence_match:
-        text = fence_match.group(1).strip()
+    # If the document is wrapped in a code fence, extract the content inside. A fence after
+    # the first heading belongs to the document (a command example), and so do the ones
+    # between the wrapping fence and the last one.
+    heading_match = re.search(r"^(#\s+.+)$", text, re.MULTILINE)
+    fence_match = re.search(r"^```(?:markdown|md)?[ \t]*\n", text, re.MULTILINE)
+    if fence_match and (not heading_match or fence_match.start() < heading_match.start()):
+        text = text[fence_match.end() :]
+        closing = [m.start() for m in re.finditer(r"^```[ \t]*$", text, re.MULTILINE)]
+        if closing:
+            text = text[: closing[-1]]
 
     # Strip any preamble before the first markdown heading
     heading_match = re.search(r"^(#\s+.+)$", text, re.MULTILINE)
@@ -80,6 +87,8 @@ def init_project(path: str | Path, level: str = "standard") -> str:
     project = Path(path).resolve()
     if not project.is_dir():
         raise FileNotFoundError(f"Directory not found: {project}")
+    if level not in _default_levels():
+        raise ValueError(f"level must be one of {sorted(_default_levels())}, got '{level}'")
 
     evonest_dir = evonest_data_root(project, create=True)
     created_files: list[str] = []
@@ -162,7 +171,8 @@ def init_project(path: str | Path, level: str = "standard") -> str:
     # Update .gitignore
     gitignore = project / ".gitignore"
     if gitignore.exists():
-        content = gitignore.read_text(encoding="utf-8")
+        # The check needs ASCII only, and the comments may be in any encoding
+        content = gitignore.read_text(encoding="utf-8", errors="replace")
         if GITIGNORE_ENTRY not in content:
             with open(gitignore, "a", encoding="utf-8") as f:
                 f.write(f"\n# Evonest evolution data\n{GITIGNORE_ENTRY}\n")
@@ -172,6 +182,11 @@ def init_project(path: str | Path, level: str = "standard") -> str:
     lines = [f"Initialized: {evonest_dir}"]
     if created_files:
         lines.append(f"Created: {', '.join(created_files)}")
+    if level != "standard" and "config.json" not in created_files:
+        lines.append(
+            f"Kept the existing config.json, level '{level}' not applied. To change it: "
+            f"evonest config {project} --set active_level {level}"
+        )
     lines.extend(
         [
             "",
