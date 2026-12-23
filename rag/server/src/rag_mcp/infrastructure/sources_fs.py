@@ -51,6 +51,17 @@ def _matches_any(rel: str, patterns: tuple[str, ...]) -> bool:
     return any(_glob_to_regex(p).match(normalised) for p in patterns)
 
 
+def _is_link_out(source: SourceSpec, project_root: Path) -> bool:
+    """True for a source written as a path inside the project that a symbolic link
+    leads out of it. ``../elsewhere`` is not one: `_walk_source` refuses that."""
+    path = project_root / source.path
+    return (
+        ".." not in path.parts
+        and path.is_relative_to(project_root)
+        and not path.resolve().is_relative_to(project_root)
+    )
+
+
 def _walk_source(source: SourceSpec, project_root: Path) -> Iterator[Path]:
     base = (project_root / source.path).resolve()
     try:
@@ -84,6 +95,9 @@ class FilesystemSources:
         seen: set[Path] = set()
         out: list[Path] = []
         for source in sources:
+            if _is_link_out(source, self.project_root):
+                self.skipped_links.append(Path(source.path).as_posix())
+                continue
             base = (self.project_root / source.path).resolve()
             base_is_dir = base.is_dir()
             for path in _walk_source(source, self.project_root):

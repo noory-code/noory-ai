@@ -116,7 +116,7 @@ class ManifestPort(Protocol):
 
 @runtime_checkable
 class SourcesPort(Protocol):
-    # Links to files outside the project that the most recent walk() left
+    # Links to files or folders outside the project that the most recent walk() left
     # out. Callers surface them instead of dropping the files silently.
     skipped_links: list[str]
 

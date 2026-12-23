@@ -65,7 +65,12 @@ class Indexer:
         diff = self.diff(selected)
         if not diff.removed:
             return diff
-        bases = [self.sources.rel_to_project(self.project_root / s.path) for s in selected]
+        bases: list[str] = []
+        for source in selected:
+            try:
+                bases.append(self.sources.rel_to_project(self.project_root / source.path))
+            except ValueError:
+                continue  # a link that leaves the project: walk() skipped it
         covered = {self.sources.rel_to_project(p) for p in self.sources.walk(configured)}
         removed = tuple(
             p

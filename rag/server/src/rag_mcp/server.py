@@ -182,7 +182,7 @@ def tool_diff_files(source_path: str | None = None) -> dict[str, Any]:
         warnings.append(_CORRUPT_MANIFEST_WARNING)
     if container.sources.skipped_links:
         warnings.append(
-            "skipped links to files outside the project: "
+            "skipped links that lead outside the project: "
             + ", ".join(container.sources.skipped_links)
         )
     if warnings:

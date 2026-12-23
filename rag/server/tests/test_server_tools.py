@@ -365,3 +365,28 @@ def test_link_to_a_file_outside_the_project_does_not_stop_indexing(
     r = srv.tool_diff_files()
     assert r["added"] == [".noory/rag/raw/a.md"]
     assert ".noory/rag/raw/link.md" in r["warning"]
+
+
+def test_source_that_is_a_link_outside_the_project_does_not_stop_indexing(
+    project: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    payload = _settings_payload()
+    payload["sources"] = [{"path": ".noory/rag/raw/"}, {"path": "shared/"}]
+    assert srv.tool_set_settings(payload)["ok"]
+    (project / ".noory" / "rag" / "raw" / "a.md").write_text("# A", encoding="utf-8")
+    outside = tmp_path_factory.mktemp("elsewhere")
+    (outside / "b.md").write_text("shared", encoding="utf-8")
+    try:
+        (project / "shared").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("this system does not allow creating symbolic links")
+    manifest = project / ".noory" / "rag" / "manifest.json"
+    manifest.write_text(json.dumps({"hashes": {"notes/gone.md": "h"}}), encoding="utf-8")
+
+    r = srv.tool_diff_files()
+    assert r["added"] == [".noory/rag/raw/a.md"]
+    assert "shared" in r["warning"]
+
+    r = srv.tool_diff_files(source_path="shared/")
+    assert (r["added"], r["changed"], r["removed"]) == ([], [], [])
+    assert "shared" in r["warning"]
