@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from evonest.core.background import check_startable, runner_command, runner_log, spawn
+from evonest.core.config import EvonestConfig
 from evonest.core.state import ProjectState
 from evonest.server import mcp
 from evonest.tools.proposals import sort_by_priority
@@ -60,6 +61,14 @@ async def _run_one(project: str, proposal_id: str | None) -> tuple[bool, str]:
     return True, result or f"Improve finished, but its result is not in the log: {log_path}"
 
 
+def _what_runs(project: str) -> object:
+    try:
+        config = EvonestConfig.load(project)
+    except ValueError as e:
+        return str(e)
+    return config.verify, config.code_output
+
+
 async def _run_all(project: str) -> str:
     """Execute every proposal that is pending now, each once."""
     state = ProjectState(project)
@@ -68,9 +77,17 @@ async def _run_all(project: str) -> str:
         return "No pending proposals found."
 
     results: list[str] = []
+    settings = _what_runs(project)
     for name in names:
         finished, result = await _run_one(project, name)
         results.append(result)
+        if finished and _what_runs(project) != settings:
+            # The agent can write to config.json, and the next proposal would run what it says.
+            results.append(
+                "Stopped: verify or code_output in .noory/evonest/config.json changed during this "
+                "proposal. Check that file, then run the rest."
+            )
+            break
         if not finished:
             break  # the cause is the project or the setup, so the next proposal would hit it too
 

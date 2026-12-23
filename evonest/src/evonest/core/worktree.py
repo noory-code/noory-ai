@@ -325,6 +325,34 @@ def leftovers(project: Path) -> str | None:
     )
 
 
+def outlasting(project: Path) -> dict[str, object]:
+    """What can run commands later and is not part of a commit or a revert, by name."""
+    found: dict[str, object] = {}
+    hooks = project / _git(project, "rev-parse", "--git-path", "hooks").rstrip("\n")
+    files = [project / _DATA_DIR / "config.json", *(hooks.iterdir() if hooks.is_dir() else ())]
+    for path in files:
+        with contextlib.suppress(OSError):
+            found[str(path)] = path.read_bytes()
+    settings = _split(_git(project, "config", "--local", "--list", "-z"))
+    # Tracking a branch is part of ordinary work.
+    found["the Git settings (git config --local --list)"] = sorted(
+        entry for entry in settings if not entry.startswith("branch.")
+    )
+    return found
+
+
+def outlasting_changes(project: Path, before: dict[str, object]) -> str | None:
+    """Name what `outlasting` found changed since then."""
+    after = outlasting(project)
+    names = sorted(n for n in {*before, *after} if before.get(n) != after.get(n))
+    if not names:
+        return None
+    return (
+        f"changed while the agent worked: {', '.join(names)}. They can run commands later and stay "
+        "as they are, also when the change was reverted. Look at them if it was not you"
+    )
+
+
 def disturbance(project: Path, checkpoint: Checkpoint) -> str | None:
     """Say what happened to the repository since the checkpoint that makes it unsafe to commit.
 

@@ -15,12 +15,14 @@ import pytest
 from evonest import server  # noqa: F401  registers the tools, which import it in turn
 from evonest.core.background import runner_command
 from evonest.core.claude_runner import EXECUTE_TOOLS, ClaudeResult
+from evonest.core.config import EvonestConfig
 from evonest.core.doc_updater import _parse_llm_output, apply_doc_changes
 from evonest.core.initializer import init_project
 from evonest.core.model_output import extract_json_object
 from evonest.core.orchestrator import run_cycles
 from evonest.core.phases import plan_commit_message
 from evonest.core.state import ProjectState
+from evonest.tools import improve as improve_tool
 
 from .conftest import git
 from .test_delivery import _add_file, _edit_app, _evolve, _improve, _propose
@@ -93,6 +95,43 @@ async def test_a_long_plan_says_that_it_is_cut(git_project: Path) -> None:
     ):
         result = await run_cycles(str(git_project), cycles=1, cautious=True)
     assert "cut here; the whole plan is in" in result and "plan.md" in result
+
+
+async def test_what_outlasts_a_revert_is_named(git_project: Path) -> None:
+    config = git_project / DATA / "config.json"
+
+    def edit(project: Path) -> None:
+        _edit_app(project)
+        config.write_text('{"verify": {"build": "marker"}}', encoding="utf-8")
+        hooks = project / ".git" / "hooks"
+        hooks.mkdir(exist_ok=True)
+        (hooks / "post-merge").write_text("#!/bin/sh\n", encoding="utf-8")
+        git(project, "config", "alias.marker", "status")
+
+    result = await _evolve(git_project, edit)
+    note = next(line for line in result.splitlines() if "changed while the agent worked" in line)
+    assert "config.json" in note and "post-merge" in note and "the Git settings" in note
+    assert "1/1 cycles succeeded" in result  # the command that was read before the run counts
+
+    git(git_project, "config", "branch.main.remote", "origin")
+    assert "changed while" not in await _evolve(git_project, _add_file)
+
+
+async def test_a_batch_stops_when_the_verify_commands_change(git_project: Path) -> None:
+    names = [_propose(git_project, f"Work {i}") for i in range(2)]
+    ran: list[str | None] = []
+
+    async def run_one(project: str, name: str | None) -> tuple[bool, str]:
+        ran.append(name)
+        config = EvonestConfig.load(project)
+        config.set("verify.test", "marker")
+        config.save()
+        return True, "Improve complete"
+
+    with patch.object(improve_tool, "_run_one", run_one):
+        result = await improve_tool._run_all(str(git_project))
+    assert len(ran) == 1 < len(names)
+    assert "Stopped: verify" in result
 
 
 def _link(path: Path, target: Path) -> None:
