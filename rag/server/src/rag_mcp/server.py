@@ -19,6 +19,7 @@ from .infrastructure import feedback_json as feedback_io
 from .infrastructure import probes_json as probes_io
 from .infrastructure import settings_json as settings_io
 from .infrastructure import snapshot as snap
+from .infrastructure.manifest_json import JsonManifest
 from .infrastructure.paths import RagPaths, RagPathsConfigError
 
 if TYPE_CHECKING:
@@ -140,6 +141,29 @@ REGISTRY.add(
 )
 
 
+def _embedding_change_warning(paths: RagPaths, new: settings_io.Settings) -> str | None:
+    """Text for a caller that changes the embedding of an index that has files.
+
+    Nothing else reports it: a model of the same dimension searches without an
+    error, and a reindex skips files whose content did not change.
+    """
+    try:
+        old = settings_io.load(paths.settings_file).embedding
+        manifest = JsonManifest(paths.manifest_file)
+        indexed = bool(manifest.load()) or manifest.corrupt_detected
+    except (settings_io.SettingsError, OSError, ValueError):
+        return None  # unreadable files: this call may be the repair, so do not stop it
+    if not indexed or (old.model, old.dim) == (new.embedding.model, new.embedding.dim):
+        return None
+    return (
+        f"the embedding changed from {old.model} (dim {old.dim}) to {new.embedding.model} "
+        f"(dim {new.embedding.dim}), but the files already indexed keep their old vectors, and "
+        "vectors of different models cannot be compared: search results will be wrong. Unless "
+        "this restores the model the index was built with, run /rag:rag-clear (delete index "
+        "only) and then /rag:rag-reindex. A reindex alone skips files whose content did not change."
+    )
+
+
 def tool_set_settings(settings: dict[str, Any]) -> dict[str, Any]:
     paths, err = _State.get_paths_or_err()
     if err is not None:
@@ -149,15 +173,17 @@ def tool_set_settings(settings: dict[str, Any]) -> dict[str, Any]:
         parsed = settings_io.validate_dict(settings)
     except settings_io.SettingsError as e:
         return _err(f"invalid settings: {e}")
+    warning = _embedding_change_warning(paths, parsed)
     paths.ensure_state_layout()
     settings_io.save(paths.settings_file, parsed)
     _State.reset()
-    return {"ok": True}
+    return {"ok": True, "warning": warning} if warning else {"ok": True}
 
 
 REGISTRY.add(
     "rag_set_settings",
-    "Write `.noory/rag/settings.json` with the given object after schema validation.",
+    "Write `.noory/rag/settings.json` with the given object after schema validation. Returns a "
+    "`warning` when the change makes the existing index unusable; show it to the user.",
     {
         "type": "object",
         "properties": {"settings": {"type": "object"}},
@@ -836,7 +862,10 @@ def build_fastmcp() -> FastMCP:
 
     @app.tool()
     def rag_set_settings(settings: dict[str, Any]) -> dict[str, Any]:
-        """Write `.noory/rag/settings.json` after schema validation."""
+        """Write `.noory/rag/settings.json` after schema validation.
+
+        Returns a `warning` when the change makes the existing index unusable;
+        show it to the user."""
         return tool_set_settings(settings)
 
     @app.tool()

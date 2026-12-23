@@ -390,3 +390,29 @@ def test_source_that_is_a_link_outside_the_project_does_not_stop_indexing(
     r = srv.tool_diff_files(source_path="shared/")
     assert (r["added"], r["changed"], r["removed"]) == ([], [], [])
     assert "shared" in r["warning"]
+
+
+# ------------------------------------------- embedding change over an index
+
+
+def test_set_settings_warns_when_the_embedding_changes_under_an_index(project: Path) -> None:
+    _configure(project)
+    other = _settings_payload()
+    other["embedding"] = {**other["embedding"], "model": "another-model"}
+
+    assert "warning" not in srv.tool_set_settings(other)  # nothing is indexed yet
+    manifest = project / ".noory" / "rag" / "manifest.json"
+    manifest.write_text(json.dumps({"hashes": {"a.md": "h"}}), encoding="utf-8")
+    assert "warning" not in srv.tool_set_settings(other)  # same embedding
+
+    r = srv.tool_set_settings(_settings_payload())
+    assert r["ok"] is True, r
+    assert "another-model" in r["warning"]
+    assert "rag-clear" in r["warning"]
+    assert srv.tool_get_settings()["settings"]["embedding"]["model"] == "fake"
+
+
+def test_set_settings_still_repairs_a_settings_file_it_cannot_read(project: Path) -> None:
+    _configure(project)
+    (project / ".noory" / "rag" / "settings.json").write_bytes(b"\xb0\xa1")
+    assert srv.tool_set_settings(_settings_payload()) == {"ok": True}

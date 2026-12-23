@@ -69,6 +69,9 @@
   now gets a numbered name (`rag.bak-<time>-2`).
 - Fix a source that is a link to a folder outside the project making every `rag_diff_files` call, and
   so every reindex, fail with "source path escapes project root". It is skipped and named in `warning`.
+- `rag_set_settings` now answers with a `warning` when it changes the embedding model of a project that
+  has indexed files. Before, nothing said that the old vectors stay and that search results are then
+  meaningless; the warning names the two commands that rebuild the index.
 
 All notable changes to this plugin are documented here.
 
