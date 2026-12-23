@@ -112,6 +112,10 @@ delete `.noory/evonest/` and its line in `.gitignore` from each project. Commits
 - **What is not protected** — do not edit the project while `improve` or `evolve` runs: what you save
   then counts as Evonest's change, and is committed or taken out with it. The agent can also change
   files that Git ignores (such as `.env`), and untracked files over 10 MB, and there is no copy of those.
+- **Code and text of strangers** — what the agent reads (issues, dependencies, web pages) can steer it,
+  and it runs with your user account and your environment variables, tokens included. In a repository
+  you did not write, read `.noory/evonest/config.json` first if it has one: Evonest runs the `verify`
+  commands in it, and `analyze` runs a `verify.test` that names `pytest` to list the tests.
 - **Git stays yours** — nothing is committed when the agent ran Git commands itself (a commit, another
   branch, `git stash pop`), and a run does not start during an unfinished merge or rebase.
   An agent that runs `git stash apply` is not noticed: your changes would then be in the commit.

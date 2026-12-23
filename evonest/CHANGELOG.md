@@ -47,6 +47,8 @@ All notable changes to Evonest are documented here.
 - Text the scout phase takes from a web page is quoted in the next prompt and marked as information.
   A heading in it could pass for a section of Evonest's own, such as your decisions.
 - A desktop notification on Linux whose text begins with a dash is shown, not read as an option.
+- `evonest init` names the build and test commands of a `config.json` that is already there, such as
+  one that came with a cloned repository. Evonest runs them without asking.
 - A run is refused while another one of the same project is starting. When a host sent two calls at
   once, or the second one came while the first still collected the test list, both answered
   "started", the second emptied the log of the first, and `improve` answered with lines of that log.

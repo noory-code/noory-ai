@@ -211,6 +211,14 @@ def test_a_link_that_came_with_the_repository(git_project: Path, name: str) -> N
     assert mine.read_text(encoding="utf-8") == "mine\n"
 
 
+def test_init_names_the_commands_of_an_existing_config(tmp_project: Path) -> None:
+    config = tmp_project / DATA / "config.json"
+    config.write_text('{"verify": {"test": "sh marker.sh"}}', encoding="utf-8")
+    assert "makes Evonest run: sh marker.sh (test)" in init_project(tmp_project)
+    config.write_text("{", encoding="utf-8")
+    assert "cannot be used" in init_project(tmp_project)
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a shell script")
 def test_a_notification_text_is_not_an_option(tmp_path: Path) -> None:
     script = tmp_path / "notify-send"

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
 
-from evonest.core.config import _default_levels
+from evonest.core.config import EvonestConfig, _default_levels
 from evonest.core.data_root import GITIGNORE_ENTRY, evonest_data_root, refuse_foreign_links
 from evonest.core.repositories import _atomic_write_text
 
@@ -191,6 +191,16 @@ def init_project(path: str | Path, level: str = "standard") -> str:
             f"Kept the existing config.json, level '{level}' not applied. To change it: "
             f"evonest config {project} --set active_level {level}"
         )
+    if "config.json" not in created_files:
+        # It can have come with a cloned repository, and evolve runs it without asking.
+        try:
+            verify = EvonestConfig.load(project).verify
+        except ValueError as e:
+            lines.append(f"The existing config.json cannot be used: {e}")
+        else:
+            for name, command in (("build", verify.build), ("test", verify.test)):
+                if command:
+                    lines.append(f"The existing config.json makes Evonest run: {command} ({name})")
     lines.extend(
         [
             "",
