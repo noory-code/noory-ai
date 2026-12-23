@@ -28,6 +28,16 @@ All notable changes to Evonest are documented here.
   `decisions/.processed/`, as stimuli already did, instead of being deleted.
 - A processed stimulus or finished proposal no longer overwrites an earlier one of the same name.
 - Proposals with a Korean title are no longer all named `<persona>-untitled-<time>.md`.
+- A backlog item the model wrote with the wrong JSON types (`"files": null`, a list as title) no
+  longer raises `TypeError` in that cycle and in every later one.
+- One truncated `history/cycle-NNNN.json` no longer stops every cycle and `evonest history`.
+- An area counts as touched once per cycle, as documented. One commit with three files under `src/`
+  used to flag `src` as converged for good.
+- `evonest backlog` lists the item ids that `remove` needs, and `remove` with an unknown id says so
+  instead of answering "Removed item".
+- Pruning no longer drops a completed item of the first cycle before it is 20 cycles old.
+- `evonest status`, `progress`, and `history` no longer print `Last run: None`, `Adversarial: None`,
+  and `Change: None`.
 
 ## [1.2.1] — 2026-11-20
 

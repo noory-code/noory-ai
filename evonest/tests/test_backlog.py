@@ -240,3 +240,58 @@ def test_save_observations_injection_values(
     item = backlog["items"][0]
     assert item["category"] == category
     assert item["priority"] == priority
+
+
+@pytest.mark.parametrize(
+    "improvement",
+    [
+        {"title": "T", "files": None},
+        {"title": "T", "files": [{"path": "src/a.py"}, 3]},
+        {"title": "T", "priority": ["high"], "category": None},
+        {"title": ["T"]},
+        "T",
+    ],
+)
+def test_malformed_improvement_does_not_break_later_cycles(
+    tmp_project: Path, improvement: object
+) -> None:
+    """What the model gets wrong is stored in the right type, so the plan phase can read it."""
+    state = ProjectState(tmp_project)
+    save_observations(state, [improvement, {"title": "Other", "category": "a"}], "test", 1)  # type: ignore[list-item]
+
+    assert "] T (category:" in build_context(state)
+    item = state.read_backlog()["items"][0]
+    assert item["title"] == "T"
+    assert isinstance(item["category"], str)
+    assert all(isinstance(f, str) for f in item["files"])
+
+
+def test_build_context_reads_items_saved_with_null_files(tmp_project: Path) -> None:
+    """Items an earlier version stored with "files": null must not stop every cycle."""
+    state = ProjectState(tmp_project)
+    item = {"id": "x", "title": "Saved", "files": None, "priority": None, "status": "pending"}
+    state.write_backlog({"items": [item]})
+    assert "Saved" in build_context(state)
+
+
+def test_prune_keeps_recent_item_of_the_first_cycle(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    save_observations(state, [{"title": "First"}], "test", 0)
+    update_status(state, state.read_backlog()["items"][0]["id"], "completed")
+
+    assert prune(state, current_cycle=1) == 0
+    assert prune(state, current_cycle=20) == 1
+
+
+def test_manage_backlog_list_shows_the_id_remove_needs(tmp_project: Path) -> None:
+    manage_backlog(tmp_project, "add", {"title": "To remove"})
+    item_id = ProjectState(tmp_project).read_backlog()["items"][0]["id"]
+    assert item_id in manage_backlog(tmp_project, "list")
+
+
+def test_manage_backlog_reports_what_it_did_not_do(tmp_project: Path) -> None:
+    manage_backlog(tmp_project, "add", {"title": "Stays"})
+    assert manage_backlog(tmp_project, "remove", {"id": "no-such-id"}).startswith("Error")
+    assert manage_backlog(tmp_project, "remove").startswith("Error")
+    assert "needs an item" in manage_backlog(tmp_project, "add")
+    assert len(ProjectState(tmp_project).read_backlog()["items"]) == 1

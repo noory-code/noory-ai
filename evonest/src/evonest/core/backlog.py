@@ -15,6 +15,7 @@ from pathlib import Path
 from random import randint
 from typing import Any
 
+from evonest.core.model_output import as_list, as_text
 from evonest.core.state import ProjectState
 
 MAX_ATTEMPTS = 3
@@ -28,24 +29,32 @@ def save_observations(
     backlog = state.read_backlog()
     items = backlog.setdefault("items", [])
     existing_titles = {item["title"] for item in items}
+    existing_ids = {item.get("id") for item in items}
     added = 0
 
     for imp in improvements:
-        title = imp.get("title") or imp.get("description") or "untitled"
+        if not isinstance(imp, dict):
+            imp = {"title": imp}
+        title = as_text(imp.get("title")) or as_text(imp.get("description")) or "untitled"
         if title in existing_titles:
             continue
 
         item_id = f"improve-{int(time.time())}-{randint(1000, 9999)}"
-        files = imp.get("files", [])
+        while item_id in existing_ids:
+            item_id = f"improve-{int(time.time())}-{randint(1000, 9999)}"
+        existing_ids.add(item_id)
+        files = imp.get("files")
         if isinstance(files, str):
             files = [f.strip() for f in files.split(",") if f.strip()]
+        else:
+            files = [as_text(f) for f in as_list(files)]
 
         items.append(
             {
                 "id": item_id,
                 "title": title,
-                "category": imp.get("category", "general"),
-                "priority": imp.get("priority", "medium"),
+                "category": as_text(imp.get("category")) or "general",
+                "priority": as_text(imp.get("priority")) or "medium",
                 "files": files,
                 "source_persona": persona_id,
                 "source_cycle": current_cycle,
@@ -77,7 +86,7 @@ def update_status(state: ProjectState, item_id: str, new_status: str) -> None:
 def prune(state: ProjectState, current_cycle: int) -> int:
     """Remove completed/stale items older than PRUNE_AGE_CYCLES. Returns count removed."""
     backlog = state.read_backlog()
-    cutoff = max(0, current_cycle - PRUNE_AGE_CYCLES)
+    cutoff = current_cycle - PRUNE_AGE_CYCLES
 
     original_count = len(backlog.get("items", []))
     backlog["items"] = [
@@ -102,7 +111,7 @@ def build_context(state: ProjectState, limit: int = 10) -> str:
 
     # Sort by priority (high first)
     priority_order = {"high": 0, "medium": 1, "low": 2}
-    pending.sort(key=lambda x: priority_order.get(x.get("priority", "medium"), 1))
+    pending.sort(key=lambda x: priority_order.get(as_text(x.get("priority")).lower(), 1))
 
     lines = [
         "## Accumulated Backlog",
@@ -113,7 +122,7 @@ def build_context(state: ProjectState, limit: int = 10) -> str:
         "",
     ]
     for item in pending[:limit]:
-        files = ", ".join(item.get("files", []))
+        files = as_text(item.get("files"))
         lines.append(
             f"- [{item.get('priority', 'medium')}] {item['title']} "
             f"(category: {item.get('category', 'general')}, files: {files})"
@@ -143,10 +152,14 @@ def manage_backlog(
             f"stale: {len(stale)}, completed: {len(completed)})"
         ]
         for i in items:
-            lines.append(f"  [{i['status']}] {i['title']} ({i.get('category', '')})")
+            lines.append(
+                f"  [{i['status']}] {i['title']} ({i.get('category', '')}) id={i.get('id', '?')}"
+            )
         return "\n".join(lines)
 
-    elif action == "add" and item:
+    elif action == "add":
+        if not item:
+            return "Error: 'add' needs an item with a title."
         title = str(item.get("title", "untitled"))
         progress = state.read_progress()
         added = save_observations(
@@ -164,9 +177,12 @@ def manage_backlog(
         )
         return f"Added {added} item(s) to backlog."
 
-    elif action == "remove" and item:
-        item_id = str(item.get("id", ""))
-        backlog["items"] = [i for i in backlog.get("items", []) if i["id"] != item_id]
+    elif action == "remove":
+        item_id = str((item or {}).get("id", ""))
+        kept = [i for i in backlog.get("items", []) if i["id"] != item_id]
+        if len(kept) == len(backlog.get("items", [])):
+            return f"Error: no backlog item with id '{item_id}'. The list action shows the ids."
+        backlog["items"] = kept
         state.write_backlog(backlog)
         return f"Removed item: {item_id}"
 
