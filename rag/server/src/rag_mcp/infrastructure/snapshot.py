@@ -9,9 +9,11 @@ It replaces those four members only and moves the previous ones to a backup.
 
 from __future__ import annotations
 
+import gzip
 import json
 import shutil
 import tarfile
+import zlib
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -112,6 +114,17 @@ def _index_entries(state_dir: Path) -> list[Path]:
     ]
 
 
+def _verify_checksum(in_path: Path) -> None:
+    """Read the whole archive once. ``tarfile`` stops at the last member and never
+    reaches the gzip checksum, so it would unpack a damaged ``vec.db`` in silence."""
+    try:
+        with gzip.open(in_path) as f:
+            while f.read(1 << 20):
+                pass
+    except (zlib.error, EOFError, OSError) as e:
+        raise tarfile.ReadError(f"the file is damaged or incomplete ({e})") from e
+
+
 def _is_index_member(member: tarfile.TarInfo) -> bool:
     parts = PurePosixPath(member.name).parts
     return (
@@ -156,6 +169,7 @@ def import_snapshot(
         )
     if mode == "merge":
         raise IncompatibleSnapshotError("merge mode not yet supported in v0.1")
+    _verify_checksum(in_path)
 
     replaced = _index_entries(state_dir) if state_dir.exists() else []
     backup = state_dir.with_suffix(

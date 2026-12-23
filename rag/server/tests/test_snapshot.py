@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import random
+import tarfile
+
 import pytest
 
 from rag_mcp.infrastructure import snapshot as snap
@@ -178,3 +181,22 @@ def test_import_restores_when_an_index_file_cannot_be_moved(
         _import(out, tmp_state.state_dir)
     assert tmp_state.graph_dir.read_text(encoding="utf-8") == "old graph"
     assert tmp_state.vec_db.read_text(encoding="utf-8") == "old vec"
+
+
+def test_import_refuses_a_damaged_snapshot(tmp_path, tmp_state) -> None:
+    tmp_state.vec_db.write_text("old", encoding="utf-8")
+    src = tmp_path / "sender"
+    src.mkdir()
+    (src / "vec.db").write_bytes(random.Random(1).randbytes(100_000))
+    out = tmp_path / "snap.tar.gz"
+    snap.export_snapshot(
+        src, out, embedding_model="m", embedding_dim=384, plugin_version="0.1.0"
+    )
+    data = bytearray(out.read_bytes())
+    data[len(data) // 2] ^= 0xFF
+    out.write_bytes(bytes(data))
+
+    with pytest.raises(tarfile.ReadError, match="damaged"):
+        _import(out, tmp_state.state_dir)
+    assert tmp_state.vec_db.read_text(encoding="utf-8") == "old"
+    assert not list(tmp_state.state_dir.parent.glob("rag.bak-*"))
