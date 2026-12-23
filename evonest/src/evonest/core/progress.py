@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from evonest.core.state import ProjectState
+from evonest.core.state import ProjectState, in_transaction
 
 WEIGHT_MIN = 0.2
 WEIGHT_MAX = 3.0
@@ -36,6 +36,7 @@ def calculate_weight(
     return max(WEIGHT_MIN, min(WEIGHT_MAX, round(weight, 2)))
 
 
+@in_transaction
 def update_progress(
     state: ProjectState,
     success: bool,
@@ -100,6 +101,7 @@ def update_progress(
     return progress
 
 
+@in_transaction
 def recalculate_weights(
     state: ProjectState,
     persona_ids: list[str],

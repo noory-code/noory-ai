@@ -463,10 +463,27 @@ def test_strings_for_booleans_in_the_file(tmp_project: Path) -> None:
 
 
 def test_null_in_the_file_means_the_default(tmp_project: Path) -> None:
-    _edit(tmp_project, verify=None, max_turns=None, language=None, model=None)
+    _edit(tmp_project, verify=None, max_turns=None, language=None, model=None, active_level=None)
     config = EvonestConfig.load(tmp_project)
     assert config.verify.test is None
     assert (config.language, config.model, config.max_turns.plan) == ("english", "sonnet", 15)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"verify": {"build": False, "test": False}},
+        {"personas": {"architect": None}},
+        {"personas": {"_comment": "business personas are off", "//": "see the docs"}},
+    ],
+)
+def test_file_that_1_2_1_loaded_still_loads(tmp_project: Path, data: dict[str, object]) -> None:
+    _edit(tmp_project, **data)
+
+    cfg = EvonestConfig.load(tmp_project)
+
+    assert (cfg.verify.build, cfg.verify.test) == (None, None)
+    assert cfg.disabled_persona_ids == []
 
 
 @pytest.mark.parametrize("text", ["{", "[]"])
@@ -481,3 +498,15 @@ def test_code_output_other_than_commit_or_pr_is_an_error(tmp_project: Path) -> N
     _edit(tmp_project, code_output="PR")
     with pytest.raises(ValueError, match="code_output"):
         EvonestConfig.load(tmp_project)
+
+
+def test_save_keeps_a_change_made_since_the_load(tmp_project: Path) -> None:
+    """Someone edits verify.test while `evonest config --set` or the MCP server has the file."""
+    config = EvonestConfig.load(tmp_project)
+    _edit(tmp_project, verify={"build": None, "test": "go test ./..."})
+    config.set("active_level", "deep")
+    config.save()
+
+    saved = EvonestConfig.load(tmp_project)
+    assert saved.verify.test == "go test ./..."
+    assert (saved.active_level, saved.model) == ("deep", "opus")

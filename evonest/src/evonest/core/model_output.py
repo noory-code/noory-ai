@@ -12,38 +12,40 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
-_FENCE = re.compile(r"```(?:json)?\s*(?=\{)", re.IGNORECASE)
+_FENCE = re.compile(r"```(?:json[c5]?)?\s*(?=\{)", re.IGNORECASE)
+# Without a fence, an object starts on its own line, whatever prose stands above it
+_BARE = re.compile(r"^[ \t]*(?=\{)", re.MULTILINE)
 
 
 def extract_json_object(output: str, expected_keys: Iterable[str]) -> dict[str, Any] | None:
-    """Return the JSON object in the output's code blocks, or None.
+    """Return the JSON object in the output's code blocks, or in its text, or None.
 
-    With several blocks, the last one that has any of expected_keys wins, because
+    With several objects, the last one that has any of expected_keys wins, because
     the answer comes after whatever the model quoted on the way. The object is parsed
     from its opening brace, so a ``` inside a string does not cut it short.
     """
+    keys = set(expected_keys)
+    fenced = _objects(_FENCE, output)
+    # In a truncated answer the bare objects are parts of it, which never have the keys
+    for data in reversed(fenced or _objects(_BARE, output)):
+        if keys & data.keys():
+            return data
+    return fenced[-1] if fenced else None
+
+
+def _objects(start: re.Pattern[str], output: str) -> list[dict[str, Any]]:
+    """Return every JSON object that begins right after a match of start."""
     decoder = json.JSONDecoder()
     found: list[dict[str, Any]] = []
     pos = 0
-    while match := _FENCE.search(output, pos):
-        pos = match.end()
+    while match := start.search(output, pos):
+        pos = match.end() + 1
         try:
-            data, pos = decoder.raw_decode(output, pos)
+            data, pos = decoder.raw_decode(output, match.end())
         except (ValueError, RecursionError):
             continue
         found.append(data)
-
-    if not found:
-        text = output.strip()
-        if not text.startswith("{"):
-            return None
-        try:
-            return dict(decoder.raw_decode(text)[0])
-        except (ValueError, RecursionError):
-            return None
-
-    keys = set(expected_keys)
-    return next((d for d in reversed(found) if keys & d.keys()), found[-1])
+    return found
 
 
 def as_list(value: Any) -> list[Any]:

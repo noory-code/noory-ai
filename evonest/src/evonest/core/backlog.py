@@ -16,12 +16,13 @@ from random import randint
 from typing import Any
 
 from evonest.core.model_output import as_list, as_text
-from evonest.core.state import ProjectState
+from evonest.core.state import ProjectState, in_transaction
 
 MAX_ATTEMPTS = 3
 PRUNE_AGE_CYCLES = 20
 
 
+@in_transaction
 def save_observations(
     state: ProjectState, improvements: list[dict[str, Any]], persona_id: str, current_cycle: int
 ) -> int:
@@ -69,6 +70,7 @@ def save_observations(
     return added
 
 
+@in_transaction
 def update_status(state: ProjectState, item_id: str, new_status: str) -> None:
     """Update a backlog item's status. Increments attempts on failure."""
     backlog = state.read_backlog()
@@ -83,6 +85,7 @@ def update_status(state: ProjectState, item_id: str, new_status: str) -> None:
     state.write_backlog(backlog)
 
 
+@in_transaction
 def prune(state: ProjectState, current_cycle: int) -> int:
     """Remove completed/stale items older than PRUNE_AGE_CYCLES. Returns count removed."""
     backlog = state.read_backlog()
@@ -99,6 +102,18 @@ def prune(state: ProjectState, current_cycle: int) -> int:
     if removed > 0:
         state.write_backlog(backlog)
     return removed
+
+
+@in_transaction
+def remove(state: ProjectState, item_id: str) -> bool:
+    """Remove one item. Returns False if there is none with that id."""
+    backlog = state.read_backlog()
+    items = backlog.get("items", [])
+    backlog["items"] = [item for item in items if item["id"] != item_id]
+    if len(backlog["items"]) == len(items):
+        return False
+    state.write_backlog(backlog)
+    return True
 
 
 def build_context(state: ProjectState, limit: int = 10) -> str:
@@ -179,11 +194,8 @@ def manage_backlog(
 
     elif action == "remove":
         item_id = str((item or {}).get("id", ""))
-        kept = [i for i in backlog.get("items", []) if i["id"] != item_id]
-        if len(kept) == len(backlog.get("items", [])):
+        if not remove(state, item_id):
             return f"Error: no backlog item with id '{item_id}'. The list action shows the ids."
-        backlog["items"] = kept
-        state.write_backlog(backlog)
         return f"Removed item: {item_id}"
 
     elif action == "prune":

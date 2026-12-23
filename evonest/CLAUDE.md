@@ -26,6 +26,7 @@
 ## Key Patterns
 
 - **ProjectState**: All file access goes through `core/state.py`. Never construct `.noory/evonest/` paths manually.
+- **Updates**: Wrap every read, change, write of a data file in `with state.transaction():` (or decorate the function with `@in_transaction`), and never an agent run. Another process may be updating the same file.
 - **Static/Dynamic separation**: `src/evonest/mutations/` is read-only. Dynamic mutations go to `.noory/evonest/dynamic-*.json`.
 - **Config 3-tier**: Engine defaults < `.noory/evonest/config.json` < runtime parameters.
 - **Tool/Core separation**: `tools/` are thin wrappers. Logic lives in `core/`.

@@ -60,22 +60,35 @@ All notable changes to Evonest are documented here.
   `history/cycle-NNNN.json` files.
 - Two processes writing the same data file (the MCP server and a background run) no longer fail with
   `FileNotFoundError`: each write uses its own temporary file.
-- A stimulus, decision, or `identity.md` that is not UTF-8 (a Korean Windows editor saves cp949) no
-  longer stops every cycle with `UnicodeDecodeError`; it is read in the system encoding.
+- Two processes changing the same file no longer undo each other. `evonest backlog add` or
+  `evonest config --set` during a background run wrote back the whole file as it was read before, so
+  the other side's items or settings were gone. Updates now wait for each other (`.update-lock` in
+  the data folder), and saving the config keeps what changed in the file since it was read.
+- A stimulus, decision, or `identity.md` that is not UTF-8 (many Windows editors save the local code page) no
+  longer stops every cycle with `UnicodeDecodeError`; it is read in the system encoding, and UTF-16
+  (what `echo` writes in Windows PowerShell 5) is recognized.
+- One stimulus or decision that cannot be read or moved, such as a file still open in an editor on
+  Windows, no longer stops the cycle and loses the ones taken before it. It waits for the next cycle.
+- On Windows, a cycle no longer fails with `PermissionError` because another process, such as
+  `evonest status`, reads `progress.json` at the moment it is replaced. The operation is tried again
+  for about a second.
 - A decision taken by a cycle that then fails is no longer lost: consumed decisions move to
   `decisions/.processed/`, as stimuli already did, instead of being deleted.
 - A processed stimulus or finished proposal no longer overwrites an earlier one of the same name.
-- Proposals with a Korean title are no longer all named `<persona>-untitled-<time>.md`.
+- Proposals with a title in a non-Latin script are no longer all named
+  `<persona>-untitled-<time>.md`; the file name keeps the title in any language.
 - A backlog item the model wrote with the wrong JSON types (`"files": null`, a list as title) no
   longer raises `TypeError` in that cycle and in every later one.
+- History after cycle 9999 is shown in the right order; cycle 10000 sorted before cycle 9999, so the
+  recent history stood still.
 - One truncated `history/cycle-NNNN.json` no longer stops every cycle and `evonest history`.
 - An area counts as touched once per cycle, as documented. One commit with three files under `src/`
   used to flag `src` as converged for good.
 - `evonest backlog` lists the item ids that `remove` needs, and `remove` with an unknown id says so
   instead of answering "Removed item".
 - Pruning no longer drops a completed item of the first cycle before it is 20 cycles old.
-- Meta-observe and scout answers with a second code block, no code fence, or a code fence inside a
-  string are read instead of dropped, and one with wrong JSON types no longer ends the run with a
+- Meta-observe and scout answers with a second code block, no code fence, a sentence before the JSON,
+  or a code fence inside a string are read instead of dropped, and one with wrong JSON types no longer ends the run with a
   traceback that the next run hits again. A single `auto_stimuli` string no longer becomes one
   stimulus per letter.
 - Scout no longer drops new findings as duplicates because the model reused an id. The prompt's
@@ -103,6 +116,12 @@ All notable changes to Evonest are documented here.
   boolean written as `"false"` is false, and `null` means the default instead of `AttributeError`.
 - An `identity.md` draft with code blocks is kept whole. `evonest init` and `identity --refresh`
   used to reduce it to the text between two blocks.
+- Built-in personas and prompts no longer assume a Python, npm, or Rust project, or a command line
+  tool. The dependency check names the tools of more languages and installs none, the UX critic also
+  looks at the screens of an app and at use in another language, identity drafts read `go.mod`,
+  `pom.xml`, `pubspec.yaml`, and others, and the scout example is no longer about FastMCP.
+- An adversarial challenge names its target as an area. The prompt said "Target directory: storage
+  and persistence layer", a directory no project has.
 - `evonest_init` rejects an unknown `level` instead of writing a config that no later command can
   load, and says so when an existing `config.json` keeps its own level.
 - `evonest init` and the `.evonest/` migration no longer fail on a `.gitignore` that is not UTF-8,

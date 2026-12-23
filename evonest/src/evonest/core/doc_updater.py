@@ -46,9 +46,11 @@ def _load_prompt() -> str:
 
 def _collect_targets(project: Path, target: str) -> dict[str, str]:
     """Return {relative_path: content} for all existing target files."""
-    globs = _TARGET_GLOBS.get(target, []) if target != "all" else [
-        g for patterns in _TARGET_GLOBS.values() for g in patterns
-    ]
+    globs = (
+        _TARGET_GLOBS.get(target, [])
+        if target != "all"
+        else [g for patterns in _TARGET_GLOBS.values() for g in patterns]
+    )
     result: dict[str, str] = {}
     for pattern in globs:
         for path in sorted(project.glob(pattern)):

@@ -219,6 +219,14 @@ def test_clean_keeps_code_blocks_of_the_document() -> None:
     assert _clean_identity_draft(f"Here it is:\n```markdown\n{draft}\n```\nAnything else?") == draft
 
 
+@pytest.mark.parametrize("fence", ["```", "````", "~~~"])
+def test_clean_draft_without_a_title(fence: str) -> None:
+    """A comment in a shell example was taken for the first heading: the mission was cut."""
+    draft = "## Mission\nX\n\n```bash\n# install\nmake\n```\n\n## Core Values\n- V"
+    assert _clean_identity_draft(draft) == draft
+    assert _clean_identity_draft(f"Sure!\n{fence}markdown\n{draft}\n{fence}\nDone.") == draft
+
+
 # ── existing files and bad input ──────────────────────────
 
 

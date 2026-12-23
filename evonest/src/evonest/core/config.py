@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
-from evonest.core.repositories import _atomic_write_text
+from evonest.core.repositories import _atomic_write_text, _update_lock, _when_free
 
 logger = logging.getLogger("evonest")
 
@@ -64,8 +64,10 @@ def _coerce(key: str, current: object, value: object) -> object:
 
 
 def _coerce_command(key: str, value: object) -> str | None:
-    """A verify command: a string, or null to skip the step."""
-    if value is None or (isinstance(value, str) and value.lower() in ("", "null", "none")):
+    """A verify command: a string, or null or false to skip the step."""
+    if value is None or value is False:
+        return None
+    if isinstance(value, str) and value.lower() in ("", "null", "none"):
         return None
     if isinstance(value, str):
         return value
@@ -182,6 +184,8 @@ class EvonestConfig:
     # the file's own settings plus what changed, never the resolved presets and defaults.
     _project_data: dict[str, Any] = field(default_factory=dict, repr=False)
     _loaded: dict[str, Any] = field(default_factory=dict, repr=False)
+    # Internal: copies of the old level's preset that must leave the file, in dot notation
+    _dropped: set[str] = field(default_factory=set, repr=False)
     # Internal: settings changed with set(), in dot notation
     _explicit: set[str] = field(default_factory=set, repr=False)
 
@@ -205,22 +209,15 @@ class EvonestConfig:
         config._config_path = state.config_path
 
         # Tier 2: project config (JSONC supported — // comments are stripped)
-        project_data: dict[str, object] = {}
+        project_data: dict[str, Any] = {}
         if state.config_path.exists():
-            raw = state.config_path.read_text(encoding="utf-8-sig")
-            try:
-                project_data = json.loads(_strip_jsonc_comments(raw))
-            except ValueError as e:
-                raise ValueError(f"{state.config_path} is not valid JSON: {e}") from e
-            if not isinstance(project_data, dict):
-                raise ValueError(f"{state.config_path} must hold a JSON object")
-            config._migrate_legacy_toggles(project_data)
+            project_data, _ = _read_project_file(state.config_path)
             config._project_data = copy.deepcopy(project_data)
             # Apply levels dict first so _apply_level uses customized presets
             if "levels" in project_data:
                 config._apply_dict({"levels": project_data["levels"]})
             # Resolve active_level from project config (before applying preset)
-            if "active_level" in project_data:
+            if project_data.get("active_level") is not None:
                 config.active_level = str(project_data["active_level"])
 
         # Apply active_level preset as baseline (model, observe_mode, max_turns)
@@ -335,7 +332,9 @@ class EvonestConfig:
         key = f"{section}.{name}"
         target = getattr(self, section)
         if section in _TOGGLE_MAPS:
-            target[name] = _coerce(key, True, value)
+            # In the file, null is no setting, and a "//" or "_comment" entry is a note
+            if not (ignore_unknown and (value is None or name.startswith(("_", "//")))):
+                target[name] = _coerce(key, True, value)
         elif name not in {f.name for f in fields(target)}:
             if not ignore_unknown:
                 raise ValueError(f"Unknown config key: {key}")
@@ -400,25 +399,39 @@ class EvonestConfig:
             if getattr(self, name) == getattr(old, name) and name not in self._explicit:
                 setattr(self, name, getattr(new, name))
                 self._loaded[name] = getattr(new, name)
-                self._project_data.pop(name, None)
+                self._dropped.add(name)
         loaded_turns = self._loaded.setdefault("max_turns", {})
-        file_turns = self._project_data.get("max_turns")
         for f in fields(self.max_turns):
             same = getattr(self.max_turns, f.name) == getattr(old.max_turns, f.name)
             if same and f"max_turns.{f.name}" not in self._explicit:
                 turns = getattr(new.max_turns, f.name)
                 setattr(self.max_turns, f.name, turns)
                 loaded_turns[f.name] = turns
-                if isinstance(file_turns, dict):
-                    file_turns.pop(f.name, None)
-        if file_turns == {}:
-            del self._project_data["max_turns"]
+                self._dropped.add(f"max_turns.{f.name}")
 
     def save(self) -> None:
-        """Write the project's settings back to .noory/evonest/config.json."""
+        """Write the project's settings back to .noory/evonest/config.json.
+
+        The changes go into the file as it is now, not as it was when it was loaded:
+        another process may have changed a different setting since.
+        """
         if self._config_path is None:
             raise RuntimeError("Config path not set — load from a project first")
-        data = copy.deepcopy(self._project_data)
+        self._config_path.parent.mkdir(parents=True, exist_ok=True)
+        with _update_lock(self._config_path.parent):
+            self._save(self._config_path)
+
+    def _save(self, path: Path) -> None:
+        data, raw = copy.deepcopy(self._project_data), ""
+        if path.exists():
+            data, raw = _read_project_file(path)
+        for key in self._dropped - self._explicit:
+            section, _, name = key.rpartition(".")
+            holder = data.get(section) if section else data
+            if isinstance(holder, dict):
+                holder.pop(name, None)
+                if section and not holder:
+                    del data[section]
         current = self.to_dict()
         _merge_changes(data, self._loaded, current)
         for key in self._explicit:
@@ -429,16 +442,15 @@ class EvonestConfig:
                 data[section][name] = current[section][name]
             else:
                 data[section] = current[section]
-        if self._config_path.exists():
-            raw = self._config_path.read_text(encoding="utf-8-sig")
-            if _strip_jsonc_comments(raw) != raw:
-                backup_path = self._config_path.with_suffix(".json.bak")
-                _atomic_write_text(backup_path, raw)
-                logger.warning("Comments are not written back; the old file is %s", backup_path)
+        if _strip_jsonc_comments(raw) != raw:
+            backup_path = path.with_suffix(".json.bak")
+            _atomic_write_text(backup_path, raw)
+            logger.warning("Comments are not written back; the old file is %s", backup_path)
         content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-        _atomic_write_text(self._config_path, content, encoding="utf-8")
+        _atomic_write_text(path, content, encoding="utf-8")
         self._project_data = data
         self._loaded = current
+        self._dropped = set()
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to a plain dict (excluding internal fields)."""
@@ -452,6 +464,19 @@ class EvonestConfig:
 _TOGGLE_MAPS = ("personas", "adversarials")
 _SECTIONS = ("logging", "verify", "max_turns", *_TOGGLE_MAPS)
 _FIELD_NAMES = {f.name for f in fields(EvonestConfig) if not f.name.startswith("_")}
+
+
+def _read_project_file(path: Path) -> tuple[dict[str, Any], str]:
+    """Return the settings in config.json and its text."""
+    raw = _when_free(lambda: path.read_text(encoding="utf-8-sig"))
+    try:
+        data = json.loads(_strip_jsonc_comments(raw))
+    except ValueError as e:
+        raise ValueError(f"{path} is not valid JSON: {e}") from e
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must hold a JSON object")
+    EvonestConfig()._migrate_legacy_toggles(data)
+    return data, raw
 
 
 def _merge_changes(data: dict[str, Any], before: dict[str, Any], after: dict[str, Any]) -> None:

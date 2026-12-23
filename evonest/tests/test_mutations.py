@@ -5,6 +5,9 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
+import pytest
+
+from evonest.core import mutations
 from evonest.core.config import EvonestConfig
 from evonest.core.mutations import (
     list_all_adversarials,
@@ -286,3 +289,26 @@ def test_dynamic_mutation_without_a_string_id_is_ignored(tmp_project: Path) -> N
     state.write_dynamic_personas([{"name": "No id"}, {"id": 5}, {"id": "ok", "name": "Ok"}])
     dynamic = [p["id"] for p in load_personas(state) if p["id"] == "ok" or "group" not in p]
     assert dynamic == ["ok"]
+
+
+@pytest.mark.parametrize(
+    ("adversarial_id", "target"),
+    [
+        ("corrupt-state", "Target: storage and persistence layer"),
+        ("requirements-shift", "Target: the whole project"),
+    ],
+)
+def test_adversarial_target_is_not_called_a_directory(
+    tmp_project: Path, adversarial_id: str, target: str
+) -> None:
+    """The prompt said "Target directory: storage and persistence layer", which no project has."""
+    result = select_mutation(ProjectState(tmp_project), 0.0, adversarial_id=adversarial_id)
+    assert result["adversarial_section"].endswith(target)
+
+
+def test_shipped_texts_do_not_describe_this_repository() -> None:
+    """The scout prompt's example was about FastMCP, whatever project it searched for."""
+    package = Path(mutations.__file__).parents[1]
+    for path in [*package.glob("mutations/*.json"), *package.glob("prompts/*.md")]:
+        text = path.read_text(encoding="utf-8").lower()
+        assert not [word for word in ("fastmcp", "mcp.tool") if word in text], path.name

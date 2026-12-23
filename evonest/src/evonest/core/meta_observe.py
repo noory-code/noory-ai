@@ -17,9 +17,10 @@ from evonest.core.history import build_history_summary
 from evonest.core.model_output import as_list, as_text, extract_json_object
 from evonest.core.mutations import load_adversarials, load_personas
 from evonest.core.progress import build_convergence_context
-from evonest.core.state import ProjectState
+from evonest.core.state import ProjectState, in_transaction
 
 
+@in_transaction
 def expire_dynamic_mutations(state: ProjectState, current_cycle: int) -> dict[str, int]:
     """Remove expired dynamic mutations. Returns counts of removed items."""
     removed = {"personas": 0, "adversarials": 0}
@@ -146,6 +147,7 @@ def _new_mutations(raw: Any, text_key: str) -> list[dict[str, Any]]:
     return mutations
 
 
+@in_transaction
 def apply_meta_results(
     state: ProjectState,
     meta_output: str,
