@@ -134,9 +134,8 @@ All notable changes to Evonest are documented here.
   the background run and show the plan of a cautious one, instead of reporting a result right after
   the start. Missing settings and environment variables are listed in `docs/configuration.md`, and a
   test compares tool names, parameters, flags, and mutation names in the documents with the code.
-- Ctrl+C stops `evonest evolve` and the other commands at once, with their agent. Since the agent
-  got its own process group (above, not released yet), the first Ctrl+C did nothing until the phase
-  was over, and closing the terminal left the agent editing the project without Evonest.
+- A command stopped with Ctrl+C says where its unfinished edits and your earlier changes are, instead
+  of printing a traceback, and a closed terminal stops the run in order, with the lock released.
 - A phase cut off at the 10-minute limit is no longer started again, up to three more times, because
   a line of its recent progress mentions `429` or `overloaded`. Only its very last line counts.
 - Observe, Plan, meta-observe, scout, the identity draft, and `evonest_update_docs` can no longer use
