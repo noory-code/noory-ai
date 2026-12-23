@@ -56,6 +56,29 @@ All notable changes to Evonest are documented here.
   answer lists the ones still pending.
 - `evonest_improve` reports a run that crashed. It answered "Improve complete.", or repeated the
   result of the run before.
+- `evonest_update_docs` works. Every call failed with "Project not initialized", because it looked
+  for the config one directory too deep. It also no longer answers "all files are up to date" when
+  the agent failed or when the proposed content held a code block, writes only instruction files
+  inside the project (a proposed path such as `../notes.md` was written outside it), and runs
+  Codex in its read-only sandbox, since the default mode promises not to change anything.
+- A mistyped command (`evonest anaylze .`) is an error with the list of commands. It started the MCP
+  server, which waits for input without a word.
+- `evonest backlog add --title …` and the other backlog actions work without a project path, as the
+  help says. The action was taken for the project: "Project directory not found: …/add".
+- `EVONEST_LOG_LEVEL` takes effect again; the level of the project's config always won.
+- `"logging": {"output": "stdout"}` no longer writes log lines between the MCP server's answers, and
+  a log file is written as UTF-8 on Windows.
+- The MCP server answers other calls while `evonest_scout`, `evonest_identity_refresh`,
+  `evonest_update_docs`, `evonest_init`, or `evonest_run` waits for its agent. Every call, `status`
+  included, hung until the agent was done, up to 10 minutes per phase.
+- Running the test suite no longer starts the installed `claude` CLI. Three tests that initialize a
+  project did, at the developer's expense.
+- The documents match the code. Commands that failed are corrected: `pip install evonest` and
+  `uvx evonest` (Evonest is not on PyPI), `~/.claude/mcp.json` (Claude Code does not read it),
+  `evonest analyze -p .`, and `evonest_init(project=…)`. The slash commands and skills now wait for
+  the background run and show the plan of a cautious one, instead of reporting a result right after
+  the start. Missing settings and environment variables are listed in `docs/configuration.md`, and a
+  test compares tool names, parameters, flags, and mutation names in the documents with the code.
 
 ## [1.2.1] — 2026-11-20
 

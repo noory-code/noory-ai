@@ -34,6 +34,7 @@ async def evonest_update_docs(
 
     from evonest.core.config import EvonestConfig
     from evonest.core.doc_updater import (
+        DocSyncError,
         apply_doc_changes,
         format_changes_summary,
         run_update_docs,
@@ -47,10 +48,14 @@ async def evonest_update_docs(
         )
 
     state = ProjectState(project)
-    config = EvonestConfig.load(state.root)
+    config = EvonestConfig.load(project)
 
     state.log(f"[update_docs] starting (target={target}, dry_run={dry_run})")
-    changes = run_update_docs(Path(project), target=target, model=config.model)
+    try:
+        changes = run_update_docs(Path(project), target=target, model=config.model)
+    except DocSyncError as e:
+        state.log(f"[update_docs] failed: {e}")
+        return f"Error: documentation was not checked: {e}"
 
     if not changes:
         return "No documentation changes needed — all files are up to date."
@@ -75,7 +80,11 @@ async def evonest_update_docs(
 
     applied = apply_doc_changes(Path(project), changes)
     state.log(f"[update_docs] applied {len(applied)} file(s): {applied}")
-    return (
-        f"Updated {len(applied)} file(s):\n"
-        + "\n".join(f"  - {p}" for p in applied)
-    )
+    result = f"Updated {len(applied)} file(s):\n" + "\n".join(f"  - {p}" for p in applied)
+    skipped = [c.path for c in changes if c.path not in applied]
+    if skipped:
+        result += (
+            f"\nNot written, {len(skipped)} file(s) (outside the instruction files, or the write "
+            "failed):\n" + "\n".join(f"  - {p}" for p in skipped)
+        )
+    return result
