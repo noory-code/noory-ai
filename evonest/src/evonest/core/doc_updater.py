@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import logging
-import re
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path, PurePosixPath
 from typing import Literal
+
+from evonest.core.model_output import extract_json_object
 
 logger = logging.getLogger("evonest")
 
@@ -66,18 +66,8 @@ def _collect_targets(project: Path, target: str) -> dict[str, str]:
 
 def _parse_llm_output(raw: str) -> list[DocChange]:
     """Extract DocChange list from LLM JSON output. Raises DocSyncError when there is none."""
-    # Decode from the first object that has "files". Text or a code fence around it does not
-    # matter, and neither does a code fence inside the new content of a file.
-    decoder = json.JSONDecoder()
-    data: object = None
-    for brace in re.finditer(r"\{", raw):
-        try:
-            data, _ = decoder.raw_decode(raw, brace.start())
-        except json.JSONDecodeError:
-            continue
-        if isinstance(data, dict) and isinstance(data.get("files"), list):
-            break
-    if not (isinstance(data, dict) and isinstance(data.get("files"), list)):
+    data = extract_json_object(raw, ("files",))
+    if data is None or not isinstance(data.get("files"), list):
         raise DocSyncError(f"the agent's answer has no JSON list of files: {raw.strip()[:200]!r}")
 
     changes: list[DocChange] = []

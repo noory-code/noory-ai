@@ -260,8 +260,7 @@ def test_run_verify_no_commands(tmp_project: Path) -> None:
     config = EvonestConfig()  # verify.build and verify.test are None
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
     ):
         result = run_verify(state, config, cycle_num=1)
 
@@ -276,8 +275,7 @@ def test_run_verify_build_fails(tmp_project: Path) -> None:
     config.verify.build = "false"  # command that always fails
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
     ):
         result = run_verify(state, config, cycle_num=1)
 
@@ -291,8 +289,7 @@ def test_run_verify_test_fails(tmp_project: Path) -> None:
     config.verify.test = "false"
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
     ):
         result = run_verify(state, config, cycle_num=1)
 
@@ -307,8 +304,7 @@ def test_run_verify_both_pass(tmp_project: Path) -> None:
     config.verify.test = "true"
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="1 file changed"),
-        patch("evonest.core.phases._git_changed_files", return_value=["src/a.py"]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=["src/a.py"]),
     ):
         result = run_verify(state, config, cycle_num=1)
 
@@ -634,8 +630,7 @@ def test_run_verify_no_shell_injection(tmp_project: Path) -> None:
     config.verify.build = f"echo test && touch {test_file}"
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
     ):
         run_verify(state, config, cycle_num=1)
 
@@ -662,8 +657,7 @@ def test_run_verify_timeout_kills_process(tmp_project: Path) -> None:
     mock_process.communicate.side_effect = subprocess.TimeoutExpired(cmd="sleep 999", timeout=300)
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
         patch("subprocess.Popen", return_value=mock_process),
     ):
         result = run_verify(state, config, cycle_num=1)
@@ -687,8 +681,7 @@ def test_run_verify_test_timeout_kills_process(tmp_project: Path) -> None:
     mock_process.communicate.side_effect = subprocess.TimeoutExpired(cmd="sleep 999", timeout=300)
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
         patch("subprocess.Popen", return_value=mock_process),
     ):
         result = run_verify(state, config, cycle_num=1)
@@ -715,8 +708,7 @@ def test_verify_build_failure_logs_stderr_with_command(tmp_project: Path) -> Non
     )
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
         patch("subprocess.Popen", return_value=mock_process),
     ):
         result = run_verify(state, config, cycle_num=1)
@@ -743,8 +735,7 @@ def test_verify_test_failure_logs_actionable_error(tmp_project: Path) -> None:
     )
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
         patch("subprocess.Popen", return_value=mock_process),
     ):
         result = run_verify(state, config, cycle_num=1)
@@ -877,9 +868,7 @@ def test_extract_commit_message_with_escapes() -> None:
 def test_static_context_does_not_run_other_test_commands(tmp_project: Path) -> None:
     """`npm test --collect-only` runs the tests: only pytest knows the option."""
     marker = tmp_project / "ran.txt"
-    (tmp_project / "suite.py").write_text(
-        f"open({str(marker)!r}, 'w').close()", encoding="utf-8"
-    )
+    (tmp_project / "suite.py").write_text(f"open({str(marker)!r}, 'w').close()", encoding="utf-8")
     config = EvonestConfig()
     config.verify.test = f"{Path(sys.executable).as_posix()} suite.py"
     _gather_static_context(str(tmp_project), config)

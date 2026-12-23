@@ -19,7 +19,6 @@ import textwrap
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib import resources
-from pathlib import Path
 from typing import Any
 
 from evonest.core import claude_runner, worktree
@@ -327,9 +326,8 @@ def _save_observations_from_output(
         save_observations(state, regular, persona_id, cycle)
 
     # Save proposals to .noory/evonest/proposals/ (human review required)
-    language = config.language if config else "english"
     for proposal in proposals:
-        _save_proposal(state, proposal, persona_id, cycle, language=language)
+        _save_proposal(state, proposal, persona_id, cycle)
 
     # Cache ecosystem items to environment.json
     eco_items = [imp for imp in regular if imp.get("category") == "ecosystem"]
@@ -361,44 +359,9 @@ def _save_all_as_proposals(
     """
     improvements = _improvements(output)
     cycle = state.read_progress().get("total_cycles", 0)
-    language = config.language if config else "english"
     for imp in improvements:
-        _save_proposal(state, imp, persona_id, cycle, language=language)
+        _save_proposal(state, imp, persona_id, cycle)
     return len(improvements)
-
-
-_PROPOSAL_LABELS: dict[str, dict[str, str]] = {
-    "korean": {
-        "heading": "Proposal",
-        "priority": "Priority",
-        "persona": "Author Persona",
-        "cycle": "Cycle",
-        "status": "Status",
-        "status_value": "Pending Review",
-        "description": "Description",
-        "files": "Related Files",
-        "footer1": (
-            "*This proposal was generated during the analysis phase. "
-            "It has not been implemented yet.*  "
-        ),
-        "footer2": "*Run it with the improve command, or have the team review and action it.*",
-    },
-    "english": {
-        "heading": "Proposal",
-        "priority": "Priority",
-        "persona": "Author Persona",
-        "cycle": "Cycle",
-        "status": "Status",
-        "status_value": "Pending Review",
-        "description": "Description",
-        "files": "Related Files",
-        "footer1": (
-            "*This proposal was generated during the analysis phase. "
-            "It has not been implemented yet.*  "
-        ),
-        "footer2": ("*Run it with the improve command, or have the team review and action it.*"),
-    },
-}
 
 
 def _save_proposal(
@@ -406,39 +369,37 @@ def _save_proposal(
     proposal: dict[str, Any],
     persona_id: str,
     cycle: int,
-    *,
-    language: str = "english",
 ) -> None:
     """Save a business-logic proposal to .noory/evonest/proposals/."""
-    lbl = _PROPOSAL_LABELS.get(language.lower(), _PROPOSAL_LABELS["english"])
-
     title = " ".join(as_text(proposal.get("title")).split()) or "Untitled Proposal"
     description = as_text(proposal.get("description"))
     priority = as_text(proposal.get("priority")) or "medium"
     files = [as_text(f) for f in as_list(proposal.get("files"))]
 
+    # The labels are English in every language: `improve.parse_proposal` reads them.
     lines = [
-        f"# {lbl['heading']}: {title}",
+        f"# Proposal: {title}",
         "",
-        f"**{lbl['priority']}**: {priority}  ",
-        f"**{lbl['persona']}**: {persona_id}  ",
-        f"**{lbl['cycle']}**: {cycle}  ",
-        f"**{lbl['status']}**: {lbl['status_value']}",
+        f"**Priority**: {priority}  ",
+        f"**Author Persona**: {persona_id}  ",
+        f"**Cycle**: {cycle}  ",
+        "**Status**: Pending Review",
         "",
-        f"## {lbl['description']}",
+        "## Description",
         "",
         textwrap.fill(description, width=80, break_long_words=False, break_on_hyphens=False),
     ]
     if files:
-        lines += ["", f"## {lbl['files']}", ""]
+        lines += ["", "## Related Files", ""]
         lines += [f"- {f}" for f in files]
 
     lines += [
         "",
         "---",
         "",
-        lbl["footer1"],
-        lbl["footer2"],
+        "*This proposal was generated during the analysis phase. "
+        "It has not been implemented yet.*  ",
+        "*Run it with the improve command, or have the team review and action it.*",
     ]
 
     state.add_proposal("\n".join(lines), title=title, persona_id=persona_id)
@@ -605,7 +566,6 @@ class VerifyResult:
     test_passed: bool
     overall: bool
     changed_files: list[str]
-    diff_stat: str
     commit_message: str
     notes: str
 
@@ -656,8 +616,7 @@ def run_verify(
     """
     # Taken before the commands run: what they leave behind (coverage data, build output) is not
     # part of the improvement.
-    diff_stat = _git_diff_stat(state.project)
-    changed_files = _git_changed_files(state.project, known)
+    changed_files = worktree.changed_files(state.project, known)
 
     notes_parts: list[str] = []
     build = test = "passed"
@@ -676,30 +635,9 @@ def run_verify(
         test_passed=test == "passed",
         overall=build == test == "passed",
         changed_files=changed_files,
-        diff_stat=diff_stat,
         commit_message=_extract_commit_message(plan_text, cycle_num),
         notes=", ".join(notes_parts),
     )
-
-
-def _git_diff_stat(project: Path) -> str:
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--stat", "HEAD", "--", "."],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=str(project),
-            timeout=30,
-        )
-        return result.stdout.strip() if result.returncode == 0 else "no changes"
-    except (subprocess.SubprocessError, FileNotFoundError):
-        return "no changes"
-
-
-def _git_changed_files(project: Path, known: Iterable[str] = ()) -> list[str]:
-    return worktree.changed_files(project, known)
 
 
 def plan_commit_message(plan_text: str) -> str | None:

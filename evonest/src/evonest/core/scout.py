@@ -14,6 +14,7 @@ import re
 from importlib import resources
 from typing import Any
 
+from evonest.core import claude_runner
 from evonest.core.config import EvonestConfig
 from evonest.core.model_output import as_list, as_text, extract_json_object
 from evonest.core.state import ProjectState, in_transaction
@@ -56,6 +57,24 @@ def build_scout_prompt(state: ProjectState) -> str:
         )
 
     return "\n".join(parts)
+
+
+def run_scout(
+    state: ProjectState, config: EvonestConfig
+) -> tuple[claude_runner.AgentResult, dict[str, Any] | None]:
+    """Search, and apply what was found. Returns the agent's result and what was applied."""
+    result = claude_runner.run(
+        build_scout_prompt(state),
+        model=config.model,
+        max_turns=config.max_turns.scout,
+        allowed_tools=claude_runner.SCOUT_TOOLS,
+        cwd=str(state.project),
+    )
+    state.write_text(state.root / "scout.txt", result.output)
+    if not result.success:
+        return result, None
+    current_cycle = state.read_progress().get("total_cycles", 0)
+    return result, apply_scout_results(state, result.output, config, current_cycle)
 
 
 def parse_scout_json(output: str) -> dict | None:  # type: ignore[type-arg]
