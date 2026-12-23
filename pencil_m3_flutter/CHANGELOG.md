@@ -67,6 +67,20 @@
   `tokens.dart`, and `--out .` overwrote the barrel file with a broken one. The name may hold only lowercase
   letters, digits and underscores. The header of a generated file names the skill that makes it again, not
   a script path that your project does not have.
+- `pmf-change-seed-color`: after a color change some surface roles kept the old seed's tint in the medium
+  and high contrast schemes, and several container levels got the same color in light and dark. The skill
+  sets the 11 extra `neutral` tones and gives each level its own tone. Run it again with the same color to
+  correct an app that was set up earlier. The `README.md` said that the contrast schemes do not change;
+  they do.
+- `pmf-change-logo`: the steps for text initials put them into the picture's rectangle and were written for
+  a 192x192 logo. They now replace the picture inside the 1024x1024 `logo` frame. Not tried in Pencil.
+- `pmf-init`: with a Windows path, or an apostrophe in the path, the check for the plugin's files said that
+  the plugin is not installed.
+- `pmf-init`: the logo picture was not copied with the library, so the copy's logo pointed at nothing.
+- `pmf-init`: the app name defaults to `name` in `pubspec.yaml`, because a folder name can hold characters
+  that a Dart file name cannot. A comment that contains `workspace:` no longer counts as a pub workspace.
+- `pmf-init`, `pmf-change-seed-color`: the commands failed when the plugin's path has a space, and one
+  changed into the plugin's folder, where a later step could write the Dart files.
 
 ## 1.1.0 — 2026-07-12
 

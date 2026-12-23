@@ -94,8 +94,8 @@ In Codex, pick `pmf-init` in the skill picker, or ask "Initialize a Pencil M3 Fl
 
 The skill checks Python, then goes through these steps with you:
 
-1. **Three questions**: where to save the library (default `pencil/`), the app name, and where to put
-   the Dart code (default `lib/src/design/`).
+1. **Three questions**: where to save the library (default `pencil/`), the app name (default: `name` in
+   your `pubspec.yaml`), and where to put the Dart code (default `lib/src/design/`).
 2. **Library**: copies the plugin's M3 library to `<appname>-design-guide.lib.pen`, checks the Pencil
    connection, and opens the copy in Pencil.
 3. **Seed color**: asks for a hex color such as `#6750A4`, updates the library's colors, and generates
@@ -109,6 +109,7 @@ With the default answers, these files appear in your project:
 
 ```
 pencil/<appname>-design-guide.lib.pen    # your app's Pencil library
+pencil/icon_flutter.png                  # the library's logo picture, until you set your own
 lib/src/design/
 ├── semantic_color_palette.dart          # raw palette values
 ├── theme_colors.dart                    # the 6 ColorScheme variants
@@ -187,7 +188,7 @@ The skill:
 
 1. calculates the new palette with `hct_palette.py`
 2. updates the palette and the light and dark Color Scheme in Pencil. The medium and high contrast
-   schemes in Pencil stay as they are; the ones in the Flutter code do change
+   schemes there take their colors from the same palette, so they change with it
 3. generates the Dart files again with `gen_dart.py`, from the variables in the Pencil file
 
 ### Logo
