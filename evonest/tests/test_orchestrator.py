@@ -94,10 +94,14 @@ async def test_observe_failure_skips_cycle(git_project: Path) -> None:
     with (
         patch("evonest.core.phases.claude_runner.run") as mock_run,
     ):
-        mock_run.return_value = ClaudeResult(output="", exit_code=1, success=False)
-        result = await run_cycles(str(git_project), cycles=1)
+        mock_run.return_value = ClaudeResult(
+            output="", exit_code=1, success=False, stderr="command not found: claude"
+        )
+        result = await run_cycles(str(git_project), cycles=2)
 
-    assert "0/1 cycles succeeded" in result
+    # The prefix makes the command exit 1 and marks the notification as failed
+    assert result.startswith("Error: Observe failed: command not found: claude\n")
+    assert "0/2 cycles succeeded" in result
 
 
 @pytest.mark.asyncio
@@ -150,6 +154,7 @@ async def test_plan_no_improvements_stops(git_project: Path) -> None:
         result = await run_cycles(str(git_project), cycles=3)
 
     assert "0/3 cycles succeeded" in result
+    assert "Stopped in cycle 1: the plan found nothing worth improving." in result
 
 
 @pytest.mark.asyncio

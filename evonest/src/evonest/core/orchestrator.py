@@ -237,6 +237,7 @@ async def run_cycles(
     total_cycles = config.max_cycles_per_run
     completed = 0
     notes: list[str] = []
+    agent_errors: list[str] = []  # one per cycle that ended before Execute
 
     state.log(
         f"Evonest starting ({total_cycles} cycles, model={config.model}, "
@@ -318,6 +319,7 @@ async def run_cycles(
                 )
                 state.log(f"  ERROR: Observe produced no output. Skipping cycle.{stderr_detail}")
                 notify(f"Evonest [{proj_name}] — ⚠️ Skipped", "Observe produced no output")
+                agent_errors.append(f"Observe failed: {observe_result.stderr[:300] or 'no output'}")
                 update_progress(
                     state, False, mutation["persona_id"], mutation["adversarial_id"], []
                 )
@@ -336,6 +338,7 @@ async def run_cycles(
                 stderr_detail = f" stderr: {plan_result.stderr[:300]}" if plan_result.stderr else ""
                 state.log(f"  ERROR: Plan produced no output. Skipping cycle.{stderr_detail}")
                 notify(f"Evonest [{proj_name}] — ⚠️ Skipped", "Plan produced no output")
+                agent_errors.append(f"Plan failed: {plan_result.stderr[:300] or 'no output'}")
                 update_progress(
                     state, False, mutation["persona_id"], mutation["adversarial_id"], []
                 )
@@ -345,6 +348,7 @@ async def run_cycles(
 
             if plan_result.metadata.get("no_improvements"):
                 state.log("  No improvements needed. Stopping.")
+                notes.append(f"Stopped in cycle {cycle}: the plan found nothing worth improving.")
                 break
 
             state.log(f"  Plan complete ({len(plan_result.output)} bytes)")
@@ -411,6 +415,8 @@ async def run_cycles(
             state.log(f"  Cycle {cycle} complete ({duration}s)")
 
     summary = f"Evonest complete: {completed}/{total_cycles} cycles succeeded"
+    if agent_errors and len(agent_errors) == total_cycles:
+        summary = f"Error: {agent_errors[-1]}\n{summary}"
     summary += "".join(f"\nNote: {note}" for note in notes)
     state.log(summary)
     return summary

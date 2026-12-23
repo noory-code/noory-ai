@@ -92,6 +92,8 @@ All notable changes to Evonest are documented here.
   gather context: `npm test --collect-only` runs the tests.
 - One proposal that is not UTF-8 no longer stops `improve` from choosing or running any.
 - `--cycles 0` or a negative number is refused instead of reporting "0/-3 cycles succeeded".
+- An `evolve` run in which no agent worked says why and fails, and one that found nothing to improve says
+  that. Both ended with "0/5 cycles succeeded".
 - An `analyze` run whose agent failed says so. It ended with "Analyze complete: 0 proposals".
 - `evonest status` no longer says "Running: yes" after a crashed run.
 - An observe answer with wrong JSON types or a code fence inside a string no longer ends the run or
