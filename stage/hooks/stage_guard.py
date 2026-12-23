@@ -620,7 +620,7 @@ def git_runs_outside_workspace(command: str, workspace_root: Path) -> bool:
     def enter(current: Path | None, operand: str, values: VariableValues) -> Path | None:
         if current is None:
             return None
-        forms = expand_variable_operand(operand, values)
+        forms = expand_variable_operand(operand, values, for_cd=True)
         text = forms[0]
         if len(forms) > 1 or "$" in text or "`" in text:
             return None

@@ -6,6 +6,7 @@ import os
 import re
 import shlex
 import sys
+import tempfile
 from pathlib import Path
 from typing import Iterator, Optional
 
@@ -689,6 +690,7 @@ COMMAND_OPENERS = {"if", "then", "elif", "else", "while", "until", "do", "{", "(
 COMPOUND_WORDS = {"do", "done", "then", "fi", "case", "esac", "{", "}"}
 # `mktemp` without a template or a folder of its own, which makes a path in the temporary folder.
 MKTEMP_RE = re.compile(r"^([A-Za-z_]\w*)=\$\(mktemp(?: -[dqu]+| --directory)*\)")
+MKTEMP_NAME = "tmp.XXXXXXXXXX"  # stands for the name mktemp picks
 # Commands that print a name without a folder.
 NAME_OUTPUT_RE = re.compile(r"\$\((date|basename|whoami|hostname|uname|uuidgen)(?: [^()`]*)?\)")
 ARITHMETIC_RE = re.compile(r"\$\(\([^()]*\)\)")
@@ -774,7 +776,8 @@ def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
     if words[0] in {"for", "select"}:
         listed = words[3:] if words[2:3] == ["in"] else []
         if listed and SHELL_NAME_RE.match(words[1]) and not any(map(_opaque_value, listed)):
-            values = [os.path.expanduser(word) for word in listed] + [f"./${words[1]}"]
+            values = [os.path.expanduser(word) for word in listed]
+            values.append(f"./${{{words[1]}}}")  # the braces mark a variable with listed words
             return [(words[1], value) for value in values]
         if any("$" in word and "/" in word.rpartition(")")[2] for word in listed):
             # `for f in "$S"/*.py` lists paths, which may lie in the project from any folder.
@@ -793,21 +796,77 @@ class _AnyOrderValues(dict):
     """The values of a command whose order is not known, as one of its groups sees them.
 
     Until the first assignment in the text a variable may still be unset, so None counts there.
+    After it the variable may be empty, unless an assignment is sure to have run (see _surely_set).
     """
 
     def __init__(
-        self, seen: dict[str, dict[str | None, None]], first: dict[str, int], position: int
+        self,
+        seen: dict[str, dict[str | None, None]],
+        first: dict[str, int],
+        position: int,
+        surely_set: set[str],
     ) -> None:
         super().__init__()
         self._seen, self._first, self._position = seen, first, position
+        self._surely_set = surely_set
 
     def __contains__(self, name: object) -> bool:
         return name in self._seen
 
     def __getitem__(self, name: str) -> list[str | None]:
         values = list(self._seen[name])
-        early = self._position <= self._first.get(name, -1) and not os.environ.get(name)
-        return values + [None] if early and None not in values else values
+        if name not in self._first or os.environ.get(name) or name in self._surely_set:
+            return values
+        unset = None if self._position <= self._first[name] else ""
+        return values if unset in values else values + [unset]
+
+
+def _surely_set(entries: list[tuple[str, list[str]]]) -> list[set[str]]:
+    """The variables that are sure to be set where each group of a compound command runs.
+
+    An assignment counts for the rest of the block it stands in, and for the blocks inside that,
+    if nothing decides whether it runs: `if x; then P=a; fi` leaves P unset when x fails. Words
+    that open a block count only where a command starts, and words that end one count anywhere, so
+    a wrong reading takes a variable as unset, never as set. The words of a comment count here; the
+    reading without comments judges the command beside this one (see shell_readings).
+    """
+
+    result: list[set[str]] = []
+    # Each open block: its word, the names it has set, and those its running && chain has set.
+    blocks: list[tuple[str, set[str], set[str]]] = [("", set(), set())]
+    for index, (separator, group) in enumerate(entries):
+        if separator != "&&":
+            blocks[-1][2].clear()
+        if set(separator) == {";"} and len(separator) > 1:
+            blocks[-1][1].clear()  # the next branch of a `case`
+        words = [_restore_sentinels(token) for token in group]
+        leading, depth = True, len(blocks)
+        for word in words:
+            opened = word.count("(") - word.count(")")
+            if word in {"else", "elif"} or (opened == -1 and blocks[-1][0] == "case"):
+                blocks[-1][1].clear()
+            elif word in {"fi", "done", "esac", "}"} or opened < 0:
+                del blocks[-max(1, -opened) :]
+                blocks = blocks or [("", set(), set())]
+            elif leading and word in {"if", "while", "until", "for", "select", "case", "{"}:
+                blocks.append((word, set(), set()))
+            elif opened > 0 and (leading or "$(" in word) and not set(word) & set("'\"\\"):
+                blocks += [("(", set(), set()) for _ in range(opened)]
+            leading = leading and (word in COMMAND_OPENERS or word.endswith(("()", "(")))
+        result.append({name for _word, names, chain in blocks for name in names | chain})
+        following = entries[index + 1][0] if index + 1 < len(entries) else "\n"
+        if following in {"|", "&"}:
+            continue
+        # What stands after && or || may not run, but the rest of its && chain runs only if it did.
+        decided = separator in {"&&", "||", "|"} and len(blocks) <= depth
+        if decided and separator != "&&":
+            continue
+        blocks[-1][2 if decided else 1].update(
+            name
+            for name, value in _group_assignments(group)
+            if value != f"./${name}" or words[0] == "for"
+        )
+    return result
 
 
 def _runs_out_of_order(entries: list[tuple[str, list[str]]]) -> bool:
@@ -877,18 +936,25 @@ def _with_whole_substitutions(words: list[str]) -> list[str]:
 def _with_known_outputs(words: list[str]) -> list[str]:
     """The words of a group with the substitutions whose output is known in kind read as that.
 
-    `$(date …)`, `$(basename …)` and `$((…))` give a name without a folder. `NAME=$(mktemp)` names
-    no project folder by itself, so it is read as a name in the shell's folder, like `$(pwd)`.
+    `$(date …)`, `$(basename …)` and `$((…))` give a name without a folder.
     """
 
     result: list[str] = []
     for word in _with_whole_substitutions(words):
         read = NAME_OUTPUT_RE.sub(lambda m: f"{UNREAD_NAME}{m.group(1)}", word)
-        read = ARITHMETIC_RE.sub(f"{UNREAD_NAME}date", read)  # a number is such a name too
-        if ".." not in read:
-            read = MKTEMP_RE.sub(lambda m: f"{m.group(1)}=./{UNREAD_NAME}{m.group(1)}", read)
-        result.append(read)
+        # A number is such a name too.
+        result.append(ARITHMETIC_RE.sub(f"{UNREAD_NAME}date", read))
     return result
+
+
+def _with_mktemp_paths(words: list[str]) -> list[str]:
+    """The words of a group with `NAME=$(mktemp)` read as a path in the temporary folder."""
+
+    made = f"{tempfile.gettempdir()}/{MKTEMP_NAME}"
+    return [
+        word if ".." in word else MKTEMP_RE.sub(lambda m: f"{m.group(1)}={made}", word)
+        for word in _with_whole_substitutions(words)
+    ]
 
 
 def _variable_values(command: str) -> list[VariableValues]:
@@ -902,8 +968,7 @@ def _variable_values(command: str) -> list[VariableValues]:
     """
 
     def before(values: VariableValues, name: str) -> list[str | None]:
-        inherited = os.environ.get(name)
-        return values.get(name, [inherited] if inherited else [])
+        return values.get(name, [os.environ.get(name, "")])
 
     def merged(*parts: list[str | None]) -> list[str | None]:
         return list(dict.fromkeys(value for part in parts for value in part))
@@ -912,6 +977,8 @@ def _variable_values(command: str) -> list[VariableValues]:
         return [value, None] if home_like and value and value.startswith(home) else [value]
 
     entries = _command_entries(command)
+    if "TMPDIR=" not in command:  # it may set the folder mktemp uses to one in the project
+        entries = [(separator, _with_mktemp_paths(group)) for separator, group in entries]
     entries = [(separator, _with_known_outputs(group)) for separator, group in entries]
     if not _runs_out_of_order(
         [(separator, _with_shell_folder(group)) for separator, group in entries]
@@ -939,18 +1006,24 @@ def _variable_values(command: str) -> list[VariableValues]:
                 found += [(m.group("name"), None) for m in NESTED_ASSIGNMENT_RE.finditer(word)]
             for name, value in found:
                 if name not in seen:
-                    seen[name] = dict.fromkeys(before({}, name))
+                    seen[name] = dict.fromkeys(value for value in before({}, name) if value)
                     first[name] = position
                 seen[name].update(dict.fromkeys(read(value)))
         if _changes_folder(entries):
             # A cd inside a subshell or a branch may leave the shell where it was.
             seen.setdefault("PWD", dict.fromkeys([".", None]))
-        return [_AnyOrderValues(seen, first, position) for position in range(len(entries))]
+        return [
+            _AnyOrderValues(seen, first, position, names)
+            for position, names in enumerate(_surely_set(entries))
+        ]
 
     timeline: list[VariableValues] = []
     values: VariableValues = {}
     held: VariableValues = {}  # values from before an assignment inside the current && chain
+    latest: VariableValues = {}  # what the group before this one assigned
     for index, (separator, group) in enumerate(entries):
+        chosen = latest if separator == "||" else {}
+        latest = {}
         if separator != "&&":
             for name, earlier in held.items():
                 values[name] = merged(earlier, values[name])
@@ -958,6 +1031,10 @@ def _variable_values(command: str) -> list[VariableValues]:
         timeline.append(dict(values))
         following = entries[index + 1][0] if index + 1 < len(entries) else "\n"
         for name, value in _group_assignments(group):
+            latest[name] = read(value)
+            if name in chosen:  # `test && NAME=a || NAME=b` sets one of the two
+                values[name] = merged(chosen[name], read(value))
+                continue
             maybe_unset = value == f"./${name}"  # `read` may fail and keep the earlier value
             if maybe_unset or following in {"|", "&"} or separator in {"||", "|"}:
                 values[name] = merged(before(values, name), read(value))
@@ -968,12 +1045,15 @@ def _variable_values(command: str) -> list[VariableValues]:
     return timeline
 
 
-def expand_variable_operand(operand: str, values: VariableValues) -> list[str]:
+def expand_variable_operand(
+    operand: str, values: VariableValues, for_cd: bool = False
+) -> list[str]:
     """What an operand `$NAME/rest` or `${NAME}/rest` may name, given the variables' values.
 
     A name the command does not assign is read from the hook's environment. A form the hook
     cannot expand stays as written. For a cd that reads as failed, so the shell is kept where it
-    was — the fail-closed reading the tracker already applies.
+    was — the fail-closed reading the tracker already applies. So does a cd to an empty value,
+    which moves the shell nowhere.
     """
 
     text = operand
@@ -992,19 +1072,27 @@ def expand_variable_operand(operand: str, values: VariableValues) -> list[str]:
             known = ["."]  # the folder the shell is in here, not the hook process's
         else:
             known = [None if name == "OLDPWD" else os.environ.get(name) or None]
+        listed = f"./${{{name}}}"
         if match.start() == 0:
-            forms = [value or "" for value in known]
+            forms = [
+                f"./${name}" if value == listed else value for value in known if value is not None
+            ]
             as_written = None in known
         else:
             between = text[position : match.start()]
-            read = [value for value in known if value and value != f"./${name}"]
-            forms = [
-                form + between + value for form in forms for value in read or [match.group(0)]
+            # A value the hook cannot read keeps the reading as written beside the known ones.
+            read = [
+                match.group(0) if value in {None, f"./${name}"} else value
+                for value in known
+                if value != listed
             ]
+            forms = [form + between + value for form in forms for value in dict.fromkeys(read)]
         position = match.end()
         if len(forms) > MAX_VARIABLE_FORMS:
             return [operand]
-    expanded = [form + text[position:] for form in forms if form]
+    expanded = [form + text[position:] for form in forms]
+    as_written = as_written or (for_cd and "" in expanded)
+    expanded = [form for form in expanded if form]
     return list(dict.fromkeys(expanded + ([operand] if as_written or not expanded else [])))
 
 
@@ -1140,8 +1228,11 @@ def _command_groups(
                 held = _dedup_dirs(held + tracker.anchors)
                 conditional = False
             if expand_variables and len(operands) == 1:
-                forms = expand_variable_operand(operands[0], values)
-                if isinstance(values, _AnyOrderValues) and (len(forms) > 1 or "$" in operands[0][1:]):
+                forms = expand_variable_operand(operands[0], values, for_cd=True)
+                guessed = isinstance(values, _AnyOrderValues) and (
+                    len(forms) > 1 or "$" in operands[0][1:]
+                )
+                if guessed or any(MKTEMP_NAME in form for form in forms):
                     conditional = True  # the folder is a guess, so the earlier one counts too
                 tracker.apply_any(name, forms, conditional)
             else:
@@ -1241,11 +1332,11 @@ def _deletes_stage(command: str, workspace_root: Path | None) -> bool:
 
     readings = _group_readings(command, workspace_root, for_targets=False)
     for anchors, name, raw_group, values in readings:
-        group = [
-            form
-            for tok in raw_group
-            for form in expand_variable_operand(_without_group_end(_restore_sentinels(tok)), values)
-        ]
+        group = []
+        for tok in raw_group:
+            word = _without_group_end(_restore_sentinels(tok))
+            # The word as written stays judged beside what it may name.
+            group += dict.fromkeys([word, *expand_variable_operand(word, values)])
         flags = [tok for tok in group[1:] if tok.startswith("-") or tok.startswith("/")]
         # Path operands = anything not a `-` flag. A leading `/` is an ABSOLUTE
         # PATH on Unix (`/ws/.stage`), not a flag — Windows switches like `/s`

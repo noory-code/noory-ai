@@ -20,6 +20,7 @@
   value the hook cannot read, or one a loop, a condition, or a function may bring back, keeps the
   target in the report and at the gate. A `cp`, `mv`, `tee`, `sed -i`, or `rm` behind `do`,
   `then`, `{`, `(`, or `NAME=value` now counts as a target too.
+  A write into a folder that `T=$(mktemp -d)` made is no longer reported.
 - See a command that follows a line ending in `&&`, `||`, `|`, or `&`, a comment that holds a
   quote, or a closing backtick (`W-00000477`). The shell parser joined it to the command before,
   so `true &&` with `rm -rf .stage` on the next line passed the `.stage` delete gate. The gate

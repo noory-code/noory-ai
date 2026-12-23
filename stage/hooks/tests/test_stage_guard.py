@@ -868,6 +868,8 @@ class StageGuardTest(unittest.TestCase):
                 'D=.stage; rm -rf "$D"',
                 'D=.stage; (true; rm -rf "$D")',
                 'D=.stage; find "$D" -delete',
+                f'P=x/y; [ -n "$NO_X" ] && P=$NO_X; rm -rf "{root}/$P/../.stage"',
+                'if [ -n "$NO_X" ]; then P=/tmp/; fi; rm -rf "${P}.stage"',
             ):
                 with self.subTest(command=command):
                     payload = {
@@ -3048,6 +3050,42 @@ class StageGuardTest(unittest.TestCase):
                 "a temporary file from mktemp": (
                     f'cd {scratch} && T=$(mktemp -d) && echo x > "$T/a.md"',
                     "",
+                ),
+                "a copy into a folder from mktemp": (
+                    'T=$(mktemp -d); cp -r lib "$T/"',
+                    "",
+                ),
+                "a cd to a folder from mktemp may fail": (
+                    'T=$(mktemp -d); cd "$T"; echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "mktemp in a folder the command names": (
+                    'export TMPDIR=lib; T=$(mktemp -d); echo x > "$T/a.py"',
+                    "Scope boundary crossed: $T/a.py.",
+                ),
+                "a variable only a branch sets may be empty": (
+                    f'if [ -n "$NO_X" ]; then S={scratch}/; fi; echo x > "${{S}}lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a variable only the far side of && sets may be empty": (
+                    f'[ -n "$NO_X" ] && S={scratch}/; echo x > "${{S}}lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a variable set before the loop that uses it is not empty": (
+                    f'S={scratch}/run; for i in 1 2; do ls; done > "${{S}}.log"',
+                    "",
+                ),
+                "a variable set in the branch that uses it is not empty": (
+                    f'if true; then S={scratch}/run; ls > "${{S}}.log"; fi',
+                    "",
+                ),
+                "one of two values each side of a test sets": (
+                    f'[ -d x ] && S={scratch}/a || S={scratch}/b; echo x > "${{S}}lib/a.py"',
+                    "",
+                ),
+                "a value inside a path that may be unreadable": (
+                    f'S=../x; [ -n "$NO_X" ] && S=$NO_X; echo x > "{root}/$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
                 ),
                 "a mark inside a word is no comment": (
                     'S=lib; echo $(date +%s)#x > "$S/a.py"',

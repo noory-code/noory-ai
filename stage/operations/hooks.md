@@ -116,6 +116,8 @@ and is left out only when all of them land outside the workspace:
 - With a loop, a condition, a function, a group, a substitution, or a job in the background, the
   order of the text is not the order things run in, so every value the command assigns anywhere
   counts. A loop variable takes the listed words.
+- A variable that only a branch, a loop, a function, or the far side of `&&` sets may be empty after
+  it, so `${P}lib/a.py` may be `lib/a.py`. A `cd` to an empty value leaves the shell where it was.
 - A part of the path that the hook cannot read, such as `*`, `{a,b}`, or a second variable, may
   stand for any name, over several folders where it can hold a slash: `../*/a.md` counts as a
   project path, and `/tmp/x/*` does not.
@@ -127,7 +129,9 @@ and is left out only when all of them land outside the workspace:
   `NAME[i]=`. So does a name that nothing defines.
 - What `read`, or a loop over a substitution, puts in a variable is read as a name in the folder
   the shell is in, and so is `NAME=$(pwd)` when no `cd` follows it. `$PWD` is that folder, and
-  `$(mktemp)` is a path in the temporary folder, and `$(date …)` or `$(basename …)` is a name.
+  `$(date …)` or `$(basename …)` is a name.
+- `NAME=$(mktemp)` is a path in the temporary folder, unless the command sets `TMPDIR`. A `cd` there
+  may fail, so the folder before it counts too.
 - A `cp`, `mv`, `tee`, `sed -i`, or `rm` inside a quoted `$(…)` is not a target; a redirect is.
 - `eval`, `trap`, a sourced file, and a variable in the middle of an operand are not followed.
 
