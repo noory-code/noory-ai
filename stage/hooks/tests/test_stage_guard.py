@@ -3032,10 +3032,6 @@ class StageGuardTest(unittest.TestCase):
                     'S=lib; echo $(date +%s)#x > "$S/a.py"',
                     "Scope boundary crossed: lib/a.py.",
                 ),
-                "a redirect inside a value before a command": (
-                    'S=lib; OUT="$(echo hi > $S/a.py)" LC_ALL=C true',
-                    "Scope boundary crossed: lib/a.py.",
-                ),
                 "a cd in the background before a comment": (
                     f'cd {scratch} & # note\necho x > lib/a.py',
                     "Scope boundary crossed: lib/a.py.",
@@ -3043,6 +3039,14 @@ class StageGuardTest(unittest.TestCase):
                 "a variable read behind an unreadable value": (
                     f"S={scratch}/x; IFS=$'\\n' read -r S <<< lib/a.py; echo x > \"$S\"",
                     "Scope boundary crossed: $S.",
+                ),
+                "a loop over a pattern in an outside folder": (
+                    f'for f in {scratch}/*; do echo x > "$f"; done',
+                    "",
+                ),
+                "a delete in a subshell": (
+                    '(rm -f lib/a.py)',
+                    "Scope boundary crossed: lib/a.py.",
                 ),
                 "a loop over names in an outside folder": (
                     f'cd {scratch}; for f in a b; do echo x > "$f.md"; done',
@@ -3153,6 +3157,33 @@ class StageGuardTest(unittest.TestCase):
                             root, {"tool_name": "Bash", "tool_input": {"command": command}}
                         ),
                     )
+
+    def test_scope_report_keeps_a_pattern_that_may_name_the_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            root.mkdir()
+            self.write_purpose_reminder_fixture(root)
+            above = Path(tmp).as_posix()
+            for command in (
+                'for d in ../*; do echo x > "$d/a.md"; done',
+                f'for d in {above}/pro*; do echo x > "$d/a.md"; done',
+                f'for d in {above}/{{other,project}}; do echo x > "$d/a.md"; done',
+                f"cp a.md {above}/*/a.md",
+            ):
+                with self.subTest(command=command):
+                    payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+                    self.assertIn("Scope boundary crossed: ", self.scope_message(root, payload))
+
+    @unittest.skipIf(os.name == "nt", "the Windows tokenizer splits a quote inside a word")
+    def test_a_redirect_inside_a_value_before_a_command_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            command = 'S=lib; OUT="$(echo hi > $S/a.py)" LC_ALL=C true'
+            self.assertEqual(
+                "Scope boundary crossed: lib/a.py.",
+                self.scope_message(root, {"tool_name": "Bash", "tool_input": {"command": command}}),
+            )
 
     def test_a_value_the_hook_cannot_read_hides_the_environment_value(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:

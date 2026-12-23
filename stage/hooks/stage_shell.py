@@ -1372,6 +1372,8 @@ class _TargetList:
         self.expansions: dict[str, list[str]] = {}
 
     def add(self, raw: str, anchors: list[Path], values: VariableValues) -> None:
+        if raw.endswith(")") and raw.count(")") > raw.count("("):
+            raw = raw[:-1]  # the end of a subshell: `(rm x)`
         # Keep `..` intact (see collect_explicit_paths) for symlink-safe resolve.
         text = clean_path_text(raw)
         if not text:

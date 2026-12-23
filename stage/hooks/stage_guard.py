@@ -685,9 +685,22 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
     if sys.platform == "win32" and path.name.lower() == "nul":
         return True
     try:
-        return not is_relative_to(resolved, workspace_root.resolve())
+        root = workspace_root.resolve()
+        fixed = _folder_before_a_pattern(path)
+        if fixed is not None and is_relative_to(root, fixed.resolve()):
+            return False  # `../*/x` may name the project itself
+        return not is_relative_to(resolved, root)
     except (OSError, RuntimeError):
         return False
+
+
+def _folder_before_a_pattern(path: Path) -> Path | None:
+    """The folder above the first part that holds a glob or a brace expansion, if one does."""
+
+    for index, part in enumerate(path.parts):
+        if set(part) & set("*?[{"):
+            return Path(*path.parts[:index]) if index else Path(".")
+    return None
 
 
 def is_relative_to(path: Path, base: Path) -> bool:
