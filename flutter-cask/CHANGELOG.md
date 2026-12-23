@@ -49,6 +49,9 @@
 - `flutter-melos`: the sample pinned melos 6, which stops with "Found no melos.yaml file" because it does
   not read the `melos:` section of `pubspec.yaml` that the sample uses. It pins melos 7, and no longer
   lists `melos.yaml`, which melos 7 dropped.
+- `flutter-google-fonts` listed Pretendard, which is not in Google Fonts; `flutter-fvm` ignored only
+  `.fvm/flutter_sdk` although it says to ignore all of `.fvm/`; `flutter-firebase-analytics` samples
+  logged revenue in Korean won.
 
 ## [1.3.0] — 2026-07-12
 
