@@ -137,6 +137,8 @@ All notable changes to Evonest are documented here.
 - Ctrl+C stops `evonest evolve` and the other commands at once, with their agent. Since the agent
   got its own process group (above, not released yet), the first Ctrl+C did nothing until the phase
   was over, and closing the terminal left the agent editing the project without Evonest.
+- A phase cut off at the 10-minute limit is no longer started again, up to three more times, because
+  a line of its recent progress mentions `429` or `overloaded`. Only its very last line counts.
 
 ## [1.2.1] — 2026-11-20
 

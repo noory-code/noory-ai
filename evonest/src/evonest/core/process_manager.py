@@ -40,9 +40,9 @@ _RATE_LIMIT_SIGNALS = ("rate limit", "429", "too many requests", "overloaded")
 _RATE_LIMIT_TAIL_LINES = 5
 
 
-def _is_rate_limit(text: str) -> bool:
+def _is_rate_limit(text: str, tail_lines: int = _RATE_LIMIT_TAIL_LINES) -> bool:
     """Check whether the last lines of the text contain a rate limit signal."""
-    tail = "\n".join(text.strip().splitlines()[-_RATE_LIMIT_TAIL_LINES:]).lower()
+    tail = "\n".join(text.strip().splitlines()[-tail_lines:]).lower()
     return any(sig in tail for sig in _RATE_LIMIT_SIGNALS)
 
 
@@ -220,11 +220,12 @@ class ProcessManager:
             elapsed = (datetime.now() - started_at).total_seconds()
             stderr_text = self._decode_stderr(exc.stderr)
 
-            # Retry on rate limit even when a timeout occurs (rate limit detected in stderr)
+            # Retry on rate limit even when a timeout occurs. No error ended this process, so the
+            # lines before the last one are progress.
             should_retry_timeout = (
                 self.retry_on_rate_limit
                 and _retry_attempt < self.max_retries
-                and _is_rate_limit(stderr_text)
+                and _is_rate_limit(stderr_text, tail_lines=1)
             )
             if should_retry_timeout:
                 return self._retry_after_rate_limit(
