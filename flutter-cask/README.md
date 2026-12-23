@@ -44,22 +44,23 @@ codex plugin add flutter-cask@noory-ai
 
 ## Maintenance
 
-### 자동 버전 체크
+### 버전 체크
 
-CI를 통해 매주 자동으로 스킬의 패키지 버전을 체크합니다:
+자동으로 실행되는 버전 체크는 없습니다. `flutter-cask/.github/workflows/`는 저장소 루트의
+`.github/workflows/`가 아니므로 GitHub Actions가 실행하지 않습니다. 직접 실행하세요:
 
-- **스케줄**: 매주 월요일 오전 9시 (UTC)
-- **동작**: pub.dev API를 통해 최신 버전과 문서화된 버전 비교
-- **결과**: 업데이트가 필요한 경우 자동으로 이슈 생성
-- **수동 실행**: GitHub Actions에서 workflow_dispatch로 언제든 실행 가능
+```bash
+python3 scripts/check-skill-versions.py
+```
 
-버전 체크 스크립트: `scripts/check-skill-versions.py`
+pub.dev의 최신 패키지 버전을 표로 만들어 `version-report.md`에 저장합니다. 스킬에는 패키지 버전이
+기록되어 있지 않아 `Documented` 열은 스킬 자체의 버전이며, 모든 스킬이 `needs update`로 표시됩니다.
 
 ## Feedback
 
 이 프로젝트를 개선하는 데 도움을 주세요:
 
-- **스킬 사용 피드백**: 어떤 스킬이 유용했는지 [알려주세요](../../issues/new?template=skill-usage-feedback.md)
-- **새 스킬 요청**: 추가되었으면 하는 패키지가 있나요? [요청하기](../../issues/new?template=skill-request.md)
+- **스킬 사용 피드백**: 어떤 스킬이 유용했는지 [알려주세요](https://github.com/noory-code/noory-ai/issues/new)
+- **새 스킬 요청**: 추가되었으면 하는 패키지가 있나요? [요청하기](https://github.com/noory-code/noory-ai/issues/new)
 
 여러분의 피드백은 어떤 스킬에 집중해야 할지, 어떤 카테고리를 확장해야 할지 결정하는 데 도움이 됩니다. 자세한 내용은 [METRICS.md](METRICS.md)를 참고하세요.

@@ -26,6 +26,9 @@
   `flutter-riverpod` fetch sample returned a `List<dynamic>`.
 - Fix wrong advice: `flutter-admob` named a method that does not exist (`addTestDeviceIds()`), and
   `flutter-package-info` said web is not supported.
+- `README.md`: the feedback links led to a missing page, and the text promised a weekly automatic
+  version check that has never run in this repository. The links work and the text says to run the
+  script by hand.
 
 ## [1.3.0] — 2026-07-12
 
