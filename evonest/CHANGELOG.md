@@ -26,6 +26,16 @@ All notable changes to Evonest are documented here.
 
 ### Fixed
 
+- A run is refused while another one of the same project is starting. When a host sent two calls at
+  once, or the second one came while the first still collected the test list, both answered
+  "started", the second emptied the log of the first, and `improve` answered with lines of that log.
+- `evonest improve`, `analyze`, `evolve`, `backlog`, and `personas` exit with 1 and print the reason
+  on stderr when they fail. They exited with 0, so `evonest improve . && git push` pushed after a
+  failure. A command that finds another run active says so without a stack trace.
+- Closing Claude Code or Codex while `evonest_improve` runs no longer kills the run in the middle.
+  Half of an improvement stayed in the working tree, your own uncommitted changes were left in
+  `git stash`, and nothing said so. The run now finishes in the background, as `analyze` and
+  `evolve` do, with the result in `.noory/evonest/logs/current.log`.
 - A successful cycle no longer deletes your uncommitted changes. They were stashed before Execute and
   the stash entry was dropped after the commit. They are now put back after every cycle, staged
   changes included, and also when the run fails, crashes or is stopped. When they overlap the

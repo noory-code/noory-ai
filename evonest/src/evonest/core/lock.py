@@ -6,6 +6,8 @@ import errno
 import os
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from types import TracebackType
 
@@ -19,6 +21,13 @@ _WINDOWS_LOCK_OFFSET = 1 << 30
 
 _HELD_ERRNOS = {errno.EAGAIN, errno.EACCES, errno.EDEADLK}
 
+# Locks that this process holds until it ends, see `process_lock`.
+_process_locks: set[Path] = set()
+
+
+class LockHeldError(RuntimeError):
+    """Another run holds the lock."""
+
 
 class EvonestLock:
     """File-based lock to prevent concurrent evolution runs on the same project."""
@@ -28,13 +37,15 @@ class EvonestLock:
         self._fd: int | None = None
 
     def __enter__(self) -> EvonestLock:
+        if self.lock_path in _process_locks:
+            return self
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
         # A probe (`running_pid`) or a run that is just ending can hold the lock for a moment.
         for attempt in range(5):
             if self._try_acquire():
                 return self
             time.sleep(0.05 * (attempt + 1))
-        raise RuntimeError(
+        raise LockHeldError(
             f"Another evolution is running (lock file: {self.lock_path}, "
             f"PID: {_read_lock(self.lock_path)[0] or 'unknown'})"
         )
@@ -88,6 +99,21 @@ class EvonestLock:
         else:
             self.lock_path.unlink(missing_ok=True)
             os.close(fd)
+
+
+@contextmanager
+def process_lock(lock_path: Path) -> Iterator[None]:
+    """Take the lock for a process that is one run from start to end.
+
+    The engine takes the same lock later, once it has gathered its context. Inside this block that
+    is a no-op.
+    """
+    with EvonestLock(lock_path):
+        _process_locks.add(lock_path)
+        try:
+            yield
+        finally:
+            _process_locks.discard(lock_path)
 
 
 def running_pid(lock_path: Path) -> int | None:

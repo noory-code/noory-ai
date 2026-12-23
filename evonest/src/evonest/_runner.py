@@ -20,8 +20,11 @@ import logging
 import sys
 from pathlib import Path
 
-from evonest.core.data_root import evonest_data_root, has_data_root
+from evonest.core.background import FAILURE_PREFIXES
+from evonest.core.data_root import has_data_root
+from evonest.core.lock import LockHeldError, process_lock
 from evonest.core.process_manager import stop_on_signals
+from evonest.core.state import ProjectState
 
 
 def _setup_logging(log_path: Path) -> None:
@@ -119,10 +122,6 @@ async def _run(args: argparse.Namespace) -> str:
     raise ValueError(f"Unknown command: {args.command}")
 
 
-# How the engine words a run that ended without an exception and without success.
-_FAILURE_PREFIXES = ("Error:", "Improve failed", "Cautious evolve FAILED")
-
-
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
@@ -133,7 +132,18 @@ def main() -> None:
         print(f"Project not initialized. Run: evonest init {project}", file=sys.stderr)
         sys.exit(1)
     stop_on_signals()
-    log_path = evonest_data_root(project) / "logs" / "current.log"
+    state = ProjectState(project)
+    try:
+        # Before the log is opened: opening it empties the log of a run that is still going.
+        with process_lock(state.lock_path):
+            _run_logged(args, project, state.root / "logs" / "current.log")
+    except LockHeldError as exc:
+        print(f"evonest {args.command} failed: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+
+def _run_logged(args: argparse.Namespace, project: Path, log_path: Path) -> None:
+    """Run the command, report it in the log, and exit with 1 when it raised."""
     _setup_logging(log_path)
 
     logger = logging.getLogger("evonest")
@@ -145,7 +155,7 @@ def main() -> None:
     try:
         result = asyncio.run(_run(args))
         logger.info("evonest %s completed:\n%s", args.command, result)
-        mark = "❌" if result.startswith(_FAILURE_PREFIXES) else "✅"
+        mark = "❌" if result.startswith(FAILURE_PREFIXES) else "✅"
         notify(f"Evonest [{proj_name}] — {args.command} {mark}", result[:100])
     except (KeyboardInterrupt, SystemExit):
         logger.error(

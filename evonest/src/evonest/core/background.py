@@ -8,11 +8,16 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import time
 from pathlib import Path
+from typing import IO
 
 from evonest.core.config import EvonestConfig
 from evonest.core.lock import running_pid
 from evonest.core.state import ProjectState
+
+# How the engine words a run that ended without an exception and without success.
+FAILURE_PREFIXES = ("Error:", "Improve failed", "Cautious evolve FAILED")
 
 _OBSERVE_MODES = ("auto", "quick", "deep")
 
@@ -46,22 +51,40 @@ def check_startable(
     return state
 
 
-def start(cmd: list[str], state: ProjectState) -> int:
-    """Start the runner detached from this process and return its PID."""
-    # Whoever waits for "completed" in the log must not find the one of the run before.
-    runner_log(state).unlink(missing_ok=True)
+def spawn(cmd: list[str], stderr: int | IO[bytes] = subprocess.DEVNULL) -> subprocess.Popen[bytes]:
+    """Start a runner that goes on when this process ends."""
     if sys.platform == "win32":
         flags, new_session = subprocess.CREATE_NEW_PROCESS_GROUP, False
     else:
         flags, new_session = 0, True
-    process = subprocess.Popen(
+    return subprocess.Popen(
         cmd,
         # The stdin of an MCP server is its request stream: a verify command that reads stdin
         # would take requests out of it.
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=stderr,
         creationflags=flags,
         start_new_session=new_session,
     )
+
+
+def start(cmd: list[str], state: ProjectState) -> int:
+    """Start the runner detached from this process and return its PID.
+
+    Returns once the runner holds the lock, so that `check_startable` refuses the next run.
+    """
+    # Whoever waits for "completed" in the log must not find the one of the run before.
+    runner_log(state).unlink(missing_ok=True)
+    process = spawn(cmd)
+    deadline = time.monotonic() + 10
+    while running_pid(state.lock_path) is None and time.monotonic() < deadline:
+        if process.poll() is not None:
+            if process.returncode != 0 and not runner_log(state).exists():
+                raise RuntimeError(
+                    f"The run ended before it began (exit code {process.returncode}). "
+                    "Another evonest run may have started on this project at the same moment."
+                )
+            break
+        time.sleep(0.02)
     return process.pid
