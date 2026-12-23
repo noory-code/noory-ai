@@ -88,6 +88,9 @@ All notable changes to Evonest are documented here.
 - A verify command that does not exist fails the cycle instead of ending the run with a traceback. An agent
   CLI that cannot start fails the phase. On Windows, `npm`, `claude`, `codex`, and other `.cmd` programs
   are found.
+- `improve` names the proposal that failed and is still pending, `evolve` says how many cycles changed no
+  files, and commands that Evonest prints work for a project path with a space. In a terminal,
+  `evolve --cautious` no longer names the MCP call that continues it next to its own question.
 - `--cycles 0` or a negative number is refused instead of reporting "0/-3 cycles succeeded".
 - The MCP server answers other calls while `evonest_scout`, `evonest_identity_refresh`,
   `evonest_update_docs`, `evonest_init`, or `evonest_run` waits for its agent. All of them hung.

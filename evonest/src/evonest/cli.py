@@ -374,7 +374,8 @@ def _dispatch(args: argparse.Namespace) -> None:
                     level=_level,
                 )
             )
-            _print_result(plan_result)
+            # The question below replaces the last lines, which are for an MCP host.
+            _print_result(plan_result.partition("\n\nTo proceed: call evonest_evolve(")[0])
             if "CAUTIOUS MODE" in plan_result:
                 try:
                     answer = input("\nProceed with Execute? [y/N]: ").strip().lower()
