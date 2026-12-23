@@ -35,5 +35,8 @@
       "source": "./plainly",
       "description": "Makes Claude Code write plainly and honestly, in your language: direct answers, no repeated summary, unverified claims marked. An output style that applies while the plugin is enabled."
     }
-  ]
+  ],
+  "renames": {
+    "distill": null
+  }
 }
