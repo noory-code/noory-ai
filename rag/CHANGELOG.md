@@ -26,6 +26,10 @@
 - Fix the advice to run `/rag:rag-reindex` after an import. A snapshot has no source files, so on a
   machine without them the reindex deleted the index that was just imported. The import skill now
   says so, and the reindex skill asks before a deletion of 10 or more files or of the whole index.
+- Fix `/rag:rag-clear` having no effect until a restart. The server kept the deleted databases open,
+  so status and search still answered from the old index and every reindex failed with "attempt to
+  write a readonly database". It now reopens a database whose file was deleted or replaced, and the
+  skill closes the databases before the deletion and also deletes `graph.wal`.
 
 All notable changes to this plugin are documented here.
 

@@ -14,7 +14,7 @@ metadata:
 
 ## ⚠️ Destructive action
 
-Deletes `.noory/rag/vec.db`, `.noory/rag/graph/`, `.noory/rag/manifest.json`, `.noory/rag/cache/`. `.noory/rag/raw/` and `.noory/rag/settings.json` are preserved by default.
+Deletes `.noory/rag/vec.db`, `.noory/rag/graph` (and `graph.wal`), `.noory/rag/manifest.json`, `.noory/rag/cache/`. `.noory/rag/raw/` and `.noory/rag/settings.json` are preserved by default.
 
 ## Steps
 
@@ -29,10 +29,12 @@ Deletes `.noory/rag/vec.db`, `.noory/rag/graph/`, `.noory/rag/manifest.json`, `.
 
 3. **Second confirmation**: if "delete all" or "full reset" was chosen in the first, confirm once more with "Really delete? This cannot be undone."
 
-4. **Execute deletion** (Bash):
+4. **Close the databases**: call `rag_get_settings()`, then `rag_set_settings(settings=<the returned settings>)`. Writing the settings makes the MCP server close its open handles on `vec.db` and `graph`; on Windows the deletion fails while they are open. Call no other rag tool until step 5 is done, because it would open them again.
+
+5. **Execute deletion** (Bash):
    ```bash
    rm -f  .noory/rag/vec.db .noory/rag/manifest.json
-   rm -rf .noory/rag/graph .noory/rag/cache
+   rm -rf .noory/rag/graph .noory/rag/graph.wal .noory/rag/cache
    ```
    For "delete all", add:
    ```bash
@@ -43,7 +45,7 @@ Deletes `.noory/rag/vec.db`, `.noory/rag/graph/`, `.noory/rag/manifest.json`, `.
    rm -f .noory/rag/settings.json
    ```
 
-5. **Print result**:
+6. **Print result**:
    ```
    ✅ rag-clear complete
       Deleted: vec.db, graph/, manifest.json, cache/
@@ -54,4 +56,5 @@ Deletes `.noory/rag/vec.db`, `.noory/rag/graph/`, `.noory/rag/manifest.json`, `.
 ## Safety guards
 
 - If `rag_stats()` is all 0, print "Already empty. Leaving it as is." and exit.
-- Since the MCP server may hold a handle on vec.db, ideally the MCP side auto-handles the case where `_State.reset()` must be called before deletion, but in v0.1 the user's re-invocation shortly after auto-reopens with a new handle.
+- If `rag_stats()` fails (for example the database is damaged), show the error and continue with step 2: this skill is the way to recover from it.
+- If the deletion fails because a file is in use, another Claude Code or Codex session has this project's index open. Ask the user to close it, then repeat steps 4 and 5.

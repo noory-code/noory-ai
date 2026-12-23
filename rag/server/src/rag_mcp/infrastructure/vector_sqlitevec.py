@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from ..domain.models import ChunkData, SearchHit
+from .paths import file_identity
 
 
 class SqliteVecIndex:
@@ -28,6 +29,7 @@ class SqliteVecIndex:
         self.db_path = db_path
         self.dim = int(dim)
         self._conn: sqlite3.Connection | None = None
+        self._opened: tuple[int, int] | None = None
 
     # -------------------------------------------------------------- lifecycle
 
@@ -44,9 +46,12 @@ class SqliteVecIndex:
 
     @property
     def conn(self) -> sqlite3.Connection:
+        if self._conn is not None and file_identity(self.db_path) != self._opened:
+            self.close()  # deleted or replaced on disk: the open handle is a dead file
         if self._conn is None:
             self._conn = self._connect()
             self._init_schema(self._conn)
+            self._opened = file_identity(self.db_path)
         return self._conn
 
     def close(self) -> None:

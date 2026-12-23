@@ -313,3 +313,34 @@ def test_import_closes_the_container_before_replacing_files(
     r = srv.tool_import(str(project / "snap.tar.gz"))
     assert r["ok"] is False
     assert events == ["close", "import"]
+
+
+# ----------------------------------- databases deleted while the server runs
+
+
+def test_index_deleted_on_disk_is_rebuilt_without_a_restart(project: Path) -> None:
+    """What /rag:rag-clear does: the files go away under a running server."""
+    _configure(project)
+    _inject_fake_embedder()
+    rel = ".noory/rag/raw/a.md"
+    (project / rel).write_text("# A", encoding="utf-8")
+    payload: dict[str, Any] = {
+        "file": rel,
+        "chunks": [{"text": "alpha"}],
+        "entities": [{"id": "a", "name": "A", "chunk_indices": [0]}],
+    }
+    assert srv.tool_upsert_chunks(**payload)["ok"]
+    state = project / ".noory" / "rag"
+    container = srv._State.get()
+    container.close()  # Windows cannot delete open files
+    if os.name != "nt":
+        assert srv.tool_stats()["chunks"] == 1  # reopened, as in a live session
+    for name in ("vec.db", "graph", "graph.wal", "manifest.json"):
+        (state / name).unlink(missing_ok=True)
+
+    stats = srv.tool_stats()
+    assert (stats["chunks"], stats["entities"]) == (0, 0)
+    assert srv.tool_upsert_chunks(**payload)["ok"]
+    srv._State.reset()
+    stats = srv.tool_stats()
+    assert (stats["chunks"], stats["entities"]) == (1, 1)
