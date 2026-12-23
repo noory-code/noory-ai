@@ -7,7 +7,15 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from evonest.core.claude_runner import ClaudeResult, run
+from evonest.core.claude_runner import (
+    EXECUTE_TOOLS,
+    META_TOOLS,
+    OBSERVE_TOOLS,
+    PLAN_TOOLS,
+    SCOUT_TOOLS,
+    ClaudeResult,
+    run,
+)
 
 
 def test_claude_result_dataclass() -> None:
@@ -221,3 +229,21 @@ def test_timeout_error_message_contains_duration() -> None:
     assert result.exit_code == -1
     # stderr should include the timeout duration (600 seconds)
     assert "600" in result.stderr or "timeout" in result.stderr.lower()
+
+
+def _claude_command(allowed_tools: str) -> list[str]:
+    done = MagicMock(stdout="output", stderr="", returncode=0)
+    with patch("evonest.core.process_manager._run_in_own_group", return_value=done) as mock_run:
+        run("prompt", allowed_tools=allowed_tools)
+    return list(mock_run.call_args[0][0])
+
+
+@pytest.mark.parametrize("tools", [OBSERVE_TOOLS, PLAN_TOOLS, META_TOOLS, SCOUT_TOOLS])
+def test_claude_phase_that_must_not_edit_is_denied_the_edit_tools(tools: str) -> None:
+    """--allowedTools restricts nothing under --dangerously-skip-permissions; a deny rule does."""
+    cmd = _claude_command(tools)
+    assert cmd[cmd.index("--disallowedTools") + 1] == "Edit,Write,NotebookEdit"
+
+
+def test_claude_execute_phase_keeps_the_edit_tools() -> None:
+    assert "--disallowedTools" not in _claude_command(EXECUTE_TOOLS)

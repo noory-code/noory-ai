@@ -139,6 +139,10 @@ All notable changes to Evonest are documented here.
   was over, and closing the terminal left the agent editing the project without Evonest.
 - A phase cut off at the 10-minute limit is no longer started again, up to three more times, because
   a line of its recent progress mentions `429` or `overloaded`. Only its very last line counts.
+- Observe, Plan, meta-observe, scout, the identity draft, and `evonest_update_docs` can no longer use
+  Claude's `Edit`, `Write`, and `NotebookEdit` tools. The list of allowed tools passed to `claude`
+  only names what runs without asking, and Evonest runs it with all questions off, so these phases
+  could edit code. They keep `Bash`, and a shell command can still write a file.
 
 ## [1.2.1] — 2026-11-20
 

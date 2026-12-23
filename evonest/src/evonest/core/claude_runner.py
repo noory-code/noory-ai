@@ -37,6 +37,11 @@ PLAN_TOOLS = "Read,Glob,Grep,Bash"
 EXECUTE_TOOLS = "Read,Glob,Grep,Edit,Write,Bash"
 META_TOOLS = "Read,Glob,Grep,Bash"
 SCOUT_TOOLS = "Read,WebFetch,Bash"
+
+# Built-in Claude tools that change files. `--allowedTools` only lists what runs without asking, and
+# with `--dangerously-skip-permissions` nothing asks, so a phase that must not edit denies these.
+_CLAUDE_EDIT_TOOLS = "Edit,Write,NotebookEdit"
+
 BACKEND_ENV = "EVONEST_AGENT_BACKEND"
 CODEX_MODEL_ENV = "EVONEST_CODEX_MODEL"
 VALID_BACKENDS = {"claude", "codex"}
@@ -48,6 +53,10 @@ def _resolve_backend() -> str:
         allowed = ", ".join(sorted(VALID_BACKENDS))
         raise ValueError(f"{BACKEND_ENV} must be one of: {allowed}; got {backend!r}")
     return backend
+
+
+def _may_edit(allowed_tools: str) -> bool:
+    return "Edit" in allowed_tools or "Write" in allowed_tools
 
 
 def _run_claude(
@@ -75,6 +84,8 @@ def _run_claude(
         "--setting-sources",
         "user",
     ]
+    if not _may_edit(allowed_tools):
+        cmd.extend(["--disallowedTools", _CLAUDE_EDIT_TOOLS])
     return _execute(cmd, prompt, backend="claude", cwd=cwd, retry=retry)
 
 
@@ -85,8 +96,7 @@ def _run_codex(
     cwd: str | None,
     retry: bool,
 ) -> AgentResult:
-    writable = "Edit" in allowed_tools or "Write" in allowed_tools
-    sandbox = "danger-full-access" if writable else "read-only"
+    sandbox = "danger-full-access" if _may_edit(allowed_tools) else "read-only"
 
     with tempfile.TemporaryDirectory(prefix="evonest-codex-") as temp_dir:
         output_path = Path(temp_dir) / "last-message.txt"
