@@ -108,6 +108,8 @@
   times as many passages when there are votes. Votes also get a time, which was always empty.
 - `/rag:rag-evaluate` shows the distance of the first passage as "Top1 dist". After votes, it could show
   the distance of another one.
+- Fix `/rag:rag-rebalance` leaving a community with contradictory labels. After a merge joined two
+  communities, their members kept different labels and nothing asked for a new one.
 
 All notable changes to this plugin are documented here.
 

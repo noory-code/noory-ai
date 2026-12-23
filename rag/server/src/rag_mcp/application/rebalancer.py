@@ -5,7 +5,8 @@
 - ``alias_candidates``  : entity pairs whose names are case-insensitively equal
                            but have distinct ids — usually safe to merge.
 - ``communities``        : freshly detected community assignments. Claude may
-                           write a summary for any community lacking one.
+                           write a summary for any community lacking a common
+                           one.
 
 `commit` applies the judgments back to the graph: entity merges (repoint
 MENTIONS and RELATED edges onto the kept entity — preserving rel type,
@@ -88,17 +89,20 @@ class Rebalancer:
         for eid, cid in membership.items():
             by_community.setdefault(cid, []).append(eid)
 
-        # An entity is considered "needs summary" if any member of its community
-        # has an empty summary. We surface one info per community.
-        summary_present = {e.id: bool(e.summary.strip()) for e in entities}
-        communities = [
-            CommunityInfo(
-                community_id=cid,
-                member_ids=sorted(members),
-                needs_summary=any(not summary_present.get(m, False) for m in members),
+        # A community needs a summary unless all its members carry the same one.
+        # Members differ after a merge joined two communities, or when an entity
+        # moved from one to another.
+        summary_of = {e.id: e.summary.strip() for e in entities}
+        communities = []
+        for cid, members in sorted(by_community.items()):
+            labels = {summary_of.get(m, "") for m in members}
+            communities.append(
+                CommunityInfo(
+                    community_id=cid,
+                    member_ids=sorted(members),
+                    needs_summary="" in labels or len(labels) > 1,
+                )
             )
-            for cid, members in sorted(by_community.items())
-        ]
         return RebalancePrep(alias_candidates=aliases, communities=communities)
 
     @staticmethod
