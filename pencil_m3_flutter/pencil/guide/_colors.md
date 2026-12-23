@@ -12,15 +12,15 @@
 ## 3-레이어 컬러 아키텍처
 
 ```
-Layer 1 — Material Color Palette     (AppColors)
+Layer 1 — Semantic Color Palette     (SemanticColorPalette)
   primary/0~100, secondary/0~100, ...
   → 원시 hex 값. UI에 직접 쓰지 않는다.
 
        ↓ 역할 부여
 
-Layer 2 — Semantic Colors Palette    (AppSemanticColors)
-  brandPrimary = AppColors.primary40
-  brandError   = AppColors.error40
+Layer 2 — Theme Colors               (ThemeColors)
+  primary = SemanticColorPalette.primary40
+  error   = SemanticColorPalette.error40
   → "어떤 용도"인지 이름을 붙인다. ThemeData에 연결한다.
 
        ↓ 테마 적용
@@ -32,17 +32,17 @@ Layer 3 — Material Color Scheme      (AppTheme → colorScheme)
 
 ---
 
-## Layer 1 — Material Color Palette
+## Layer 1 — Semantic Color Palette
 
-**파일**: `lib/src/colors.dart` → `AppColors`
+**파일**: `lib/src/semantic_color_palette.dart` → `SemanticColorPalette`
 
 팔레트 원시값. 6개 색조 × 13단계 = 78개 상수.
 
 ```dart
 // 절대 UI 코드에서 직접 쓰지 않는다
-AppColors.primary40   // #B3006A
-AppColors.neutral99   // #FFFBFF
-AppColors.error80     // #FFB4AB
+SemanticColorPalette.primary40   // #B3006A
+SemanticColorPalette.neutral99   // #FFFBFF
+SemanticColorPalette.error80     // #FFB4AB
 ```
 
 | 팔레트 | 범위 | 예시 |
@@ -56,17 +56,17 @@ AppColors.error80     // #FFB4AB
 
 ---
 
-## Layer 2 — Semantic Color Palette
+## Layer 2 — Theme Colors
 
-**파일**: `lib/src/semantic_color_palette.dart` → `SemanticColorPalette`
+**파일**: `lib/src/theme_colors.dart` → `ThemeColors`
 
-Layer 1 팔레트의 원시값. `ThemeColors`/`_ThemeColorSet` 내부에서만 참조하며, UI 코드에서 직접 사용하지 않는다.
+Layer 1 팔레트 값을 테마별 역할에 연결한다. `AppTheme`이 참조하며, UI 코드에서 직접 사용하지 않는다.
 
 ```dart
-// Layer 2 (ThemeColors 내부에서 참조)
-SemanticColorPalette.primary40    // #B3006A
-SemanticColorPalette.neutral99    // #FFFBFF
-SemanticColorPalette.error80      // #FFB4AB
+// Layer 2 (AppTheme 내부에서 참조)
+ThemeColors.light.primary    // SemanticColorPalette.primary40
+ThemeColors.light.surface    // SemanticColorPalette.neutral99
+ThemeColors.dark.error       // SemanticColorPalette.error80
 
 // UI 코드에서 직접 사용 금지 — colorScheme 으로 접근한다
 ```
@@ -241,7 +241,7 @@ cs.surfaceTint              // $surfaceTint
 | `$scrim` | `colorScheme.scrim` |
 | `$surfaceTint` | `colorScheme.surfaceTint` |
 
-> `$primary/40` → `AppColors.primary40` (Layer 1, 직접 참조 금지)
+> `$primary/40` → `SemanticColorPalette.primary40` (Layer 1, 직접 참조 금지)
 
 ---
 
@@ -421,14 +421,14 @@ surfaceContainer / surfaceContainerHigh / surfaceContainerHighest
 - 소제목: "3-Layer Architecture"  (20px, 600)
 - 3개 박스 수직 연결 (화살표로 연결):
 
-  ┌─ Layer 1 — Material Color Palette ─────────────┐
-  │  AppColors.primary40, AppColors.neutral99 ...   │
+  ┌─ Layer 1 — Semantic Color Palette ──────────────┐
+  │  SemanticColorPalette.primary40 ...             │
   │  원시 hex 값. UI에 직접 쓰지 않는다.             │
   │  bg: Surface Container                           │
   └──────────────────↓──────────────────────────────┘
 
-  ┌─ Layer 2 — Semantic Colors ─────────────────────┐
-  │  AppSemanticColors.brandPrimary = primary40     │
+  ┌─ Layer 2 — Theme Colors ────────────────────────┐
+  │  ThemeColors.light.primary = primary40          │
   │  역할 이름 부여. ThemeData에 연결한다.            │
   │  bg: Secondary Container                         │
   └──────────────────↓──────────────────────────────┘

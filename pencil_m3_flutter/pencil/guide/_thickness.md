@@ -119,7 +119,7 @@
 - 소제목: "Flutter Usage"  (20px, 600)
 - 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
   // AppThickness 토큰 사용 (lib/src/tokens.dart)
-  import 'package:flutter_design/flutter_design.dart';
+  import 'package:<app>/src/design/<appname>_ui.dart';
 
   // Divider
   Divider(thickness: AppThickness.md)         // 1dp

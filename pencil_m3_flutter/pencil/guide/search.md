@@ -190,7 +190,7 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 

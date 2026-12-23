@@ -12,7 +12,7 @@
 
 | M3 Variant | Flutter 위젯 |
 |-----------|-------------|
-| Carousel | `CarouselView` (Flutter 3.19+) |
+| Carousel | `CarouselView` (Flutter 3.24+) |
 | Uncontained | `CarouselView` |
 | Hero | `CarouselView` |
 
@@ -125,7 +125,7 @@
 - 테이블:
   | 속성                  | Multi-browse        | Hero                | 토큰                              |
   |----------------------|---------------------|---------------------|-----------------------------------|
-  | Item corner radius   | 8 dp                | 16 dp               | AppRadius.xs / AppRadius.lg       |
+  | Item corner radius   | 8 dp                | 16 dp               | AppRadius.xs / AppRadius.md       |
   | Item gap             | 8 dp                | 8 dp                | —                                 |
   | Scroll direction     | Horizontal          | Horizontal          | —                                 |
   | Visible items        | 3+                  | 1 (+ partial)       | —                                 |
@@ -191,18 +191,18 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 final tt = Theme.of(context).textTheme;
 
-// Multi-browse Carousel — 기본 (Flutter 3.19+)
+// Multi-browse Carousel — 기본 (Flutter 3.24+)
 CarouselView(
   itemExtent: 200,
   itemSnapping: false,
   padding: EdgeInsets.symmetric(horizontal: AppSpacing.base),
   children: List.generate(5, (i) => ClipRRect(
-    borderRadius: BorderRadius.circular(AppRadius.sm),  // 8dp
+    borderRadius: BorderRadius.circular(AppRadius.xs),  // 8dp
     child: Container(
       color: cs.surfaceContainerLow,
       alignment: Alignment.center,
@@ -217,7 +217,7 @@ CarouselView(
   shrinkExtent: 200,  // 스크롤 시 양쪽 아이템 축소 크기
   itemSnapping: true,
   children: List.generate(3, (i) => ClipRRect(
-    borderRadius: BorderRadius.circular(AppRadius.lg),  // 16dp
+    borderRadius: BorderRadius.circular(AppRadius.md),  // 16dp
     child: Stack(
       fit: StackFit.expand,
       children: [
@@ -239,9 +239,9 @@ CarouselView(
   itemExtent: 200,
   children: [/* items */],
 )
-// 다음 항목으로 이동
+// 두 번째 항목(인덱스 1)으로 이동
 ElevatedButton(
-  onPressed: () => controller.nextItem(),
+  onPressed: () => controller.animateToItem(1),
   child: const Text('다음'),
 )
 ```

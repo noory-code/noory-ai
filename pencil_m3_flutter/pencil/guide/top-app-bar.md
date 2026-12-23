@@ -224,7 +224,7 @@
 > `backgroundColor`, `foregroundColor`를 직접 지정하는 건 **커스터마이징** 시에만 사용한다.
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 // Small AppBar — 기본 (테마 자동 적용)
 AppBar(

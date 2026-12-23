@@ -118,7 +118,7 @@
   | 속성               | 값                      | 토큰                              |
   |-------------------|-------------------------|-----------------------------------|
   | Width             | 256–400 dp              | —                                 |
-  | Left corner (modal)| 16 dp                 | AppRadius.lg                      |
+  | Left corner (modal)| 16 dp                 | AppRadius.md                      |
   | Header height     | 56 dp                   | —                                 |
   | Header TextStyle  | titleLarge              | textTheme.titleLarge              |
   | Container bg      | surfaceContainerLow     | colorScheme.surfaceContainerLow   |
@@ -193,7 +193,7 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 final tt = Theme.of(context).textTheme;
@@ -206,8 +206,8 @@ Scaffold(
       backgroundColor: cs.surfaceContainerLow,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(AppRadius.lg),     // 16dp
-          bottomLeft: Radius.circular(AppRadius.lg),
+          topLeft: Radius.circular(AppRadius.md),     // 16dp
+          bottomLeft: Radius.circular(AppRadius.md),
         ),
       ),
       child: SafeArea(
@@ -215,7 +215,7 @@ Scaffold(
           children: [
             Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl, vertical: AppSpacing.md,
+                horizontal: AppSpacing.x2l, vertical: AppSpacing.md,
               ),
               child: Row(
                 children: [

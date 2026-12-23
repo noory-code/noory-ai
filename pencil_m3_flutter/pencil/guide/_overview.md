@@ -74,8 +74,11 @@ Pencil AI 패널에 복사한 프롬프트를 붙여넣기 → 가이드 프레�
 
 각 가이드 파일의 **"Flutter Usage"** 섹션 참조.
 
+`<app>`은 앱의 pub 패키지 이름, `<appname>_ui.dart`는 `pmf-init`이 생성한 barrel 파일이다.
+아래 경로는 기본 저장 위치 `lib/src/design/` 기준이다.
+
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 // 색상
 final cs = Theme.of(context).colorScheme;
@@ -84,8 +87,8 @@ final cs = Theme.of(context).colorScheme;
 final tt = Theme.of(context).textTheme;
 
 // 토큰
-AppSpacing.base      // 16dp
-AppRadius.md         // 12dp
+AppSpacing.base      // 12dp
+AppRadius.md         // 16dp
 AppElevation.level1  // 1dp
 AppIconSize.md       // 24dp
 AppOpacity.hover     // 0.08
@@ -162,7 +165,7 @@ AppOpacity.hover     // 0.08
 ## 섹션 4 — Flutter 연동
 - 소제목: "Flutter Usage"  (20px, 600)
 - 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
-  import 'package:flutter_design/flutter_design.dart';
+  import 'package:<app>/src/design/<appname>_ui.dart';
 
   // MaterialApp 세팅
   MaterialApp(
@@ -175,8 +178,8 @@ AppOpacity.hover     // 0.08
   final tt = Theme.of(context).textTheme;
 
   // 토큰
-  AppSpacing.base      // 16dp
-  AppRadius.md         // 12dp
+  AppSpacing.base      // 12dp
+  AppRadius.md         // 16dp
   AppElevation.level1  // 1dp
   AppIconSize.md       // 24dp
   AppOpacity.hover     // 0.08

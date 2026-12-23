@@ -241,7 +241,7 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
@@ -262,7 +262,7 @@ TextField(
     hintText: 'user@example.com',
     prefixIcon: Icon(Icons.email_outlined, size: AppIconSize.md), // 24dp
     border: UnderlineInputBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xs)), // 4dp
+      borderRadius: BorderRadius.vertical(top: Radius.circular(4)), // 4dp (토큰 없음)
     ),
   ),
 )
@@ -286,7 +286,7 @@ TextField(
 TextField(
   decoration: InputDecoration(
     border: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(AppRadius.xs)), // 4dp
+      borderRadius: BorderRadius.all(Radius.circular(4)), // 4dp (토큰 없음)
     ),
     labelText: '금액',
     prefixText: '₩ ',             // 입력 영역 왼쪽에 텍스트 고정

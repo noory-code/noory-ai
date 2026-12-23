@@ -119,7 +119,7 @@
   | Icon size       | 24 dp                   | AppIconSize.md                    |
   | FAB size        | 56 × 56 dp              | —                                 |
   | FAB corner      | 16 dp                   | —                                 |
-  | Horizontal pad  | 16 dp                   | AppSpacing.base                   |
+  | Horizontal pad  | 16 dp                   | AppSpacing.lg                     |
   | Icon spacing    | 8 dp                    | —                                 |
   | Container bg    | surfaceContainer        | colorScheme.surfaceContainer      |
   | Icon color      | onSurfaceVariant        | colorScheme.onSurfaceVariant      |
@@ -192,7 +192,7 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
@@ -200,7 +200,7 @@ Scaffold(
   bottomNavigationBar: BottomAppBar(
     color: cs.surfaceContainer,
     elevation: AppElevation.level0,
-    padding: EdgeInsets.symmetric(horizontal: AppSpacing.base), // 16dp
+    padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg), // 16dp
     child: Row(
       children: [
         IconButton(

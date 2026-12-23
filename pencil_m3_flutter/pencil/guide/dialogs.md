@@ -128,7 +128,7 @@
   | Min width            | 280 dp               | —                             |
   | Max width            | 560 dp               | —                             |
   | Corner radius        | 28 dp                | AppRadius.xl                  |
-  | Padding (all sides)  | 24 dp                | AppSpacing.xl                 |
+  | Padding (all sides)  | 24 dp                | AppSpacing.x2l                |
   | Icon size            | 24 dp                | AppIconSize.md                |
   | Headline TextStyle   | headlineSmall        | textTheme.headlineSmall       |
   | Body TextStyle       | bodyMedium           | textTheme.bodyMedium          |
@@ -232,7 +232,7 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 final tt = Theme.of(context).textTheme;
@@ -249,14 +249,14 @@ showDialog(
     icon: Icon(Icons.warning_amber_rounded, color: cs.error),
     title: Text('항목을 삭제할까요?', style: tt.headlineSmall),
     contentPadding: EdgeInsets.fromLTRB(
-      AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.xl,
+      AppSpacing.x2l, AppSpacing.sm, AppSpacing.x2l, AppSpacing.x2l,
     ),
     content: Text(
       '이 작업은 되돌릴 수 없습니다.',
       style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
     ),
     actionsPadding: EdgeInsets.symmetric(
-      horizontal: AppSpacing.xl, vertical: AppSpacing.sm,
+      horizontal: AppSpacing.x2l, vertical: AppSpacing.sm,
     ),
     actions: [
       TextButton(

@@ -149,7 +149,7 @@
 - 소제목: "Flutter Usage"  (20px, 600)
 - 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
   // AppSpacing 토큰 사용 (lib/src/tokens.dart)
-  import 'package:flutter_design/flutter_design.dart';
+  import 'package:<app>/src/design/<appname>_ui.dart';
 
   // EdgeInsets
   padding: EdgeInsets.all(AppSpacing.base)                               // 12dp

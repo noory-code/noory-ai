@@ -206,7 +206,7 @@
 > `color`, `elevation`을 직접 지정하는 건 기본값에서 벗어나는 **커스터마이징** 시에만 사용한다.
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 // 기본 사용 — 테마가 색상 자동 적용
 Card(

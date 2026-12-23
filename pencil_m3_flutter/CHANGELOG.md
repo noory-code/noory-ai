@@ -25,6 +25,15 @@
   cannot open SVG; it now uses `rsvg-convert` and ImageMagick.
 - `pmf-init`: the workspace check crashed on Windows when `pubspec.yaml` holds Korean text.
 - `README.md`: the generated project skill is called with `/design`, not `/<appname>:design`.
+- `pencil/guide/`: the Flutter samples imported `package:flutter_design`, which does not exist; they
+  import the barrel file `pmf-init` generates. `_colors.md` described `AppColors` and
+  `AppSemanticColors`, which are not generated, and the carousel sample called
+  `CarouselController.nextItem()`, which Flutter does not have.
+- `pencil/guide/`: spacing and corner samples named tokens whose size differed from the size written
+  beside them (`AppSpacing.base // 16dp` is 12dp) and from the library's components. They now name the
+  token with the stated size.
+- `lib/flutter_design.dart` was empty, so importing the Dart package gave no classes. It exports the
+  four files in `lib/src/`.
 
 ## 1.1.0 — 2026-07-12
 
