@@ -8,33 +8,68 @@ Resolution order:
 
 from __future__ import annotations
 
+import copy
 import json
-import os
+import logging
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
+from evonest.core.repositories import _atomic_write_text
+
+logger = logging.getLogger("evonest")
+
 
 def _strip_jsonc_comments(text: str) -> str:
-    """Remove // line comments from a JSON string (JSONC support)."""
-    return re.sub(r"(?m)\s*//[^\n]*", "", text)
+    """Remove // line comments from a JSON string (JSONC support).
 
-
-def _atomic_write_text(path: Path, content: str, encoding: str = "utf-8") -> None:
-    """Perform an atomic write to the file using a temp file and rename.
-
-    Protects the original file if the write fails due to a full disk, permission error, etc.
+    A // inside a string value, as in "http://localhost", is kept.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_suffix(path.suffix + ".tmp")
-    try:
-        tmp_path.write_text(content, encoding=encoding)
-        os.replace(str(tmp_path), str(path))
-    except Exception:
-        if tmp_path.exists():
-            tmp_path.unlink()
-        raise
+    return re.sub(r'("(?:\\.|[^"\\\n])*")|//[^\n]*', lambda m: m.group(1) or "", text)
+
+
+def _coerce(key: str, current: object, value: object) -> object:
+    """Convert value to the type of the setting's current value.
+
+    Raises ValueError when it does not fit: a setting stored with the wrong type
+    fails later, far from the config file, or means the opposite ("false" is true).
+    """
+    if isinstance(current, bool):
+        if isinstance(value, (bool, int)):
+            return bool(value)
+        if isinstance(value, str) and value.lower() in ("true", "1", "yes"):
+            return True
+        if isinstance(value, str) and value.lower() in ("false", "0", "no"):
+            return False
+    elif isinstance(current, (int, float)):
+        if isinstance(value, (int, float, str)) and not isinstance(value, bool):
+            try:
+                number = float(value)
+            except ValueError:
+                number = float("nan")
+            if isinstance(current, float) and number == number:
+                return number
+            if number.is_integer():
+                return int(number)
+    elif isinstance(current, str):
+        if isinstance(value, str):
+            return value
+    elif isinstance(current, list):
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        if isinstance(value, list) and all(isinstance(v, str) for v in value):
+            return value
+    raise ValueError(f"Invalid value for {key}: {value!r}")
+
+
+def _coerce_command(key: str, value: object) -> str | None:
+    """A verify command: a string, or null to skip the step."""
+    if value is None or (isinstance(value, str) and value.lower() in ("", "null", "none")):
+        return None
+    if isinstance(value, str):
+        return value
+    raise ValueError(f"Invalid value for {key}: {value!r}")
 
 
 @dataclass
@@ -143,6 +178,12 @@ class EvonestConfig:
 
     # Internal: path to the config file for saving
     _config_path: Path | None = field(default=None, repr=False)
+    # Internal: what the config file holds, and the values it resolved to. save() writes
+    # the file's own settings plus what changed, never the resolved presets and defaults.
+    _project_data: dict[str, Any] = field(default_factory=dict, repr=False)
+    _loaded: dict[str, Any] = field(default_factory=dict, repr=False)
+    # Internal: settings changed with set(), in dot notation
+    _explicit: set[str] = field(default_factory=set, repr=False)
 
     @property
     def disabled_persona_ids(self) -> list[str]:
@@ -166,8 +207,15 @@ class EvonestConfig:
         # Tier 2: project config (JSONC supported — // comments are stripped)
         project_data: dict[str, object] = {}
         if state.config_path.exists():
-            raw = state.config_path.read_text(encoding="utf-8")
-            project_data = json.loads(_strip_jsonc_comments(raw))
+            raw = state.config_path.read_text(encoding="utf-8-sig")
+            try:
+                project_data = json.loads(_strip_jsonc_comments(raw))
+            except ValueError as e:
+                raise ValueError(f"{state.config_path} is not valid JSON: {e}") from e
+            if not isinstance(project_data, dict):
+                raise ValueError(f"{state.config_path} must hold a JSON object")
+            config._migrate_legacy_toggles(project_data)
+            config._project_data = copy.deepcopy(project_data)
             # Apply levels dict first so _apply_level uses customized presets
             if "levels" in project_data:
                 config._apply_dict({"levels": project_data["levels"]})
@@ -187,6 +235,7 @@ class EvonestConfig:
             config._apply_dict(dict(overrides))
 
         config._validate()
+        config._loaded = config.to_dict()
         return config
 
     def _validate(self) -> None:
@@ -195,6 +244,12 @@ class EvonestConfig:
             raise ValueError(
                 f"adversarial_probability must be between 0.0 and 1.0, "
                 f"got {self.adversarial_probability}"
+            )
+        if self.code_output not in ("commit", "pr"):
+            raise ValueError(f"code_output must be 'commit' or 'pr', got '{self.code_output}'")
+        if self.observe_mode not in ("auto", "quick", "deep"):
+            raise ValueError(
+                f"observe_mode must be 'auto', 'quick' or 'deep', got '{self.observe_mode}'"
             )
         if self.max_cycles_per_run < 1:
             raise ValueError(f"max_cycles_per_run must be >= 1, got {self.max_cycles_per_run}")
@@ -256,112 +311,158 @@ class EvonestConfig:
         self._migrate_legacy_toggles(data)
 
         for key, value in data.items():
-            if key.startswith("_"):
+            # null means "not set" (verify commands are null inside their own section)
+            if key not in _FIELD_NAMES or value is None:
                 continue
-            if key == "logging" and isinstance(value, dict):
-                self.logging = LoggingConfig(
-                    level=value.get("level", self.logging.level),
-                    format=value.get("format", self.logging.format),
-                    output=value.get("output", self.logging.output),
-                )
-            elif key == "verify" and isinstance(value, dict):
-                self.verify = VerifyConfig(
-                    build=value.get("build", self.verify.build),
-                    test=value.get("test", self.verify.test),
-                )
-            elif key == "personas" and isinstance(value, dict):
-                self.personas.update(value)
-            elif key == "adversarials" and isinstance(value, dict):
-                self.adversarials.update(value)
-            elif key == "active_groups" and isinstance(value, list):
-                self.active_groups = value
-            elif key == "max_turns" and isinstance(value, dict):
-                self.max_turns = MaxTurnsConfig(
-                    observe=value.get("observe", self.max_turns.observe),
-                    observe_deep=value.get("observe_deep", self.max_turns.observe_deep),
-                    plan=value.get("plan", self.max_turns.plan),
-                    execute=value.get("execute", self.max_turns.execute),
-                    meta=value.get("meta", self.max_turns.meta),
-                    scout=value.get("scout", self.max_turns.scout),
-                )
-            elif key == "levels" and isinstance(value, dict):
-                for lvl_name, lvl_data in value.items():
-                    if not isinstance(lvl_data, dict):
-                        continue
-                    existing = self.levels.get(lvl_name, LevelConfig())
-                    mt_data = lvl_data.get("max_turns", {})
-                    if isinstance(mt_data, dict):
-                        turns = MaxTurnsConfig(
-                            observe=mt_data.get("observe", existing.max_turns.observe),
-                            observe_deep=mt_data.get(
-                                "observe_deep", existing.max_turns.observe_deep
-                            ),
-                            plan=mt_data.get("plan", existing.max_turns.plan),
-                            execute=mt_data.get("execute", existing.max_turns.execute),
-                            meta=mt_data.get("meta", existing.max_turns.meta),
-                            scout=mt_data.get("scout", existing.max_turns.scout),
-                        )
-                    else:
-                        turns = existing.max_turns
-                    self.levels[lvl_name] = LevelConfig(
-                        model=lvl_data.get("model", existing.model),
-                        observe_mode=lvl_data.get("observe_mode", existing.observe_mode),
-                        max_turns=turns,
-                    )
-            elif hasattr(self, key):
-                setattr(self, key, value)
+            if key in _SECTIONS:
+                if not isinstance(value, dict):
+                    raise ValueError(f"Invalid value for {key}: {value!r}")
+                for name, item in value.items():
+                    self._assign(key, name, item, ignore_unknown=True)
+            elif key == "levels":
+                if not isinstance(value, dict):
+                    raise ValueError(f"Invalid value for {key}: {value!r}")
+                for name, item in value.items():
+                    if isinstance(item, dict):
+                        self._apply_level_data(name, item)
+            else:
+                setattr(self, key, _coerce(key, getattr(self, key), value))
+
+    def _assign(
+        self, section: str, name: str, value: object, *, ignore_unknown: bool = False
+    ) -> None:
+        """Set one entry of a nested section, e.g. ("verify", "build")."""
+        key = f"{section}.{name}"
+        target = getattr(self, section)
+        if section in _TOGGLE_MAPS:
+            target[name] = _coerce(key, True, value)
+        elif name not in {f.name for f in fields(target)}:
+            if not ignore_unknown:
+                raise ValueError(f"Unknown config key: {key}")
+        elif section == "verify":
+            setattr(target, name, _coerce_command(key, value))
+        elif not (value is None and ignore_unknown):
+            setattr(target, name, _coerce(key, getattr(target, name), value))
+
+    def _apply_level_data(self, level: str, data: dict[str, object]) -> None:
+        """Merge one entry of the levels section into the presets."""
+        preset = copy.deepcopy(self.levels.get(level, LevelConfig()))
+        for name in ("model", "observe_mode"):
+            if data.get(name) is not None:
+                value = _coerce(f"levels.{level}.{name}", getattr(preset, name), data[name])
+                setattr(preset, name, value)
+        turns = data.get("max_turns")
+        if isinstance(turns, dict):
+            for f in fields(preset.max_turns):
+                if turns.get(f.name) is not None:
+                    key = f"levels.{level}.max_turns.{f.name}"
+                    current = getattr(preset.max_turns, f.name)
+                    setattr(preset.max_turns, f.name, _coerce(key, current, turns[f.name]))
+        self.levels[level] = preset
 
     def set(self, key: str, value: object) -> None:
         """Set a single config value. Supports dot notation for nested keys.
 
-        Raises ValueError if the key does not exist.
+        A dict for a section (verify, max_turns, personas, …) changes the entries it
+        names and leaves the others.
+
+        Raises ValueError if the key does not exist or the value is not valid for it.
         """
-        if "." in key:
-            parts = key.split(".", 1)
-            # Handle toggle maps: personas.<id> and adversarials.<id>
-            if parts[0] in ("personas", "adversarials"):
-                toggle_map: dict[str, bool] = getattr(self, parts[0])
-                if isinstance(value, str):
-                    value = value.lower() in ("true", "1", "yes")
-                toggle_map[parts[1]] = bool(value)
-                return
-            # Handle nested config objects: logging.level, verify.build, max_turns.observe, etc.
-            parent = getattr(self, parts[0], None)
-            if parent is not None and hasattr(parent, parts[1]):
-                current = getattr(parent, parts[1])
-                if isinstance(current, int) and isinstance(value, str):
-                    value = int(value)
-                elif isinstance(current, float) and isinstance(value, str):
-                    value = float(value)
-                setattr(parent, parts[1], value)
-                return
-            raise ValueError(f"Unknown config key: {key}")
-        if hasattr(self, key) and not key.startswith("_"):
-            current = getattr(self, key)
-            if isinstance(current, bool) and isinstance(value, str):
-                value = value.lower() in ("true", "1", "yes")
-            elif isinstance(current, int) and isinstance(value, str):
-                value = int(value)
-            elif isinstance(current, float) and isinstance(value, str):
-                value = float(value)
-            setattr(self, key, value)
+        section, _, name = key.partition(".")
+        if section in _SECTIONS and (name or isinstance(value, dict)):
+            entries = {name: value} if name else dict(value)  # type: ignore[call-overload]
+            for entry, item in entries.items():
+                self._assign(section, entry, item)
+                self._explicit.add(f"{section}.{entry}")
+        elif key == "levels":
+            self._apply_dict({key: value})
+        elif key == "active_level":
+            self._switch_level(str(value))
+            self._explicit.add(key)
+        elif key in _FIELD_NAMES:
+            setattr(self, key, _coerce(key, getattr(self, key), value))
+            self._explicit.add(key)
         else:
             raise ValueError(f"Unknown config key: {key}")
+        self._validate()
+
+    def _switch_level(self, level: str) -> None:
+        """Change active_level and the settings that came from the old level's preset.
+
+        A top-level value equal to the old preset is a copy of it, written by the init
+        template or an earlier save. It would keep overriding the new level, so it goes.
+        """
+        if level not in self.levels:
+            raise ValueError(f"active_level must be one of {sorted(self.levels)}, got '{level}'")
+        old, new = self.levels.get(self.active_level, LevelConfig()), self.levels[level]
+        self.active_level = level
+        for name in ("model", "observe_mode"):
+            if getattr(self, name) == getattr(old, name) and name not in self._explicit:
+                setattr(self, name, getattr(new, name))
+                self._loaded[name] = getattr(new, name)
+                self._project_data.pop(name, None)
+        loaded_turns = self._loaded.setdefault("max_turns", {})
+        file_turns = self._project_data.get("max_turns")
+        for f in fields(self.max_turns):
+            same = getattr(self.max_turns, f.name) == getattr(old.max_turns, f.name)
+            if same and f"max_turns.{f.name}" not in self._explicit:
+                turns = getattr(new.max_turns, f.name)
+                setattr(self.max_turns, f.name, turns)
+                loaded_turns[f.name] = turns
+                if isinstance(file_turns, dict):
+                    file_turns.pop(f.name, None)
+        if file_turns == {}:
+            del self._project_data["max_turns"]
 
     def save(self) -> None:
-        """Write config back to .noory/evonest/config.json."""
+        """Write the project's settings back to .noory/evonest/config.json."""
         if self._config_path is None:
             raise RuntimeError("Config path not set — load from a project first")
-        data = self.to_dict()
+        data = copy.deepcopy(self._project_data)
+        current = self.to_dict()
+        _merge_changes(data, self._loaded, current)
+        for key in self._explicit:
+            section, _, name = key.partition(".")
+            if name:
+                if not isinstance(data.get(section), dict):
+                    data[section] = {}
+                data[section][name] = current[section][name]
+            else:
+                data[section] = current[section]
+        if self._config_path.exists():
+            raw = self._config_path.read_text(encoding="utf-8-sig")
+            if _strip_jsonc_comments(raw) != raw:
+                backup_path = self._config_path.with_suffix(".json.bak")
+                _atomic_write_text(backup_path, raw)
+                logger.warning("Comments are not written back; the old file is %s", backup_path)
         content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         _atomic_write_text(self._config_path, content, encoding="utf-8")
+        self._project_data = data
+        self._loaded = current
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to a plain dict (excluding internal fields)."""
-        d = asdict(self)
-        d.pop("_config_path", None)
-        return d
+        return {k: v for k, v in asdict(self).items() if not k.startswith("_")}
 
     def to_json(self) -> str:
         """Return pretty-printed JSON string."""
         return json.dumps(self.to_dict(), indent=2, ensure_ascii=False)
+
+
+_TOGGLE_MAPS = ("personas", "adversarials")
+_SECTIONS = ("logging", "verify", "max_turns", *_TOGGLE_MAPS)
+_FIELD_NAMES = {f.name for f in fields(EvonestConfig) if not f.name.startswith("_")}
+
+
+def _merge_changes(data: dict[str, Any], before: dict[str, Any], after: dict[str, Any]) -> None:
+    """Copy into data the values that differ between before and after."""
+    for key, value in after.items():
+        old = before.get(key)
+        if value == old:
+            continue
+        if isinstance(value, dict) and isinstance(old, dict):
+            if not isinstance(data.get(key), dict):
+                data[key] = {}
+            _merge_changes(data[key], old, value)
+        else:
+            data[key] = value

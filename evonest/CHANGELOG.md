@@ -47,6 +47,22 @@ All notable changes to Evonest are documented here.
   the branch of `"code_output": "pr"` fail, which committed to the current branch instead.
 - `--adversarial-id` runs a challenge that the config disables, as `--persona-id` already did, and
   the log says when a forced id does not exist.
+- `evonest config . --set active_level deep` takes effect. Saving wrote every resolved value to
+  `config.json`, and the written `model`, `observe_mode`, and `max_turns` then overrode the new
+  level, so runs stayed on sonnet. Saving now writes only the project's own settings and the change,
+  keeps keys it does not know, and copies a file with `//` comments to `config.json.bak` first.
+  A file an earlier version saved is repaired by the next `active_level` change.
+- `evonest init . --level deep` (or `quick`) gets that level's turn limits. The template carried the
+  standard ones at the top level, where they win. In a project initialized before, delete the
+  top-level `max_turns` from `config.json` to get the same.
+- `//` inside a string in `config.json`, such as `"test": "curl http://localhost"`, is no longer cut
+  off as a comment, and a file saved with a byte order mark loads. Both stopped every command.
+- `evonest_config` with `{"verify": {"build": "make"}}` or `{"personas": {…}}` changes the named
+  entries only; it used to erase `verify.test` or enable every persona that was disabled.
+- `evonest config --set` rejects a value the next load would fail on (`active_level depe`), and
+  `--set verify.test null` removes the command instead of running one named `null`.
+- `"code_output": "PR"` is reported as an error instead of committing to the current branch, a
+  boolean written as `"false"` is false, and `null` means the default instead of `AttributeError`.
 - `evonest status`, `progress`, and `history` no longer print `Last run: None`, `Adversarial: None`,
   and `Change: None`.
 
