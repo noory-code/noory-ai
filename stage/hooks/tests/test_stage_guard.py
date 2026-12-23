@@ -852,6 +852,7 @@ class StageGuardTest(unittest.TestCase):
                 "(rm -rf .stage)",
                 "for i in 1; do rm -rf .stage; done",
                 "A=1 rm -rf .stage",
+                "rm `\n -r `\n .stage",
                 'D=.stage; rm -rf "$D"',
                 'D=.stage; (true; rm -rf "$D")',
                 'D=.stage; find "$D" -delete',
@@ -3157,6 +3158,14 @@ class StageGuardTest(unittest.TestCase):
                     'S=lib; echo "$(echo "fix #12")" > "$S/a.py"',
                     "Scope boundary crossed: lib/a.py.",
                 ),
+                "the shell's own folder after a cd in a subshell": (
+                    f'(\n  cd {scratch}\n  ls\n)\necho x > "$PWD/lib/a.py"',
+                    "Scope boundary crossed: $PWD/lib/a.py.",
+                ),
+                "a copy over lines that PowerShell continues": (
+                    "cp a.py `\n -Force `\n lib/b.py",
+                    "Scope boundary crossed: lib/b.py.",
+                ),
                 "a copy inside a loop": (
                     'S=lib; for f in a b; do cp $f "$S/a.py"; done',
                     "Scope boundary crossed: lib/a.py.",
@@ -3229,6 +3238,11 @@ class StageGuardTest(unittest.TestCase):
             ("ws/$(cat name)/a.md", False),
             ("out/$(cat $(ls))/a.md", True),
             ("ws/$(cat $(ls))/a.md", False),
+            ("ws/[[:lower:]]*/a.md", False),
+            ("ws/[!]x]roject/a.md", False),
+            ("ws/!(other)/a.md", False),
+            ("ws/@(other|project)/a.md", False),
+            ("out/!(other)/a.md", True),
         ):
             with self.subTest(target=target):
                 self.assertEqual(

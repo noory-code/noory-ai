@@ -698,11 +698,14 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
 # on as `$date`. `any` may hold slashes: a variable, another substitution, `**`, or a brace
 # expansion with a slash.
 PATTERN_RE = re.compile(
-    r"(?P<one>\$(?:date|basename|whoami|hostname|uname|uuidgen)\b|\{[^{}/$`]*\}|\[[^\]/]*\]"
-    r"|(?<!\*)\*(?!\*)|\?)"
-    r"|(?P<any>\*\*+|\$\{\w+\}|\$\w+|\{[^{}$`]*\}|\$\([^()]*\)|`[^`]*`|[$`{\[].*)",
+    r"(?P<one>\$(?:date|basename|whoami|hostname|uname|uuidgen)\b|\{[^{}/$`]*\}"
+    r"|\[[!^]?\]?(?:\[[:.=][^\]/]*\]|[^\]/])*\]|(?<!\*)\*(?![*(])|\?(?!\())"
+    r"|(?P<any>[!@+?*]\(.*|\*\*+|\$\{\w+\}|\$\w+|\{[^{}$`]*\}|\$\([^()]*\)|`[^`]*`|[$`{\[].*)",
     re.DOTALL,
 )
+
+
+MAX_PATTERN_LENGTH = 4096  # no real path is longer, and matching takes time by its square
 
 
 def _pattern_names_project(path: Path, workspace_root: Path) -> bool | None:
@@ -713,6 +716,8 @@ def _pattern_names_project(path: Path, workspace_root: Path) -> bool | None:
     """
 
     whole = "/".join(path.parts)
+    if len(whole) > MAX_PATTERN_LENGTH:
+        return True
     if not PATTERN_RE.search(whole):
         return None
     first = next((i for i, part in enumerate(path.parts) if PATTERN_RE.search(part)), 0)

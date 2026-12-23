@@ -188,7 +188,8 @@ def normalize_shell_control(command: str, drop_comments: bool = False) -> str:
                 escaped_until = len(out)
                 index += 2
                 continue
-            in_backticks = char == "`"
+            # A backtick before a line end continues the line in PowerShell.
+            in_backticks = char == "`" and nxt not in "\r\n"
             out.append(char)
             out.append(nxt)
             escaped_until = len(out) if char == "\\" else 0
@@ -285,14 +286,45 @@ def _leading_operator(token: str) -> str:
 
 
 def shell_readings(command: str) -> list[str]:
-    """The command as written, and without its comments where that reads differently.
+    """The command as written, without its comments, and with PowerShell's escapes.
 
     A quote in a comment (`# it's here`) can swallow the lines up to the next one, and dropping
-    comments can cut a `#` that is none. The gates judge both, so neither mistake hides a command.
+    comments can cut a `#` that is none. A backtick ends a substitution in one shell and escapes
+    the next character in the other. The gates judge every reading, so no wrong guess hides a
+    command.
     """
 
-    without = normalize_shell_control(command, drop_comments=True)
-    return [command] if without == normalize_shell_control(command) else [command, without]
+    readings = [command]
+    if "#" in command:
+        readings.append(normalize_shell_control(command, drop_comments=True))
+        if readings[1] == normalize_shell_control(command):
+            readings.pop()
+    if "`" in command:
+        readings.append(_with_powershell_escapes(command))
+    return readings
+
+
+def _with_powershell_escapes(command: str) -> str:
+    """A command with each backtick outside quotes and the character it escapes made literal.
+
+    PowerShell reads every backtick so; a POSIX shell reads them in pairs.
+    """
+
+    out: list[str] = []
+    quote = ""
+    index = 0
+    while index < len(command):
+        char = command[index]
+        if char == "`" and not quote and index + 1 < len(command):
+            following = command[index + 1]
+            out.append(" " if following in "\r\n" else _SENTINELS.get(following, following))
+            index += 2
+            continue
+        if char in "'\"":
+            quote = "" if quote == char else quote or char
+        out.append(char)
+        index += 1
+    return "".join(out)
 
 
 def shell_tokens(command: str) -> list[str]:
@@ -304,7 +336,8 @@ def shell_tokens(command: str) -> list[str]:
     separators — the whole command is tokenized once so multiline quotes
     survive. Comments stay in as words, so nothing the gates judge is lost to a wrong guess about
     a `#`; only when an open quote stops the tokenizer (`# it's here`) are they dropped."""
-    for reading in (command, normalize_shell_control(command, drop_comments=True)):
+    for drop_comments in (False, True):
+        reading = normalize_shell_control(command, True) if drop_comments else command
         lexer = shlex.shlex(
             normalize_shell_control(reading),
             posix=os.name != "nt",
@@ -651,6 +684,7 @@ SHELL_NAME_RE = re.compile(r"^[A-Za-z_]\w*$")
 ASSIGNMENT_COMMANDS = {"export", "declare", "readonly", "local", "typeset"}
 # Commands that set or clear the variables their operands name, to values the hook cannot read.
 VARIABLE_SETTERS = {"read", "unset", "mapfile", "readarray", "getopts", "let"}
+NAME_COMMANDS = VARIABLE_SETTERS | {"for", "select", "printf"}
 # Words that may stand before a command, and that end or join the parts of a compound command.
 COMMAND_OPENERS = {"if", "then", "elif", "else", "while", "until", "do", "{", "(", "!", "time"}
 COMPOUND_WORDS = {"do", "done", "then", "fi", "case", "esac", "{", "}"}
@@ -749,6 +783,27 @@ def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
     else:
         return []
     return [(name, f"./${name}") for name in names if SHELL_NAME_RE.match(name)]
+
+
+class _AnyOrderValues(dict):
+    """The values of a command whose order is not known, as one of its groups sees them.
+
+    Until the first assignment in the text a variable may still be unset, so None counts there.
+    """
+
+    def __init__(
+        self, seen: dict[str, dict[str | None, None]], first: dict[str, int], position: int
+    ) -> None:
+        super().__init__()
+        self._seen, self._first, self._position = seen, first, position
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._seen
+
+    def __getitem__(self, name: str) -> list[str | None]:
+        values = list(self._seen[name])
+        early = self._position <= self._first.get(name, -1) and not os.environ.get(name)
+        return values + [None] if early and None not in values else values
 
 
 def _runs_out_of_order(entries: list[tuple[str, list[str]]]) -> bool:
@@ -865,32 +920,30 @@ def _variable_values(command: str) -> list[VariableValues]:
     home_like = _quotes_a_tilde(command)
     home = os.path.expanduser("~")
     if _runs_out_of_order(entries):
-        anywhere: VariableValues = {}
-        assigned: list[set[str]] = []  # the names each group assigns
-        for _separator, group in entries:
+        seen: dict[str, dict[str | None, None]] = {}  # each name's values, in order
+        first: dict[str, int] = {}  # the first group that assigns each name
+        for position, (_separator, group) in enumerate(entries):
             found: list[tuple[str, str | None]] = []
             words = [_restore_sentinels(token) for token in group]
             for index, word in enumerate(words):
-                found += _set_by_command(words[index:])
+                if word in NAME_COMMANDS:
+                    found += _set_by_command(words[index:])
                 match = SHELL_ASSIGNMENT_RE.match(word)
                 if match:
                     found.append((match.group("name"), _assigned_value(match)))
                     word = match.group("value")
                 found += [(m.group("name"), None) for m in NESTED_ASSIGNMENT_RE.finditer(word)]
             for name, value in found:
-                anywhere[name] = merged(before(anywhere, name), read(value))
-            assigned.append({name for name, _value in found})
-        timeline: list[VariableValues] = []
-        unset = {name for name in anywhere if not os.environ.get(name)}
-        for names in assigned:
-            # Before its first assignment a variable may still be unset.
-            timeline.append(
-                {n: merged(v, [None] if n in unset else []) for n, v in anywhere.items()}
-            )
-            unset -= names
-        return timeline
+                if name not in seen:
+                    seen[name] = dict.fromkeys(before({}, name))
+                    first[name] = position
+                seen[name].update(dict.fromkeys(read(value)))
+        if _changes_folder(entries):
+            # A cd inside a subshell or a branch may leave the shell where it was.
+            seen.setdefault("PWD", dict.fromkeys([".", None]))
+        return [_AnyOrderValues(seen, first, position) for position in range(len(entries))]
 
-    timeline = []
+    timeline: list[VariableValues] = []
     values: VariableValues = {}
     held: VariableValues = {}  # values from before an assignment inside the current && chain
     for index, (separator, group) in enumerate(entries):
