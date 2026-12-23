@@ -160,3 +160,17 @@ def _ends_soon(pid: int) -> bool:
         time.sleep(0.1)
     os.kill(pid, 9)
     return False
+
+
+def test_timed_out_run_is_not_repeated_for_a_429_in_its_progress_output(tmp_path: Path) -> None:
+    """No error ended it, so what stands before the last line is progress, such as file contents."""
+    starts = tmp_path / "starts"
+    code = (
+        "import sys, time\n"
+        f"open({str(starts)!r}, 'a').write('x')\n"
+        "print('retry on 429', file=sys.stderr)\n"
+        "print('running the tests', file=sys.stderr, flush=True); time.sleep(60)"
+    )
+    result = ProcessManager(timeout=1.5, rate_limit_wait=0.01).run(_script(code))
+    assert result.success is False
+    assert starts.read_text(encoding="utf-8") == "x"

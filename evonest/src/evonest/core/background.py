@@ -19,7 +19,9 @@ _OBSERVE_MODES = ("auto", "quick", "deep")
 
 def runner_command(command: str, project: str) -> list[str]:
     """Return the command line of a runner, ready for its options."""
-    return [sys.executable, "-m", "evonest._runner", command, project]
+    # -P: with -m, Python puts the current directory first on the import path. That is the user's
+    # project, where a file such as platform.py would run in place of the standard module.
+    return [sys.executable, "-P", "-m", "evonest._runner", command, project]
 
 
 def runner_log(state: ProjectState) -> Path:

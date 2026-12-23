@@ -191,6 +191,25 @@ All notable changes to Evonest are documented here.
   the background run and show the plan of a cautious one, instead of reporting a result right after
   the start. Missing settings and environment variables are listed in `docs/configuration.md`, and a
   test compares tool names, parameters, flags, and mutation names in the documents with the code.
+- A command stopped with Ctrl+C says where its unfinished edits and your earlier changes are, instead
+  of printing a traceback, and a closed terminal stops the run in order, with the lock released.
+- A phase cut off at the 10-minute limit is no longer started again, up to three more times, because
+  a line of its recent progress mentions `429` or `overloaded`. Only its very last line counts.
+- Observe, Plan, meta-observe, scout, the identity draft, and `evonest_update_docs` can no longer use
+  Claude's `Edit`, `Write`, and `NotebookEdit` tools. The list of allowed tools passed to `claude`
+  only names what runs without asking, and Evonest runs it with all questions off, so these phases
+  could edit code. They keep `Bash`, and a shell command can still write a file.
+- Background runs work in a project that has a file named like a standard Python module, such as
+  `logging.py` or `platform.py`, at its root. The runner imported and ran that file in place of the
+  standard module, and the run died without a word after "started".
+- Two runs started at the same moment no longer both get the project lock on a file system that does
+  not support system locks (some network and FUSE mounts).
+- `evonest_update_docs` with a `target` writes only files of that target; it wrote any instruction
+  file the model named. It reports proposed changes without usable content as an error instead of
+  "all files are up to date", and a `null` action no longer ends the call with `AttributeError`.
+- One proposal file that is not UTF-8 no longer stops `evonest_proposals` from listing the others, an
+  unknown `action` is an error instead of a plain listing, and `evonest_scout` says why it failed
+  instead of "Scout produced no output".
 
 ## [1.2.1] — 2026-11-20
 

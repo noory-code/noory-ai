@@ -139,3 +139,30 @@ def test_running_pid(tmp_path: Path) -> None:
     with EvonestLock(lock_path):
         assert running_pid(lock_path) == os.getpid()
     assert running_pid(lock_path) is None
+
+
+def test_only_one_run_gets_the_lock_where_the_system_cannot_lock_files(tmp_path: Path) -> None:
+    """Some network and FUSE file systems do not support flock."""
+    contender = (
+        "import errno, sys, time; from pathlib import Path; from evonest.core import lock\n"
+        "read = lock._read_lock\n"
+        "def slow_read(path):\n"
+        "    found = read(path); time.sleep(0.05); return found\n"
+        "lock._lock_fd, lock._read_lock = (lambda fd: None), slow_read\n"
+        "while time.time() < float(sys.argv[2]): pass\n"
+        "try:\n"
+        "    with lock.EvonestLock(Path(sys.argv[1])): print('in'); time.sleep(3)\n"
+        "except RuntimeError: print('refused')\n"
+    )
+    start = str(time.time() + 1.5)
+    contenders = [
+        subprocess.Popen(
+            [sys.executable, "-c", contender, str(tmp_path / "lock"), start],
+            stdout=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+        )
+        for _ in range(4)
+    ]
+    results = sorted(p.communicate(timeout=30)[0].strip() for p in contenders)
+    assert results == ["in", "refused", "refused", "refused"]

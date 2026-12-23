@@ -17,12 +17,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-import signal
 import sys
 from pathlib import Path
-from types import FrameType
 
 from evonest.core.data_root import evonest_data_root, has_data_root
+from evonest.core.process_manager import stop_on_signals
 
 
 def _setup_logging(log_path: Path) -> None:
@@ -124,11 +123,6 @@ async def _run(args: argparse.Namespace) -> str:
 _FAILURE_PREFIXES = ("Error:", "Improve failed", "Cautious evolve FAILED")
 
 
-def _stop(signum: int, frame: FrameType | None) -> None:
-    """Turn a stop request into an exception, so the agent is stopped and the lock released."""
-    raise SystemExit(128 + signum)
-
-
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
@@ -138,7 +132,7 @@ def main() -> None:
         # Opening the log below would create the data root and make the directory look initialized.
         print(f"Project not initialized. Run: evonest init {project}", file=sys.stderr)
         sys.exit(1)
-    signal.signal(signal.SIGTERM, _stop)
+    stop_on_signals()
     log_path = evonest_data_root(project) / "logs" / "current.log"
     _setup_logging(log_path)
 
@@ -153,7 +147,7 @@ def main() -> None:
         logger.info("evonest %s completed:\n%s", args.command, result)
         mark = "❌" if result.startswith(_FAILURE_PREFIXES) else "✅"
         notify(f"Evonest [{proj_name}] — {args.command} {mark}", result[:100])
-    except SystemExit:
+    except (KeyboardInterrupt, SystemExit):
         logger.error(
             "evonest %s was stopped. Unfinished edits were taken out of the working "
             "tree, and changes you had before the run were put back.",

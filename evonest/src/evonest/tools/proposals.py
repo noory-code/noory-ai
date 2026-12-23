@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from evonest.core.repositories import _read_user_text
 from evonest.server import mcp
 
 _PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
@@ -14,7 +15,7 @@ def _parse_meta(path: Path) -> tuple[str, str, str]:
     """Return (title, priority, persona) from a proposal file."""
     title = priority = persona = ""
     try:
-        text = path.read_text(encoding="utf-8")
+        text = _read_user_text(path)
         for line in text.splitlines()[:15]:
             if not title and line.startswith("# "):
                 title = re.sub(r"^#\s*Proposal:\s*", "", line[2:]).strip()
@@ -67,7 +68,9 @@ async def evonest_proposals(
         except FileNotFoundError as e:
             return f"Error: {e}"
 
-    # action == "list"
+    if action != "list":
+        return f"Error: unknown action '{action}'. Use 'list' or 'done'."
+
     proposals = state.list_proposals()
     if not proposals:
         return "No pending proposals."

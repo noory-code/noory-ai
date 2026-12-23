@@ -353,3 +353,31 @@ async def test_server_answers_while_an_agent_runs(
         await task
 
     assert in_time and all(in_time)
+
+
+@pytest.mark.asyncio
+async def test_proposals_list_survives_a_file_that_is_not_utf8(tmp_project: Path) -> None:
+    from evonest.tools.proposals import evonest_proposals
+
+    proposals = tmp_project / ".noory" / "evonest" / "proposals"
+    (proposals / "a.md").write_bytes("# Proposal: 한글\n**Priority**: high\n".encode("cp949"))
+    (proposals / "b.md").write_text("# Proposal: Readable\n", encoding="utf-8")
+    result = await evonest_proposals(str(tmp_project))
+    assert "a.md" in result
+    assert "Readable" in result
+
+
+@pytest.mark.asyncio
+async def test_proposals_rejects_an_unknown_action(tmp_project: Path) -> None:
+    from evonest.tools.proposals import evonest_proposals
+
+    result = await evonest_proposals(str(tmp_project), action="delete", filename="a.md")
+    assert result.startswith("Error: unknown action 'delete'")
+
+
+@pytest.mark.asyncio
+async def test_scout_says_why_it_failed(tmp_project: Path) -> None:
+    from evonest.tools.scout import evonest_scout
+
+    result = await evonest_scout(str(tmp_project))  # conftest: no agent CLI is installed
+    assert result == "Error: scout failed: command not found: claude"

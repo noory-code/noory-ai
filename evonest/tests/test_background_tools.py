@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
-from evonest.core.background import check_startable, start
+from evonest.core.background import check_startable, runner_command, start
 from evonest.core.lock import EvonestLock, running_pid
 from evonest.core.state import ProjectState
 from evonest.tools.analyze import evonest_analyze
@@ -39,7 +39,7 @@ async def test_resume_true_runs_the_paused_plan(tmp_project: Path) -> None:
     with patch("evonest.tools.evolve.start", return_value=1) as start:
         await evonest_evolve(str(tmp_project), resume=True)
     cmd = start.call_args[0][0]
-    assert cmd[2:] == ["evonest._runner", "evolve", str(tmp_project), "--resume"]
+    assert cmd[-4:] == ["evonest._runner", "evolve", str(tmp_project), "--resume"]
 
 
 def test_runner_resume_reaches_the_engine(tmp_project: Path) -> None:
@@ -151,3 +151,20 @@ def test_stopping_a_background_run_stops_its_agent(tmp_project: Path, tmp_path: 
     assert running_pid(state.lock_path) is None
     log = (state.root / "logs" / "current.log").read_text(encoding="utf-8")
     assert "evonest analyze was stopped" in log
+
+
+def test_runner_does_not_import_the_modules_of_the_project(
+    tmp_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The MCP server runs in the user's project, whose file names can equal standard modules."""
+    (tmp_project / "signal.py").write_text("raise SystemExit('project code ran')\n", "utf-8")
+    monkeypatch.chdir(tmp_project)
+    done = subprocess.run(
+        [*runner_command("analyze", str(tmp_project)), "--help"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+    assert "project code ran" not in done.stderr
+    assert done.returncode == 0
