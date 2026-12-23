@@ -100,7 +100,7 @@ void main() async {
 # pubspec.yaml
 flutter:
   assets:
-    - google_fonts/
+    - assets/google_fonts/
 ```
 
 ```

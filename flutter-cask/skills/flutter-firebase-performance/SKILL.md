@@ -19,6 +19,7 @@ Monitor app startup time, network requests, and custom traces.
 ## Installation
 
 ```bash
+flutter pub add firebase_core
 flutter pub add firebase_performance
 ```
 
@@ -34,6 +35,7 @@ flutter pub add firebase_performance
 ### Initialization
 
 ```dart
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_performance/firebase_performance.dart';
 
 final performance = FirebasePerformance.instance;

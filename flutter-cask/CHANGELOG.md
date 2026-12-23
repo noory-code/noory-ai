@@ -10,6 +10,15 @@
 - `scripts/check-skill-versions.py`: it reported "All skills are up to date" when pub.dev could not be
   reached or when it was started outside `flutter-cask/` and checked nothing. It now finds the skills
   from any directory, says how many it could not check, and exits with 1.
+- Fix code samples that could not compile, whatever the package version: the `flutter-freezed` switch,
+  the `flutter-riverpod` family (`update` clashed with the base class), stream (`ChatPage` had no
+  constructor) and testing (`_$TodoList` is private) references, the `flutter-svg` precache sample (an
+  API flutter_svg 2.0 removed while the other samples use 2.x), the `flutter-talker` observer setting
+  `printProviderCreated` (it is `printProviderAdded`), and the Firebase samples that used
+  `Firebase.initializeApp()` without adding or importing `firebase_core`.
+- Fix configuration samples: `flutter-melos` had a stray `user-invocable: true` in both `pubspec.yaml`
+  examples, and `flutter-google-fonts` registered `google_fonts/` for files placed in
+  `assets/google_fonts/`, which stops the build.
 
 ## [1.3.0] — 2026-07-12
 

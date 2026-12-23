@@ -34,7 +34,6 @@ dart pub add melos --dev
 
 ```yaml
 name: my_project
-user-invocable: true
 publish_to: none
 
 environment:
@@ -76,7 +75,6 @@ melos:
 
 ```yaml
 name: {project}_entities
-user-invocable: true
 description: Domain entities
 
 environment:
