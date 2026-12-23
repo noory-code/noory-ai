@@ -131,9 +131,11 @@ See [docs/mcp-tools.md](docs/mcp-tools.md) for the full MCP tool reference.
 
 ## Safety
 
-- **Git stash before execute** — working tree stashed before any change
+- **Your uncommitted work stays yours** — it is stashed before each change and put back afterwards,
+  also when the run fails or is stopped. If it overlaps a change Evonest committed, it stays in the
+  stash and the result says how to restore it. Your untracked files are never committed.
 - **Verify phase** — runs `verify.build` and `verify.test` after every change
-- **Auto-revert on failure** — if verification fails, changes are discarded
+- **Auto-revert on failure** — if verification fails, changes are discarded; the log names a `git stash apply` command that brings them back until Git cleans up
 - **Lock file** — prevents concurrent runs from colliding
 - **Execution bounds** — every phase stops after 10 minutes; Claude also has turn limits
 - **Cautious mode** — `--cautious` shows the plan and waits for approval before executing
@@ -239,6 +241,7 @@ See [docs/configuration.md](docs/configuration.md) for all options.
 ### Team Workflow (Pull Request Mode)
 
 Set `code_output: "pr"` to have Evonest open pull requests instead of direct commits — designed for teams where changes go through code review.
+It needs a remote named `origin` and the [GitHub CLI](https://cli.github.com/) (`gh`), signed in. Nothing is committed to the branch you are on: when the push or the pull request fails, the commit stays on its own local branch, which the result names.
 
 ## Self-Evolution
 

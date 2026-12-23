@@ -50,6 +50,9 @@ src/evonest/
 │   ├── initializer.py     # init_project — create data root + templates
 │   ├── orchestrator.py    # run_cycles — main cycle loop
 │   ├── phases.py          # run_observe, run_plan, run_execute, run_verify
+│   ├── delivery.py        # apply_plan — checkpoint → Execute → Verify → commit/PR or revert → restore
+│   ├── worktree.py        # The git operations of apply_plan
+│   ├── model_output.py    # Reads the JSON in an agent's answer
 │   ├── improve.py         # run_improve — select_proposal → Execute → Verify → commit/PR
 │   ├── background.py      # Checks and starts _runner processes for the MCP tools
 │   ├── claude_runner.py   # Claude Code / Codex subprocess wrapper
@@ -135,20 +138,23 @@ evonest evolve
       ├─ [cautious mode: save pending.json and end the run; resume executes the plan]
       │
       ├─ Phase 3: EXECUTE
-      │   ├─ Git stash checkpoint
+      │   ├─ Checkpoint: stash the user's uncommitted changes, note their untracked files
       │   ├─ Assemble prompt (execute.md + identity + plan.md + decisions)
       │   ├─ Run selected agent backend in write-capable mode
-      │   └─ Save output to .noory/evonest/execute.md
+      │   ├─ Save output to .noory/evonest/execute.md
+      │   └─ Agent failed or was cut short → revert → failure
       │
       ├─ Phase 4: VERIFY
+      │   ├─ List the files Execute changed or created
       │   ├─ Run build command (if configured)
       │   ├─ Run test command (if configured)
-      │   ├─ Check git diff for changes
       │   └─ Decision:
-      │       ├─ PASS + changes + code_output=="commit" → git commit → success
-      │       ├─ PASS + changes + code_output=="pr"     → branch + PR → success
-      │       ├─ PASS + no changes → drop stash → skip
-      │       └─ FAIL → revert + stash pop → failure
+      │       ├─ PASS + changes + code_output=="commit" → commit those files → success
+      │       ├─ PASS + changes + code_output=="pr"     → branch + PR, back to the user's branch → success
+      │       ├─ No changes → skip
+      │       └─ FAIL → revert → failure
+      │
+      ├─ Always, also when the run is stopped: put the user's changes back
       │
       └─ Post-cycle:
           ├─ update_progress (persona stats, area touches, convergence)

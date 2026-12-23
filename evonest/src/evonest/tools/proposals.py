@@ -32,10 +32,10 @@ def _parse_meta(path: Path) -> tuple[str, str, str]:
 
 
 def sort_by_priority(proposals: list[Path]) -> list[Path]:
-    """High priority first, then by filename."""
+    """High priority first, then oldest first: the order in which evonest_improve takes them."""
     return sorted(
         proposals,
-        key=lambda p: (_PRIORITY_ORDER.get(_parse_meta(p)[1], 9), p.name),
+        key=lambda p: (_PRIORITY_ORDER.get(_parse_meta(p)[1], 9), p.stat().st_mtime_ns, p.name),
     )
 
 

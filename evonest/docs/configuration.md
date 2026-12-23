@@ -46,7 +46,9 @@ Examples: `"english"`, `"korean"`, `"japanese"`
 
 How evolved changes are delivered:
 - `"commit"` — commit directly to current branch
-- `"pr"` — create a new branch and open a pull request
+- `"pr"` — create a new branch `evonest/…`, push it to `origin`, open a pull request with `gh`, and return to the current branch
+
+Only the files the Execute phase changed are committed. The project must be in a Git repository with at least one commit.
 
 ---
 

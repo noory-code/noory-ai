@@ -368,6 +368,13 @@ class ProposalRepository:
         return dest
 
 
+def _move_back(taken: list[tuple[Path, Path]]) -> None:
+    for source, dest in taken:
+        if dest.exists():
+            dest.rename(_unused_path(source))
+    taken.clear()
+
+
 # ---------------------------------------------------------------------------
 # Stimuli
 # ---------------------------------------------------------------------------
@@ -376,6 +383,7 @@ class ProposalRepository:
 class StimulusRepository:
     def __init__(self, paths: EvonestPaths) -> None:
         self._paths = paths
+        self._taken: list[tuple[Path, Path]] = []  # (where it was, where it is now)
 
     def add(self, content: str) -> str:
         """Save a stimulus file and return its path."""
@@ -399,12 +407,19 @@ class StimulusRepository:
         """Read all unprocessed stimuli, move to .processed/, return contents."""
         self._paths.processed_stimuli_dir.mkdir(parents=True, exist_ok=True)
         results: list[str] = []
+        self._taken = []
         if not self._paths.stimuli_dir.exists():
             return results
         for f in sorted(self._paths.stimuli_dir.glob("*.md")):
             results.append(_read_user_text(f))
-            f.rename(_unused_path(self._paths.processed_stimuli_dir / f.name))
+            dest = _unused_path(self._paths.processed_stimuli_dir / f.name)
+            f.rename(dest)
+            self._taken.append((f, dest))
         return results
+
+    def restore(self) -> None:
+        """Put the files of the last consume() back: the run that took them did not use them."""
+        _move_back(self._taken)
 
 
 # ---------------------------------------------------------------------------
@@ -415,6 +430,7 @@ class StimulusRepository:
 class DecisionRepository:
     def __init__(self, paths: EvonestPaths) -> None:
         self._paths = paths
+        self._taken: list[tuple[Path, Path]] = []  # (where it was, where it is now)
 
     def add(self, content: str) -> str:
         """Save a decision file and return its path."""
@@ -427,14 +443,21 @@ class DecisionRepository:
     def consume(self) -> list[str]:
         """Read all decision files, move to .processed/, return contents."""
         results: list[str] = []
+        self._taken = []
         if not self._paths.decisions_dir.exists():
             return results
         for f in sorted(self._paths.decisions_dir.glob("*.md")):
             results.append(_read_user_text(f))
             # Kept, not deleted: the cycle that takes a decision can still fail before using it
             self._paths.processed_decisions_dir.mkdir(parents=True, exist_ok=True)
-            f.rename(_unused_path(self._paths.processed_decisions_dir / f.name))
+            dest = _unused_path(self._paths.processed_decisions_dir / f.name)
+            f.rename(dest)
+            self._taken.append((f, dest))
         return results
+
+    def restore(self) -> None:
+        """Put the files of the last consume() back: the run that took them did not use them."""
+        _move_back(self._taken)
 
 
 # ---------------------------------------------------------------------------

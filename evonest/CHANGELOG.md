@@ -16,6 +16,42 @@ All notable changes to Evonest are documented here.
 
 ### Fixed
 
+- A successful cycle no longer deletes your uncommitted changes. They were stashed before Execute and
+  the stash entry was dropped after the commit. They are now put back after every cycle, staged
+  changes included, and also when the run fails, crashes or is stopped. When they overlap the
+  committed change they stay in the stash, and the result gives the command to restore them.
+- An older `git stash` entry of yours is no longer dropped or applied. That happened in every cycle
+  that started from a clean working tree.
+- Your untracked files are no longer committed (or pushed, with `"code_output": "pr"`) together with
+  an improvement. Only the files Execute changed are, and not what the verify commands leave behind.
+- A plan that only creates new files counts as a change. It was reported as "no changes", the files
+  stayed uncommitted, and `improve` archived the proposal as done.
+- A failed cycle also removes the files Execute created. They stayed and went into the next commit.
+- `"code_output": "pr"`: a failed push or `gh pr create` left you on the new branch, and a branch
+  name used before put the commit on your own branch. Each branch name is now unique, you are always
+  returned to your branch, and the commit waits on its own branch when no pull request can be opened.
+- A commit that Git refuses (a failing hook, no `user.name`) is a failure instead of a success, and
+  the verified changes are kept in the stash.
+- An Execute phase that fails or is cut short is reverted instead of verified. In `improve` the
+  proposal stays pending; it was archived as done when the agent was not signed in or rate limited.
+- A verify command that does not exist fails the cycle instead of ending the run with a traceback
+  that left your changes in the stash. On Windows, `npm` and other `.cmd` programs are found.
+- `evolve` and `improve` say at once that they need a Git repository with a commit. Without one they
+  edited files that nothing could revert.
+- `improve` names its commit after the proposal, not `evolve: auto-improvement (cycle 0)`, and a
+  commit message with quotation marks is no longer cut at the first one.
+- Proposals of the same priority are taken oldest first, as documented, not by file name.
+- A resumed cautious session takes the project lock, uses the model and the decisions of the paused
+  run, and appears in progress and history.
+- Stimuli and decisions go back to their directory when the cycle that took them fails before using
+  them.
+- An `analyze` run whose agent failed says so. It ended with "Analyze complete: 0 proposals".
+- `evonest status` no longer says "Running: yes" after a crashed run.
+- An observe answer with wrong JSON types or a code fence inside a string no longer ends the run or
+  loses every improvement, ecosystem findings that reuse an id are kept, and a plan that mentions
+  "no improvements" in its text no longer stops the run.
+- Require `mcp` below 2. mcp 2.0 renamed the module the server imports, so an environment built
+  without `uv.lock` got a server that stops at import.
 - A half-written `progress.json` no longer resets the project to cycle 0. Reads now fall back to
   `progress.json.bak`, a file that does not parse is kept as `<name>.corrupt-<timestamp>` instead
   of being overwritten, and a restarted cycle counter no longer overwrites old

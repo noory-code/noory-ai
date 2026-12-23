@@ -69,6 +69,6 @@ async def test_improve_is_refused_while_a_run_is_active(tmp_project: Path) -> No
 
 
 @pytest.mark.asyncio
-async def test_improve_returns_the_runner_result(tmp_project: Path) -> None:
-    result = await evonest_improve(str(tmp_project))
+async def test_improve_returns_the_runner_result(git_project: Path) -> None:
+    result = await evonest_improve(str(git_project))
     assert result == "No pending proposals. Run `evonest analyze` first."

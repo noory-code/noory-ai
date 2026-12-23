@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from evonest.core.background import check_startable, runner_command, runner_log, start
+from evonest.core.worktree import repository_problem
 from evonest.server import mcp
 
 
@@ -57,6 +58,9 @@ async def evonest_evolve(
             f"Progress log: {runner_log(state)}\n"
             f"A desktop notification will fire at completion."
         )
+
+    if problem := repository_problem(state.project):
+        raise RuntimeError(problem)
 
     if cycles is not None:
         cmd += ["--cycles", str(cycles)]

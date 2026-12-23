@@ -89,15 +89,13 @@ async def test_analyze_observe_failure(tmp_project: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_observe_failure_skips_cycle(tmp_project: Path) -> None:
+async def test_observe_failure_skips_cycle(git_project: Path) -> None:
     """If observe fails in evolve mode, the cycle should be skipped."""
     with (
         patch("evonest.core.phases.claude_runner.run") as mock_run,
-        patch("evonest.core.orchestrator._git_stash"),
-        patch("evonest.core.orchestrator._git_revert"),
     ):
         mock_run.return_value = ClaudeResult(output="", exit_code=1, success=False)
-        result = await run_cycles(str(tmp_project), cycles=1)
+        result = await run_cycles(str(git_project), cycles=1)
 
     assert "0/1 cycles succeeded" in result
 
@@ -117,12 +115,10 @@ async def test_observe_failure_logs_stderr(tmp_project: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_observe_failure_stderr_contains_actionable_info(tmp_project: Path) -> None:
+async def test_observe_failure_stderr_contains_actionable_info(git_project: Path) -> None:
     """Verify that on observe failure, stderr contains actionable information for the user."""
     with (
         patch("evonest.core.phases.claude_runner.run") as mock_run,
-        patch("evonest.core.orchestrator._git_stash"),
-        patch("evonest.core.orchestrator._git_revert"),
     ):
         mock_run.return_value = ClaudeResult(
             output="",
@@ -130,9 +126,9 @@ async def test_observe_failure_stderr_contains_actionable_info(tmp_project: Path
             success=False,
             stderr="Command 'claude' not found. Install with: pip install mcp[cli]",
         )
-        await run_cycles(str(tmp_project), cycles=1)
+        await run_cycles(str(git_project), cycles=1)
 
-    state = ProjectState(tmp_project)
+    state = ProjectState(git_project)
     log_text = state.log_path.read_text(encoding="utf-8")
     # Verify the error message includes the command name and resolution steps
     assert "claude" in log_text.lower()
@@ -140,7 +136,7 @@ async def test_observe_failure_stderr_contains_actionable_info(tmp_project: Path
 
 
 @pytest.mark.asyncio
-async def test_plan_no_improvements_stops(tmp_project: Path) -> None:
+async def test_plan_no_improvements_stops(git_project: Path) -> None:
     """If plan says no improvements, should stop early."""
     no_imp = ClaudeResult(
         output='{"selected_improvement": null, "reason": "no improvements"}',
@@ -149,11 +145,9 @@ async def test_plan_no_improvements_stops(tmp_project: Path) -> None:
     )
     with (
         patch("evonest.core.phases.claude_runner.run") as mock_run,
-        patch("evonest.core.orchestrator._git_stash"),
-        patch("evonest.core.orchestrator._git_revert"),
     ):
         mock_run.side_effect = [_mock_observe_output(), no_imp]
-        result = await run_cycles(str(tmp_project), cycles=3)
+        result = await run_cycles(str(git_project), cycles=3)
 
     assert "0/3 cycles succeeded" in result
 

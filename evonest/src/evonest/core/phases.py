@@ -13,14 +13,16 @@ import json
 import logging
 import re
 import shlex
+import shutil
 import subprocess
 import textwrap
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from evonest.core import claude_runner
+from evonest.core import claude_runner, worktree
 from evonest.core.backlog import build_context as build_backlog_context
 from evonest.core.backlog import save_observations
 from evonest.core.config import EvonestConfig
@@ -607,94 +609,74 @@ class VerifyResult:
     notes: str
 
 
+def _run_check(state: ProjectState, command: str, label: str) -> str:
+    """Run one verify command. Returns "passed" or why it failed."""
+    process = None
+    try:
+        args = shlex.split(command)
+        # Windows starts only .exe files by bare name, and `npm` and the like are .cmd files.
+        args[0] = shutil.which(args[0]) or args[0]
+        process = subprocess.Popen(
+            args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            cwd=str(state.project),
+        )
+        _, stderr = process.communicate(timeout=300)
+    except subprocess.TimeoutExpired:
+        if process:
+            process.kill()
+            process.wait()
+        outcome, stderr = "FAILED (timeout)", ""
+    except (OSError, ValueError, IndexError) as exc:
+        outcome, stderr = f"FAILED (cannot start {command!r}: {exc})", ""
+    else:
+        outcome = "passed" if process.returncode == 0 else "FAILED"
+    state.log(f"    {label}: {outcome.replace('passed', 'PASSED')}")
+    if stderr and outcome != "passed":
+        state.log(f"    {label} stderr: {stderr.strip()[-500:]}")
+    return outcome
+
+
 def run_verify(
     state: ProjectState,
     config: EvonestConfig,
     cycle_num: int,
+    known_untracked: Iterable[str] = (),
 ) -> VerifyResult:
-    """Run build + test commands and check git status."""
-    build_passed = True
-    test_passed = True
-    notes_parts: list[str] = []
+    """Run build + test commands and check git status.
 
-    # Build check
-    if config.verify.build:
-        process = None
-        try:
-            process = subprocess.Popen(
-                shlex.split(config.verify.build),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                cwd=str(state.project),
-            )
-            stdout, stderr = process.communicate(timeout=300)
-            if process.returncode == 0:
-                notes_parts.append("build: passed")
-                state.log("    Build: PASSED")
-            else:
-                build_passed = False
-                notes_parts.append("build: FAILED")
-                state.log("    Build: FAILED")
-                if stderr:
-                    state.log(f"    Build stderr: {stderr.strip()[-500:]}")
-        except subprocess.TimeoutExpired:
-            build_passed = False
-            notes_parts.append("build: FAILED (timeout)")
-            state.log("    Build: FAILED (timeout)")
-            if process:
-                process.kill()
-                process.wait()
-
-    # Test check
-    if config.verify.test:
-        process = None
-        try:
-            process = subprocess.Popen(
-                shlex.split(config.verify.test),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                cwd=str(state.project),
-            )
-            stdout, stderr = process.communicate(timeout=300)
-            if process.returncode == 0:
-                notes_parts.append("tests: passed")
-                state.log("    Tests: PASSED")
-            else:
-                test_passed = False
-                notes_parts.append("tests: FAILED")
-                state.log("    Tests: FAILED")
-                if stderr:
-                    state.log(f"    Tests stderr: {stderr.strip()[-500:]}")
-        except subprocess.TimeoutExpired:
-            test_passed = False
-            notes_parts.append("tests: FAILED (timeout)")
-            state.log("    Tests: FAILED (timeout)")
-            if process:
-                process.kill()
-                process.wait()
-
-    # Git status
+    Args:
+        known_untracked: Untracked files from before Execute, which are not its changes.
+    """
+    # Taken before the commands run: what they leave behind (coverage data, build output) is not
+    # part of the improvement.
     diff_stat = _git_diff_stat(state.project)
-    changed_files = _git_changed_files(state.project)
+    changed_files = _git_changed_files(state.project, known_untracked)
+
+    notes_parts: list[str] = []
+    build = test = "passed"
+    if config.verify.build:
+        build = _run_check(state, config.verify.build, "Build")
+        notes_parts.append(f"build: {build}")
+    if config.verify.test:
+        test = _run_check(state, config.verify.test, "Tests")
+        notes_parts.append(f"tests: {test}")
 
     # Extract commit message from plan
     plan_text = state.read_text(state.plan_path)
-    commit_message = _extract_commit_message(plan_text, cycle_num)
 
-    overall = build_passed and test_passed
     return VerifyResult(
-        build_passed=build_passed,
-        test_passed=test_passed,
-        overall=overall,
+        build_passed=build == "passed",
+        test_passed=test == "passed",
+        overall=build == test == "passed",
         changed_files=changed_files,
         diff_stat=diff_stat,
-        commit_message=commit_message,
+        commit_message=_extract_commit_message(plan_text, cycle_num),
         notes=", ".join(notes_parts),
     )
 
@@ -715,21 +697,11 @@ def _git_diff_stat(project: Path) -> str:
         return "no changes"
 
 
-def _git_changed_files(project: Path) -> list[str]:
+def _git_changed_files(project: Path, known_untracked: Iterable[str] = ()) -> list[str]:
     try:
-        result = subprocess.run(
-            ["git", "diff", "--name-only", "HEAD", "--", "."],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=str(project),
-            timeout=30,
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            return [f for f in result.stdout.strip().split("\n") if f]
-        return []
-    except (subprocess.SubprocessError, FileNotFoundError):
+        return worktree.changed_files(project, known_untracked)
+    except worktree.GitError as exc:
+        logger.warning("Cannot list the changed files: %s", exc)
         return []
 
 

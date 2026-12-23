@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from evonest.core.data_root import evonest_data_root
+from evonest.core.lock import running_pid
 from evonest.core.paths import EvonestPaths
 from evonest.core.repositories import (
     AdviceRepository,
@@ -294,7 +295,7 @@ class ProjectState:
         failures = prog.get("total_failures", 0)
         rate = round(successes / total * 100) if total > 0 else 0
         last_run = prog.get("last_run") or "never"
-        locked = self.paths.lock_path.exists()
+        locked = running_pid(self.paths.lock_path) is not None
         convergence = prog.get("convergence_flags", {})
 
         pending = len(self.proposals.list())

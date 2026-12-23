@@ -48,7 +48,7 @@ Run the Observe phase only, saving ALL identified improvements as proposals. No 
 
 Runs in the background and returns immediately with the process PID and log path; `.noory/evonest/logs/current.log` ends with the number of proposals saved. Proposals are saved to `.noory/evonest/proposals/` for human review.
 
-Returns an error, and starts nothing, when the project is not initialized, its config is invalid, `level` or `observe_mode` is unknown, or another run is active on the project. This also holds for `evonest_evolve` and `evonest_improve`.
+Returns an error, and starts nothing, when the project is not initialized, its config is invalid, `level` or `observe_mode` is unknown, or another run is active on the project. This also holds for `evonest_evolve` and `evonest_improve`, which also need a Git repository with at least one commit.
 
 #### evonest_evolve
 
@@ -81,9 +81,9 @@ Execute a proposal: select → Execute → Verify → commit/PR. No Observe or P
 |-----------|------|----------|---------|-------------|
 | `project` | string | yes | — | Absolute path to target project |
 | `proposal_id` | string | no | — | Bare filename of the proposal to execute; if omitted, auto-selects by priority then age |
-| `all` | bool | no | `false` | Execute every pending proposal once, sequentially, by priority then name |
+| `all` | bool | no | `false` | Execute every pending proposal once, sequentially, by priority then age |
 
-Blocks until the proposal is fully processed (build + tests + commit). A proposal whose changes fail verification is reverted and stays pending; a batch goes on with the next one and lists what is still pending.
+Blocks until the proposal is fully processed (build + tests + commit). A proposal whose execution, verification or commit fails is reverted and stays pending; a batch goes on with the next one and lists what is still pending.
 
 #### evonest_run — DEPRECATED
 
@@ -246,7 +246,7 @@ Drop a human decision for the next cycle.
 | `project` | string | yes | Path to the project |
 | `content` | string | yes | Decision content (markdown) |
 
-The decision is saved to `.noory/evonest/decisions/` and consumed on the next cycle.
+The decision is saved to `.noory/evonest/decisions/`. The next cycle takes it and moves the file to `decisions/.processed/`; when that cycle fails before Execute, the file goes back.
 
 Example: `evonest_decide(project=".", content="Use PostgreSQL instead of SQLite for the database layer")`
 

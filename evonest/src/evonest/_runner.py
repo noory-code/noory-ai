@@ -155,9 +155,8 @@ def main() -> None:
         notify(f"Evonest [{proj_name}] — {args.command} {mark}", result[:100])
     except SystemExit:
         logger.error(
-            "evonest %s was stopped. If it was executing a plan, the unfinished edits are in the "
-            "working tree, and changes you had before the run are in the `evonest-checkpoint` "
-            "entry of `git stash list`.",
+            "evonest %s was stopped. Unfinished edits were taken out of the working "
+            "tree, and changes you had before the run were put back.",
             args.command,
         )
         raise
