@@ -64,8 +64,8 @@ def _coerce(key: str, current: object, value: object) -> object:
 
 
 def _coerce_command(key: str, value: object) -> str | None:
-    """A verify command: a string, or null to skip the step."""
-    if value is None or (isinstance(value, str) and value.lower() in ("", "null", "none")):
+    """A verify command: a string, or null or false to skip the step."""
+    if value is None or value is False or (isinstance(value, str) and value.lower() in ("", "null", "none")):
         return None
     if isinstance(value, str):
         return value
@@ -220,7 +220,7 @@ class EvonestConfig:
             if "levels" in project_data:
                 config._apply_dict({"levels": project_data["levels"]})
             # Resolve active_level from project config (before applying preset)
-            if "active_level" in project_data:
+            if project_data.get("active_level") is not None:
                 config.active_level = str(project_data["active_level"])
 
         # Apply active_level preset as baseline (model, observe_mode, max_turns)
@@ -335,7 +335,9 @@ class EvonestConfig:
         key = f"{section}.{name}"
         target = getattr(self, section)
         if section in _TOGGLE_MAPS:
-            target[name] = _coerce(key, True, value)
+            # In the file, null is no setting, and a "//" or "_comment" entry is a note
+            if not (ignore_unknown and (value is None or name.startswith(("_", "//")))):
+                target[name] = _coerce(key, True, value)
         elif name not in {f.name for f in fields(target)}:
             if not ignore_unknown:
                 raise ValueError(f"Unknown config key: {key}")
