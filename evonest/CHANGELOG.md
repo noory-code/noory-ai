@@ -30,6 +30,9 @@ All notable changes to Evonest are documented here.
   from an issue or a web page, ended up in the commit; such markers are now taken out.
 - Half an emoji or a NUL character in a model's answer no longer ends the run with a traceback, nor
   empties the file `evonest_update_docs` was about to write.
+- A cloned repository can no longer make Evonest overwrite your files. When it shipped, for example,
+  `.noory/evonest/logs/current.log` as a symbolic link to a file outside the project, the next run
+  replaced that file. Evonest now stops and names the link. Links you made yourself still work.
 - A run is refused while another one of the same project is starting. When a host sent two calls at
   once, or the second one came while the first still collected the test list, both answered
   "started", the second emptied the log of the first, and `improve` answered with lines of that log.

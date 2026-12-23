@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 LEGACY_DIRNAME = ".evonest"
@@ -53,6 +54,49 @@ def _carry_gitignore_intent(project: Path) -> None:
     if _LEGACY_IGNORE.search(content) and GITIGNORE_ENTRY not in content:
         with open(gitignore, "a", encoding="utf-8") as f:
             f.write(f"\n# Evonest evolution data (R9 location)\n{GITIGNORE_ENTRY}\n")
+
+
+# What Evonest writes in place, or moves files out of. Other files are replaced as a whole.
+_WRITTEN_IN_PLACE = (
+    "lock",
+    ".update-lock",
+    "config.json.bak",
+    "progress.json.bak",
+    "logs",
+    "logs/current.log",
+    "logs/orchestrator.log",
+    "history",
+    "stimuli",
+    "decisions",
+    "proposals",
+)
+
+
+def refuse_foreign_links(project: Path, root: Path) -> None:
+    """Raise ValueError when the data root holds a symbolic link that came with the repository.
+
+    A cloned project can ship `logs/current.log` as a link to a file in the user's home
+    directory, and the next run would overwrite that file. A link the user made is not in Git.
+    """
+    for name in _WRITTEN_IN_PLACE:
+        path = root / name
+        if not path.is_symlink():
+            continue
+        try:
+            tracked = subprocess.run(
+                ["git", "ls-files", "-z", "--", str(path)],
+                capture_output=True,
+                stdin=subprocess.DEVNULL,
+                cwd=project,
+                timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError(f"{path} is a symbolic link, and Git cannot say whose: {exc}") from exc
+        if tracked.returncode != 0 or tracked.stdout:
+            raise ValueError(
+                f"{path} is a symbolic link that came with the project. Evonest writes there, so "
+                "the file or directory it points to would be changed. Delete the link first."
+            )
 
 
 def has_data_root(directory: Path) -> bool:

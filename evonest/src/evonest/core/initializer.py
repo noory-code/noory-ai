@@ -11,7 +11,8 @@ from importlib import resources
 from pathlib import Path
 
 from evonest.core.config import _default_levels
-from evonest.core.data_root import GITIGNORE_ENTRY, evonest_data_root
+from evonest.core.data_root import GITIGNORE_ENTRY, evonest_data_root, refuse_foreign_links
+from evonest.core.repositories import _atomic_write_text
 
 logger = logging.getLogger("evonest")
 
@@ -93,6 +94,7 @@ def init_project(path: str | Path, level: str = "standard") -> str:
         raise ValueError(f"level must be one of {sorted(_default_levels())}, got '{level}'")
 
     evonest_dir = evonest_data_root(project, create=True)
+    refuse_foreign_links(project, evonest_dir)
     created_files: list[str] = []
 
     # Create directories
@@ -153,21 +155,21 @@ def init_project(path: str | Path, level: str = "standard") -> str:
                     content = json.dumps(prog_data, indent=2, ensure_ascii=False) + "\n"
                 except json.JSONDecodeError:
                     pass
-            target.write_text(content, encoding="utf-8")
+            _atomic_write_text(target, content)
             created_files.append(target_name)
 
     # Create empty dynamic mutation files
     for name in ("dynamic-personas.json", "dynamic-adversarials.json"):
         target = evonest_dir / name
         if not target.exists():
-            target.write_text(json.dumps([], indent=2) + "\n", encoding="utf-8")
+            _atomic_write_text(target, json.dumps([], indent=2) + "\n")
             created_files.append(name)
 
     # Create empty advisor + environment + scout cache files
     for name in ("advice.json", "environment.json", "scout.json"):
         target = evonest_dir / name
         if not target.exists():
-            target.write_text(json.dumps({}, indent=2) + "\n", encoding="utf-8")
+            _atomic_write_text(target, json.dumps({}, indent=2) + "\n")
             created_files.append(name)
 
     # Update .gitignore
