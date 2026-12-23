@@ -1,6 +1,7 @@
 # Self-Evolution — Running Evonest on Evonest
 
-Evonest runs on itself, through the same cycle as every other project. Dogfooding is a first-class use case.
+For contributors: how to run Evonest on its own code. It works as in any other project; read the
+[Quick Start](../README.md#quick-start) first.
 
 ## Setup
 
@@ -22,7 +23,8 @@ Set at least these boundaries in it:
 - .codex-plugin/
 ```
 
-These protect the plugin manifests, built-in personas, and the evolution data itself from being auto-modified.
+They cover the plugin manifests, the built-in personas, and Evonest's own data. Boundaries are an
+instruction to the agent, not a technical lock: check each commit.
 
 ## Running analysis
 
@@ -30,10 +32,7 @@ These protect the plugin manifests, built-in personas, and the evolution data it
 # From the evonest/ package directory
 uv run evonest analyze .
 
-# Or via MCP tool
-evonest_analyze(project="/path/to/evonest")
-
-# All personas (broader coverage)
+# All personas (one agent run for each of the 20)
 uv run evonest analyze . --all-personas
 ```
 
@@ -61,7 +60,7 @@ evonest_evolve(project="...", resume=False)  # cancel
   { "verify": { "test": "uv run pytest" } }
   ```
 - **Type safety**: proposals touching `core/` should pass `uv run mypy src/evonest/`
-- **Boundaries**: double-check `identity.md` Boundaries before running evolve — the engine will respect them but verify they're complete
+- **Boundaries**: check that the list in `identity.md` is complete before running evolve
 
 ## Workflow
 
@@ -69,4 +68,5 @@ evonest_evolve(project="...", resume=False)  # cancel
 analyze → review proposals → improve one → verify tests pass → repeat
 ```
 
-Not every proposal needs to be executed immediately. The `proposals/` queue accumulates — pick the ones that align with the current phase.
+Not every proposal has to be carried out. They stay in `.noory/evonest/proposals/`; delete those you do
+not want.
