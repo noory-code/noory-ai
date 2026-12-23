@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 import tarfile
+from datetime import datetime
 
 import pytest
 
@@ -181,6 +182,24 @@ def test_import_restores_when_an_index_file_cannot_be_moved(
         _import(out, tmp_state.state_dir)
     assert tmp_state.graph_dir.read_text(encoding="utf-8") == "old graph"
     assert tmp_state.vec_db.read_text(encoding="utf-8") == "old vec"
+
+
+def test_two_imports_within_one_second_both_work(tmp_path, tmp_state, monkeypatch) -> None:
+    class FrozenClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 1, 2, 3, 4, 5, tzinfo=tz)
+
+    tmp_state.vec_db.write_text("old", encoding="utf-8")
+    out = _snapshot(tmp_path)
+    monkeypatch.setattr(snap, "datetime", FrozenClock)
+
+    _import(out, tmp_state.state_dir)
+    _import(out, tmp_state.state_dir)
+
+    first, second = sorted(tmp_state.state_dir.parent.glob("rag.bak-*"))
+    assert (first / "vec.db").read_text(encoding="utf-8") == "old"
+    assert (second / "vec.db").read_text(encoding="utf-8") == "new vec.db"
 
 
 def test_import_refuses_a_damaged_snapshot(tmp_path, tmp_state) -> None:

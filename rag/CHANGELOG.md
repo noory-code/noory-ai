@@ -65,6 +65,8 @@
   was not affected.
 - Fix `graph.expand_depth` above 4 being accepted and then failing every search with "out of range".
   `rag_set_settings` now refuses it and names the limit; a value saved earlier is read as 4.
+- Fix a second `/rag:rag-import` within the same second failing with "File exists". Its backup folder
+  now gets a numbered name (`rag.bak-<time>-2`).
 
 All notable changes to this plugin are documented here.
 

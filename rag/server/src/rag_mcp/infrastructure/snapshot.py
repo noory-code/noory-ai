@@ -10,6 +10,7 @@ It replaces those four members only and moves the previous ones to a backup.
 from __future__ import annotations
 
 import gzip
+import itertools
 import json
 import shutil
 import tarfile
@@ -114,6 +115,22 @@ def _index_entries(state_dir: Path) -> list[Path]:
     ]
 
 
+def _make_backup_dir(state_dir: Path) -> Path:
+    """Create ``rag.bak-<time>``, or ``rag.bak-<time>-2`` and so on for further
+    imports within the same second."""
+    base = f"{state_dir.name}.bak-{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}"
+    for n in itertools.count(1):
+        backup = state_dir.with_name(base if n == 1 else f"{base}-{n}")
+        try:
+            backup.mkdir()
+        except FileExistsError:
+            continue
+        # The backup sits outside the ignored state dir and holds document text.
+        (backup / ".gitignore").write_text("*\n", encoding="utf-8")
+        return backup
+    raise AssertionError("unreachable")
+
+
 def _verify_checksum(in_path: Path) -> None:
     """Read the whole archive once. ``tarfile`` stops at the last member and never
     reaches the gzip checksum, so it would unpack a damaged ``vec.db`` in silence."""
@@ -172,20 +189,15 @@ def import_snapshot(
     _verify_checksum(in_path)
 
     replaced = _index_entries(state_dir) if state_dir.exists() else []
-    backup = state_dir.with_suffix(
-        state_dir.suffix + ".bak-" + datetime.now(UTC).strftime("%Y%m%d%H%M%S")
-    )
-    if replaced:
-        backup.mkdir()
-        # The backup sits outside the ignored state dir and holds document text.
-        (backup / ".gitignore").write_text("*\n", encoding="utf-8")
+    backup = _make_backup_dir(state_dir) if replaced else None
 
     state_dir.mkdir(parents=True, exist_ok=True)
     moved: list[Path] = []
     try:
-        for entry in replaced:
-            shutil.move(str(entry), str(backup / entry.name))
-            moved.append(entry)
+        if backup is not None:
+            for entry in replaced:
+                shutil.move(str(entry), str(backup / entry.name))
+                moved.append(entry)
         with tarfile.open(in_path, "r:gz") as tar:
             members = [m for m in tar.getmembers() if _is_index_member(m)]
             tar.extractall(path=state_dir, members=members, filter="data")
@@ -196,9 +208,9 @@ def import_snapshot(
                     shutil.rmtree(entry)
                 else:
                     entry.unlink()
-        for entry in moved:
-            shutil.move(str(backup / entry.name), str(entry))
-        if replaced:
+        if backup is not None:
+            for entry in moved:
+                shutil.move(str(backup / entry.name), str(entry))
             shutil.rmtree(backup, ignore_errors=True)
         raise
     return header
