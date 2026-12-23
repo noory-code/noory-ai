@@ -117,6 +117,11 @@ Needs the Pencil app with its MCP server connected, and Python 3.
 
 **Install:** Claude Code: `/plugin install pencil-m3-flutter@noory-ai` · Codex: `codex plugin add pencil-m3-flutter@noory-ai`
 
+## No longer offered
+
+**Distill** left this repository in July 2026 and gets no updates here. If you still have it,
+uninstall it: `/plugin uninstall distill@noory-ai` in Claude Code.
+
 ## Also in this repository
 
 [ai-instructions/](ai-instructions/) is a guidebook on writing instructions for AI. It is written in
