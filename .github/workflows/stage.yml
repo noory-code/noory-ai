@@ -14,6 +14,9 @@ on:
       - ".github/scripts/unittest_shard.py"
       - ".github/workflows/stage.yml"
 
+permissions:
+  contents: read
+
 # The scripts suite takes about nine minutes on Windows in one job, so each
 # OS/Python pair splits both suites into shards. A git or Python process costs
 # Windows thirty to forty times what it costs ubuntu, so Windows takes

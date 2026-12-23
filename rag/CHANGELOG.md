@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The MCP server starts with `python -P` on both hosts, so its code is loaded from the plugin only,
+  whatever the open project contains.
 - Plugin description: Codex users did not see that development is paused. Both hosts now show it,
   followed by what the plugin does in plain words.
 - Pause development. No new features or releases are planned; the plugin stays installable and

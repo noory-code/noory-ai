@@ -213,11 +213,11 @@
     <div class="card pad-md muted">Stage Board 데이터를 불러오는 중입니다...</div>
   </div>
 
-  <div id="record-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event)">
+  <div id="record-modal" class="modal-backdrop hidden">
     <div class="modal-panel">
       <div class="row-between">
         <span id="modal-path" class="mono muted"></span>
-        <button type="button" class="btn" onclick="closeRecordModal()">닫기</button>
+        <button type="button" class="btn" data-act="closeRecord">닫기</button>
       </div>
       <pre id="modal-content" class="md-view"></pre>
     </div>
@@ -373,7 +373,8 @@ container holding the app. Specify either width or maxWidth, and either height o
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
       }
 
       function allWorkItems() {
@@ -535,12 +536,9 @@ container holding the app. Specify either width or maxWidth, and either height o
         }
       }
 
-      window.closeRecordModal = function () {
+      function closeRecordModal() {
         document.getElementById("record-modal").classList.add("hidden");
-      };
-      window.closeModalOnBackdrop = function (event) {
-        if (event.target && event.target.id === "record-modal") window.closeRecordModal();
-      };
+      }
 
       async function attachWorkToChat(cardId) {
         const item = allWorkItems().find((x) => x.id === cardId);
@@ -617,7 +615,7 @@ container holding the app. Specify either width or maxWidth, and either height o
         const expanded = !!state.expandedActions[item.id];
         return `
           <div class="work-card ${selected ? "selected" : ""}">
-            <div class="clickable stack-sm" onclick="window._st.selectCard('${esc(item.id)}')">
+            <div class="clickable stack-sm" data-act="selectCard" data-arg="${esc(item.id)}">
               <div class="row-between">
                 <div class="row-wrap">
                   ${scaleBadge(item.scale)}
@@ -638,17 +636,17 @@ container holding the app. Specify either width or maxWidth, and either height o
             ${actions.length ? `
               <div class="divider-top stack-sm">
                 <div class="row-between">
-                  <button type="button" class="btn mono" onclick="window._st.toggleActions('${esc(item.id)}', event)">
+                  <button type="button" class="btn mono" data-act="toggleActions" data-arg="${esc(item.id)}">
                     Actions ${doneActions}/${actions.length} ${expanded ? "▾" : "▸"}
                   </button>
-                  <button type="button" class="btn tone-info" onclick="window._st.openDrilldown('${esc(item.id)}', event)">
+                  <button type="button" class="btn tone-info" data-act="openDrilldown" data-arg="${esc(item.id)}">
                     Action 보드 →
                   </button>
                 </div>
                 ${expanded ? `
                   <div class="stack-sm">
                     ${actions.map((act) => `
-                      <button type="button" onclick="window._st.selectCard('${esc(act.id)}', event)"
+                      <button type="button" data-act="selectCard" data-arg="${esc(act.id)}"
                         class="work-card clickable ${state.selectedWorkId === act.id ? "selected" : ""}" style="padding:6px 8px">
                         <div class="row-between">
                           <div class="row-wrap">
@@ -688,7 +686,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                   ${scaleBadge(sel.scale)}
                   <span class="mono" style="font-weight:600;color:var(--st-info)">${esc(sel.id)}</span>
                   <span class="pill mono">${esc(sel.scale)}</span>
-                  ${sel.milestone ? `<button type="button" class="pill pill-btn mono tone-info" onclick="window._st.openMilestone('${esc(sel.milestone)}')">${esc(sel.milestone)}</button>` : ""}
+                  ${sel.milestone ? `<button type="button" class="pill pill-btn mono tone-info" data-act="openMilestone" data-arg="${esc(sel.milestone)}">${esc(sel.milestone)}</button>` : ""}
                   ${statusPill(sel.status)}
                   ${waitingPill(sel)}
                 </div>
@@ -698,15 +696,15 @@ container holding the app. Specify either width or maxWidth, and either height o
                 </div>
               </div>
               <div class="row-wrap">
-                ${actions.length && !state.drilldownStoryId ? `<button type="button" class="btn tone-info" onclick="window._st.openDrilldown('${esc(sel.id)}', event)">Action 보드 (${actions.length})</button>` : ""}
-                ${sel.path ? `<button type="button" class="btn" onclick="window._st.openFile('${esc(sel.path)}', '${esc(sel.fileUri)}')">파일 열기</button>` : ""}
-                ${state.caps.updateModelContext ? `<button type="button" class="btn btn-primary" onclick="window._st.attachCard('${esc(sel.id)}')">채팅에 컨텍스트 첨부</button>` : ""}
+                ${actions.length && !state.drilldownStoryId ? `<button type="button" class="btn tone-info" data-act="openDrilldown" data-arg="${esc(sel.id)}">Action 보드 (${actions.length})</button>` : ""}
+                ${sel.path ? `<button type="button" class="btn" data-act="openFile" data-arg="${esc(sel.path)}" data-arg2="${esc(sel.fileUri)}">파일 열기</button>` : ""}
+                ${state.caps.updateModelContext ? `<button type="button" class="btn btn-primary" data-act="attachCard" data-arg="${esc(sel.id)}">채팅에 컨텍스트 첨부</button>` : ""}
               </div>
             </div>
             ${sel.waitingReason ? `
               <div class="subcard pad-sm row-between ${sel.status === "blocked" ? "tone-danger" : "tone-warning"}">
                 <span><strong>${sel.status === "blocked" ? "Blocked:" : "Waiting:"}</strong> ${esc(sel.waitingReason)}</span>
-                ${sel.waitingKind === "question" ? `<button type="button" class="btn" onclick="window._st.openQuestions()">질문 열기</button>` : ""}
+                ${sel.waitingKind === "question" ? `<button type="button" class="btn" data-act="openQuestions">질문 열기</button>` : ""}
               </div>
             ` : ""}
             ${sel.scale === "action" ? `
@@ -758,7 +756,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                     <span class="pill mono tone-info">${esc(t.id)}</span>
                     ${statusPill(t.status)}
                   </div>
-                  ${t.path ? `<button type="button" class="btn" onclick="window._st.openFile('${esc(t.path)}', '${esc(t.fileUri)}')">파일 열기</button>` : ""}
+                  ${t.path ? `<button type="button" class="btn" data-act="openFile" data-arg="${esc(t.path)}" data-arg2="${esc(t.fileUri)}">파일 열기</button>` : ""}
                 </div>
                 <h2 class="title-sm">${esc(t.title)}</h2>
                 <p class="muted" style="margin:0">${esc(t.intent)}</p>
@@ -779,7 +777,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                         ${statusPill(m.status)}
                         ${m.period ? `<span class="pill mono">${esc(m.period)}</span>` : ""}
                       </div>
-                      <button type="button" class="btn btn-primary" onclick="window._st.openMilestone('${esc(m.id)}')">칸반에서 보기 →</button>
+                      <button type="button" class="btn btn-primary" data-act="openMilestone" data-arg="${esc(m.id)}">칸반에서 보기 →</button>
                     </div>
                     <h3 class="title-sm">${esc(m.title)}</h3>
                     <p class="muted" style="margin:0">${esc(m.purpose)}</p>
@@ -805,7 +803,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                 <div class="title-sm">완료 / 기타 마일스톤 (${closed.length})</div>
                 <div class="grid-4">
                   ${closed.map((m) => `
-                    <div class="subcard pad-sm stack-sm clickable" onclick="window._st.openFile('${esc(m.path)}', '${esc(m.fileUri)}')">
+                    <div class="subcard pad-sm stack-sm clickable" data-act="openFile" data-arg="${esc(m.path)}" data-arg2="${esc(m.fileUri)}">
                       <div class="row-between">
                         <span class="mono" style="color:var(--st-info);font-weight:600">${esc(m.id)}</span>
                         ${statusPill(m.status)}
@@ -841,13 +839,13 @@ container holding the app. Specify either width or maxWidth, and either height o
             <div class="row-between">
               <div class="row-wrap">
                 <span class="muted" style="font-weight:600">Milestone:</span>
-                <button type="button" class="pill pill-btn ${state.milestoneFilter === "all" ? "tone-info" : ""}" onclick="window._st.setMilestone('all')">전체</button>
+                <button type="button" class="pill pill-btn ${state.milestoneFilter === "all" ? "tone-info" : ""}" data-act="setMilestone" data-arg="all">전체</button>
                 ${activeMilestones.map((m) => `
-                  <button type="button" class="pill pill-btn mono ${state.milestoneFilter === m.id ? "tone-info" : ""}" onclick="window._st.setMilestone('${esc(m.id)}')">${esc(m.id)}</button>
+                  <button type="button" class="pill pill-btn mono ${state.milestoneFilter === m.id ? "tone-info" : ""}" data-act="setMilestone" data-arg="${esc(m.id)}">${esc(m.id)}</button>
                 `).join("")}
-                <button type="button" class="pill pill-btn ${state.milestoneFilter === "none" ? "tone-info" : ""}" onclick="window._st.setMilestone('none')">마일스톤 없음</button>
+                <button type="button" class="pill pill-btn ${state.milestoneFilter === "none" ? "tone-info" : ""}" data-act="setMilestone" data-arg="none">마일스톤 없음</button>
               </div>
-              <button type="button" class="btn" onclick="window._st.setTab('roadmap')">Roadmap 보기 →</button>
+              <button type="button" class="btn" data-act="setTab" data-arg="roadmap">Roadmap 보기 →</button>
             </div>
             ${selectedMilestone ? `
               <div class="subcard pad-sm row-between">
@@ -858,7 +856,7 @@ container holding the app. Specify either width or maxWidth, and either height o
             ${drillStory ? `
               <div class="subcard pad-sm row-between tone-info">
                 <div class="row-wrap">
-                  <button type="button" class="btn" onclick="window._st.exitDrilldown()">← 전체 보드</button>
+                  <button type="button" class="btn" data-act="exitDrilldown">← 전체 보드</button>
                   <span class="mono" style="font-weight:600">${esc(drillStory.id)} Actions</span>
                   <span>${esc(drillStory.title)}</span>
                 </div>
@@ -868,8 +866,8 @@ container holding the app. Specify either width or maxWidth, and either height o
               <div class="row-between">
                 ${!state.isNarrow ? `
                   <div class="row-wrap">
-                    <button type="button" class="btn ${state.boardMode === "swimlane" ? "btn-primary" : ""}" onclick="window._st.setBoardMode('swimlane')">에픽 스윔레인</button>
-                    <button type="button" class="btn ${state.boardMode === "flat" ? "btn-primary" : ""}" onclick="window._st.setBoardMode('flat')">플랫 칸반</button>
+                    <button type="button" class="btn ${state.boardMode === "swimlane" ? "btn-primary" : ""}" data-act="setBoardMode" data-arg="swimlane">에픽 스윔레인</button>
+                    <button type="button" class="btn ${state.boardMode === "flat" ? "btn-primary" : ""}" data-act="setBoardMode" data-arg="flat">플랫 칸반</button>
                   </div>
                 ` : `<div></div>`}
                 <input id="board-search" class="input" type="search" value="${esc(state.boardQuery)}" placeholder="ID·제목·scope 검색..." />
@@ -889,7 +887,7 @@ container holding the app. Specify either width or maxWidth, and either height o
             <section class="card pad-md stack-sm">
               <div class="row-wrap">
                 ${paneTabs.map((t) => `
-                  <button type="button" class="pill pill-btn ${state.paneColumn === t.id ? (t.id === "waiting" ? "tone-warning" : "tone-info") : ""}" onclick="window._st.setPaneCol('${t.id}')">${esc(t.label)}</button>
+                  <button type="button" class="pill pill-btn ${state.paneColumn === t.id ? (t.id === "waiting" ? "tone-warning" : "tone-info") : ""}" data-act="setPaneCol" data-arg="${t.id}">${esc(t.label)}</button>
                 `).join("")}
               </div>
               <div class="stack-sm">
@@ -905,7 +903,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                   <span style="font-weight:600">Waiting 레인 — 사람 결정·실기 확인 대기</span>
                   <span class="pill mono ${waitingCards.length ? "tone-warning" : ""}">${waitingCards.length}건</span>
                 </div>
-                <button type="button" class="btn" onclick="window._st.toggleWaiting()">${state.waitingExpanded ? "접기" : "펼치기"}</button>
+                <button type="button" class="btn" data-act="toggleWaiting">${state.waitingExpanded ? "접기" : "펼치기"}</button>
               </div>
               ${state.waitingExpanded ? (
                 waitingCards.length
@@ -944,7 +942,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                   <section class="card stack-sm" style="overflow:hidden">
                     <div class="subcard pad-sm row-between ${lane.epic && state.selectedWorkId === lane.epic.id ? "selected" : ""}" style="border-radius:0;border:0;border-bottom:1px solid var(--st-border-2)">
                       ${lane.epic ? `
-                        <div class="row-wrap clickable" onclick="window._st.selectCard('${esc(lane.epic.id)}')">
+                        <div class="row-wrap clickable" data-act="selectCard" data-arg="${esc(lane.epic.id)}">
                           ${scaleBadge("epic")}
                           <span class="mono" style="color:var(--st-info);font-weight:600">${esc(lane.epic.id)}</span>
                           ${statusPill(lane.epic.status)}
@@ -1016,8 +1014,8 @@ container holding the app. Specify either width or maxWidth, and either height o
                     ${q.owner ? `<span class="pill">소유자: ${esc(q.owner)}</span>` : ""}
                   </div>
                   <div class="row-wrap">
-                    ${(q.workItems || []).map((wid) => `<button type="button" class="btn mono tone-info" onclick="window._st.jumpCard('${esc(wid)}')">${esc(wid)}</button>`).join("")}
-                    ${q.path ? `<button type="button" class="btn" onclick="window._st.openFile('${esc(q.path)}', '${esc(q.fileUri)}')">파일 열기</button>` : ""}
+                    ${(q.workItems || []).map((wid) => `<button type="button" class="btn mono tone-info" data-act="jumpCard" data-arg="${esc(wid)}">${esc(wid)}</button>`).join("")}
+                    ${q.path ? `<button type="button" class="btn" data-act="openFile" data-arg="${esc(q.path)}" data-arg2="${esc(q.fileUri)}">파일 열기</button>` : ""}
                   </div>
                 </div>
                 <h2 class="title-sm">${esc(q.title)}</h2>
@@ -1025,7 +1023,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                 ${(q.options && q.options.length) ? `
                   <div class="grid-2">
                     ${q.options.map((opt) => `
-                      <button type="button" onclick="window._st.selectOpt('${esc(q.id)}', '${esc(opt.key)}')"
+                      <button type="button" data-act="selectOpt" data-arg="${esc(q.id)}" data-arg2="${esc(opt.key)}"
                         class="work-card clickable ${chosen === opt.key ? "selected" : ""}">
                         <div class="row-between">
                           <strong>${esc(opt.label)}</strong>
@@ -1038,7 +1036,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                   ${state.caps.message ? `
                     <div class="row-between divider-top">
                       <span class="muted">선택한 안을 채팅창에 바로 전달합니다.</span>
-                      <button type="button" class="btn btn-primary" onclick="window._st.sendQuestion('${esc(q.id)}')">채팅에 결정 전달</button>
+                      <button type="button" class="btn btn-primary" data-act="sendQuestion" data-arg="${esc(q.id)}">채팅에 결정 전달</button>
                     </div>
                   ` : ""}
                 ` : ""}
@@ -1055,7 +1053,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                 </div>
                 <div class="row-wrap">
                   ${(o.workItems || []).map((wid) => `<span class="pill mono">${esc(wid)}</span>`).join("")}
-                  ${o.path ? `<button type="button" class="btn" onclick="window._st.openFile('${esc(o.path)}', '${esc(o.fileUri)}')">파일 열기</button>` : ""}
+                  ${o.path ? `<button type="button" class="btn" data-act="openFile" data-arg="${esc(o.path)}" data-arg2="${esc(o.fileUri)}">파일 열기</button>` : ""}
                 </div>
               </div>
               <div style="font-weight:600">${esc(o.title)}</div>
@@ -1071,7 +1069,7 @@ container holding the app. Specify either width or maxWidth, and either height o
               <div class="row-between">
                 <span class="muted mono">through: ${esc(rulesObj.through || "-")} · ${filtered.length}/${allRules.length}건</span>
                 <div class="row-wrap">
-                  ${rulesObj.path ? `<button type="button" class="btn" onclick="window._st.openFile('${esc(rulesObj.path)}', '${esc(rulesObj.fileUri)}')">파일 열기</button>` : ""}
+                  ${rulesObj.path ? `<button type="button" class="btn" data-act="openFile" data-arg="${esc(rulesObj.path)}" data-arg2="${esc(rulesObj.fileUri)}">파일 열기</button>` : ""}
                   <input id="rule-search" class="input" type="search" value="${esc(state.ruleQuery)}" placeholder="후보 검색..." />
                 </div>
               </div>
@@ -1102,7 +1100,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                   </div>
                   <div class="row-wrap">
                     ${statusPill(dec.status)}
-                    ${dec.path ? `<button type="button" class="btn" onclick="window._st.openFile('${esc(dec.path)}', '${esc(dec.fileUri)}')">열기</button>` : ""}
+                    ${dec.path ? `<button type="button" class="btn" data-act="openFile" data-arg="${esc(dec.path)}" data-arg2="${esc(dec.fileUri)}">열기</button>` : ""}
                   </div>
                 </div>
               `).join("") || `<div class="muted">결정 기록이 없습니다.</div>`}
@@ -1113,7 +1111,7 @@ container holding the app. Specify either width or maxWidth, and either height o
         return `
           <div class="stack">
             <div class="row-wrap">
-              ${tabs.map((t) => `<button type="button" class="btn ${state.drawerTab === t.id ? "btn-primary" : ""}" onclick="window._st.setDrawerTab('${t.id}')">${esc(t.label)}</button>`).join("")}
+              ${tabs.map((t) => `<button type="button" class="btn ${state.drawerTab === t.id ? "btn-primary" : ""}" data-act="setDrawerTab" data-arg="${t.id}">${esc(t.label)}</button>`).join("")}
             </div>
             ${body}
           </div>
@@ -1173,7 +1171,7 @@ container holding the app. Specify either width or maxWidth, and either height o
                   <h2 class="title-sm">Stage 구조 점검 (audit_stage.py)</h2>
                   <div class="muted">현재 대상: ${esc(snap.projectRoot)}</div>
                 </div>
-                <button type="button" class="btn btn-primary" onclick="window._st.runAudit()">실시간 Audit 실행</button>
+                <button type="button" class="btn btn-primary" data-act="runAudit">실시간 Audit 실행</button>
               </div>
               ${a ? `
                 <div class="subcard pad-sm stack-sm">
@@ -1237,19 +1235,19 @@ container holding the app. Specify either width or maxWidth, and either height o
                 <span class="pill mono tone-info">v${esc((snap.hosts && snap.hosts.version) || "0.70.0")}</span>
               </div>
               <div class="row-wrap">
-                <button type="button" class="btn" onclick="window._st.toggleRootPicker()">경로 지정</button>
-                <button type="button" class="btn" onclick="window._st.refresh()">새로고침</button>
+                <button type="button" class="btn" data-act="toggleRootPicker">경로 지정</button>
+                <button type="button" class="btn" data-act="refresh">새로고침</button>
               </div>
             </div>
             ${state.showRootPicker ? `
               <div class="subcard pad-sm row-between">
                 <input id="root-path-input" class="input" style="flex:1" type="text" value="${esc(state.customRootInput)}" placeholder="/path/to/project" />
-                <button type="button" class="btn btn-primary" onclick="window._st.applyRoot()">이 경로로 불러오기</button>
+                <button type="button" class="btn btn-primary" data-act="applyRoot">이 경로로 불러오기</button>
               </div>
             ` : ""}
             <div class="divider-top row-between">
               <div class="row-wrap">
-                ${tabs.map((t) => `<button type="button" class="btn ${state.mainTab === t.id ? "btn-primary" : ""}" onclick="window._st.setTab('${t.id}')">${esc(t.label)}</button>`).join("")}
+                ${tabs.map((t) => `<button type="button" class="btn ${state.mainTab === t.id ? "btn-primary" : ""}" data-act="setTab" data-arg="${t.id}">${esc(t.label)}</button>`).join("")}
               </div>
               <div class="row-wrap">
                 <span class="pill mono tone-warning">Waiting ${waitingCount}</span>
@@ -1261,7 +1259,7 @@ container holding the app. Specify either width or maxWidth, and either height o
           ${state.banner ? `
             <div class="card pad-sm row-between tone-${esc(state.banner.tone)}">
               <span>${esc(state.banner.text)}</span>
-              <button type="button" class="btn" onclick="window._st.clearBanner()">닫기</button>
+              <button type="button" class="btn" data-act="clearBanner">닫기</button>
             </div>
           ` : ""}
 
@@ -1294,7 +1292,9 @@ container holding the app. Specify either width or maxWidth, and either height o
         }
       }
 
-      window._st = {
+      // Markup names an action and carries record values only as data attributes; no value
+      // from a record is ever part of code.
+      const actions = {
         setTab: (t) => { state.mainTab = t; render(); },
         setDrawerTab: (t) => { state.drawerTab = t; render(); },
         setBoardMode: (m) => { state.boardMode = m; render(); },
@@ -1302,7 +1302,7 @@ container holding the app. Specify either width or maxWidth, and either height o
         openMilestone: (m) => { state.milestoneFilter = m; state.drilldownStoryId = null; state.mainTab = "board"; render(); },
         toggleWaiting: () => { state.waitingExpanded = !state.waitingExpanded; render(); },
         setPaneCol: (c) => { state.paneColumn = c; render(); },
-        selectCard: (id, ev) => { if (ev) ev.stopPropagation(); state.selectedWorkId = id; render(); },
+        selectCard: (id) => { state.selectedWorkId = id; render(); },
         jumpCard: (id) => {
           const item = allWorkItems().find((x) => x.id === id);
           state.mainTab = item && item.zone === "archive" ? "archive" : "board";
@@ -1312,8 +1312,8 @@ container holding the app. Specify either width or maxWidth, and either height o
           state.selectedWorkId = id;
           render();
         },
-        toggleActions: (id, ev) => { if (ev) ev.stopPropagation(); state.expandedActions[id] = !state.expandedActions[id]; render(); },
-        openDrilldown: (id, ev) => { if (ev) ev.stopPropagation(); state.drilldownStoryId = id; state.selectedWorkId = id; render(); },
+        toggleActions: (id) => { state.expandedActions[id] = !state.expandedActions[id]; render(); },
+        openDrilldown: (id) => { state.drilldownStoryId = id; state.selectedWorkId = id; render(); },
         exitDrilldown: () => { state.drilldownStoryId = null; render(); },
         openQuestions: () => { state.mainTab = "drawers"; state.drawerTab = "questions"; render(); },
         selectOpt: (qid, key) => { state.selectedOptions[qid] = key; render(); },
@@ -1324,8 +1324,20 @@ container holding the app. Specify either width or maxWidth, and either height o
         refresh: () => refreshSnapshot(),
         toggleRootPicker: () => { state.showRootPicker = !state.showRootPicker; render(); },
         applyRoot: () => refreshSnapshot(state.customRootInput),
-        clearBanner: () => setBanner(null, "")
+        clearBanner: () => setBanner(null, ""),
+        closeRecord: () => closeRecordModal()
       };
+
+      document.addEventListener("click", (event) => {
+        if (event.target.id === "record-modal") {
+          closeRecordModal();
+          return;
+        }
+        const el = event.target.closest("[data-act]");
+        if (el && Object.prototype.hasOwnProperty.call(actions, el.dataset.act)) {
+          actions[el.dataset.act](el.dataset.arg, el.dataset.arg2);
+        }
+      });
 
       window.addEventListener("resize", () => {
         const narrow = window.innerWidth <= 760;

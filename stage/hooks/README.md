@@ -82,6 +82,8 @@ re-read, not to stop you.
 - `sessions/<session_id>.md` — one Stop handoff per session; SessionStart injects the most recent handoff, plus any others sharing its mtime (two sessions can Stop in the same coarse-resolution tick), and Stop prunes to the newest 5. The just-written summary is pinned, and files younger than a day are never pruned (under cross-host clock skew the cap is soft for at most a day rather than losing a live session's handoff).
 - `question-ack/<session_id>` — the question-gate reminder marker is per session; SessionStart removes markers older than a day (abandoned sessions).
 
+Hooks reach these folders only through `stage_runtime_paths.py`. A folder is used when `.stage/.runtime/` and the folder itself are real folders, and a file when it is a regular file; a link (a symlink, or a junction on Windows) is refused, so a hook never reads, writes, or deletes behind one. A refused path turns off that one feature and nothing else: Stop says which path kept the summary from being saved, the promotion gate names the path in its denial, and the question reminder and the model-usage record are skipped. `.stage` itself may be a link. One that stays inside the project is followed; one that leaves the project is followed when git does not track it, and refused when git tracks it or cannot answer. Outside a git checkout, a `.stage` link out of the project is followed.
+
 The session dimension comes from the `session_id` field both hosts send in hook stdin; a payload without it falls back to a shared `default` slot.
 
 ## Limits

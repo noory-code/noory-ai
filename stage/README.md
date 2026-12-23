@@ -56,6 +56,14 @@ Stage creates a `.stage/` directory inside the project and connects three axes.
   every language identically. The Stage setting owns `.stage/` document language; host
   instructions own everything outside `.stage/`.
 
+## Projects you trust
+
+When you ask Stage to close, review, or drive work, it runs commands the project itself wrote
+down: the `acceptance` commands in its work cards, and the review, executor, preflight, and reaper
+commands in `.stage/settings.json` or `.stage/settings.jsonc`. They run with your permissions, just
+as `make test` would. Do this only in a project you trust, and in one that came from someone else,
+read those commands first.
+
 ## Hooks
 
 Stage ships one core hook engine in `hooks/` used by all three hosts: Claude Code and Codex run `hooks/hooks.json`, and Antigravity runs plugin-root `hooks.json` via `hooks/agy_adapter.py`.

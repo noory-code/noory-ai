@@ -36,7 +36,7 @@ def _load_model(model_name: str) -> object:
     _refuse_model_from_project(model_name)
     from sentence_transformers import SentenceTransformer
 
-    model = SentenceTransformer(model_name)
+    model = SentenceTransformer(model_name, trust_remote_code=False)
     _MODEL_CACHE[model_name] = model
     return model
 

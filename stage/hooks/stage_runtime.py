@@ -25,6 +25,14 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     entry_relative_to_workspace,
     path_targets_stage_archive,
 )
+from stage_runtime_paths import (  # noqa: E402  (after sys.path bootstrap)
+    is_link,
+    is_plain_file,
+    is_writable_slot,
+    runtime_dir,
+    runtime_files,
+    runtime_refusal,
+)
 import stage_roadmap  # noqa: E402
 import stage_roadmap_closure  # noqa: E402
 import stage_topology  # noqa: E402
@@ -49,8 +57,10 @@ def runtime_slot_name(value: str) -> str:
     return cleaned or "default"
 
 
-def intents_root(stage_root: Path) -> Path:
-    return stage_root / ".runtime" / "intents"
+INTENTS_DIR = "intents"
+SESSIONS_DIR = "sessions"
+QUESTION_ACK_DIR = "question-ack"
+RETIRED_PURPOSE_ACK_DIR = "purpose-ack"
 
 
 def pending_intent_files_for_work_item(
@@ -58,11 +68,7 @@ def pending_intent_files_for_work_item(
 ) -> list[Path]:
     """Return pending intent files owned by one work item."""
 
-    prefix = f"{runtime_slot_name(work_item)}--"
-    try:
-        return sorted(intents_root(stage_root).glob(f"{prefix}*.json"))
-    except OSError:
-        return []
+    return runtime_files(stage_root, INTENTS_DIR, f"{runtime_slot_name(work_item)}--*.json")
 
 
 def delete_pending_intents_for_work_item(
@@ -86,9 +92,11 @@ def migrate_legacy_runtime(stage_root: Path) -> None:
     `promote-intent.json` or a `session-summary.md`; ignoring them would deny a
     legitimately prepared promotion or drop the last handoff.
     """
-    runtime = stage_root / ".runtime"
+    runtime = runtime_dir(stage_root)
+    if runtime is None:
+        return
     legacy_intent = runtime / "promote-intent.json"
-    if legacy_intent.exists():
+    if is_plain_file(legacy_intent):
         try:
             data = json.loads(legacy_intent.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -103,16 +111,17 @@ def migrate_legacy_runtime(stage_root: Path) -> None:
                     pass
     restore_stale_claims(stage_root)
     legacy_summary = runtime / "session-summary.md"
-    if legacy_summary.exists():
-        sessions = sessions_root(stage_root)
+    if is_plain_file(legacy_summary):
         try:
-            sessions.mkdir(parents=True, exist_ok=True)
+            sessions = runtime_dir(stage_root, SESSIONS_DIR, create=True)
+            if sessions is None:
+                return
             # Never overwrite or drop an existing handoff: a taken `legacy.md`
             # slot means a prior migration or a live session already owns it, so
             # claim a fresh numbered slot instead of unlinking the incoming one.
             target = sessions / "legacy.md"
             index = 1
-            while target.exists():
+            while target.exists() or is_link(target):
                 target = sessions / f"legacy-{index}.md"
                 index += 1
             legacy_summary.replace(target)
@@ -132,11 +141,7 @@ def restore_stale_claims(stage_root: Path) -> None:
     re-planted intent under the original name is authoritative — the stale
     claim is dropped instead, so one authorization never becomes two."""
     now = datetime.now(timezone.utc).timestamp()
-    try:
-        claims = list(intents_root(stage_root).glob("*.json.claim-*"))
-    except OSError:
-        return
-    for claim in claims:
+    for claim in runtime_files(stage_root, INTENTS_DIR, "*.json.claim-*"):
         try:
             if now - claim.stat().st_mtime <= CLAIM_RESTORE_AGE_SECONDS:
                 continue
@@ -169,11 +174,7 @@ def consume_claims_for(
     intent claimed by a concurrent run keeps its own reservation, and its
     fate is decided by its own post or the age-based restore."""
     requested = {entry_relative_to_workspace(path, workspace_root) for path in target_paths}
-    try:
-        claims = list(intents_root(stage_root).glob("*.json.claim-*"))
-    except OSError:
-        return
-    for claim in claims:
+    for claim in runtime_files(stage_root, INTENTS_DIR, "*.json.claim-*"):
         try:
             data = json.loads(claim.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -204,7 +205,6 @@ def write_intent_file(stage_root: Path, intent: dict[str, Any], path_value: str)
     with a DIFFERENT logical (item, path) pair falls through to a numbered
     suffix instead of overwriting someone else's pending authorization.
     """
-    root = intents_root(stage_root)
     try:
         workspace_root = stage_root.parent.resolve()
     except OSError:
@@ -216,9 +216,13 @@ def write_intent_file(stage_root: Path, intent: dict[str, Any], path_value: str)
     basename = runtime_slot_name(Path(normalized).name)[:40]
     base = f"{runtime_slot_name(item)}--{basename}-{digest}"
     try:
-        root.mkdir(parents=True, exist_ok=True)
+        root = runtime_dir(stage_root, INTENTS_DIR, create=True)
+        if root is None:
+            return None
         for index in range(20):
             target = root / (base + ("" if index == 0 else f"-{index}") + ".json")
+            if not is_writable_slot(target):
+                continue
             if target.exists():
                 try:
                     existing = json.loads(target.read_text(encoding="utf-8"))
@@ -242,12 +246,8 @@ def write_intent_file(stage_root: Path, intent: dict[str, Any], path_value: str)
 
 
 def read_intent_files(stage_root: Path) -> list[tuple[Path, dict[str, Any]]]:
-    try:
-        files = sorted(intents_root(stage_root).glob("*.json"))
-    except OSError:
-        return []
     intents: list[tuple[Path, dict[str, Any]]] = []
-    for path in files:
+    for path in runtime_files(stage_root, INTENTS_DIR, "*.json"):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -306,6 +306,9 @@ def promotion_blocker(
     stage_root = workspace_root / ".stage"
     intents = load_promotion_intents(stage_root)
     if not intents:
+        refusal = runtime_refusal(stage_root, INTENTS_DIR)
+        if refusal:
+            return f"Stage promotion gate violation: no promotion intent can be read. {refusal}."
         official_root = (
             ".stage/official/"
             if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4
@@ -619,49 +622,46 @@ QUESTION_ACK_MAX_AGE_SECONDS = 24 * 60 * 60
 def prune_question_ack_markers(stage_root: Path) -> None:
     """Prune question reminders and remove retired purpose reminder markers."""
     now = datetime.now(timezone.utc).timestamp()
-    root = stage_root / ".runtime" / "question-ack"
-    try:
-        markers = list(root.iterdir())
-    except OSError:
-        return
-    for marker in markers:
+    for marker in runtime_files(stage_root, QUESTION_ACK_DIR, "*"):
         try:
             if now - marker.stat().st_mtime > QUESTION_ACK_MAX_AGE_SECONDS:
                 marker.unlink()
         except OSError:
             pass
 
-    retired_root = stage_root / ".runtime" / "purpose-ack"
-    try:
-        retired_markers = list(retired_root.iterdir())
-    except OSError:
-        return
-    for marker in retired_markers:
+    for marker in runtime_files(stage_root, RETIRED_PURPOSE_ACK_DIR, "*"):
         try:
             marker.unlink()
         except OSError:
             pass
-    try:
-        retired_root.rmdir()
-    except OSError:
-        pass
+    retired_root = runtime_dir(stage_root, RETIRED_PURPOSE_ACK_DIR)
+    if retired_root is not None:
+        try:
+            retired_root.rmdir()
+        except OSError:
+            pass
 
 
 SESSION_SUMMARY_KEEP = 5
 
 
-def sessions_root(stage_root: Path) -> Path:
-    return stage_root / ".runtime" / "sessions"
+def write_session_summary(stage_root: Path, session: str, text: str) -> tuple[Path | None, str]:
+    """Write one session's handoff; returns its path, or None and why it was not written."""
+
+    folder = runtime_dir(stage_root, SESSIONS_DIR, create=True)
+    if folder is None:
+        return None, runtime_refusal(stage_root, SESSIONS_DIR) or "the folder is missing"
+    path = folder / f"{session}.md"
+    if not is_writable_slot(path):
+        return None, f"`.stage/.runtime/{SESSIONS_DIR}/{path.name}` is not a regular file"
+    path.write_text(text, encoding="utf-8")
+    return path, ""
 
 
 def summaries_by_recency(stage_root: Path) -> list[Path]:
     """Session summaries newest-first; per-file stat so a concurrently pruned file is skipped."""
     stamped: list[tuple[float, Path]] = []
-    try:
-        candidates = list(sessions_root(stage_root).glob("*.md"))
-    except OSError:
-        return []
-    for path in candidates:
+    for path in runtime_files(stage_root, SESSIONS_DIR, "*.md"):
         try:
             stamped.append((path.stat().st_mtime, path))
         except OSError:
