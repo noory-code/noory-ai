@@ -138,7 +138,8 @@ and is left out only when all of them land outside the workspace:
   may lead back, so the folder it names counts beside the one the shell was in.
 - A command with a subshell is taken apart: `a; (b; c) > d` is judged as `a; : > d` and as
   `a; b; c`, so a `cd` or an assignment in a subshell counts there alone. The `.stage` gates judge
-  the same texts. A command with a heredoc or `((…))` beside a subshell is judged whole.
+  the same texts. A command that also holds a heredoc, `((…))`, `case`, or a function is judged
+  whole.
 - `NAME=$(mktemp)` is a path in the temporary folder, unless the command sets `TMPDIR`. A `cd` there
   may fail, so the folder before it counts too.
 - A `cp`, `mv`, `tee`, `sed -i`, or `rm` inside a quoted `$(…)` is not a target; a redirect is.

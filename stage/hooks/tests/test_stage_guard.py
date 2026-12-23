@@ -877,6 +877,8 @@ class StageGuardTest(unittest.TestCase):
                 f"(cd {root.parent} && ls) && rm -rf .stage",
                 f"( ls; cd {root.parent} ); rm -rf .stage",
                 f"(cd {root.parent} && (ls)); rm -rf .stage",
+                f"(\ncd {root.parent}\ncd {root}\ncase x in\n  a) ls ;;\nesac\nrm -rf .stage\n)",
+                "(" * 600 + "ls" + ")" * 600 + "; rm -rf .stage",
                 f'(cd {root.parent} && grep "print(" a); rm -rf .stage',
             ):
                 with self.subTest(command=command):
@@ -3187,6 +3189,19 @@ class StageGuardTest(unittest.TestCase):
                 "a value a loop sets after the subshell that uses it": (
                     f'S={scratch}; for i in 1 2; do (echo x > "$S/a.py"); S=lib; done',
                     "Scope boundary crossed: lib/a.py.",
+                ),
+                "a case in a subshell": (
+                    f'S={scratch}\n(\n  S=lib\n  case "$1" in\n    a) ls ;;\n  esac\n'
+                    '  echo x > "$S/a.py"\n)',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a function whose body is a subshell": (
+                    f'S={scratch}\nw ()\n(\n  echo x > "$S/a.py"\n)\nS=lib\nw',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd to a pattern in the project": (
+                    f'cd {scratch}; cd {root.as_posix()}/sr*; echo x > a.py',
+                    "Scope boundary crossed: src/a.py.",
                 ),
                 "a cd back after one that may not have run": (
                     f'cd {scratch} || cd -; cd -; echo x > lib/a.py',

@@ -292,6 +292,8 @@ class _UnreadShell(Exception):
 
 
 SUBSHELL_LIMIT = 20
+# A `case` pattern ends in a parenthesis that opened nowhere; a function runs where it is called.
+UNSPLIT_RE = re.compile(r"\b(?:case|esac|function)\b|\(\s*\)")
 SUBSHELL_OPENERS = {"then", "do", "else", "elif", "if", "while", "until", "!", "time", "{"}
 
 
@@ -337,6 +339,8 @@ def _skip_word(text: str, position: int) -> int:
     """The position after the next piece of shell text: a comment, a quoted part, or a character."""
 
     char = text[position]
+    if text.startswith("<<<", position):
+        return position + 3
     if text.startswith("<<", position) or text.startswith("((", position):
         raise _UnreadShell
     if char == "#" and (position == 0 or text[position - 1] in " \t\n;&|("):
@@ -370,6 +374,8 @@ def _without_subshells(command: str) -> list[str]:
     certain stays as it is.
     """
 
+    if "(" not in command or UNSPLIT_RE.search(command):
+        return [command]
     texts: list[str] = []
     todo = [command]
     try:
@@ -384,7 +390,7 @@ def _without_subshells(command: str) -> list[str]:
             before, inside, after = text[: span[0]], text[span[0] + 1 : span[1] - 1], text[span[1] :]
             loops = re.search(r"\b(?:do|done)\b|[{}]", before + after) is not None
             todo += [f"{before}: {after}", f"{before}{inside}" + (f"\n{after}" if loops else "")]
-    except _UnreadShell:
+    except (_UnreadShell, RecursionError):
         return [command]
     return texts
 
@@ -896,6 +902,16 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
     return found
 
 
+def _matches(pattern: str) -> list[str] | None:
+    """The paths an absolute pattern matches now, or None when that is not looked up."""
+
+    folders = [part for part in Path(pattern).parts if re.search(r"[*?\[]", part)]
+    if not os.path.isabs(pattern) or len(folders) > 1 or re.search(r"\*\*|[{(\0]", pattern):
+        return None
+    found = list(itertools.islice(glob.iglob(pattern), MAX_MATCHES + 1))
+    return None if len(found) > MAX_MATCHES else found
+
+
 def _listed(word: str, name: str) -> list[str]:
     """The values one listed word gives the loop variable `name`.
 
@@ -907,11 +923,8 @@ def _listed(word: str, name: str) -> list[str]:
     plain = os.path.expanduser(word)
     if not re.search(r"[*?\[]", plain):
         return [plain]
-    folders = [part for part in Path(plain).parts if re.search(r"[*?\[]", part)]
-    if not os.path.isabs(plain) or len(folders) > 1 or re.search(r"\*\*|[{(\0]", plain):
-        return [plain, f"./${name}"]
-    found = list(itertools.islice(glob.iglob(plain), MAX_MATCHES + 1))
-    return [plain, f"./${name}"] if len(found) > MAX_MATCHES else [plain, *found]
+    found = _matches(plain)
+    return [plain, f"./${name}"] if found is None else [plain, *found]
 
 
 def _set_by_default(words: list[str]) -> list[tuple[str, str | None]]:
@@ -1476,7 +1489,12 @@ def _command_groups(
                 held = _dedup_dirs(held + tracker.anchors)
                 conditional = False
             back = RETURN_FOLDER_RE.match(operands[0]) if len(operands) == 1 else None
-            returns: list[Path] = []  # where `cd "$ROOT/lib"` or `cd "$OLDPWD"` may lead back to
+            # Where `cd "$ROOT/lib"`, `cd "$OLDPWD"`, or `cd /project/l*` may lead.
+            returns: list[Path] = []
+            if len(operands) == 1 and re.search(r"[*?\[]", operands[0]):
+                for anchor in tracker.anchors:
+                    pattern = os.path.join(anchor, os.path.expanduser(operands[0].strip("\"'")))
+                    returns += [Path(found) for found in _matches(pattern) or []]
             if back:
                 named = back.group("braced") or back.group("bare")
                 earlier = tracker.oldpwd if named in {None, "OLDPWD"} else []
