@@ -12,9 +12,9 @@ acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
+retrospective: completed
+retrospective_ref: R-00000474
+promotion: deferred
 review: pending
 scope: .gitattributes,stage/scripts/refresh_decision_index.py,stage/operations/cloud-execution.md,.stage/operations/parallel-sessions.md
 promotes:
