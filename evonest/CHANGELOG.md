@@ -40,6 +40,17 @@ All notable changes to Evonest are documented here.
   a tool named `evonest_improve`, and the host calls the tool
   `mcp__plugin_evonest_evonest__evonest_improve`, so the hook never ran. On Windows it now also
   finds a project whose path has non-English characters.
+- `evonest_evolve` obeys `resume`. It was ignored: `resume=False`, which cancels a paused cautious
+  plan, started a normal run of several cycles that edits code, and `resume=True` did the same
+  instead of executing the plan you had reviewed.
+- `evonest_analyze` and `evonest_evolve` report at once a project that is not initialized, an
+  invalid config, an unknown `level` or `observe_mode`, and a run already in progress. They answered
+  "started" and failed unseen. A mistyped path was created on disk as an initialized project, and a
+  second run emptied the log of the one in progress.
+- Stopping a background run by its PID also stops its agent and releases the lock. The agent went on
+  editing the project by itself.
+- The notification at the end of a background run shows a failed improve as failed, not with a check
+  mark.
 
 ## [1.2.1] — 2026-11-20
 
