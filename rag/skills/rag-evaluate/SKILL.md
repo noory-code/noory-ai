@@ -57,7 +57,7 @@ Automatically throws every pre-registered question in `.noory/rag/probes.json` a
    - If there are 🟡/🔴 items, present options via the host question tool, "Which adjustment shall we try?":
      - add sources (can suggest candidate relevant material)
      - change chunking.target_tokens (e.g. 400 → 600, when short chunks are breaking semantic units)
-     - increase graph.expand_depth (when concept-relation-based search is weak)
+     - increase graph.expand_depth, 4 at most: search rejects higher values (when concept-relation-based search is weak)
    - If the user picks one, read the current settings with `rag_get_settings`, merge the new value, and call `rag_set_settings`.
    - After the change, note "reindexing may be needed" + confirm whether to call `/rag:rag-reindex`.
 

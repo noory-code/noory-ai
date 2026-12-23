@@ -56,4 +56,4 @@ metadata:
 
 ## Error handling
 
-- The MCP server itself cannot run → guide uv installation + debug command `python -m rag_mcp --probe`.
+- The MCP server itself cannot run → guide uv installation + debug command `uv run python -m rag_mcp --probe`, run in the plugin's `server/` directory.

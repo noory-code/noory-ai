@@ -147,7 +147,7 @@ A. See `/rag:rag-share-guide`. Three patterns (personal branch / selective `git 
 A. `init-rag` adds it to the project `.gitignore` automatically. By default it is a private area.
 
 **Q. How does PDF indexing work?**
-A. Text is extracted with `pypdf`, then chunked · embedded the same as ordinary markdown/text. Scans (image-based PDFs that need OCR) are unsupported.
+A. The active AI session reads the PDF itself, then its text is chunked · embedded the same as ordinary markdown/text. If the host cannot open PDFs, it uses the bundled `pypdf`, which cannot read scans (image-based PDFs that need OCR).
 
 **Q. Does it work well on Windows?**
 A. Yes. The code uses only `pathlib` + `os.environ`, and every native dependency provides a win_amd64 wheel. Claude Code passes `RAG_PROJECT_ROOT` explicitly; Codex preserves the workspace cwd with `RAG_PROJECT_ROOT_FROM_CWD=1`.
@@ -157,7 +157,7 @@ A. Yes. The code uses only `pathlib` + `os.environ`, and every native dependency
 - **Index is empty?** → check with `/rag:rag-status` → if 0, `/rag:rag-reindex`.
 - **Search results are inaccurate?** → measure which probe is weak with `/rag:rag-evaluate` → add material or adjust chunking → reindex.
 - **DB corrupted?** → `/rag:rag-clear` then `/rag:rag-reindex` (the raw/ material is preserved as-is).
-- **The MCP server doesn't come up?** → run `uv run python -m rag_mcp --probe` directly in the plugin directory → check stderr.
+- **The MCP server doesn't come up?** → run `uv run python -m rag_mcp --probe` directly in the plugin's `server/` directory → check stderr.
 - **The project root cannot be resolved?** → restart the active host and reinstall `rag@noory-ai` with the host-specific command above if the error persists.
 - **MCP calls time out?** → add `MCP_TIMEOUT=60000`, `MCP_TOOL_TIMEOUT=120000` to `env` in the project's `.claude/settings.json` and restart Claude Code. The `RAG_*` env in `.mcp.json` is for passing server paths, not the place to fix a timeout problem.
 - **The first call is too slow?** → the embedding-model download + Python dependency install happen at once. 1–3 minutes is normal.

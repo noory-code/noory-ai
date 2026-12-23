@@ -34,6 +34,8 @@
   word. Include and exclude patterns now ignore case.
 - Fix one symbolic link to a file outside the project stopping all indexing ("is not in the subpath
   of"). The link is skipped and `rag_diff_files` names it in `warning`.
+- Fix skill steps that fail as written: the `--probe` debug command needs the plugin's `server/`
+  directory, no rag tool extracts PDF text, and `graph.expand_depth` above 4 makes every search fail.
 
 All notable changes to this plugin are documented here.
 
