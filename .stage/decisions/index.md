@@ -41,4 +41,4 @@
 | DE-00000118 | 시작 명령은 다른 카드에 묶인 결정 기록을 감사와 같은 함수로 거부하고, `CLAUDE_CODE_REMOTE=true` 인 세션에서는 등록과 시작 모두 환경 없는 즉시 시작을 거부한다 | decided | [W-00000467](../official/work/archive/items/W-00000467/_story.md) | archived | [pending/DE-00000118.md](pending/DE-00000118.md) |
 | DE-00000119 | Windows 프로세스 트리 종료 시험은 실패 메시지에 시간 내역을 남기고, 확인 기준을 코드 상수로 정한 고정값으로 바꾼다 | decided | [W-00000468](../official/work/archive/items/W-00000468/_story.md) | archived | [pending/DE-00000119.md](pending/DE-00000119.md) |
 | DE-00000120 | B1 은 범위를 넘을 때 붙는 목적 줄만 덜어낸다 | decided | [W-00000470](../official/work/archive/items/W-00000470/_story.md) | archived | [pending/DE-00000120.md](pending/DE-00000120.md) |
-| DE-00000122 | 대기 중 결정 목록은 union 으로 합친 뒤 명령으로 다시 만들고, 어긋난 목록은 감사가 잡는다 | decided | [W-00000474](../work/current/W-00000474/_story.md) | active | [pending/DE-00000122.md](pending/DE-00000122.md) |
+| DE-00000122 | 대기 중 결정 목록은 union 으로 합친 뒤 명령으로 다시 만들고, 어긋난 목록은 감사가 잡는다 | decided | [W-00000474](../official/work/archive/items/W-00000474/_story.md) | archived | [pending/DE-00000122.md](pending/DE-00000122.md) |

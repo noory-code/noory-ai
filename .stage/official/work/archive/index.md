@@ -387,3 +387,4 @@
 | W-00000469 | completed | [items/W-00000469/_story.md](items/W-00000469/_story.md) | 계획 카드로 등재할 때 준 --review 를 카드에 적는다 |
 | W-00000475 | completed | [items/W-00000475/_story.md](items/W-00000475/_story.md) | Stage 0.72.0 을 릴리스하고 Stage 작업을 매듭짓는다 |
 | W-00000476 | completed | [items/W-00000476/_story.md](items/W-00000476/_story.md) | 규칙 후보 목록을 R-00000470 까지 반영한다 |
+| W-00000474 | completed | [items/W-00000474/_story.md](items/W-00000474/_story.md) | 두 세션이 결정을 하나씩 적으면 대기 중 결정 목록에서 충돌한다 |
