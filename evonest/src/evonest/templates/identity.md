@@ -1,5 +1,7 @@
 # Project Identity
 
+<!-- Every Evonest agent reads this file to decide what to improve and what to leave alone. -->
+
 ## Mission
 <!-- What does this project do? One sentence. -->
 
@@ -37,9 +39,8 @@
 ## Product Direction (optional)
 <!-- Where is this heading? What trade-offs matter?
      Evonest uses this to keep improvement proposals aligned with your intent.
-     Business-logic personas (Domain Modeler, Product Strategist) only activate
-     when this section is filled in — they generate proposals for your review,
-     not automatic code changes.
+     The personas that look at the product (Domain Modeler, Product Strategist, Spec Reviewer)
+     work from it. Their ideas become proposals for your review, not code changes.
 
      Examples:
      - "Prioritize simplicity over feature richness. Never add config for config's sake."
@@ -63,7 +64,8 @@
 -->
 
 ## Boundaries (DO NOT touch)
-<!-- Files, directories, or patterns Evonest must never modify.
+<!-- Files, directories, or patterns Evonest must not modify. The agents are told to respect
+     this list, nothing enforces it.
      Examples:
      - ".noory/evonest/"
      - "migrations/"

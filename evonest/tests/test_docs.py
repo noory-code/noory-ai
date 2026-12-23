@@ -82,3 +82,29 @@ def test_readme_names_the_built_in_mutations() -> None:
     section = text.split(f"### Adversarial Challenges ({len(challenges)} built-in)")[1]
     named = set(re.findall(r"`([a-z0-9-]+)`", section.split(", and more")[0]))
     assert named and named <= {c["id"] for c in challenges}
+
+
+def test_commands_do_not_name_the_maintainers_projects() -> None:
+    for path in (ROOT / "commands").glob("*.md"):
+        text = path.read_text(encoding="utf-8").lower()
+        assert not [
+            name for name in ("distill", "novel-ai", "noory-ai", "monorepo") if name in text
+        ]
+
+
+def test_links_between_the_documents_resolve() -> None:
+    def anchors(path: Path) -> set[str]:
+        text = re.sub(r"^```.*?^```", "", path.read_text(encoding="utf-8"), flags=re.M | re.S)
+        headings = re.findall(r"^#+ (.+)$", text, flags=re.MULTILINE)
+        return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings}
+
+    broken: list[str] = []
+    for path in [*USER_DOCS, ROOT / "PRIVACY.md", ROOT / "CONTRIBUTING.md"]:
+        for link in re.findall(r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")):
+            if re.match(r"\w+:", link):
+                continue
+            name, _, anchor = link.partition("#")
+            target = (path.parent / name).resolve() if name else path
+            if not target.exists() or (anchor and anchor not in anchors(target)):
+                broken.append(f"{path.name}: {link}")
+    assert broken == []

@@ -13,6 +13,16 @@ All notable changes to Evonest are documented here.
   after their release, before `release_plugin.py --check-released` existed, so the check the
   repository `CLAUDE.md` gives for a release branch failed on this plugin (`W-00000462`,
   DE-00000117).
+- The README starts with what Evonest does, what it needs (`uv`, Git), what it may do to your files,
+  that agents run without permission prompts, where your code goes, and what a run costs. The first
+  use is a list of things to say or type, up to undoing a commit and uninstalling; it used to be MCP
+  calls such as `evonest_init(path=...)`, which nobody types.
+- PRIVACY.md says at the top that the project files an agent reads go to your model provider, and
+  what stays after `.noory/evonest/` is deleted. It opened with "operates entirely on your local
+  machine".
+- `/evonest:help` explains personas, the three modes, cost, and the settings to make before the first
+  change. The `identity.md` template no longer says that some personas run only when Product
+  Direction is filled in (they always run), and says that boundaries are not enforced.
 
 ### Fixed
 
@@ -54,6 +64,10 @@ All notable changes to Evonest are documented here.
   "no improvements" in its text no longer stops the run.
 - Require `mcp` below 2. mcp 2.0 renamed the module the server imports, so an environment built
   without `uv.lock` got a server that stops at import.
+- The slash commands work on the project you are in. They carried path rules for the maintainer's own
+  repositories, so Claude was told to look for sibling checkouts you do not have. In a project that
+  is not set up yet they now offer to do it; the answer was "Run: evonest init", a command the
+  plugin does not install.
 - A half-written `progress.json` no longer resets the project to cycle 0. Reads now fall back to
   `progress.json.bak`, a file that does not parse is kept as `<name>.corrupt-<timestamp>` instead
   of being overwritten, and a restarted cycle counter no longer overwrites old

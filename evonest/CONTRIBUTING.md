@@ -2,8 +2,11 @@
 
 ## Development Setup
 
+You need Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
 ```bash
-cd evonest
+git clone https://github.com/noory-code/noory-ai.git
+cd noory-ai/evonest
 uv sync
 uv run pytest          # run all tests
 uv run mypy src/       # type check
@@ -33,7 +36,8 @@ test(orchestrator): add convergence detection tests
 ## Pull Request Process
 
 1. Fork the repository and create a branch from `main`
-2. Make your changes with tests
+2. Make your changes with tests, and add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+   Do not change the version
 3. Ensure all checks pass:
    ```bash
    uv run pytest
@@ -61,8 +65,7 @@ See [docs/architecture.md](docs/architecture.md) for the full picture.
 ## Testing
 
 - Add tests for any new functionality in `tests/`
-- Tests must pass with `uv run pytest` — do not regress the passing count
-  (see [CHANGELOG.md](CHANGELOG.md)'s latest entry for the current count)
+- Tests must pass with `uv run pytest`. They never start a real `claude` or `codex`, so they cost nothing
 
 ## Reporting Issues
 

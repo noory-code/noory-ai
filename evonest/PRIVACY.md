@@ -1,10 +1,12 @@
 # Privacy Policy
 
-**Evonest** is a Claude Code and Codex plugin that operates entirely on your local machine.
+**Evonest** is a Claude Code and Codex plugin that runs on your machine. It has no server of its own
+and sends nothing to its authors. Your code does reach the model provider of your `claude` or `codex`
+CLI, as in any other session: see [Third-Party Services](#third-party-services).
 
 ## Data Collection
 
-Evonest does **not** collect, transmit, or store any data on external servers. There is no telemetry, analytics, or usage tracking.
+None. There is no telemetry, analytics, or usage tracking.
 
 ## How Data Is Stored
 
@@ -24,22 +26,21 @@ All Evonest data is stored locally in the `.noory/evonest/` directory within you
 | `dynamic-personas.json` | Runtime-generated personas |
 | `dynamic-adversarials.json` | Runtime-generated challenges |
 
-You have full control: delete `.noory/evonest/` to remove all Evonest data from a project.
+Delete `.noory/evonest/` to remove all Evonest data from a project. What stays is its line in
+`.gitignore` and the commits it made.
 
-## Code Execution Safety
+## Changes to Your Code
 
-Evonest modifies code in your local repository. With `"code_output": "pr"` it also pushes a branch to
-`origin` and opens a pull request with `gh`; the default only commits locally. Safety mechanisms:
-- **Git stash checkpoint** before every code change
-- **Auto-revert** on test/build failure
-- **Lock file** prevents concurrent execution
-- **A 10-minute limit** per phase, and turn limits on the Claude backend
+Evonest changes and commits code in your local repository. With `"code_output": "pr"` it also pushes
+a branch to `origin` and opens a pull request with `gh`; the default only commits locally. See
+[Safety](README.md#safety) for how a change is checked and undone.
 
 ## Third-Party Services
 
-Evonest does not add a separate telemetry or data service. It launches `claude -p` or `codex exec`, selected by the active plugin host, so model traffic, including the project files the agent reads, follows the account and provider configuration of that installed CLI.
+Evonest runs `claude -p` (in Claude Code) or `codex exec` (in Codex). The agent sends the project files
+it reads to the model provider that CLI is set up with, under your account and that provider's terms.
 
-The scout phase asks the agent to look up public web pages about the technologies your `identity.md` names. Set `"scout_enabled": false` in `config.json` to turn it off.
+Every 10 cycles of `evolve`, and when you ask for it, the scout phase asks the agent to look up public web pages about the technologies your `identity.md` names. Set `"scout_enabled": false` in `config.json` to turn it off.
 
 ## Changes to This Policy
 
