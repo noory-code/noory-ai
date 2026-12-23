@@ -29,12 +29,15 @@
 - [5장. 확인하는 법](doc/v2/05-how-to-check.md)
 - [6장. 지시할까, 도구로 강제할까, 모델에 맡길까](doc/v2/06-instruct-enforce-or-leave.md)
 - [7장. 같은 말, 같은 뜻](doc/v2/07-same-word-same-meaning.md)
+- [8장. 컨텍스트, 눈앞에 놓인 것](doc/v2/08-context-in-front.md)
+- [9장. 여러 일이 함께 쓰는 컨텍스트](doc/v2/09-shared-context.md)
 
 ### 부록: 독자별 실행법
 
 - [부록 A. 2026년 비개발자 실행법](doc/v2/appendix-a-non-developers-2026.md): 코딩 없이 AI를 쓰는 분 (2026년 12월 기준)
 - [부록 B. 2026년 개발자 실행법](doc/v2/appendix-b-developers-2026.md): 에이전트를 직접 운영하는 개발자 (2026년 12월 기준)
 - [부록 C. 여럿이 함께 쓰는 지시](doc/v2/appendix-c-shared-instructions.md): 팀에서 지시를 함께 관리하는 분
+- [부록 D. 조직의 컨텍스트 돌보기](doc/v2/appendix-d-organization-context.md): 여러 일이 함께 쓰는 결정을 관리하는 분
 
 ---
 
