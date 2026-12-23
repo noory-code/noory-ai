@@ -62,6 +62,8 @@ decision_refs: DE-00000122
 - 카드의 scope 밖을 고쳤다: `stage/scripts/init_stage.py`(다른 프로젝트의 `.gitattributes`), `stage/scripts/close_pm_card.py`(기준 브랜치를 합치고 바로 push 하는 길), `stage/skills/stage-drive/SKILL.md`, `stage/operations/artifacts.md`, `stage/CHANGELOG.md`, 시험 파일 셋.
 - 문서만 받은 서브에이전트가 "Merge a pull request" 를 처음 따라 했을 때(`a016347f`) 손으로 고친 줄 없이 끝났고, 헷갈린 곳 둘을 알려 줬다: 목록 충돌 항목과 일반 충돌 항목 가운데 어느 것을 따르는지, 명령의 둘째 출력 줄이 바뀌었다고 하면 무엇을 커밋하는지. 그 둘을 고친 것이 `5a2583dd` 이고, 아래 확인은 그 커밋에서 새 서브에이전트 둘이 다시 했다.
 - 두 번째 확인에서 서브에이전트가 알린 것 가운데 고치지 않은 것: "writes the table again with the conflict markers inside it" 가 표시가 남는다는 뜻으로도 읽힌다. 실제로는 표시가 0줄 남았다.
+- 2026-12-23 첫 닫기 리뷰(같은 모델의 서브에이전트, `c6da02a2`)는 기준을 PASS(ran)로 판정했다. 그 판정은 닫기에 넘기지 않았다. 리뷰어가 빠진 자리를 하나 짚었기 때문이다: `stage/scripts/land_run.py` 는 실행 브랜치를 합치고 목록을 다시 만들지 않아서, 전에는 충돌로 멈추던 자리가 이제 어긋난 목록을 조용히 커밋한다. 세 번째 시도로 `land_run.py` 가 머지 안에서 목록을 다시 만들게 했고, 새 리뷰를 받는다.
+- 리뷰어가 짚은 것 가운데 고치지 않고 DE-00000122 에 적은 것: union 이 표 밖의 글에도 걸린다, `close_pm_card.py prepare` 의 스쿼시는 그대로 둔다(바로 뒤의 감사가 본다).
 - Follow-up candidates: registered 0, discarded 0
 
 ## Verification
