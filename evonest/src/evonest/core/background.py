@@ -15,6 +15,9 @@ from evonest.core.config import EvonestConfig
 from evonest.core.lock import running_pid
 from evonest.core.state import ProjectState
 
+# How the engine words a run that ended without an exception and without success.
+FAILURE_PREFIXES = ("Error:", "Improve failed", "Cautious evolve FAILED")
+
 _OBSERVE_MODES = ("auto", "quick", "deep")
 
 

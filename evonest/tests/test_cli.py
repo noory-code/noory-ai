@@ -229,8 +229,8 @@ def test_cli_log_level_from_the_environment(tmp_project: Path) -> None:
         timeout=60,
         env=no_agent,
     )
-    assert result.returncode == 0
-    assert result.stderr == ""
+    assert result.returncode == 1
+    assert result.stderr.startswith("Error: Observe failed")  # the reason, and no log line
 
 
 def test_server_never_logs_to_stdout(tmp_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:

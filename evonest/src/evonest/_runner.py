@@ -20,6 +20,7 @@ import logging
 import sys
 from pathlib import Path
 
+from evonest.core.background import FAILURE_PREFIXES
 from evonest.core.data_root import has_data_root
 from evonest.core.lock import LockHeldError, process_lock
 from evonest.core.process_manager import stop_on_signals
@@ -121,10 +122,6 @@ async def _run(args: argparse.Namespace) -> str:
     raise ValueError(f"Unknown command: {args.command}")
 
 
-# How the engine words a run that ended without an exception and without success.
-_FAILURE_PREFIXES = ("Error:", "Improve failed", "Cautious evolve FAILED")
-
-
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
@@ -158,7 +155,7 @@ def _run_logged(args: argparse.Namespace, project: Path, log_path: Path) -> None
     try:
         result = asyncio.run(_run(args))
         logger.info("evonest %s completed:\n%s", args.command, result)
-        mark = "❌" if result.startswith(_FAILURE_PREFIXES) else "✅"
+        mark = "❌" if result.startswith(FAILURE_PREFIXES) else "✅"
         notify(f"Evonest [{proj_name}] — {args.command} {mark}", result[:100])
     except (KeyboardInterrupt, SystemExit):
         logger.error(

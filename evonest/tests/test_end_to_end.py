@@ -48,6 +48,7 @@ calls = here / f"{cwd.name}.calls"
 earlier = calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []
 with calls.open("a", encoding="utf-8") as f:
     f.write(f"{phase}\n")
+(here / f"{cwd.name}.{phase}").write_text(prompt, encoding="utf-8")
 scenario = json.loads((here / f"{cwd.name}.json").read_text(encoding="utf-8"))
 if phase is None:
     sys.exit(f"the stand-in does not know this prompt: {prompt[:80]!r}")
@@ -136,10 +137,10 @@ class Machine:
 
         (root / "gitconfig").write_text("", encoding="utf-8")
         self.env = {k: v for k, v in os.environ.items() if not k.upper().startswith("EVONEST_")}
+        import_path = [str(PACKAGE / "src"), os.environ.get("PYTHONPATH", "")]
         self.env.update(
             PATH=path,
-            PYTHONPATH=os.pathsep.join([str(PACKAGE / "src"), os.environ.get("PYTHONPATH", "")]),
-            PYTHONUTF8="0",
+            PYTHONPATH=os.pathsep.join(filter(None, import_path)),
             GIT_CONFIG_GLOBAL=str(root / "gitconfig"),
             GIT_CONFIG_NOSYSTEM="1",
         )
@@ -165,6 +166,9 @@ class Machine:
     def agent_calls(self, project: Path) -> list[str]:
         calls = self.bin / f"{project.name}.calls"
         return calls.read_text(encoding="utf-8").split() if calls.exists() else []
+
+    def last_prompt(self, project: Path, phase: str) -> str:
+        return (self.bin / f"{project.name}.{phase}").read_text(encoding="utf-8")
 
     def open_gate(self, project: Path) -> None:
         (self.bin / f"{project.name}.gate").touch()
@@ -274,7 +278,7 @@ class Host:
 
 @pytest.fixture(scope="module")
 def machine(tmp_path_factory: pytest.TempPathFactory) -> Machine:
-    return Machine(tmp_path_factory.mktemp("machine"))
+    return Machine(tmp_path_factory.mktemp("machine").resolve())
 
 
 @pytest.fixture(scope="module")
@@ -406,6 +410,9 @@ def test_server_answers_while_improve_runs(machine: Machine, host: Host) -> None
         refused, reason = host.text(host.start("evonest_analyze", project=project))
         assert refused and "Another evonest run is active" in reason
         assert not host.answered(improve)
+        second = machine.cli("improve", project)
+        assert second.returncode == 1 and "Another evolution is running" in second.stderr
+        assert "Traceback" not in second.stderr
     finally:
         machine.open_gate(project)
     assert "Improve complete" in host.text(improve)[1]
@@ -471,3 +478,150 @@ def test_hook_reports_what_is_left_after_the_improve_tool(machine: Machine, host
         timeout=WAIT,
     )
     assert "still 1 pending" in json.loads(result.stdout)["systemMessage"], result.stderr
+
+
+def test_every_tool_tells_a_first_time_user_what_to_do(machine: Machine, host: Host) -> None:
+    project = machine.project("not set up")
+    tools = host.answer(host.send("tools/list"))["tools"]
+    assert len(tools) == 18
+    assert all(tool["description"] for tool in tools)
+    others = [tool for tool in tools if tool["name"] != "evonest_init"]
+    requests = {}
+    for tool in others:
+        arguments = {name: "x" for name in tool["inputSchema"]["required"]}
+        requests[tool["name"]] = host.start(tool["name"], **{**arguments, "project": project})
+    for name, request in requests.items():
+        refused, reason = host.text(request)
+        assert refused and f"Project not initialized. Run: evonest init {project}" in reason, name
+    assert git(project, "status", "--porcelain", "--ignored") == ""  # nothing was created
+    assert machine.agent_calls(project) == []
+
+    refused, reason = host.text(host.start("evonest_init", path=project / "typo"))
+    assert refused and "Directory not found" in reason
+    answer = host.call("evonest_init", path=project)
+    assert "Initialized" in answer and "evonest_analyze" in answer
+    for name, expected in {
+        "evonest_status": "Cycles: 0",
+        "evonest_history": "No cycle history yet.",
+        "evonest_progress": "Total cycles: 0",
+        "evonest_backlog": "Backlog is empty.",
+        "evonest_proposals": "No pending proposals.",
+        "evonest_improve": "No pending proposals. Run `evonest analyze` first.",
+        "evonest_personas": "## Personas (20)",
+        "evonest_config": '"active_level": "standard"',
+    }.items():
+        assert expected in host.call(name, project=project)
+
+
+def test_what_the_user_adds_reaches_the_agent(machine: Machine, host: Host) -> None:
+    finding = {"title": "Rye is cheap", "summary": "Prices fell.", "relevance_score": 9}
+    document = {"path": "CLAUDE.md", "action": "update", "new_content": "# New\n", "reason": "old"}
+    project = machine.project(
+        "advised",
+        observe=[{"improvements": [improvement(FIX, "high")]}],
+        plan=[plan(FIX, "fix: reject empty orders")],
+        scout=[{"findings": [finding]}],
+        update_docs=[{"files": [document]}],
+    )
+    (project / "CLAUDE.md").write_text("# Old\n", encoding="utf-8")
+    git(project, "add", ".")
+    git(project, "commit", "-q", "-m", "docs")
+    host.call("evonest_init", path=project)
+
+    host.call("evonest_identity", project=project, content="# Bakery 빵집")
+    refreshed = json.loads(host.call("evonest_identity_refresh", project=project))
+    assert refreshed == {"current": "# Bakery 빵집", "draft": IDENTITY}
+    disabled = host.call("evonest_personas", project=project, action="disable", ids=["architect"])
+    assert "[x] architect" in disabled
+    assert "Decision saved" in host.call("evonest_decide", project=project, content="Keep it small")
+    assert "saved" in host.call("evonest_stimuli", project=project, content="Customers want rye")
+    assert "Injected as stimuli: 1" in host.call("evonest_scout", project=project)
+
+    done = host.call("evonest_run", project=project, cycles=1, no_meta=True, no_scout=True)
+    assert "1/1 cycles succeeded" in done
+    assert committed(project) == ("fix: reject empty orders", ["app.py", "orders.py"])
+    observe = machine.last_prompt(project, "observe")
+    assert all(text in observe for text in ("# Bakery 빵집", "Customers want rye", "Rye is cheap"))
+    assert "Keep it small" in machine.last_prompt(project, "execute")
+
+    assert "[UPDATE] CLAUDE.md" in host.call("evonest_update_docs", project=project)
+    assert (project / "CLAUDE.md").read_text(encoding="utf-8") == "# Old\n"
+    applied = host.call("evonest_update_docs", project=project, dry_run=False)
+    assert "Updated 1 file(s)" in applied
+    assert (project / "CLAUDE.md").read_text(encoding="utf-8") == "# New\n"
+
+
+# ── The command line ─────────────────────────────────────
+
+
+def test_command_line_evolve_commits_one_cycle_and_reverts_the_other(machine: Machine) -> None:
+    project = machine.project(
+        "cli project",
+        observe=[{"improvements": [improvement(BREAK, "high")]}],
+        plan=[plan(BREAK, "refactor: drop the check"), plan(FIX, "fix: reject empty orders")],
+    )
+    user_changes(project)
+    evonest = machine.cli
+
+    done = evonest("init", ".", "--level", "quick", cwd=project)
+    assert done.returncode == 0 and "Initialized" in done.stdout, done.stderr
+    # From here on the commands find the project themselves, also from a subdirectory.
+    below = project / "docs"
+    below.mkdir()
+    assert evonest("config", "--set", "verify.test", "python check.py", cwd=below).returncode == 0
+
+    done = evonest("evolve", "--cycles", "2", "--no-meta", "--no-scout", cwd=below)
+    assert "Evonest complete: 1/2 cycles succeeded" in done.stdout, done.stderr
+    assert git(project, "log", "--format=%s").splitlines() == ["fix: reject empty orders", "start"]
+    assert committed(project)[1] == ["app.py", "orders.py"]
+    assert not (project / "left_over.py").exists()
+    check_user_changes(project)
+
+    status = evonest("status", cwd=below).stdout
+    assert "Cycles: 2 (success: 1, failure: 1, rate: 50%)" in status and "Running: no" in status
+    history = evonest("history", cwd=below).stdout
+    assert history.index("SUCCESS") < history.index("FAIL")  # newest first
+    assert "Commit: fix: reject empty orders" in history
+    assert "drop the check" not in history  # it was not committed
+    assert "Success rate: 50% (1/2)" in evonest("progress", cwd=below).stdout
+
+    assert "Added 1" in evonest("backlog", "add", "--title", "Sell cake", cwd=below).stdout
+    backlog = evonest("backlog", cwd=below).stdout
+    assert "Drop the price check" in backlog
+    (cake,) = re.findall(r"Sell cake .* id=(\S+)", backlog)
+    assert "Removed" in evonest("backlog", "remove", "--id", cake, cwd=below).stdout
+    assert "Sell cake" not in evonest("backlog", cwd=below).stdout
+
+
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_command_line_asks_before_a_cautious_execute(machine: Machine, answer: str) -> None:
+    project = machine.project(
+        f"ask-{answer}",
+        observe=[{"improvements": [improvement(FIX, "high")]}],
+        plan=[plan(FIX, "fix: reject empty orders")],
+    )
+    machine.cli("init", project, "--level", "quick")
+    options = ("--cautious", "--cycles", "1", "--no-meta", "--no-scout")
+    done = machine.cli("evolve", project, *options, answer=f"{answer}\n")
+    assert done.returncode == 0 and "Reject empty orders" in done.stdout, done.stderr
+    subject = "fix: reject empty orders" if answer == "y" else "start"
+    assert committed(project)[0] == subject
+    assert ("Cancelled. No changes made." in done.stdout) == (answer == "n")
+
+
+def test_command_line_failures_have_a_failing_exit_code(machine: Machine) -> None:
+    """`evonest improve . && git push` must not push after a failure."""
+    project = machine.project(
+        "failing", observe=[{"improvements": [improvement(BREAK, "high")]}], plan=[]
+    )
+    machine.cli("init", project, "--level", "quick")
+    machine.cli("config", project, "--set", "verify.test", "python check.py")
+    assert machine.cli("analyze", project).returncode == 0
+    for reason, *command in (
+        ("Improve failed: tests: FAILED", "improve", project),
+        ("Proposal not found", "improve", project, "--proposal-id", "nope.md"),
+        ("cycles must be 1 or more", "evolve", project, "--cycles", "0"),
+        ("no backlog item with id 'nope'", "backlog", project, "remove", "--id", "nope"),
+    ):
+        done = machine.cli(*command)
+        assert done.returncode == 1 and reason in done.stderr, (command, done)

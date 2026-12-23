@@ -10,7 +10,9 @@ import os
 import sys
 from pathlib import Path
 
+from evonest.core.background import FAILURE_PREFIXES
 from evonest.core.data_root import has_data_root
+from evonest.core.lock import LockHeldError
 from evonest.core.process_manager import stop_on_signals
 
 _BACKLOG_ACTIONS = ["list", "add", "remove", "prune"]
@@ -226,7 +228,7 @@ def cli_main() -> None:
             file=sys.stderr,
         )
         sys.exit(130)
-    except (FileNotFoundError, PermissionError) as e:
+    except (FileNotFoundError, PermissionError, LockHeldError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
     except Exception as e:
@@ -254,6 +256,14 @@ def cli_main() -> None:
         print("\nstack trace:", file=sys.stderr)
         traceback.print_exc(file=sys.stderr)
         sys.exit(1)
+
+
+def _print_result(result: str) -> None:
+    """Print what a command answered, and exit with 1 when that is a failure."""
+    if result.startswith(FAILURE_PREFIXES):
+        print(result, file=sys.stderr)
+        sys.exit(1)
+    print(result)
 
 
 def _resolve_project(project: str | None) -> str:
@@ -330,7 +340,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                 level=getattr(args, "level", None),
             )
         )
-        print(result)
+        _print_result(result)
 
     elif args.command == "improve":
         from evonest.core.improve import run_improve
@@ -341,7 +351,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                 proposal_id=args.proposal_id,
             )
         )
-        print(result)
+        _print_result(result)
 
     elif args.command == "evolve":
         from evonest.core.orchestrator import run_cycles
@@ -366,7 +376,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                     level=_level,
                 )
             )
-            print(plan_result)
+            _print_result(plan_result)
             if "CAUTIOUS MODE" in plan_result:
                 try:
                     answer = input("\nProceed with Execute? [y/N]: ").strip().lower()
@@ -374,7 +384,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                     answer = "n"
                 if answer == "y":
                     resume_result = asyncio.run(run_cycles(project=_project, resume=True))
-                    print(resume_result)
+                    _print_result(resume_result)
                 else:
                     state = ProjectState(_project)
                     state.clear_pending()
@@ -395,7 +405,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                     level=_level,
                 )
             )
-            print(result)
+            _print_result(result)
 
     elif args.command == "run":
         print(
@@ -418,7 +428,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                 all_personas=args.all_personas,
             )
         )
-        print(result)
+        _print_result(result)
 
     elif args.command == "personas":
         import asyncio as _asyncio
@@ -427,11 +437,17 @@ def _dispatch(args: argparse.Namespace) -> None:
 
         project_path = _resolve_project(args.project)
         if args.disable:
-            print(_asyncio.run(evonest_personas(project_path, action="disable", ids=args.disable)))
+            _print_result(
+                _asyncio.run(evonest_personas(project_path, action="disable", ids=args.disable))
+            )
         elif args.enable:
-            print(_asyncio.run(evonest_personas(project_path, action="enable", ids=args.enable)))
+            _print_result(
+                _asyncio.run(evonest_personas(project_path, action="enable", ids=args.enable))
+            )
         else:
-            print(_asyncio.run(evonest_personas(project_path, action="list", group=args.group)))
+            _print_result(
+                _asyncio.run(evonest_personas(project_path, action="list", group=args.group))
+            )
 
     elif args.command == "status":
         from evonest.core.state import ProjectState
@@ -518,4 +534,4 @@ def _dispatch(args: argparse.Namespace) -> None:
             item = {"title": args.title, "priority": args.priority}
         elif args.action == "remove" and args.item_id:
             item = {"id": args.item_id}
-        print(manage_backlog(_resolve_project(args.project), args.action, item))
+        _print_result(manage_backlog(_resolve_project(args.project), args.action, item))
