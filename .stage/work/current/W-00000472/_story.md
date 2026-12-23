@@ -67,4 +67,6 @@ decision_refs:
 
 ## Progress
 
+- 2026-12-23 클라우드 세션이 카드를 시작하고, 첫 성공 기준의 수를 Mac 의 Claude Code 기록에서 세는 스크립트와 그 설명을 썼다(`.stage/research/claude-fit/b3_question_gate_scan.py`, `b3-load.md`). 스크립트의 자체 시험은 통과했지만 실제 기록으로는 아직 돌리지 않았다. 이 세션에는 훅이 거부한 질문의 기록이 없다. 출력에는 수만 들어가고 질문 글·경로·프로젝트 이름은 들어가지 않는다. 결과는 Mac 에서 돌린 뒤 채운다.
+
 ## Verification
