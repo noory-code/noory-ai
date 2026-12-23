@@ -114,7 +114,7 @@ runApp(
       TalkerRiverpodObserver(
         talker: talker,
         settings: TalkerRiverpodLoggerSettings(
-          printProviderCreated: true,
+          printProviderAdded: true,
           printProviderUpdated: true,
           printProviderDisposed: true,
           printProviderFailed: true,
@@ -167,6 +167,15 @@ final talker = Talker(
 class CrashlyticsTalkerObserver extends TalkerObserver {
   @override
   void onError(TalkerError err) {
+    FirebaseCrashlytics.instance.recordError(
+      err.error,
+      err.stackTrace,
+      reason: err.message,
+    );
+  }
+
+  @override
+  void onException(TalkerException err) {
     FirebaseCrashlytics.instance.recordError(
       err.exception,
       err.stackTrace,

@@ -21,6 +21,7 @@ Local push notifications with support for scheduling, repeating, and action butt
 ```bash
 flutter pub add flutter_local_notifications
 flutter pub add timezone  # for scheduled notifications
+flutter pub add flutter_timezone  # for the device's time zone
 ```
 
 ## Platform Setup
@@ -39,6 +40,17 @@ if #available(iOS 10.0, *) {
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+<!-- inside <application>: without these, scheduled notifications never appear -->
+<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+  <intent-filter>
+    <action android:name="android.intent.action.BOOT_COMPLETED"/>
+    <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+    <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+    <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+  </intent-filter>
+</receiver>
 ```
 
 ---
@@ -103,9 +115,15 @@ Future<void> showNotification({
 ```dart
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
+import 'package:flutter_timezone/flutter_timezone.dart';
 
-// initialize timezone data at startup
-tz.initializeTimeZones();
+// call once at startup, before scheduling
+Future<void> initializeTimeZone() async {
+  tz.initializeTimeZones();
+  // tz.local is UTC until it is set: "9:00 every day" would fire at 9:00 UTC
+  final deviceZone = await FlutterTimezone.getLocalTimezone();  // flutter_timezone 5
+  tz.setLocalLocation(tz.getLocation(deviceZone.identifier));
+}
 
 Future<void> scheduleNotification({
   required int id,

@@ -3,11 +3,55 @@
 
 ## Unreleased
 
+- Plugin description: Codex users did not see that development is paused. Both hosts now show it,
+  followed by what the plugin does in plain words.
 - Start the release check at 1.0.0: the 0.8.0 section gained a line after its release, before
   `release_plugin.py --check-released` existed, so the check the repository `CLAUDE.md` gives
   for a release branch failed on this plugin (`W-00000462`, DE-00000117).
 - Pause development. No new features or releases are planned; the plugin stays installable and
   its code stays in the repository.
+- `lib/src/semantic_color_palette.dart`: `tertiary95` was `#FEFFD4`, a greenish yellow; the Pencil
+  library has `#FFEFD4`. High-contrast light and dark themes use this tone.
+- `gen_dart.py --from-json`: it crashed with `TypeError: unhashable type: 'dict'` on variables whose
+  theme is an object, the way the `.pen` file stores them, and on a variable that has no themes.
+- `gen_dart.py`: a color with alpha, such as `#BB0066FF`, became a different color
+  (`0xFFBB0066FF`, read by Flutter as translucent blue). `#RRGGBBAA` and `#RGB` are now converted,
+  and a value that is not a hex color stops the run before any file is written.
+- `gen_dart.py`: on Windows with a cp949 or cp1252 console encoding it stopped after the first of the
+  Dart files, because the check mark in its output could not be printed.
+- `pmf-change-seed-color`: the seed was shown unquoted, so the shell dropped `#6750A4` as a comment and
+  the palette came out for the default pink. The command is quoted, the output example has the real
+  keys, and the scheme table uses the library's `inverseOnSurface` instead of two variables it lacks.
+- `pmf-change-logo`: the skill looked for a component named `Logo`, but the library's is `logo`, so it
+  could create a second one no screen uses. The SVG conversion for Linux and Windows used Pillow, which
+  cannot open SVG; it now uses `rsvg-convert` and ImageMagick.
+- `pmf-init`: the workspace check crashed on Windows when `pubspec.yaml` holds Korean text.
+- `README.md`: the generated project skill is called with `/design`, not `/<appname>:design`.
+- `pencil/guide/`: the Flutter samples imported `package:flutter_design`, which does not exist; they
+  import the barrel file `pmf-init` generates. `_colors.md` described `AppColors` and
+  `AppSemanticColors`, which are not generated, and the carousel sample called
+  `CarouselController.nextItem()`, which Flutter does not have.
+- `pencil/guide/`: spacing and corner samples named tokens whose size differed from the size written
+  beside them (`AppSpacing.base // 16dp` is 12dp) and from the library's components. They now name the
+  token with the stated size.
+- `lib/flutter_design.dart` was empty, so importing the Dart package gave no classes. It exports the
+  four files in `lib/src/`.
+- `pencil/guide/`, `lib/src/`, `example/` and `pubspec.yaml`: the guides, the Pencil AI prompts in them,
+  the code comments and the sample UI text were in Korean. They are in English. The prompt section of a
+  guide is now headed "Pencil Prompt".
+- `README.md`: rewritten in English for a first-time reader, with the full requirements, the first run
+  step by step, and the files that appear in your project. It named a `design` skill section by a Korean
+  heading that the generated file does not have, and said that `material-design-guide.lib.pen` must be
+  open in Pencil, though `pmf-init` opens the app's own copy.
+- `pmf-init`: with the recommended save path `pencil/`, copying the library failed when the folder did
+  not exist yet. The step now creates it.
+- `pencil/material-design-guide.lib.pen`: the text in the library was in Korean, so every new app started
+  with Korean labels in 13 components (tabs, sheets, lists, search, the Extended FAB and others), and the
+  note that tells Pencil's AI how to use the library was Korean too. All 633 strings are in English.
+- `pencil/material-design-guide.lib.pen`: the code samples in the guide frames imported
+  `package:flutter_design`, which does not exist, and the color frame named `AppColors`, which is not
+  generated. They show the barrel file `pmf-init` generates, `SemanticColorPalette` and `ThemeColors`.
+  Five samples and table rows paired a token with another token's size (`AppSpacing.base // 16dp` is 12dp).
 
 ## 1.1.0 — 2026-07-12
 

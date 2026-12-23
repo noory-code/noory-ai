@@ -1,167 +1,199 @@
 # Contributing to Flutter Cask
 
-Flutter Cask에 기여해주셔서 감사합니다! 이 문서는 새로운 스킬을 추가하거나 기존 스킬을 개선하는 방법을 설명합니다.
+Thank you for your interest in contributing to Flutter Cask. This guide explains how to add a skill and
+how to improve an existing one.
 
-## 새 스킬 추가하기
+Development is paused: no new features or releases are planned. Open an issue before you start on
+anything larger than a correction, so you know whether it can be merged.
 
-### 1. 스킬 생성 스크립트 사용
+Everything in this directory is written in English. The one exception is the `triggers` list of a skill,
+which may hold phrases in other languages next to the English ones.
 
-프로젝트 루트에서 `new-skill.py` 스크립트를 사용하면 새로운 스킬을 빠르게 생성할 수 있습니다.
+## Adding a skill
+
+### 1. Run the generator
+
+From the `flutter-cask/` directory, run `new-skill.py`:
 
 ```bash
-./new-skill.py <skill-name> <package-name>
+python3 new-skill.py <skill-name> <package-name>
 ```
 
-**예시:**
+**Example:**
 ```bash
-./new-skill.py flutter-dio dio
+python3 new-skill.py flutter-dio dio
 ```
 
-이 명령은 `skills/flutter-dio/` 디렉토리와 기본 `SKILL.md` 파일을 생성합니다.
+This creates the `skills/flutter-dio/` directory with a starter `SKILL.md`.
 
-### 2. 스킬 구조
+### 2. Skill layout
 
-모든 스킬은 다음 구조를 따라야 합니다:
+Every skill has this layout:
 
 ```
 skills/flutter-example/
-├── SKILL.md              # 필수: 스킬 메타데이터 및 가이드
-└── references/           # 선택: 상세 레퍼런스 문서
+├── SKILL.md              # required: metadata and the guide
+└── references/           # optional: detailed reference documents
     ├── advanced.md
     └── examples.md
 ```
 
-### 3. SKILL.md 필수 섹션
+### 3. Sections in SKILL.md
 
-정확한 섹션 골격(프론트매터, Title, Installation, Quick Reference, Common Issues, References)은 [scaffold/template/SKILL.md](scaffold/template/SKILL.md)가 SSOT입니다 — `new-skill.py`가 이 템플릿으로 새 스킬을 생성합니다. 아래는 각 섹션을 채울 때 참고할 필드 설명과 가이드라인입니다.
+[scaffold/template/SKILL.md](scaffold/template/SKILL.md) is the single source for the section outline
+(frontmatter, title, Installation, Quick Reference, Common Issues, References, Changelog), and
+`new-skill.py` creates new skills from it. The notes below explain how to fill in each part.
 
 #### Frontmatter
 
-**필드 설명:**
-- `name`: 스킬 이름 (kebab-case)
-- `description`: 한 줄 설명 (50자 이내)
-- `version`: 스킬 버전 (예: "1.1.0")
-- `category`: 카테고리 (모든 스킬은 "flutter-lib")
-- `type`: 타입 ("unit")
-- `style`: 스타일 ("guide")
-- `triggers`: 스킬 활성화 키워드 배열
+**Fields:**
+- `name`: skill name in kebab-case, the same as its directory
+- `description`: one line, 50 characters or fewer
+- `metadata.version`: version of the skill itself, not of the package (for example "1.1.0")
+- `metadata.category`: `flutter-lib` for a package, `flutter-firebase` for a Firebase package,
+  `flutter-tool` for a command-line tool, `flutter-test` for testing
+- `metadata.type`: `unit`
+- `metadata.style`: `guide`
+- `metadata.triggers`: list of keywords the skill covers
+
+Claude Code chooses a skill by its `description` and ignores what is under `metadata`. Say in the
+`description` what the skill is for; a keyword that appears only in `triggers` does not start it.
 
 #### Installation
 
-패키지가 dev dependency인 경우:
+For a dev dependency:
 ```bash
 flutter pub add dev:example_package
 ```
 
-build_runner 기반 코드 생성 패키지(예: freezed, json_serializable)는 Code Generation 섹션을 추가합니다:
-```markdown
+For a package that generates code with build_runner (such as freezed or json_serializable), add a Code
+Generation section:
+````markdown
 ## Code Generation
 
-\`\`\`bash
-# 일회성 빌드
+```bash
+# one-time build
 dart run build_runner build --delete-conflicting-outputs
 
-# 감시 모드
+# watch mode
 dart run build_runner watch -d
-\`\`\`
 ```
+````
 
 #### Quick Reference
 
-**가이드라인:**
-- 가장 일반적인 사용 사례 3-5개 포함
-- 주석은 핵심 개념 설명에만 사용
-- 실제 동작하는 코드 제공
-- Flutter 및 Dart 컨벤션 준수
+**Guidelines:**
+- Cover the 3 to 5 most common use cases
+- Use comments only to explain key concepts
+- Give code that works as written
+- Follow Flutter and Dart conventions
 
 #### Common Issues
 
-실제 사용자가 겪는 일반적인 문제와 해결 방법을 포함하세요.
+List problems people actually run into, each with its fix.
 
-#### References (선택)
+#### References (optional)
 
-`references/` 디렉토리가 있는 경우에만 이 섹션을 포함하세요.
+Keep this section only if the skill has a `references/` directory. The generator always writes it, with
+a link to `references/example.md`, which does not exist yet: either point it at your documents or delete
+the section.
 
-### 4. References 디렉토리 (선택)
+### 4. The references directory (optional)
 
-복잡한 패키지의 경우 `references/` 디렉토리에 추가 문서를 작성할 수 있습니다:
+For a complex package, put additional documents in `references/`:
 
 ```
 skills/flutter-example/references/
-├── advanced.md          # 고급 사용법
-├── patterns.md          # 일반적인 패턴
-└── troubleshooting.md   # 문제 해결
+├── advanced.md          # advanced usage
+├── patterns.md          # common patterns
+└── troubleshooting.md   # problem solving
 ```
 
-#### References 디렉토리 사용 기준
+#### When to create a references directory
 
-`references/` 디렉토리는 다음 기준 중 **2개 이상 해당**하는 경우에만 생성하세요:
+Create `references/` only if **two or more** of these are true:
 
-1. **주요 사용 사례가 3개 이상**: 패키지가 서로 다른 여러 사용 시나리오를 지원 (예: riverpod의 Provider, StateNotifier, AsyncNotifier)
-2. **고급 패턴 필요**: 기본 사용법 외에 복잡한 패턴이나 아키텍처 가이드 필요 (예: go-router의 중첩 라우팅, 리다이렉션)
-3. **코드 생성 도구 사용**: build_runner 기반 코드 생성 + 어노테이션 설명 필요 (예: freezed, json_serializable)
-4. **플랫폼별 설정 필요**: iOS/Android 네이티브 설정이 복잡함 (예: firebase-messaging, admob)
-5. **Quick Reference 섹션이 100줄 초과**: SKILL.md의 코드 예제가 너무 길어져서 가독성 저하
+1. **Three or more main use cases**: the package supports several distinct scenarios (for example,
+   Provider, Notifier, and AsyncNotifier in Riverpod)
+2. **Advanced patterns**: it needs guidance on complex patterns or architecture beyond basic usage (for
+   example, nested routes and redirects in go_router)
+3. **Code generation**: it generates code with build_runner and its annotations need explaining (for
+   example, freezed and json_serializable)
+4. **Platform-specific setup**: the native iOS or Android setup is complex (for example,
+   firebase_messaging and AdMob)
+5. **Quick Reference longer than 100 lines**: the code samples make SKILL.md hard to read
 
-**예시:**
-- **references 필요**: riverpod (사용 사례 5+, 고급 패턴), go-router (고급 패턴, 100줄 초과)
-- **references 불필요**: package-info (사용 사례 2개, 단순), share (기본 사용법만 존재)
+**Examples:**
+- **Needs references**: riverpod (more than 5 use cases, advanced patterns), go-router (advanced
+  patterns, more than 100 lines)
+- **Does not need references**: package-info (2 use cases, simple), share (basic usage only)
 
-**참고:** 34개 스킬(패키지 가이드 32개 + `help` + `update-flutter-skills`) 중 8개만 references 디렉토리를 가지고 있습니다. 대부분의 스킬은 SKILL.md만으로 충분합니다.
+**Note:** Only 8 of the 34 skills (32 package guides, `help`, and `update-flutter-skills`) have a
+references directory. For most skills, SKILL.md is enough.
 
-## 스킬 작성 모범 사례
+### 5. List the new skill
 
-### 1. 코드 예제
-- 실제 동작하는 코드 작성
-- Flutter/Dart 컨벤션 준수
-- 명확하고 간결하게 작성
-- 불필요한 주석 제거
+Add the skill to the tables in [README.md](README.md) and [skills/help/SKILL.md](skills/help/SKILL.md),
+and to `PACKAGE_MAP` in [scripts/check-skill-versions.py](scripts/check-skill-versions.py) if it covers a
+package on pub.dev.
 
-### 2. 설명
-- 간단명료하게 작성
-- 전문 용어는 Flutter/Dart 생태계의 표준 용어(예: widget, provider)로 한정해 사용 — 더 쉬운 한국어 표현이 있으면 그것을 우선
-- 한국어로 작성
+## Writing guidelines
 
-### 3. 구조
-- 템플릿 구조 준수
-- 섹션 순서 유지
-- 일관된 포맷 사용
+### 1. Code samples
+- Write code that works
+- Follow Flutter and Dart conventions
+- Keep samples clear and short
+- Leave out unnecessary comments
 
-### 4. 메타데이터
-- triggers에 관련 키워드 포함
-- description은 50자 이내로 작성
-- version은 "1.1.0" 유지
+### 2. Prose
+- Write in plain, concise English
+- Limit jargon to standard Flutter and Dart terms, such as widget and provider
 
-## 기존 스킬 개선하기
+### 3. Structure
+- Follow the template
+- Keep the order of the sections
+- Format consistently
 
-1. 해당 스킬의 `SKILL.md` 파일 수정
-2. 코드 예제가 최신 패키지 버전과 호환되는지 확인
-3. Common Issues 섹션 업데이트
-4. "References 디렉토리 사용 기준"(2개 이상 해당) 충족 시 references 문서 추가
+### 4. Metadata
+- Put relevant keywords in `triggers`
+- Keep `description` to 50 characters or fewer
+- Leave `version` at "1.1.0"
 
-## 테스트
+## Improving an existing skill
 
-스킬 추가 또는 수정 후:
-1. SKILL.md 파일 문법 확인
-2. 코드 예제 동작 확인
-3. 링크 및 경로 확인
+1. Edit the skill's `SKILL.md`
+2. Check that the code samples work with the latest version of the package
+3. Update the Common Issues section
+4. Add reference documents if the skill meets two or more of the criteria in
+   [When to create a references directory](#when-to-create-a-references-directory)
 
-## 질문이나 제안사항
+## Testing
 
-- GitHub Issues에 질문 남기기
-- Pull Request 전에 토론 시작
-- 기존 스킬 참고하기
+After adding or changing a skill:
+1. Check the syntax of SKILL.md
+2. Check that the code samples work
+3. Run the tests from the repository root, which also check that links to local files resolve:
+
+   ```bash
+   python3 -m unittest discover -s flutter-cask/tests -q
+   ```
+
+4. Add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md)
+
+## Questions and suggestions
+
+- Ask questions in [GitHub Issues](https://github.com/noory-code/noory-ai/issues)
+- Start a discussion there before you open a pull request
+- Look at the existing skills for examples
 
 ---
 
-## 참고: 기존 스킬 예시
+## Existing skills as examples
 
-**간단한 스킬 (references 없음):**
+**Simple skills (no references):**
 - `skills/flutter-connectivity/SKILL.md`
 - `skills/flutter-package-info/SKILL.md`
 
-**복잡한 스킬 (references 있음):**
-- `skills/flutter-riverpod/` (6개 레퍼런스 문서)
-- `skills/flutter-go-router/` (3개 레퍼런스 문서)
-
-궁금한 점이 있다면 기존 스킬을 참고하세요!
+**Complex skills (with references):**
+- `skills/flutter-riverpod/` (6 reference documents)
+- `skills/flutter-go-router/` (3 reference documents)

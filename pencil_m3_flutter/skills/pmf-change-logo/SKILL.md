@@ -24,7 +24,7 @@ Replace the logo component in the design guide.
 
 - **Shape**: Square (recommended 192x192)
 - **Background**: Transparent or app Primary color
-- **Placement**: Reusable component named `Logo` -- all instances update simultaneously
+- **Placement**: Reusable component named `logo` -- all instances update simultaneously
 
 ## Step 1 -- Verify Current File
 
@@ -46,14 +46,16 @@ Ask the user:
 ## Step 3 -- Find Logo Node
 
 ```
-mcp__pencil__batch_get(patterns=["Logo"])
+mcp__pencil__batch_get(patterns=["logo"])
 ```
 
-Find the node ID of the reusable component named `Logo`.
+Find the node ID of the reusable component named `logo` (lowercase in `material-design-guide.lib.pen`;
+its image node is named `logoImage`). Every logo in the library is an instance of it, so a second
+component would leave them all unchanged.
 
-- If node does not exist: Create a new 192x192 reusable frame `Logo` using `mcp__pencil__batch_design`
-- If node exists but has no inner image node: Add a 192x192 Rectangle + image fill node inside the existing Logo frame using `batch_design`
-- If node exists and inner image node also exists: Use that node ID
+- If node does not exist: Create a new 192x192 reusable frame `logo` using `mcp__pencil__batch_design`
+- If node exists but has no inner image node: Add a 192x192 Rectangle + image fill node inside the existing `logo` frame using `batch_design`
+- If node exists and inner image node also exists: Use the inner image node's ID
 
 ## Step 4 -- Replace Logo
 
@@ -68,9 +70,10 @@ G(<logoNodeId>, "ai", "<appname> app logo square minimal")
 > SVG files cannot be applied directly as Pencil image fills (they render as transparent).
 > Convert to PNG/JPG before use:
 > - macOS: `sips -s format png logo.svg --out logo.png`
-> - Linux/Windows: `python3 -c "from PIL import Image; Image.open('logo.svg').save('logo.png')"`
->   (requires `pip install Pillow`)
-> - ImageMagick (cross-platform): `convert logo.svg logo.png`
+> - Linux: `rsvg-convert logo.svg -o logo.png` (package `librsvg2-bin` on Debian/Ubuntu)
+> - Windows: `magick -background none logo.svg logo.png` (ImageMagick 7)
+>
+> Pillow cannot open SVG files.
 
 ```
 mcp__pencil__batch_design

@@ -153,7 +153,7 @@ See [references/ad-types.md](references/ad-types.md)
 | Issue | Fix |
 |------|------|
 | Ad not showing | Use a test ID and verify AdMob account approval |
-| Test device not recognized | Call addTestDeviceIds() or use a test ID |
+| Test device not recognized | Call `MobileAds.instance.updateRequestConfiguration(RequestConfiguration(testDeviceIds: ['<device id>']))` or use a test ID |
 | Policy violation | Auto-clicking and excessive ads are prohibited |
 | Not working in release | Replace with the real ad ID and activate the account |
 | Low revenue | Use higher-eCPM formats (rewarded > interstitial > banner) |

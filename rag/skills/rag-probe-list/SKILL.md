@@ -42,4 +42,4 @@ Show all of the user's evaluation questions registered in `.noory/rag/probes.jso
 ## Error handling
 
 - probes.json corrupted → output "The probes file is corrupted. Start over with `/rag:rag-probe-add`." along with the raw error.
-- `RAG_PROJECT_ROOT not set` → guide to restart Claude Code.
+- `project root unresolved` → restart the active host.
