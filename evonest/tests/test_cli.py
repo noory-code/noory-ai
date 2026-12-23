@@ -357,4 +357,6 @@ def test_first_ctrl_c_or_a_closed_terminal_stops_the_run_and_its_agent(
         with contextlib.suppress(ProcessLookupError):
             os.kill(agent_pid, signal.SIGKILL)
     assert "Traceback" not in stderr
+    if name == "SIGINT":
+        assert "changes you had before the run were put back" in stderr
     assert not (tmp_project / ".noory" / "evonest" / "lock").exists()

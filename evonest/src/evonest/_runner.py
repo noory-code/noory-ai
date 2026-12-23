@@ -20,7 +20,7 @@ import logging
 import sys
 from pathlib import Path
 
-from evonest.core.background import FAILURE_PREFIXES
+from evonest.core.background import FAILURE_PREFIXES, STOPPED, runner_log
 from evonest.core.data_root import has_data_root
 from evonest.core.lock import LockHeldError, process_lock
 from evonest.core.process_manager import stop_on_signals
@@ -136,7 +136,7 @@ def main() -> None:
     try:
         # Before the log is opened: opening it empties the log of a run that is still going.
         with process_lock(state.lock_path):
-            _run_logged(args, project, state.root / "logs" / "current.log")
+            _run_logged(args, project, runner_log(state))
     except LockHeldError as exc:
         print(f"evonest {args.command} failed: {exc}", file=sys.stderr)
         sys.exit(1)
@@ -158,11 +158,7 @@ def _run_logged(args: argparse.Namespace, project: Path, log_path: Path) -> None
         mark = "❌" if result.startswith(FAILURE_PREFIXES) else "✅"
         notify(f"Evonest [{proj_name}] — {args.command} {mark}", result[:100])
     except (KeyboardInterrupt, SystemExit):
-        logger.error(
-            "evonest %s was stopped. Unfinished edits were taken out of the working "
-            "tree, and changes you had before the run were put back.",
-            args.command,
-        )
+        logger.error("evonest %s failed: %s", args.command, STOPPED)
         raise
     except Exception as exc:
         # Collect execution context

@@ -19,6 +19,7 @@ from evonest.core.state import ProjectState
 from evonest.tools.analyze import evonest_analyze
 from evonest.tools.evolve import evonest_evolve
 
+
 # --- evonest_evolve resume ---
 
 
@@ -151,7 +152,7 @@ def test_stopping_a_background_run_stops_its_agent(tmp_project: Path, tmp_path: 
         os.kill(int(pid_file.read_text(encoding="utf-8")), 0)
     assert running_pid(state.lock_path) is None
     log = (state.root / "logs" / "current.log").read_text(encoding="utf-8")
-    assert "evonest analyze was stopped" in log
+    assert "evonest analyze failed: Stopped." in log
 
 
 def test_runner_does_not_import_the_modules_of_the_project(

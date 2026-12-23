@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-from evonest.core.background import FAILURE_PREFIXES
+from evonest.core.background import FAILURE_PREFIXES, STOPPED
 from evonest.core.data_root import has_data_root
 from evonest.core.lock import LockHeldError
 from evonest.core.process_manager import stop_on_signals
@@ -222,9 +222,7 @@ def cli_main() -> None:
         _dispatch(args)
     except KeyboardInterrupt:
         print(
-            "\nStopped. If a plan was being executed, the unfinished edits are in the working "
-            "tree, and changes you had before the run are in the `evonest-checkpoint` entry of "
-            "`git stash list`.",
+            f"\n{STOPPED}",
             file=sys.stderr,
         )
         sys.exit(130)

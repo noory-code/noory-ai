@@ -19,6 +19,13 @@ from evonest.core.state import ProjectState
 # How the engine words a run that ended without an exception and without success.
 FAILURE_PREFIXES = ("Error:", "Improve failed", "Cautious evolve FAILED")
 
+# What a run that was stopped leaves behind, see `delivery.apply_plan`.
+STOPPED = (
+    "Stopped. If a plan was being executed, its unfinished edits were taken out of the working "
+    "tree and changes you had before the run were put back. Anything that could not be is named "
+    "in .noory/evonest/logs/orchestrator.log."
+)
+
 _OBSERVE_MODES = ("auto", "quick", "deep")
 
 
