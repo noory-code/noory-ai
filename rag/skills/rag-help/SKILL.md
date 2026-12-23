@@ -45,7 +45,7 @@ codex plugin add rag@noory-ai
 | OS | Install command |
 |---|---|
 | **macOS** | `brew install uv` |
-| **Windows (PowerShell)** | `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
+| **Windows (PowerShell)** | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
 | **Linux** | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 
 uv fetches a suitable Python (3.11–3.13) itself. One-time downloads: Python packages, about 170 MB on a Mac, 240 MB on Windows and 2.2 GB on Linux, plus a 490 MB embedding model. Intel Macs are not supported, because PyTorch has no build for them.

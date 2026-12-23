@@ -72,6 +72,8 @@
 - `rag_set_settings` now answers with a `warning` when it changes the embedding model of a project that
   has indexed files. Before, nothing said that the old vectors stay and that search results are then
   meaningless; the warning names the two commands that rebuild the index.
+- Correct the Windows command that installs `uv` to the one in uv's own guide. Without
+  `-ExecutionPolicy ByPass`, a Windows that blocks scripts by default can refuse the installer.
 
 All notable changes to this plugin are documented here.
 

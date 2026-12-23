@@ -25,7 +25,7 @@ Install `uv`:
 | OS | Command |
 |---|---|
 | macOS | `brew install uv` |
-| Windows (PowerShell) | `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
+| Windows (PowerShell) | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
 | Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 
 ## Install

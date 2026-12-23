@@ -75,5 +75,5 @@ Next steps:
 - If the MCP server does not come up although `uv --version` works, the first download probably outlasted the start timeout: follow "If the first start times out" in `../rag-help/SKILL.md`.
 - If it does not come up because `uv` is not installed, give per-OS install guidance:
   - macOS: `brew install uv`
-  - Windows (PowerShell): `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"` or `winget install --id=astral-sh.uv -e`
+  - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` or `winget install --id=astral-sh.uv -e`
   - Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
