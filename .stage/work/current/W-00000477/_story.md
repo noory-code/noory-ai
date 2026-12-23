@@ -14,8 +14,8 @@ acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000477
 promotion: pending
 review: pending
 scope: stage/hooks/stage_guard.py,stage/hooks/stage_shell.py,stage/hooks/tests/test_stage_guard.py,stage/scripts/stage_record_ids.py,stage/scripts/stage_id_blocks.py,stage/scripts/tests/test_stage_record_ids.py,stage/scripts/tests/test_stage_id_blocks.py,stage/operations/hooks.md,stage/CHANGELOG.md
@@ -57,10 +57,13 @@ decision_refs:
 - 2026-12-23 W-00000471 의 재기에서 드러난 결함 다섯을 main 25334e11 에서 다시 일으킨 뒤 고쳤다. 원인은 둘이다. 번호 도구는 `git grep` 의 줄 앞에 번호나 색이 붙으면 아무것도 못 찾았다. 훅은 명령을 다 읽은 뒤에 대상 경로를 명령의 낱말과 다시 맞춰 변수를 풀어서, 나중 대입을 쓰거나 다른 낱말을 대상으로 여겼다. 그 맞추기를 없애고 셸 파서가 대상을 읽는 자리에서 변수를 푼다. `.stage` 관문은 지금처럼 적힌 그대로의 경로를 본다.
 - 등록 관문에도 같은 구멍이 있었다. 열린 일이 없어도 `S=<프로젝트>/a.py && echo x > "$S" && S=<밖>` 이 통과했다. 함께 막혔고 시험이 있다.
 - 새 시험은 main 의 코드에서 14가지 입력이 실패했고 고친 뒤 통과했다. hooks 508개, scripts 1145개, 감사 오류 0건이다.
-- 닫기 리뷰는 아직이다. `stage/operations/` 를 바꾸는 클라우드 카드라서 닫기는 사용자의 확인을 기다린다(DE-00000087).
+- 2026-12-23 첫 닫기 리뷰가 둘째 기준을 반려했다. 첫 시도가 새로 낸 결함이다. `S=<밖>; S=$(git rev-parse --show-toplevel)/lib; echo x > "$S/a.py"` 처럼 대입이 여러 낱말로 쪼개지거나 뒤에 주석이 붙으면 앞의 값이 남아, main 에서는 알리던 프로젝트 쓰기를 알리지 않고 등록 관문도 통과시켰다. 둘째 시도(b38029ba)가 고쳤고 그 입력을 시험에 넣었다.
+- 둘째 시도 뒤, 지어낸 명령 500개를 bash 로 실제로 돌려 프로젝트에 쓴 것과 훅의 판정을 견줬다. 프로젝트에 쓴 101개 가운데 main 의 코드는 14개를 알리지 않았고 고친 코드는 0개다. 견주는 스크립트는 커밋하지 않았다. 여기서 만들지 않은 모양의 명령은 이 수가 말해 주지 않는다.
 
 
 ## Verification
 
 - 환경은 `cloud` 다. 닫기 리뷰는 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 한다. 교차 venue 리뷰가 아니다. 이 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다. `close_work.py` 에는 그 판정 파일을 넘기는 명령만 이번 닫기에 한해 주고 `settings.json` 은 커밋하지 않는다.
 - 사용자 확인 — 2026-12-23 (DE-00000087, 메인 채팅이 전달): 사용자가 "병합하고 셋 다 둬" 라고 했다. 메인 채팅의 "195번을 병합하고 장치 셋을 다 둘까요, 게이트만 뺄까요?" 에 대한 답이다. 사용자가 그 전에 받은 것: 고친 것 두 묶음과 등록 관문의 구멍, 리눅스 시험 통과와 남은 CI, 병합하려면 닫기 리뷰를 한 번 더 돌린다는 것.
+
+- Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
