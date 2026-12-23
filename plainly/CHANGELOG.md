@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- README and plugin description: they did not say what the plugin changes for someone who does not
+  read Korean. They now do, with an English before and after, and say that the Korean section
+  applies only to Korean.
 - Evals: the Korean graders reported a pass on text they are meant to reject, such as
   "검토를 진행해 주세요", "**첫 번째 축**은", "축입니다", and "빌드(build)의 검증의", and failed correct
   Korean such as "실기기", "거의 대부분의", and "회의 자료의". They now catch the first group and

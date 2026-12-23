@@ -1,25 +1,60 @@
 # Plainly
 
-Plainly is one Claude Code output style. While the plugin is enabled it puts a set of writing rules
-into the session's system prompt, where Claude Code keeps them for every turn. The plugin is a
-single markdown file plus its eval cases — no hook, no code that runs at prompt time.
+Plainly makes Claude Code write to you plainly and honestly, in whatever language you use. It is one
+output style: a single markdown file of writing rules that Claude Code keeps in the session's system
+prompt for every turn. No hook, and no code runs.
+
+## Install
+
+Inside a Claude Code session:
+
+```text
+/plugin marketplace add noory-code/noory-ai
+/plugin install plainly@noory-ai
+```
+
+Then start a new session. Claude Code only: Codex has no output-style equivalent.
+
+## What changes in English
+
+Here is the kind of report an agent writes after a fix, then the same report under Plainly's rules.
+Both were written by hand to show the rules; they are not recorded output.
+
+> **Before:** The implementation of the retry logic has been successfully completed, and failed uploads
+> are now subject to a maximum of three retry attempts. This should resolve the reported failures.
+> Testing has not yet been performed. In summary, the upload flow is now robust and reliable.
+
+> **After:** A failed upload is now retried up to three times. I haven't run the tests, so I don't know
+> yet whether this fixes the failures you reported.
+
+The facts are the same: three retries, tests not run. What went is the guess stated as a result
+("robust and reliable") and the summary that repeated the answer. The doubt now stands next to the
+claim it belongs to.
 
 ## What the rules cover
 
-They govern how a sentence reads, never what a file must contain, and they apply to everything
+The rules govern how a sentence reads, never what a file must contain. They apply to everything
 written for a person: replies, documents, commit messages, comments, records.
 
 | Rule | What it asks for |
 |---|---|
-| Honesty | Mark uncertainty where the claim appears; use conditional wording for hypotheses. |
-| Meaning | Preserve facts, quantities, conditions, and uncertainty when rewriting. |
-| Language | Compose in the reader's language instead of translating an English sentence across. |
-| Vocabulary | Explain unfamiliar terms using the reader's stated knowledge as context. |
-| Brevity | Preserve needed information while matching the requested length and format. |
-| Register | Address the reader in the polite register of a language that marks one. |
+| Honesty | Say what is unverified right where the claim is made; use "may" and "might" for guesses. |
+| Meaning | Keep the facts, numbers, conditions, and doubts when rewriting. |
+| Language | Write in the reader's language from the start instead of translating an English sentence. |
+| Vocabulary | Explain a term this reader may not know; keep the technical terms they already use. |
+| Brevity | Cut repetition, not steps. Answer, then stop. Keep the length and format you asked for. |
+| Register | Use the polite form in languages whose grammar marks politeness, such as Korean and Japanese. |
 
-The Korean section gives three steps in Korean: express actions and states directly, choose familiar
-words that preserve the meaning, and split long sentences without dropping conditions. It keeps
+These instructions guide what Claude writes. They do not check its answers, and they do not
+guarantee accuracy.
+
+### The Korean section
+
+The rest of the style file is written in Korean and applies only when Claude writes Korean. If you
+use Claude in any other language, the rules above are the ones that apply to you.
+
+The section gives three steps: express actions and states directly, choose familiar words that
+preserve the meaning, and split long sentences without dropping conditions. It keeps
 established technical terms and permits short noun phrases for buttons and titles; a table cell
 that explains something is written as a sentence. Korean builds a sentence around its verb where
 English builds it around nouns, so the section asks the writer to rebuild a noun-centered sentence
@@ -28,11 +63,9 @@ output. It names a few words people do not say, with what to write instead, and 
 particles, endings, or verbs to save characters. Sentences longer than 15 space-separated units
 prompt another look; this is an editing cue, not a grammar rule or a hard limit.
 
-A final silent check compares actors, objects, actions, conditions, certainty, and missing or added
-facts with the source. In particular, an unmeasured effect must not become an assumed improvement.
-These instructions guide generation; they are not a separate verifier or a guarantee of accuracy.
-Readers writing another language skip this section. Tests check the style's structure and stated
-rules. Actual Claude responses must be reviewed separately to assess writing quality.
+The section ends with a silent check that compares actors, objects, actions, conditions, certainty, and
+missing or added facts with the source. In particular, an unmeasured effect must not become an
+assumed improvement.
 
 ## Turning it on and off
 
@@ -57,15 +90,6 @@ An unknown key in a style file's frontmatter is discarded without a warning, so 
 that key would load fine and drop the instructions in silence. The test suite asserts the exact
 spelling.
 
-## Install
-
-```text
-/plugin marketplace add noory-code/noory-ai
-/plugin install plainly
-```
-
-Claude Code only. Codex has no output-style equivalent.
-
 ## Development
 
 `output-styles/plainly.md` is the whole plugin. Edit it directly; nothing is generated.
@@ -87,7 +111,8 @@ grep "Using forced plugin output style" log.txt
 
 `evals/` holds cases for `claude plugin eval`. Each case is a `prompt.md` and one or more
 `graders/*.md`; nothing in the folder runs. The command asks every case with the plugin enabled
-and again without it, and reports the score difference.
+and again without it, and reports the score difference. Four of the five cases check Korean answers.
+No case checks the writing of English answers yet.
 
 | Case | What it checks |
 |---|---|
@@ -107,4 +132,5 @@ claude plugin eval plainly --trust-plugin
 ```
 
 `--trust-plugin` answers the first-run prompt that asks whether you trust this plugin directory.
-Results go to `plainly/evals/results/`, which git ignores.
+Results go to `plainly/evals/results/`, which git ignores. Claude Code also publishes the HTML report
+to your claude.ai account when the account supports it; add `--no-publish` to keep it on your machine.
