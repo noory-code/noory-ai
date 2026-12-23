@@ -2,6 +2,8 @@
 # module keeps the same annotation-laziness contract as stage_guard.py.
 from __future__ import annotations
 
+import glob
+import itertools
 import os
 import re
 import shlex
@@ -708,6 +710,7 @@ RETURN_FOLDER_RE = re.compile(
     r"^[\"']?(?:~-|\$(?:\{(?P<braced>\w+)\}|(?P<bare>\w+)))[\"']?(?P<rest>/.*?)?[\"']?$"
 )
 MAX_VARIABLE_FORMS = 256
+MAX_MATCHES = 64  # how many paths of a pattern in a loop are looked at
 
 # The values each variable may hold at one point of a command; None is a value the hook cannot read.
 VariableValues = dict[str, list[Optional[str]]]
@@ -781,11 +784,27 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
     return found
 
 
+def _listed(word: str, name: str) -> list[str]:
+    """The values one listed word gives the loop variable `name`.
+
+    A pattern also gives the paths it matches now, since one of them may be a link to the project.
+    With too many to look at, or in a folder the hook may not know, a match stays unread.
+    """
+
+    plain = os.path.expanduser(word)
+    if not re.search(r"[*?\[]", plain):
+        return [plain]
+    if not os.path.isabs(plain) or re.search(r"\*\*|[{(]", plain):
+        return [plain, f"./${name}"]
+    found = list(itertools.islice(glob.iglob(plain), MAX_MATCHES + 1))
+    return [plain, f"./${name}"] if len(found) > MAX_MATCHES else [plain, *found]
+
+
 def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
     """The variables a command such as `read NAME` or `for NAME in a b` sets.
 
     The value is unknown and read as a name in the folder the shell is in, because such a command
-    most often lists or reads names. A loop variable may also hold each listed word.
+    most often lists or reads names. A loop variable holds one of the listed words.
     """
 
     if words[0] in {"for", "select"}:
@@ -794,9 +813,7 @@ def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
         if listed and re.fullmatch(r"\$\(seq [\w ]+\)", " ".join(listed)):
             listed = ["1"]
         if listed and SHELL_NAME_RE.match(words[1]) and not any(map(_opaque_value, listed)):
-            values = [os.path.expanduser(word) for word in listed]
-            values.append(f"./${{{words[1]}}}")  # the braces mark a variable with listed words
-            return [(words[1], value) for value in values]
+            return [(words[1], value) for word in listed for value in _listed(word, words[1])]
         if any(
             "$" in word and ("/" in word.rpartition(")")[2] or after.startswith("/"))
             for word, after in zip(listed, [*listed[1:], ""])
@@ -907,7 +924,9 @@ def _surely_set(entries: list[tuple[str, list[str]]]) -> list[set[str]]:
         result.append({name for _word, names, chain in blocks for name in names | chain})
         following = entries[index + 1][0] if index + 1 < len(entries) else "\n"
         names = _plainly_assigned(group)
-        if separator == "||":
+        if blocks[-1][0] in {"for", "select"} and words[start:][:1] == [blocks[-1][0]]:
+            blocks[-1][1].update(words[start + 1 : start + 2])  # set wherever the loop's body runs
+        elif separator == "||":
             blocks[-1][1].update(names & before)  # `test && NAME=a || NAME=b` sets one of the two
         elif separator == "&&":
             blocks[-1][2].update(names)
@@ -1160,6 +1179,13 @@ def expand_variable_operand(
         text = text[1:-1]  # non-POSIX shlex keeps the quotes
     if not SHELL_VARIABLE_RE.match(text) and not re.match(r"/|~|\.\./|[A-Za-z]:[\\/]", text):
         return [operand]
+
+    def drop_root(forms: list[str], following: str) -> list[str]:
+        # `"$NAME/a"` with an empty value is `/a`, a slip outside the project and no real target.
+        if text.startswith("$") and following.startswith("/"):
+            return [form for form in forms if form]
+        return forms
+
     forms = [""]
     as_written = False
     position = 0
@@ -1171,25 +1197,21 @@ def expand_variable_operand(
             known = ["."]  # the folder the shell is in here, not the hook process's
         else:
             known = [None if name == "OLDPWD" else os.environ.get(name) or None]
-        listed = f"./${{{name}}}"
         if match.start() == 0:
-            forms = [
-                f"./${name}" if value == listed else value for value in known if value is not None
-            ]
+            forms = [value for value in known if value is not None]
             as_written = None in known
         else:
             between = text[position : match.start()]
             # A value the hook cannot read keeps the reading as written beside the known ones.
             read = [
-                match.group(0) if value in {None, f"./${name}"} else value
-                for value in known
-                if value != listed
+                match.group(0) if value in {None, f"./${name}"} else value for value in known
             ]
+            forms = drop_root(forms, between)
             forms = [form + between + value for form in forms for value in dict.fromkeys(read)]
         position = match.end()
         if len(forms) > MAX_VARIABLE_FORMS:
             return [operand]
-    expanded = [form + text[position:] for form in forms]
+    expanded = [form + text[position:] for form in drop_root(forms, text[position:])]
     as_written = as_written or (for_cd and "" in expanded)
     expanded = [form for form in expanded if form]
     return list(dict.fromkeys(expanded + ([operand] if as_written or not expanded else [])))

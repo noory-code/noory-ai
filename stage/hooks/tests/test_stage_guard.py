@@ -882,6 +882,26 @@ class StageGuardTest(unittest.TestCase):
                     result = stage_guard.handle_event("pre-tool-use", payload)
                     self.assertEqual(decision(result), "deny")
 
+    def test_a_delete_elsewhere_is_not_a_stage_delete(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+            root, out = Path(tmp), Path(other).as_posix()
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            for command in (
+                f"( cd {out} && rm -rf build )",
+                f'S={out}; ( true && rm -rf "$S/x" )',
+                "( ls && rm -rf build )",
+                'for d in build dist; do rm -rf "$d/"; done',
+                f'for d in {out}/a {out}/b; do find "$d/" -name x -delete; done',
+                'if ls; then D=build; else D=dist; fi; rm -rf "$D/"',
+                'T=`mktemp -d`; (cd "$T" && ls); rm -rf "$T/"',
+            ):
+                with self.subTest(command=command):
+                    payload = {
+                        "tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}
+                    }
+                    result = stage_guard.handle_event("pre-tool-use", payload)
+                    self.assertNotIn("deleting `.stage`", reason(result) if result else "")
+
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
     def test_symlink_parent_into_past_hits_promotion_gate(self):
         # P28: a symlink whose target is .stage must not let a scoped work item
@@ -3041,7 +3061,7 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a loop variable takes the listed words": (
                     f'S={scratch}; for S in lib notes; do echo x > "$S/a.py"; done',
-                    "Scope boundary crossed: lib/a.py, notes/a.py, $S/a.py.",
+                    "Scope boundary crossed: lib/a.py, notes/a.py.",
                 ),
                 "a loop variable from a substitution names a file here": (
                     'cd src; for S in $(ls); do echo x > "$S"; done',
@@ -3157,9 +3177,17 @@ class StageGuardTest(unittest.TestCase):
                     f"S={scratch}/x; IFS=$'\\n' read -r S <<< lib/a.py; echo x > \"$S\"",
                     "Scope boundary crossed: $S.",
                 ),
-                "a loop over a pattern that may hold a link to the project": (
+                "a loop over a pattern that holds no link to the project": (
                     f'for f in {scratch}/*; do echo x > "$f"; done',
-                    "Scope boundary crossed: $f.",
+                    "",
+                ),
+                "a loop over outside files": (
+                    f'for f in {scratch}/a {scratch}/b; do cp a.py "$f"; done',
+                    "",
+                ),
+                "an outside file from each branch": (
+                    f'if ls; then S={scratch}/a; else S={scratch}/b; fi; cp a.py "$S"',
+                    "",
                 ),
                 "a cd through a loop variable in a subshell": (
                     f'for d in {scratch}/a {scratch}/b; do\n(\ncd "$d"\nls\n)\ndone\n'
@@ -3341,6 +3369,25 @@ class StageGuardTest(unittest.TestCase):
                 with self.subTest(case=label):
                     self.assertEqual(
                         expected,
+                        self.scope_message(
+                            root, {"tool_name": "Bash", "tool_input": {"command": command}}
+                        ),
+                    )
+
+    @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
+    def test_scope_report_follows_a_link_that_a_loop_lists(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            (root / "lib").mkdir()
+            (Path(other) / "link").symlink_to(root / "lib")
+            for command, expected in (
+                (f'for d in {other}/*; do echo x > "$d/a.py"; done', "lib/a.py"),
+                (f'for d in {other}/li*; do cp a.py "$d"; done', f"{other}/link"),
+            ):
+                with self.subTest(command=command):
+                    self.assertEqual(
+                        f"Scope boundary crossed: {expected}.",
                         self.scope_message(
                             root, {"tool_name": "Bash", "tool_input": {"command": command}}
                         ),
