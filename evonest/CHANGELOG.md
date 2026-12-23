@@ -36,6 +36,27 @@ All notable changes to Evonest are documented here.
   an improvement. Only the files Execute changed are, and not what the verify commands leave behind.
 - A plan that only creates new files counts as a change. It was reported as "no changes", the files
   stayed uncommitted, and `improve` archived the proposal as done.
+- Files that Git ignores are never committed because a `.gitignore` changed during the run. Your own
+  uncommitted line in `.gitignore` was set aside with the rest, so the `.env` it covers looked like a
+  new file: a success committed it, and a failure deleted it.
+- An untracked file of yours that the agent deletes is put back, and one that it edits is named in
+  the result with the place of the earlier version. Both were lost.
+- An agent that runs Git itself no longer gets your work committed. After `git stash pop` your
+  uncommitted changes went into Evonest's commit, or were reverted with it, and after `git stash
+  clear` or `drop` they were gone. Such a cycle now fails and your changes come back. The same holds
+  when the agent commits or changes the branch: you are returned to yours, and told what it committed.
+- Stopping a run (Ctrl+C, `kill`) while it sets your work aside or puts it back no longer leaves it in
+  the stash. After a crash that nothing can catch, the next run says where your files are.
+- Your changes are put back exactly. Content that a Git filter strips (notebook outputs), line
+  endings, and staged content that the file itself no longer had were lost.
+- Edits made while the verify commands ran are no longer wiped when your changes overlap the commit.
+- A project in a subdirectory with other work staged outside it: a failed cycle left its changes there.
+- A file that became a directory, or a repository the agent created, no longer ends the run halfway.
+  A submodule on another commit of yours is no longer committed.
+- `evolve` and `improve` do not start during an unfinished merge, rebase, cherry-pick, revert or
+  bisect. A commit went into the middle of your rebase.
+- An editor that holds Git's index lock for a moment no longer makes a cycle fail.
+- When a failed cycle cannot be reverted, the result says so. Only the log did.
 - A failed cycle also removes the files Execute created. They stayed and went into the next commit.
 - `"code_output": "pr"`: a failed push or `gh pr create` left you on the new branch, and a branch
   name used before put the commit on your own branch. Each branch name is now unique, you are always

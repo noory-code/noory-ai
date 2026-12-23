@@ -138,7 +138,8 @@ evonest evolve
       ├─ [cautious mode: save pending.json and end the run; resume executes the plan]
       │
       ├─ Phase 3: EXECUTE
-      │   ├─ Checkpoint: stash the user's uncommitted changes, note their untracked files
+      │   ├─ Checkpoint: stash the user's uncommitted changes, copy them and the untracked files
+      │   │   to `evonest/` in the Git directory, note the branch and the last commit
       │   ├─ Assemble prompt (execute.md + identity + plan.md + decisions)
       │   ├─ Run selected agent backend in write-capable mode
       │   ├─ Save output to .noory/evonest/execute.md
@@ -151,6 +152,7 @@ evonest evolve
       │   └─ Decision:
       │       ├─ PASS + changes + code_output=="commit" → commit those files → success
       │       ├─ PASS + changes + code_output=="pr"     → branch + PR, back to the user's branch → success
+      │       ├─ Branch, last commit or stash entry changed since the checkpoint → revert → failure
       │       ├─ No changes → skip
       │       └─ FAIL → revert → failure
       │

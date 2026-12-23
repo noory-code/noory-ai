@@ -107,7 +107,13 @@ delete `.noory/evonest/` and its line in `.gitignore` from each project. Commits
 
 - **Your uncommitted work stays yours** — it is stashed before each change and put back afterwards,
   also when the run fails or is stopped. If it overlaps a change Evonest committed, it stays in the
-  stash and the result says how to restore it. Your untracked files are never committed.
+  stash and the result says how to restore it. Your untracked files are never committed. If the agent
+  deletes one, it is put back; if it edits one, the result says where the earlier version is.
+- **What is not protected** — do not edit the project while `improve` or `evolve` runs: what you save
+  then counts as Evonest's change, and is committed or taken out with it. The agent can also change
+  files that Git ignores (such as `.env`), and untracked files over 10 MB, and there is no copy of those.
+- **Git stays yours** — nothing is committed when the agent ran Git commands itself (a commit, another
+  branch, `git stash pop`), and a run does not start during an unfinished merge or rebase.
 - **Verify phase** — runs `verify.build` and `verify.test` after every change
 - **Auto-revert on failure** — if verification fails, changes are discarded; the log names a `git stash apply` command that brings them back until Git cleans up
 - **Lock file** — prevents concurrent runs from colliding
