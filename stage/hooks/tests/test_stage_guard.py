@@ -3103,6 +3103,27 @@ class StageGuardTest(unittest.TestCase):
                     f'for i in $(seq 3); do echo x > "{root.parent}/$i.txt"; done',
                     "",
                 ),
+                "an assignment before export": (
+                    f'S={scratch}; S=lib export S; echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an export behind another assignment": (
+                    f'S={scratch}; X=1 export S=lib; echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a loop over many names in an outside folder": (
+                    f'cd {scratch}; for f in {" ".join(f"n{i}" for i in range(60))}; '
+                    'do echo x > "$f"; done',
+                    "",
+                ),
+                "a folder named ~ here": (
+                    "echo x > ./~/a.py",
+                    "Scope boundary crossed: ~/a.py.",
+                ),
+                "a folder named ~ in the shell's own folder": (
+                    'echo x > "$PWD/~/a.py"',
+                    "Scope boundary crossed: ~/a.py.",
+                ),
                 "a function between an assignment and its use": (
                     f'S={scratch}/run; w () {{ ls; }}; w > "$S.log"',
                     "",

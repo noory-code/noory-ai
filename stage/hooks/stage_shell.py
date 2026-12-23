@@ -402,6 +402,8 @@ REDIRECT_ATTACHED_RE = re.compile(r"^(?:\d*(?:>>?|<)|[&]>>?)")
 # External-process wrappers (`nohup`, `nice`, `time`, `stdbuf`) cannot — they
 # would fail to find an external `cd`, leaving the shell put — so they are not
 # peeled: their `cd` is treated as a no-op, which keeps the caller anchor.
+# Commands before which an assignment lasts in a POSIX shell.
+SPECIAL_COMMANDS = {":", ".", "eval", "set", "shift", "trap", "unset"}
 COMMAND_WRAPPERS = {"command", "builtin", "exec"}
 # PowerShell cwd verbs/aliases mapped to their POSIX cwd-command equivalent.
 POWERSHELL_CWD = {
@@ -705,7 +707,7 @@ START_FOLDER_RE = re.compile(
 RETURN_FOLDER_RE = re.compile(
     r"^[\"']?(?:~-|\$(?:\{(?P<braced>\w+)\}|(?P<bare>\w+)))[\"']?(?P<rest>/.*?)?[\"']?$"
 )
-MAX_VARIABLE_FORMS = 32
+MAX_VARIABLE_FORMS = 256
 
 # The values each variable may hold at one point of a command; None is a value the hook cannot read.
 VariableValues = dict[str, list[Optional[str]]]
@@ -738,7 +740,7 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
     """The variables one command group sets for the commands after it.
 
     A group sets variables when it is only assignment words, `export` and its kin with such
-    operands, or a command such as `read` or `unset`. `NAME=value command` sets the variable for
+    operands and the assignment words before it, or a command such as `read` or `unset`. `NAME=value command` sets the variable for
     that command's environment alone, and the shell expands the command's own operands before it,
     so it sets nothing. After a value that the tokenizer may have split, the rest of the group is
     not readable: every variable it seems to assign holds an unknown value.
@@ -766,7 +768,13 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
         if match:
             opaque = opaque or _opaque_value(match.group("value"))
             found.append((match.group("name"), None if opaque else _assigned_value(match)))
+        elif word in ASSIGNMENT_COMMANDS:
+            declares = True  # `S=lib export S`: the shell keeps S
         elif not declares:
+            if word.startswith("$") or word in SPECIAL_COMMANDS:
+                # With an empty `$NAME` as its command, or in a POSIX shell, the group may set them.
+                found += [(name, f"./${name}") for name, _value in found]
+                return found + _set_by_command(words[index:])
             if not opaque:
                 return _set_by_command(words[index:])
             found += _set_by_command(words[index:])
@@ -1439,6 +1447,8 @@ def _deletes_stage(command: str, workspace_root: Path | None) -> bool:
         group = []
         for tok in raw_group:
             word = _without_group_end(_restore_sentinels(tok))
+            if tok and not word:
+                continue  # a lone `)` ends a subshell and names no folder
             # The word as written stays judged beside what it may name.
             group += dict.fromkeys([word, *expand_variable_operand(word, values)])
         flags = [tok for tok in group[1:] if tok.startswith("-") or tok.startswith("/")]
@@ -1653,6 +1663,8 @@ class _TargetList:
         text = clean_path_text(raw)
         if not text:
             return
+        if text.startswith("~") and raw.startswith("./"):
+            text = f"./{text}"  # `./~/a` is in a folder named ~ here, not in the home folder
         written = self._anchored(text, anchors)
         # A variable the hook cannot read may name the project from any folder, so its target
         # stays relative, which the callers read as a project path.
@@ -1677,7 +1689,8 @@ class _TargetList:
     @staticmethod
     def _anchored(text: str, anchors: list[Path]) -> list[str]:
         try:
-            absolute = Path(text).expanduser().is_absolute()
+            path = Path(text)
+            absolute = (path.expanduser() if text.startswith("~") else path).is_absolute()
         except (RuntimeError, ValueError):
             absolute = False
         if absolute or not anchors:
