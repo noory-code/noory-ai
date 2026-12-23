@@ -287,6 +287,27 @@ class AgentUsageRecordTest(unittest.TestCase):
             "\n".join(json.dumps(line) for line in lines) + "\n",
         )
 
+    @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
+    def test_usage_is_recorded_only_in_a_real_folder_and_file(self):
+        elsewhere = self.base / "elsewhere"
+        elsewhere.mkdir()
+        transcript = self.agent_transcript("claude-sonnet-5-5", "high")
+        runtime = self.root / ".stage/.runtime"
+        usage = runtime / "model-usage"
+
+        runtime.mkdir(parents=True, exist_ok=True)
+        usage.symlink_to(elsewhere, target_is_directory=True)
+        self.assertEqual({}, subagent_stop(self.root, "abc", transcript, "low"))
+        self.assertEqual([], list(elsewhere.iterdir()))
+
+        usage.unlink()
+        subagent_stop(self.root, "abc", transcript, "low")
+        (record,) = usage.iterdir()
+        record.unlink()
+        record.symlink_to(elsewhere / "new.jsonl")
+        self.assertEqual({}, subagent_stop(self.root, "abc", transcript, "low"))
+        self.assertEqual([], list(elsewhere.iterdir()))
+
     def test_a_stopping_subagent_records_the_model_and_effort_it_ran_with(self):
         transcript = self.agent_transcript("claude-sonnet-5-5", "high")
         result = subagent_stop(self.root, "abc", transcript, "low")

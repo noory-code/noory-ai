@@ -128,6 +128,8 @@ from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     work_item_relative,
 )
 from stage_runtime import (  # noqa: E402  (after sys.path bootstrap)
+    INTENTS_DIR,
+    QUESTION_ACK_DIR,
     SESSION_SUMMARY_KEEP,
     consume_claims_for,
     migrate_legacy_runtime,
@@ -136,8 +138,13 @@ from stage_runtime import (  # noqa: E402  (after sys.path bootstrap)
     prune_question_ack_markers,
     prune_session_summaries,
     runtime_slot_name,
-    sessions_root,
     write_intent_file,
+    write_session_summary,
+)
+from stage_runtime_paths import (  # noqa: E402  (after sys.path bootstrap)
+    is_link,
+    runtime_dir,
+    runtime_refusal,
 )
 from stage_context import (  # noqa: E402  (after sys.path bootstrap)
     CONSUMER_CONTEXT_MAX_LINES,
@@ -430,15 +437,20 @@ def question_purpose_reminder(workspace_root: Path, payload: dict[str, Any]) -> 
     stage_root = workspace_root / ".stage"
     if not stage_root.exists():
         return pre_tool_allow()
-    marker = stage_root / ".runtime" / "question-ack" / session_slot(payload)
-    if marker.exists():
+    try:
+        ack_dir = runtime_dir(stage_root, QUESTION_ACK_DIR, create=True)
+    except OSError:
+        return pre_tool_allow()
+    if ack_dir is None:
+        return pre_tool_allow()
+    marker = ack_dir / session_slot(payload)
+    if marker.exists() or is_link(marker):
         try:
             marker.unlink()
         except OSError:
             pass
         return pre_tool_allow()
     try:
-        marker.parent.mkdir(parents=True, exist_ok=True)
         marker.write_text(datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), encoding="utf-8")
     except OSError:
         return pre_tool_allow()
@@ -1439,12 +1451,14 @@ def handle_stop(payload: dict[str, Any]) -> dict[str, Any]:
     # One summary per session so concurrent Claude/Codex sessions keep their
     # own handoff instead of last-write-wins on a single slot.
     migrate_legacy_runtime(stage_root)
-    summary_path = sessions_root(stage_root) / f"{session_slot(payload)}.md"
     try:
-        summary_path.parent.mkdir(parents=True, exist_ok=True)
-        summary_path.write_text(summarize_stage(stage_root), encoding="utf-8")
+        summary_path, refusal = write_session_summary(
+            stage_root, session_slot(payload), summarize_stage(stage_root)
+        )
     except OSError as exc:
         return continue_output(f"Stage session summary write failed: {exc}")
+    if summary_path is None:
+        return continue_output(f"Stage session summary not saved: {refusal}.")
 
     prune_session_summaries(stage_root, keep_path=summary_path)
     return continue_output(

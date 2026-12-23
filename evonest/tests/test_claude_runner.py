@@ -231,19 +231,55 @@ def test_timeout_error_message_contains_duration() -> None:
     assert "600" in result.stderr or "timeout" in result.stderr.lower()
 
 
-def _claude_command(allowed_tools: str) -> list[str]:
+# ── What each phase may do ────────────────────────────────
+
+READ_ONLY_PHASES = {
+    "observe": OBSERVE_TOOLS,
+    "plan": PLAN_TOOLS,
+    "meta": META_TOOLS,
+    "scout": SCOUT_TOOLS,
+}
+
+
+def _command(backend: str, allowed_tools: str) -> list[str]:
     done = MagicMock(stdout="output", stderr="", returncode=0)
-    with patch("evonest.core.process_manager._run_in_own_group", return_value=done) as mock_run:
+    with (
+        patch.dict("os.environ", {"EVONEST_AGENT_BACKEND": backend}, clear=False),
+        patch("evonest.core.process_manager._run_in_own_group", return_value=done) as mock_run,
+    ):
         run("prompt", allowed_tools=allowed_tools)
     return list(mock_run.call_args[0][0])
 
 
-@pytest.mark.parametrize("tools", [OBSERVE_TOOLS, PLAN_TOOLS, META_TOOLS, SCOUT_TOOLS])
-def test_claude_phase_that_must_not_edit_is_denied_the_edit_tools(tools: str) -> None:
-    """--allowedTools restricts nothing under --dangerously-skip-permissions; a deny rule does."""
-    cmd = _claude_command(tools)
-    assert cmd[cmd.index("--disallowedTools") + 1] == "Edit,Write,NotebookEdit"
+def _value(cmd: list[str], flag: str) -> str:
+    return cmd[cmd.index(flag) + 1]
 
 
-def test_claude_execute_phase_keeps_the_edit_tools() -> None:
-    assert "--disallowedTools" not in _claude_command(EXECUTE_TOOLS)
+@pytest.mark.parametrize("phase", READ_ONLY_PHASES)
+def test_read_only_phase_gets_only_reading_tools(phase: str) -> None:
+    cmd = _command("claude", READ_ONLY_PHASES[phase])
+
+    assert "--dangerously-skip-permissions" not in cmd
+    web = {"WebFetch"} if phase == "scout" else set()
+    assert set(_value(cmd, "--tools").split(",")) == {"Read", "Glob", "Grep"} | web
+    assert _value(cmd, "--permission-mode") == "dontAsk"
+    assert "--strict-mcp-config" in cmd
+
+
+def test_file_tools_are_not_preapproved_outside_the_project() -> None:
+    assert "--allowedTools" not in _command("claude", OBSERVE_TOOLS)
+    assert _value(_command("claude", SCOUT_TOOLS), "--allowedTools") == "WebFetch"
+
+
+def test_execute_keeps_full_permissions() -> None:
+    cmd = _command("claude", EXECUTE_TOOLS)
+
+    assert "--dangerously-skip-permissions" in cmd
+    assert _value(cmd, "--allowedTools") == EXECUTE_TOOLS
+    assert "--tools" not in cmd
+    assert _value(_command("codex", EXECUTE_TOOLS), "--sandbox") == "danger-full-access"
+
+
+@pytest.mark.parametrize("phase", READ_ONLY_PHASES)
+def test_codex_sandbox_is_read_only_outside_execute(phase: str) -> None:
+    assert _value(_command("codex", READ_ONLY_PHASES[phase]), "--sandbox") == "read-only"

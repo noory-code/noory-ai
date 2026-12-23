@@ -32,15 +32,14 @@ class AgentResult:
 ClaudeResult = AgentResult
 
 
-OBSERVE_TOOLS = "Read,Glob,Grep,Bash"
-PLAN_TOOLS = "Read,Glob,Grep,Bash"
+# Execute is the only phase that changes the project. Every other phase gets tools that read.
+OBSERVE_TOOLS = "Read,Glob,Grep"
+PLAN_TOOLS = "Read,Glob,Grep"
 EXECUTE_TOOLS = "Read,Glob,Grep,Edit,Write,Bash"
-META_TOOLS = "Read,Glob,Grep,Bash"
-SCOUT_TOOLS = "Read,WebFetch,Bash"
+META_TOOLS = "Read,Glob,Grep"
+SCOUT_TOOLS = "Read,Glob,Grep,WebFetch"
 
-# Built-in Claude tools that change files. `--allowedTools` only lists what runs without asking, and
-# with `--dangerously-skip-permissions` nothing asks, so a phase that must not edit denies these.
-_CLAUDE_EDIT_TOOLS = "Edit,Write,NotebookEdit"
+_FILE_READ_TOOLS = {"Read", "Glob", "Grep"}
 
 BACKEND_ENV = "EVONEST_AGENT_BACKEND"
 CODEX_MODEL_ENV = "EVONEST_CODEX_MODEL"
@@ -57,6 +56,24 @@ def _resolve_backend() -> str:
 
 def _may_edit(allowed_tools: str) -> bool:
     return "Edit" in allowed_tools or "Write" in allowed_tools
+
+
+def _claude_access_args(allowed_tools: str) -> list[str]:
+    """The Claude Code flags that decide what the agent may do.
+
+    `--allowedTools` only lists what runs without asking, and with `--dangerously-skip-permissions`
+    nothing asks. A phase that must not edit therefore gets `--tools`, which removes every other
+    built-in tool, `--strict-mcp-config`, which leaves MCP servers out, and `dontAsk`, which denies
+    what is not allowed, whatever mode the user's own settings default to. The file tools are not
+    listed as allowed, because that would let them read outside the project directory.
+    """
+    if _may_edit(allowed_tools):
+        return ["--allowedTools", allowed_tools, "--dangerously-skip-permissions"]
+    args = ["--tools", allowed_tools, "--permission-mode", "dontAsk", "--strict-mcp-config"]
+    other = [tool for tool in allowed_tools.split(",") if tool not in _FILE_READ_TOOLS]
+    if other:
+        args.extend(["--allowedTools", ",".join(other)])
+    return args
 
 
 def _run_claude(
@@ -77,15 +94,11 @@ def _run_claude(
         "text",
         "--max-turns",
         str(max_turns),
-        "--allowedTools",
-        allowed_tools,
+        *_claude_access_args(allowed_tools),
         "--no-session-persistence",
-        "--dangerously-skip-permissions",
         "--setting-sources",
         "user",
     ]
-    if not _may_edit(allowed_tools):
-        cmd.extend(["--disallowedTools", _CLAUDE_EDIT_TOOLS])
     return _execute(cmd, prompt, backend="claude", cwd=cwd, retry=retry)
 
 
@@ -183,7 +196,9 @@ def run(
             ``EVONEST_CODEX_MODEL`` is set.
         max_turns: Maximum Claude agentic turns. Codex is bounded by the
             process timeout and the surrounding Evonest phase.
-        allowed_tools: Claude tool allowlist and Codex read/write mode signal.
+        allowed_tools: Comma-separated Claude tools. With ``Edit`` or ``Write`` among them the
+            agent runs with full permissions on both backends. Without them Claude gets exactly
+            these tools, and Codex a read-only sandbox.
         cwd: Working directory for the subprocess.
 
     Returns:

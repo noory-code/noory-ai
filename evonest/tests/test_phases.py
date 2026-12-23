@@ -549,18 +549,13 @@ def test_save_observations_mixed_proposal_and_regular(tmp_project: Path) -> None
 
 def test_gather_static_context_returns_string(tmp_project: Path) -> None:
     """_gather_static_context should always return a string, never raise."""
-    from evonest.core.config import EvonestConfig
-
-    config = EvonestConfig()
-    result = _gather_static_context(str(tmp_project), config)
+    result = _gather_static_context(str(tmp_project))
     assert isinstance(result, str)
 
 
 def test_gather_static_context_includes_signals_header(tmp_project: Path) -> None:
     """When context is non-empty it should include the section header."""
     import subprocess
-
-    from evonest.core.config import EvonestConfig
 
     # Ensure there is at least one git commit so git log returns output
     subprocess.run(
@@ -569,8 +564,7 @@ def test_gather_static_context_includes_signals_header(tmp_project: Path) -> Non
         capture_output=True,
     )
 
-    config = EvonestConfig()
-    result = _gather_static_context(str(tmp_project), config)
+    result = _gather_static_context(str(tmp_project))
 
     if result:  # may be empty in minimal git repos without tracked files
         assert "Pre-gathered Project Signals" in result
@@ -865,11 +859,95 @@ def test_extract_commit_message_with_escapes() -> None:
     assert _extract_commit_message(plan, 1) == 'fix: say "hi"\n\nbody'
 
 
-def test_static_context_does_not_run_other_test_commands(tmp_project: Path) -> None:
-    """`npm test --collect-only` runs the tests: only pytest knows the option."""
+def _repo_with_tests(project: Path) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=project, capture_output=True, check=True)
+    (project / "tests").mkdir()
+    (project / "tests" / "test_sample.py").write_text(
+        "import marker_module\n\n"
+        "def helper(): ...\n"
+        "def test_one(): ...\n"
+        "async def test_two(): ...\n\n"
+        "class TestGroup:\n"
+        "    def test_three(self): ...\n"
+        "    def setup_method(self): ...\n\n"
+        "class Cases(unittest.TestCase):\n"
+        "    def test_four(self): ...\n",
+        encoding="utf-8",
+    )
+    (project / "tests" / "test_broken.py").write_text("def test_(:\n", encoding="utf-8")
+    (project / "tests" / "helper.py").write_text("def test_not_listed(): ...\n", encoding="utf-8")
+
+
+def test_static_context_lists_tests_from_source(tmp_project: Path) -> None:
+    _repo_with_tests(tmp_project)
+
+    result = _gather_static_context(str(tmp_project))
+
+    assert "### Test Inventory (4 tests)" in result
+    for test_id in ("test_one", "test_two", "TestGroup::test_three", "Cases::test_four"):
+        assert f"tests/test_sample.py::{test_id}\n" in result
+    assert "test_not_listed" not in result
+
+
+def test_static_context_caps_the_list_and_reports_the_total(tmp_project: Path) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=tmp_project, capture_output=True, check=True)
+    (tmp_project / "test_many.py").write_text(
+        "".join(f"def test_{n}(): ...\n" for n in range(120)), encoding="utf-8"
+    )
+
+    result = _gather_static_context(str(tmp_project))
+
+    assert "### Test Inventory (120 tests)" in result
+    assert result.count("test_many.py::") == 100
+    assert "... and 20 more" in result
+
+
+def test_observe_only_run_starts_nothing_but_git(tmp_project: Path) -> None:
+    """Analyze runs no command from the project's config and imports no project code."""
+    import asyncio
+
+    from evonest.core.orchestrator import run_analyze
+
+    _repo_with_tests(tmp_project)
     marker = tmp_project / "ran.txt"
-    (tmp_project / "suite.py").write_text(f"open({str(marker)!r}, 'w').close()", encoding="utf-8")
-    config = EvonestConfig()
-    config.verify.test = f"{Path(sys.executable).as_posix()} suite.py"
-    _gather_static_context(str(tmp_project), config)
+    (tmp_project / "touch.py").write_text(f"open({str(marker)!r}, 'w').close()\n", encoding="utf-8")
+    (tmp_project / "conftest.py").write_text("import touch\n", encoding="utf-8")
+    state = ProjectState(tmp_project)
+    config = json.loads(state.config_path.read_text(encoding="utf-8"))
+    python = Path(sys.executable).as_posix()
+    config["verify"] = {"build": f"{python} touch.py", "test": f"{python} -m pytest"}
+    state.config_path.write_text(json.dumps(config), encoding="utf-8")
+    programs: list[str] = []
+    real_run = subprocess.run
+
+    def record(cmd: list[str], *args: object, **kwargs: object) -> object:
+        programs.append(cmd[0])
+        return real_run(cmd, *args, **kwargs)  # type: ignore[call-overload]
+
+    with (
+        patch("subprocess.run", side_effect=record),
+        patch(
+            "evonest.core.phases.claude_runner.run", return_value=_mock_claude_success("ok")
+        ) as agent,
+    ):
+        asyncio.run(run_analyze(str(tmp_project)))
+
+    assert set(programs) == {"git"}
     assert not marker.exists()
+    assert "Test Inventory" in agent.call_args[0][0]
+
+
+def test_read_only_prompts_do_not_ask_for_commands() -> None:
+    """Prompts of phases without Bash must not send the agent after tools it does not have."""
+    from importlib import resources
+
+    package = resources.files("evonest")
+    texts = {
+        name: (package / "prompts" / f"{name}.md").read_text(encoding="utf-8")
+        for name in ("observe", "observe_deep", "plan", "meta_observe", "scout", "identity_draft")
+    }
+    texts["personas"] = (package / "mutations" / "personas.json").read_text(encoding="utf-8")
+    for name, text in texts.items():
+        assert "Bash" not in text, name
+        assert "Execute the project's test suite" not in text, name
+        assert "npm audit" not in text, name

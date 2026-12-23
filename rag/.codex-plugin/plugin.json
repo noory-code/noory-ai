@@ -28,6 +28,7 @@
         "--project",
         "${PLUGIN_ROOT}/server",
         "python",
+        "-P",
         "-m",
         "rag_mcp"
       ],
