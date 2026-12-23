@@ -15,6 +15,8 @@ from .manifest_json import hash_file
 def _glob_to_regex(pattern: str) -> re.Pattern[str]:
     """Translate a forward-slash glob to a regex matching the whole path.
 
+    Case is ignored: scanners and cameras write ``SCAN.PDF`` and ``IMG_1.JPG``.
+
     Supports:
       ``*``   – any chars except ``/``
       ``**``  – zero or more path segments (with a trailing ``/`` consumed too)
@@ -41,7 +43,7 @@ def _glob_to_regex(pattern: str) -> re.Pattern[str]:
         else:
             out.append(re.escape(c))
             i += 1
-    return re.compile("^" + "".join(out) + "$")
+    return re.compile("^" + "".join(out) + "$", re.IGNORECASE)
 
 
 def _matches_any(rel: str, patterns: tuple[str, ...]) -> bool:

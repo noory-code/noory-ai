@@ -30,6 +30,8 @@
   so status and search still answered from the old index and every reindex failed with "attempt to
   write a readonly database". It now reopens a database whose file was deleted or replaced, and the
   skill closes the databases before the deletion and also deletes `graph.wal`.
+- Fix files with an upper-case extension, such as `SCAN.PDF` or `IMG_1.JPG`, being skipped without a
+  word. Include and exclude patterns now ignore case.
 
 All notable changes to this plugin are documented here.
 
