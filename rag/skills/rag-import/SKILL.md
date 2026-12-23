@@ -33,7 +33,9 @@ metadata:
       backup:      .noory/rag.bak-<ts>/ (deletable if not needed)
    ```
 
-5. **Next step**: a snapshot does not contain the source files. Call `rag_diff_files()`:
+5. **gitignore**: if the project is a git repository and `.noory/rag/` is not ignored (a project where `/rag:init-rag` never ran), offer to add it to `.gitignore`. The index holds the text of the documents.
+
+6. **Next step**: a snapshot does not contain the source files. Call `rag_diff_files()`:
    - `removed` is not empty → those files are in the imported index but not in this project. Tell the user: "Search works now. N source files are not on this machine. Do not run `/rag:rag-reindex` until you have placed them at the same paths: it deletes missing files from the index."
    - `removed` is empty and `added` or `changed` is not → suggest `/rag:rag-reindex`.
 

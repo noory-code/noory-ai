@@ -21,7 +21,7 @@ metadata:
    - If several, pick the closest one, then confirm with the user.
 
 3. **Assess the impact scope**:
-   - Read `.noory/rag/manifest.json`. The keys of `hashes` are the indexed files, relative to the project root. Drop a trailing `/` from the source path, then count the keys that equal it or start with it plus `/`. Do not use `rag_diff_files` for this count: it lists only files that differ from the index.
+   - Read `.noory/rag/manifest.json`. The keys of `hashes` are the indexed files, relative to the project root. Write the source path relative to the project root with `/` separators and no leading `./` or trailing `/`, then count the keys that equal it or start with it plus `/`. The source `.` covers every key. Do not use `rag_diff_files` for this count: it lists only files that differ from the index.
    - Confirm with the host question tool: "N files are indexed from this source. Delete them all?" On no, stop here.
 
 4. **Update settings**: `rag_set_settings` with the settings minus that sources entry.
