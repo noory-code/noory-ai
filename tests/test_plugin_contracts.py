@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
 
 
@@ -38,12 +40,127 @@ ANTIGRAVITY_ALLOWED_FIELDS = {
 }
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
+# Every file in which a host looks for programs to start, relative to a plugin directory.
+LAUNCH_MANIFESTS = (
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".antigravity-plugin/plugin.json",
+    ".mcp.json",
+    "mcp_config.json",
+    "hooks.json",
+    "hooks/hooks.json",
+)
+PLUGIN_ROOTS = ("${CLAUDE_PLUGIN_ROOT}/", "${PLUGIN_ROOT}/")
+PYTHON = re.compile(r"^(\$p|python[0-9.]*)$")
+SAFE_PATH_FLAGS = {"-P", "-I"}
+# This file names its adapter relative to the plugin. Antigravity's hook documentation does not state
+# the directory in which hook commands start.
+RELATIVE_SCRIPT_MANIFESTS = {"stage/hooks.json"}
+
 
 def load_json(path: Path) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def launch_entries(node: object) -> Iterator[dict[str, object]]:
+    """Yield every object that carries a command line, at any depth."""
+    if isinstance(node, dict):
+        if isinstance(node.get("command"), str):
+            yield node
+        for value in node.values():
+            yield from launch_entries(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from launch_entries(value)
+
+
+def launch_problems(entry: dict[str, object], *, allow_relative_script: bool = False) -> list[str]:
+    """Say how a command could load a file from the project that is open instead of the plugin's."""
+    problems: list[str] = []
+    environment = entry.get("env") or {}
+    if "PYTHONPATH" in environment or "PYTHONHOME" in environment:
+        problems.append("sets a Python search path")
+
+    arguments = entry.get("args")
+    if isinstance(arguments, list):
+        words = [str(entry["command"]), *map(str, arguments)]
+    else:
+        words = shlex.split(str(entry["command"]))
+    if any(word.startswith("PYTHONPATH=") for word in words):
+        problems.append("sets a Python search path")
+
+    if words[0] == "uv":
+        locations = [
+            words[index + 1]
+            for index, word in enumerate(words[:-1])
+            if word in {"--directory", "--project"}
+        ]
+        if not locations or not all(
+            f"{location}/".startswith(PLUGIN_ROOTS) for location in locations
+        ):
+            problems.append("runs uv outside the plugin directory")
+
+    for index, word in enumerate(words):
+        if not PYTHON.match(word):
+            continue
+        options: list[str] = []
+        for option in words[index + 1 :]:
+            if option == "-m":
+                if SAFE_PATH_FLAGS.isdisjoint(options):
+                    problems.append("runs python -m without -P")
+                break
+            if not option.startswith("-"):
+                if not option.startswith(PLUGIN_ROOTS) and not allow_relative_script:
+                    problems.append(f"runs a script outside the plugin directory: {option}")
+                break
+            options.append(option)
+    return problems
+
+
 class PluginContractTest(unittest.TestCase):
+    def test_launch_commands_load_code_from_the_plugin_only(self) -> None:
+        checked = 0
+        for directory in PLUGIN_DIRECTORIES.values():
+            for name in LAUNCH_MANIFESTS:
+                path = REPOSITORY_ROOT / directory / name
+                if not path.is_file():
+                    continue
+                relative = f"{directory}/{name}"
+                for entry in launch_entries(load_json(path)):
+                    checked += 1
+                    with self.subTest(manifest=relative, command=entry["command"]):
+                        self.assertEqual(
+                            launch_problems(
+                                entry,
+                                allow_relative_script=relative in RELATIVE_SCRIPT_MANIFESTS,
+                            ),
+                            [],
+                        )
+        self.assertGreater(checked, 0)
+
+    def test_the_launch_check_finds_each_problem(self) -> None:
+        root = "${PLUGIN_ROOT}/server"
+        rejected: list[dict[str, object]] = [
+            {"command": "python", "args": ["-m", "package"]},
+            {"command": "uv", "args": ["run", "--project", root, "python", "-m", "package"]},
+            {"command": "uv", "args": ["run", "package"]},
+            {"command": "uv", "args": ["run", "--project", ".", "package"]},
+            {"command": "python3", "args": ["server.py"]},
+            {"command": 'python3 "hooks/hook.py"'},
+            {"command": "python3", "args": [f"{root}/a.py"], "env": {"PYTHONPATH": "."}},
+        ]
+        for entry in rejected:
+            with self.subTest(entry=entry):
+                self.assertNotEqual(launch_problems(entry), [])
+        accepted: list[dict[str, object]] = [
+            {"command": "uv", "args": ["run", "--project", root, "python", "-P", "-m", "package"]},
+            {"command": "python3", "args": [f"{root}/a.py"]},
+            {"command": 'p=python3; "$p" "${CLAUDE_PLUGIN_ROOT}/hooks/hook.py" stop'},
+        ]
+        for entry in accepted:
+            with self.subTest(entry=entry):
+                self.assertEqual(launch_problems(entry), [])
+
     def test_every_plugin_declares_a_claude_manifest(self) -> None:
         for plugin_name, directory in PLUGIN_DIRECTORIES.items():
             with self.subTest(plugin=plugin_name):

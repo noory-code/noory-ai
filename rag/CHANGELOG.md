@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The MCP server starts with `python -P` on both hosts, so its code is loaded from the plugin only,
+  whatever the open project contains.
 - Pause development. No new features or releases are planned; the plugin stays installable and
   its code stays in the repository.
 - Adopt ruff and strict mypy in the server's dev dependencies with the repository's conventions

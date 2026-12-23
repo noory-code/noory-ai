@@ -17,7 +17,7 @@ def _load_model(model_name: str) -> object:
         return cached
     from sentence_transformers import SentenceTransformer
 
-    model = SentenceTransformer(model_name)
+    model = SentenceTransformer(model_name, trust_remote_code=False)
     _MODEL_CACHE[model_name] = model
     return model
 
