@@ -16,6 +16,10 @@ All notable changes to Evonest are documented here.
 
 ### Fixed
 
+- The slash commands work on the project you are in. They carried path rules for the maintainer's own
+  repositories, so Claude was told to look for sibling checkouts you do not have. In a project that
+  is not set up yet they now offer to do it; the answer was "Run: evonest init", a command the
+  plugin does not install.
 - A half-written `progress.json` no longer resets the project to cycle 0. Reads now fall back to
   `progress.json.bak`, a file that does not parse is kept as `<name>.corrupt-<timestamp>` instead
   of being overwritten, and a restarted cycle counter no longer overwrites old

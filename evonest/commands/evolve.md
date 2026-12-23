@@ -1,18 +1,15 @@
 ---
-description: Run evonest evolve — full cycle (Observe → Plan → Execute → Verify → commit/PR).
+description: Find improvements, change the code, run your build and tests, and commit, without asking in between. 5 cycles unless you set --cycles; --cautious shows the first plan and asks.
 argument-hint: "[project path] [--cycles N] [--cautious] [--all-personas]"
 ---
 
 Run **evonest evolve** on the target project using the `evonest_evolve` MCP tool.
 
 Determine the project path:
-- If the user specifies a path, use that.
-- If the user says "evonest" or no path given and cwd is inside the noory-ai monorepo, use the absolute path of the `evonest/` package directory.
-- If the user says "distill" and a sibling checkout exists at
-  `../novel-ai/plugins/distill/`, use its absolute path.
-- If the user says "distill" and that sibling checkout does not exist, ask for
-  the Distill project path instead of guessing another location.
-- Never use the monorepo root as the project path.
+- If the user gave a path, use its absolute path.
+- Otherwise use the nearest directory that holds `.noory/evonest/` (or the older `.evonest/`), from
+  the current one upward.
+- If there is none, use the current project directory.
 
 Call `evonest_evolve` with:
 - `project`: absolute path to the target project
@@ -22,6 +19,10 @@ Call `evonest_evolve` with:
 - `all_personas`: true if the user said `--all-personas`
 - `observe_mode`: "quick", "deep", or "auto" if the user asked for one; otherwise omit it, so the
   project's level decides
+
+If the tool answers `Project not initialized`, ask the user whether to set up Evonest in that directory.
+If yes, call `evonest_init` with `path`, show the user the drafted `.noory/evonest/identity.md`, ask for
+their build and test commands and save them with `evonest_config`, then call the tool again.
 
 The tool only **starts** the run and returns a PID and a log path. Tell the user that it runs in the
 background and that a desktop notification appears at the end.
