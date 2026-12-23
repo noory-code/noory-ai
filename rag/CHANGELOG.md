@@ -63,6 +63,8 @@
 - Require `mcp` below 2. mcp 2.0 renamed the module the server imports, so an environment built
   without `uv.lock` got a server that stops at import. The plugin itself starts from the lock and
   was not affected.
+- Fix `graph.expand_depth` above 4 being accepted and then failing every search with "out of range".
+  `rag_set_settings` now refuses it and names the limit; a value saved earlier is read as 4.
 
 All notable changes to this plugin are documented here.
 
