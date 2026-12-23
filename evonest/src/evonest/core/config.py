@@ -65,7 +65,9 @@ def _coerce(key: str, current: object, value: object) -> object:
 
 def _coerce_command(key: str, value: object) -> str | None:
     """A verify command: a string, or null or false to skip the step."""
-    if value is None or value is False or (isinstance(value, str) and value.lower() in ("", "null", "none")):
+    if value is None or value is False:
+        return None
+    if isinstance(value, str) and value.lower() in ("", "null", "none"):
         return None
     if isinstance(value, str):
         return value

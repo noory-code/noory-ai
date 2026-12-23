@@ -6,20 +6,26 @@ its own file I/O using pathlib directly (no shared I/O helpers).
 
 from __future__ import annotations
 
+import codecs
 import json
 import locale
 import logging
 import os
 import re
+import time
+import unicodedata
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from evonest.core.model_output import as_list, as_text
 from evonest.core.paths import EvonestPaths
 
 logger = logging.getLogger("evonest")
+
+T = TypeVar("T")
 
 
 def _slugify(title: str, max_len: int = 60) -> str:
@@ -31,8 +37,10 @@ def _slugify(title: str, max_len: int = 60) -> str:
 
     Path traversal prevention: removes "..", "/", and "\\" characters.
     """
-    slug = str(title).lower()
-    slug = re.sub(r"[\W_]+", "-", slug)
+    slug = unicodedata.normalize("NFC", str(title)).lower()
+    # Vowel signs (Hindi, Thai, Arabic) are marks, not letters, but part of the word
+    slug = "".join(c if c.isalnum() or unicodedata.category(c)[0] == "M" else "-" for c in slug)
+    slug = re.sub(r"-+", "-", slug)
     slug = slug.strip("-")
     # File systems limit a name to 255 bytes, and a Hangul letter takes 3
     slug = slug[:max_len].encode("utf-8")[:120].decode("utf-8", errors="ignore").rstrip("-")
@@ -50,9 +58,24 @@ def _slugify(title: str, max_len: int = 60) -> str:
 _CRITICAL_FILENAMES = {"config.json", "progress.json"}
 
 
+def _when_free(operation: Callable[[], T]) -> T:
+    """Run a file operation again while Windows denies it because the file is in use.
+
+    Windows cannot replace, move, or delete a file another process has open, nor open one
+    that is just being replaced. The other side is a reader that needs milliseconds.
+    """
+    for attempt in range(20):
+        try:
+            return operation()
+        except PermissionError:
+            time.sleep(0.005 * (attempt + 1))  # about one second in all
+    return operation()
+
+
 def _parse_json_file(path: Path) -> dict[str, Any] | list[Any]:
     """Parse a JSON file. Raises ValueError if it is not valid UTF-8 JSON."""
-    result: dict[str, Any] | list[Any] = json.loads(path.read_text(encoding="utf-8-sig"))
+    text = _when_free(lambda: path.read_text(encoding="utf-8-sig"))
+    result: dict[str, Any] | list[Any] = json.loads(text)
     return result
 
 
@@ -80,12 +103,31 @@ def _read_json(path: Path) -> dict[str, Any] | list[Any]:
 
 def _read_user_text(path: Path) -> str:
     """Read a file a person may have written by hand, whatever its encoding."""
-    raw = path.read_bytes()
+    raw = _when_free(path.read_bytes)
     try:
-        text = raw.decode("utf-8-sig")
+        # Windows PowerShell 5 writes UTF-16 for `echo "..." > file.md`
+        utf16 = raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+        text = raw.decode("utf-16" if utf16 else "utf-8-sig")
     except UnicodeDecodeError:
         text = raw.decode(locale.getpreferredencoding(False), errors="replace")
     return text.replace("\r\n", "\n")
+
+
+def _take(path: Path, archive_dir: Path) -> str | None:
+    """Move a file a person wrote to archive_dir and return its text.
+
+    None if that fails, such as for a file still open in an editor on Windows. It stays
+    for the next cycle, and the caller goes on with the others: an error here would lose
+    the ones already taken.
+    """
+    try:
+        text = _read_user_text(path)
+        dest = _unused_path(archive_dir / path.name)
+        _when_free(lambda: path.rename(dest))
+    except OSError as e:
+        logger.warning("Not taken, will be tried again in the next cycle: %s", e)
+        return None
+    return text
 
 
 def _unused_path(path: Path) -> Path:
@@ -108,7 +150,7 @@ def _atomic_write_text(path: Path, content: str, encoding: str = "utf-8") -> Non
     tmp_path = path.with_name(f".{uuid.uuid4().hex}.tmp")
     try:
         tmp_path.write_text(content, encoding=encoding)
-        os.replace(str(tmp_path), str(path))
+        _when_free(lambda: os.replace(str(tmp_path), str(path)))
     except Exception:
         if tmp_path.exists():
             tmp_path.unlink()
@@ -295,7 +337,7 @@ class PendingRepository:
 
     def clear(self) -> None:
         if self._paths.pending_path.exists():
-            self._paths.pending_path.unlink()
+            _when_free(self._paths.pending_path.unlink)
 
 
 # ---------------------------------------------------------------------------
@@ -364,7 +406,7 @@ class ProposalRepository:
             raise FileNotFoundError(f"Proposal not found: {src}")
         self._paths.proposals_done_dir.mkdir(parents=True, exist_ok=True)
         dest = _unused_path(self._paths.proposals_done_dir / src.name)
-        src.rename(dest)
+        _when_free(lambda: src.rename(dest))
         return dest
 
 
@@ -402,8 +444,9 @@ class StimulusRepository:
         if not self._paths.stimuli_dir.exists():
             return results
         for f in sorted(self._paths.stimuli_dir.glob("*.md")):
-            results.append(_read_user_text(f))
-            f.rename(_unused_path(self._paths.processed_stimuli_dir / f.name))
+            text = _take(f, self._paths.processed_stimuli_dir)
+            if text is not None:
+                results.append(text)
         return results
 
 
@@ -430,10 +473,11 @@ class DecisionRepository:
         if not self._paths.decisions_dir.exists():
             return results
         for f in sorted(self._paths.decisions_dir.glob("*.md")):
-            results.append(_read_user_text(f))
             # Kept, not deleted: the cycle that takes a decision can still fail before using it
             self._paths.processed_decisions_dir.mkdir(parents=True, exist_ok=True)
-            f.rename(_unused_path(self._paths.processed_decisions_dir / f.name))
+            text = _take(f, self._paths.processed_decisions_dir)
+            if text is not None:
+                results.append(text)
         return results
 
 
@@ -462,7 +506,9 @@ class HistoryRepository:
         return path
 
     def list_files(self) -> list[Path]:
-        """Return history files sorted by name (oldest first)."""
+        """Return history files sorted by cycle number (oldest first)."""
         if not self._paths.history_dir.exists():
             return []
-        return sorted(self._paths.history_dir.glob("cycle-*.json"))
+        # By length first: cycle-10000 comes after cycle-9999
+        files = self._paths.history_dir.glob("cycle-*.json")
+        return sorted(files, key=lambda f: (len(f.name), f.name))

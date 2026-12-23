@@ -22,14 +22,23 @@ All notable changes to Evonest are documented here.
   `history/cycle-NNNN.json` files.
 - Two processes writing the same data file (the MCP server and a background run) no longer fail with
   `FileNotFoundError`: each write uses its own temporary file.
-- A stimulus, decision, or `identity.md` that is not UTF-8 (a Korean Windows editor saves cp949) no
-  longer stops every cycle with `UnicodeDecodeError`; it is read in the system encoding.
+- A stimulus, decision, or `identity.md` that is not UTF-8 (many Windows editors save the local code page) no
+  longer stops every cycle with `UnicodeDecodeError`; it is read in the system encoding, and UTF-16
+  (what `echo` writes in Windows PowerShell 5) is recognized.
+- One stimulus or decision that cannot be read or moved, such as a file still open in an editor on
+  Windows, no longer stops the cycle and loses the ones taken before it. It waits for the next cycle.
+- On Windows, a cycle no longer fails with `PermissionError` because another process, such as
+  `evonest status`, reads `progress.json` at the moment it is replaced. The operation is tried again
+  for about a second.
 - A decision taken by a cycle that then fails is no longer lost: consumed decisions move to
   `decisions/.processed/`, as stimuli already did, instead of being deleted.
 - A processed stimulus or finished proposal no longer overwrites an earlier one of the same name.
-- Proposals with a Korean title are no longer all named `<persona>-untitled-<time>.md`.
+- Proposals with a title in a non-Latin script are no longer all named
+  `<persona>-untitled-<time>.md`; the file name keeps the title in any language.
 - A backlog item the model wrote with the wrong JSON types (`"files": null`, a list as title) no
   longer raises `TypeError` in that cycle and in every later one.
+- History after cycle 9999 is shown in the right order; cycle 10000 sorted before cycle 9999, so the
+  recent history stood still.
 - One truncated `history/cycle-NNNN.json` no longer stops every cycle and `evonest history`.
 - An area counts as touched once per cycle, as documented. One commit with three files under `src/`
   used to flag `src` as converged for good.
