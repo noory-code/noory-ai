@@ -92,7 +92,8 @@ class DecisionIndexMergeTest(unittest.TestCase):
         return refresh_decision_index.refresh_index(self.repository)
 
     def read(self) -> str:
-        return (self.repository / INDEX).read_bytes().decode("utf-8")
+        # Text mode: `refresh_index` writes the platform's line ending, CRLF on Windows.
+        return (self.repository / INDEX).read_text(encoding="utf-8")
 
     def branch(self, name: str, number: int) -> None:
         """A session's branch: one new pending record and the index refreshed for it."""
@@ -204,7 +205,7 @@ class DecisionIndexMergeTest(unittest.TestCase):
         ):
             refresh_decision_index.render_index(stage_root, conflicted)
 
-        (self.repository / INDEX).write_bytes(conflicted.encode())
+        (self.repository / INDEX).write_text(conflicted, encoding="utf-8")
         stderr = io.StringIO()
         with contextlib.redirect_stderr(stderr):
             self.assertEqual(2, refresh_decision_index.main_for(self.repository))
