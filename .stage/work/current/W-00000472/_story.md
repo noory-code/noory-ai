@@ -2,14 +2,21 @@
 id: W-00000472
 title: 질문 게이트(B3)를 남길지 뺄지 빼 본 결과로 정한다
 kind: development
-venue:
+venue: claude
+environment: cloud
 milestone: M-00000006
-status: captured
-priority:
 autonomous: false
-acceptance: []
+acceptance:
+  - "python3 stage/scripts/audit_stage.py --project-root ."
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
 review: pending
 scope: stage/hooks/stage_guard.py,stage/hooks/stage_runtime.py,stage/hooks/tests,stage/operations/hooks.md,.stage/research/claude-fit
+promotes:
+decision_refs:
 ---
 
 # W-00000472 질문 게이트(B3)를 남길지 뺄지 빼 본 결과로 정한다
@@ -55,3 +62,9 @@ scope: stage/hooks/stage_guard.py,stage/hooks/stage_runtime.py,stage/hooks/tests
 
 - `.stage/research/claude-fit/mechanisms.md` 의 B3 줄과 "처음 빼 볼 후보".
 - DE-00000098: 후보 넷 가운데 B11 을 먼저 골랐다. DE-00000120: B1 을 정했다. B3 를 정한 결정은 없다.
+
+## Sessions
+
+## Progress
+
+## Verification
