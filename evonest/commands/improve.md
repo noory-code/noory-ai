@@ -6,6 +6,9 @@ argument-hint: "[project path] [proposal filename] [--all]"
 Run **evonest improve** on the target project using the `evonest_improve` MCP tool.
 
 The tool is **synchronous** — it blocks until the full cycle (Execute → Verify → commit) completes before returning.
+If the call ends without an answer (cancelled, timed out), the run still goes on: do not start another
+one. Its result follows `evonest improve completed:` or `evonest improve failed:` in
+`.noory/evonest/logs/current.log`.
 
 Determine the project path:
 - If the user gave a path, use its absolute path.
@@ -23,5 +26,7 @@ Call `evonest_improve` with:
 After the tool returns, summarize:
 - Which proposal(s) were executed
 - Which files were changed
-- Whether the changes were committed or a PR was opened
+- Whether the changes were committed or a PR was opened, or why it failed
+- Every line that starts with `Note:`, unchanged: it says what is left for the user to do, such as
+  where a file of theirs is that could not be put back
 - If no proposals exist or the project is not initialized, suggest running `/evonest:analyze` first

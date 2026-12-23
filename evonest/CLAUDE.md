@@ -30,6 +30,7 @@
 - **Static/Dynamic separation**: `src/evonest/mutations/` is read-only. Dynamic mutations go to `.noory/evonest/dynamic-*.json`.
 - **Config 3-tier**: Engine defaults < `.noory/evonest/config.json` < runtime parameters.
 - **Tool/Core separation**: `tools/` are thin wrappers. Logic lives in `core/`.
+- **User's working tree**: Only `core/worktree.py` runs Git commands that change it, and only `core/delivery.py` calls them. The user's uncommitted work must survive every way a run can end.
 - **Agent runner**: All `claude -p` and `codex exec` subprocess calls go through the backwards-compatible `core/claude_runner.py` module.
 
 ## Version Management

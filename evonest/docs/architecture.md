@@ -27,7 +27,7 @@ src/evonest/
 │   ├── evolve.py          # evonest_evolve → _runner → core.orchestrator.run_cycles
 │   ├── run.py             # evonest_run (deprecated → evonest_evolve)
 │   ├── init.py            # evonest_init → core.initializer.init_project
-│   ├── proposals.py       # evonest_proposals → core.state.list_proposals
+│   ├── proposals.py       # evonest_proposals → core.state, core.improve.sort_by_priority
 │   ├── personas.py        # evonest_personas → core.mutations list/enable/disable
 │   ├── status.py          # evonest_status → core.state.ProjectState.summary
 │   ├── history.py         # evonest_history → core.history.get_recent_history
@@ -53,15 +53,15 @@ src/evonest/
 │   ├── delivery.py        # apply_plan — checkpoint → Execute → Verify → commit/PR or revert → restore
 │   ├── worktree.py        # The git operations of apply_plan
 │   ├── model_output.py    # Reads the JSON in an agent's answer
-│   ├── improve.py         # run_improve — select_proposal → Execute → Verify → commit/PR
+│   ├── improve.py         # run_improve — select_proposal → apply_plan; the order of proposals
 │   ├── background.py      # Checks and starts _runner processes for the MCP tools
 │   ├── claude_runner.py   # Claude Code / Codex subprocess wrapper
 │   ├── process_manager.py # ProcessManager — subprocess retry/timeout/stderr abstraction
-│   ├── mutations.py       # load + merge + weighted select
+│   ├── mutations.py       # load + merge + weighted select; refuses unknown names
 │   ├── progress.py        # update_progress, recalculate_weights
 │   ├── backlog.py         # save_observations, update_status, prune
 │   ├── meta_observe.py    # build_meta_prompt, apply_meta_results, expire
-│   ├── scout.py           # build_scout_prompt, apply_scout_results, should_run_scout
+│   ├── scout.py           # run_scout, apply_scout_results, should_run_scout
 │   ├── doc_updater.py     # run_update_docs — sync skills/commands/agents/rules/CLAUDE.md
 │   ├── notify.py          # notify() — cross-platform desktop notification
 │   └── history.py         # build_history_summary, get_recent_history
@@ -95,6 +95,8 @@ evonest evolve
   │
   ├─ Load EvonestConfig (3-tier: defaults < .noory/evonest/config.json < runtime args)
   ├─ Create ProjectState (validates .noory/evonest/ exists)
+  ├─ Refuse: no Git commit, an unfinished merge or rebase, cycles < 1, an unknown persona,
+  │   adversarial, or group (before any agent starts)
   ├─ Acquire EvonestLock (prevents concurrent runs)
   │
   └─ For each cycle (1..N):
@@ -117,7 +119,7 @@ evonest evolve
       │   ├─ Pick persona (built-in + dynamic, weighted by success rate)
       │   ├─ Maybe pick adversarial (20% chance, weighted)
       │   ├─ Consume stimuli (.noory/evonest/stimuli/*.md → .processed/)
-      │   └─ Consume decisions (.noory/evonest/decisions/*.md)
+      │   └─ Consume decisions (.noory/evonest/decisions/*.md → .processed/)
       │
       ├─ Phase 1: OBSERVE
       │   ├─ Assemble prompt (observe.md + identity + history + convergence
@@ -149,12 +151,13 @@ evonest evolve
       │   ├─ List the files Execute changed or created
       │   ├─ Run build command (if configured)
       │   ├─ Run test command (if configured)
-      │   └─ Decision:
-      │       ├─ PASS + changes + code_output=="commit" → commit those files → success
-      │       ├─ PASS + changes + code_output=="pr"     → branch + PR, back to the user's branch → success
-      │       ├─ Branch, last commit or stash entry changed since the checkpoint → revert → failure
+      │   └─ Decision, the first that applies:
+      │       ├─ Branch, last commit or stash entry changed since the checkpoint, or a merge
+      │       │   started → revert → failure
       │       ├─ No changes → skip
-      │       └─ FAIL → revert → failure
+      │       ├─ FAIL → revert → failure
+      │       ├─ PASS + changes + code_output=="commit" → commit those files → success
+      │       └─ PASS + changes + code_output=="pr"     → branch + PR, back to the user's branch → success
       │
       ├─ Always, also when the run is stopped: put the user's changes back
       │

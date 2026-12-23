@@ -38,7 +38,7 @@ All tools take `project` (absolute path) as their first argument, except `evones
 | `evonest_history` | Show cycle history |
 | `evonest_config` | Read or update `.noory/evonest/config.json` |
 | `evonest_identity` | Read or write `.noory/evonest/identity.md` |
-| `evonest_identity_refresh` | Re-draft identity.md by having Claude explore the project (returns current + draft for review) |
+| `evonest_identity_refresh` | Re-draft identity.md by having an agent explore the project (returns current + draft for review) |
 | `evonest_backlog` | Manage the improvement backlog |
 | `evonest_stimuli` | Add a stimulus: a note the next cycle takes into account, such as "users report slow startup" |
 | `evonest_decide` | Record a user's decision that the next cycle must follow, such as "keep the CLI flags as they are" |
@@ -56,7 +56,7 @@ until then the proposals are incomplete, and `evonest_improve` refuses to run.
 ### First time on a new project
 1. `evonest_init(path)` — initialize `.noory/evonest/`
 2. `evonest_identity(project)` — show the drafted description, ask the user to correct it and to name
-   files Evonest must not touch
+   files Evonest must not touch. If `evonest_init` said that it is the blank template, fill it in with them
 3. Ask for the build and test commands, then `evonest_config(project, settings={"verify": {"build": ..., "test": ...}})`.
    Without them every change is committed unchecked
 4. `evonest_analyze(project)` — run first analysis
@@ -76,7 +76,8 @@ until then the proposals are incomplete, and `evonest_improve` refuses to run.
 
 ### Sync documentation after code changes
 1. `evonest_update_docs(project)` — Review change diff (dry_run=True by default)
-2. After reviewing, if OK → `evonest_update_docs(project, dry_run=False)` — Apply changes
+2. After reviewing, if OK → write the reviewed `new_content` to those files, or call
+   `evonest_update_docs(project, dry_run=False)`, which asks the agent again and can write something else
 
 ### Cautious mode (review before executing)
 1. `evonest_evolve(project, cautious=True)` — ends after Plan; the log says
@@ -89,7 +90,10 @@ until then the proposals are incomplete, and `evonest_improve` refuses to run.
 
 - **`analyze` does NOT modify code** — it only saves proposals to `.noory/evonest/proposals/`
 - **`improve` requires existing proposals** — run `analyze` first if none exist
-- **`improve` is synchronous** — it blocks until the full cycle (Execute → Verify → commit) completes
+- **`improve` is synchronous** — it blocks until the full cycle (Execute → Verify → commit) completes.
+  If the call ends without an answer, the run goes on in the background; its result is in the same log
+- **A result with a `Note:` line** — pass it on unchanged: it says what the user has to do, such as where
+  a file of theirs is that could not be put back
 - **`improve(all=True)` executes every pending proposal once** — one that fails verification stays pending
 - **`evolve` is the full pipeline** — combines observe + plan + execute + verify in one call
 - **identity.md matters** — the richer the project identity, the better the proposals

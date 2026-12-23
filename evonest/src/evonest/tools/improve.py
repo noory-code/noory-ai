@@ -92,7 +92,8 @@ async def evonest_improve(
     """Execute a proposal: select → Execute → Verify → commit/PR.
 
     No Observe or Plan phases run. The proposal content IS the plan.
-    Blocks until the proposal is fully processed (build + tests + commit).
+    Blocks until the proposal is fully processed (build + tests + commit). The run itself goes on
+    when this call is cancelled; its result is then in .noory/evonest/logs/current.log.
 
     Args:
         project: Absolute path to target project.

@@ -24,17 +24,18 @@ async def evonest_evolve(
 ) -> str:
     """Run full evolution: Observe → Plan → Execute → Verify → commit/PR.
 
-    Runs in the background — returns immediately with PID and log path.
+    Runs in the background — returns immediately with PID and log path. Needs a Git repository with
+    a commit and no unfinished merge or rebase. A failed cycle is reverted.
 
     Args:
         project: Absolute path to target project.
-        cycles: Number of cycles to run (default from config).
+        cycles: Number of cycles to run, 1 or more (default from config).
         no_meta: Skip meta-observe.
         no_scout: Skip scout phase.
         observe_mode: "auto", "quick", or "deep".
         persona_id: Force a specific persona.
         adversarial_id: Force adversarial, or "none" to disable.
-        group: Persona group filter.
+        group: Persona group filter ("biz", "tech", "quality").
         all_personas: Run every persona once.
         cautious: If True, the run ends after the Plan phase of the first cycle and writes the
                   plan to .noory/evonest/plan.md. Review it, then call again with resume=True

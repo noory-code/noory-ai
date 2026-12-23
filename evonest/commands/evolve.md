@@ -21,8 +21,9 @@ Call `evonest_evolve` with:
   project's level decides
 
 If the tool answers `Project not initialized`, ask the user whether to set up Evonest in that directory.
-If yes, call `evonest_init` with `path`, show the user the drafted `.noory/evonest/identity.md`, ask for
-their build and test commands and save them with `evonest_config`, then call the tool again.
+If yes, call `evonest_init` with `path`, show the user the drafted `.noory/evonest/identity.md` (if the
+answer says it is the blank template, ask them to describe the project and fill it in), ask for their
+build and test commands and save them with `evonest_config`, then call the tool again.
 
 The tool only **starts** the run and returns a PID and a log path. Tell the user that it runs in the
 background and that a desktop notification appears at the end.
@@ -35,6 +36,8 @@ background and that a desktop notification appears at the end.
 5. If no: call `evonest_evolve` with `resume=false` to cancel
 
 When the log contains `evonest evolve completed:` or `evonest evolve failed:`, summarize it:
-- How many cycles succeeded
+- How many cycles succeeded, and why the others failed
 - Which files were changed
 - Commit message or PR link
+- Every line that starts with `Note:`, unchanged: it says what is left for the user to do, such as
+  where a file of theirs is that could not be put back

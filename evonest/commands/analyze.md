@@ -18,8 +18,9 @@ Call `evonest_analyze` with:
   project's level decides
 
 If the tool answers `Project not initialized`, ask the user whether to set up Evonest in that directory.
-If yes, call `evonest_init` with `path`, show the user the drafted `.noory/evonest/identity.md`, ask for
-their build and test commands and save them with `evonest_config`, then call the tool again.
+If yes, call `evonest_init` with `path`, show the user the drafted `.noory/evonest/identity.md` (if the
+answer says it is the blank template, ask them to describe the project and fill it in), ask for their
+build and test commands and save them with `evonest_config`, then call the tool again.
 
 The tool only **starts** the run and returns a PID and a log path. Tell the user that it runs in the
 background and that a desktop notification appears at the end.

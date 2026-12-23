@@ -26,7 +26,7 @@ Initialize `.noory/evonest/` in a project directory.
 
 Creates: `config.json`, `identity.md`, `progress.json`, `backlog.json`, dynamic mutation files, `advice.json`, `environment.json`, `scout.json`, subdirectories, updates `.gitignore`. Existing files are kept.
 
-`identity.md` is drafted by an agent that reads the project, so the call can take minutes. Set `EVONEST_SKIP_IDENTITY_DRAFT=1` in the server's environment to write the blank template instead.
+`identity.md` is drafted by an agent that reads the project, so the call can take minutes. When no agent could do it, the blank template is written and the answer says so. Set `EVONEST_SKIP_IDENTITY_DRAFT=1` in the server's environment to write the blank template instead.
 
 ---
 
@@ -48,7 +48,9 @@ Run the Observe phase only, saving ALL identified improvements as proposals. No 
 
 Runs in the background and returns immediately with the process PID and log path; `.noory/evonest/logs/current.log` ends with the number of proposals saved. Proposals are saved to `.noory/evonest/proposals/` for human review.
 
-Returns an error, and starts nothing, when the project is not initialized, its config is invalid, `level` or `observe_mode` is unknown, or another run is active on the project. This also holds for `evonest_evolve` and `evonest_improve`, which also need a Git repository with at least one commit.
+Returns an error, and starts no agent, when the project is not initialized, its config is invalid, another run is active on the project, or an option names something that does not exist (a level, observe mode, persona, adversarial, or group; the error lists the valid names). This also holds for `evonest_evolve` and `evonest_improve`. Those two also need a Git repository with at least one commit and no unfinished merge, rebase, cherry-pick, revert, or bisect.
+
+A run that ends writes `completed:` or `failed:` to the log. A result that starts with `Error:`, `Improve failed`, or `Cautious evolve FAILED` is a failure as well; the same run in a terminal exits with 1. A line that starts with `Note:` says what is left for the user to do, such as where a file of theirs is that could not be put back.
 
 #### evonest_evolve
 
@@ -57,7 +59,7 @@ Run the full evolution cycle: Observe → Plan → Execute → Verify → commit
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `project` | string | yes | — | Absolute path to target project |
-| `cycles` | int | no | from config | Number of cycles to run |
+| `cycles` | int | no | from config | Number of cycles to run, 1 or more |
 | `no_meta` | bool | no | `false` | Skip meta-observe |
 | `no_scout` | bool | no | `false` | Skip scout phase |
 | `observe_mode` | string | no | — | `"auto"`, `"quick"`, or `"deep"` |
@@ -83,7 +85,9 @@ Execute a proposal: select → Execute → Verify → commit/PR. No Observe or P
 | `proposal_id` | string | no | — | Bare filename of the proposal to execute; if omitted, auto-selects by priority then age |
 | `all` | bool | no | `false` | Execute every pending proposal once, sequentially, by priority then age |
 
-Blocks until the proposal is fully processed (build + tests + commit). A proposal whose execution, verification or commit fails is reverted and stays pending; a batch goes on with the next one and lists what is still pending.
+Blocks until the proposal is fully processed (build + tests + commit). The work itself runs in a background process: when the call is cancelled, times out, or the host closes, it goes on to the end, and the result is in `.noory/evonest/logs/current.log` after `evonest improve completed:`. With `all`, the proposals after the current one then stay pending.
+
+A proposal whose execution, verification or commit fails is reverted and stays pending; a batch goes on with the next one and lists what is still pending.
 
 #### evonest_run — DEPRECATED
 
@@ -144,7 +148,7 @@ Without `content`: returns current identity content. With `content`: replaces th
 
 #### evonest_identity_refresh
 
-Re-draft `identity.md` by having Claude explore the project (same approach `evonest_init` uses to seed the initial draft).
+Re-draft `identity.md` by having an agent explore the project (same approach `evonest_init` uses to seed the initial draft).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -288,3 +292,5 @@ Sync Claude Code and Codex instruction files (skills, commands, agents, rules, C
 | `dry_run` | bool | no | `true` | `true` — return proposed changes as JSON without writing. `false` — apply changes to disk |
 
 Only the instruction files themselves are written: `CLAUDE.md`, `AGENTS.md`, and `.md` files under `skills/`, `commands/`, `.claude/{skills,commands,agents,rules}/`, and `.agents/skills/`. When the agent fails, the answer starts with `Error:`.
+
+`dry_run=false` asks the agent again, so what it writes can differ from what `dry_run=true` showed. To apply exactly what was reviewed, write the `new_content` of each file yourself.

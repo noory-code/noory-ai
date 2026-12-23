@@ -26,6 +26,10 @@ All Evonest data is stored locally in the `.noory/evonest/` directory within you
 | `dynamic-personas.json` | Runtime-generated personas |
 | `dynamic-adversarials.json` | Runtime-generated challenges |
 
+While a change is made, your uncommitted work is kept in `git stash`, with a copy in `evonest/` inside
+the project's `.git` directory. Both are removed when it is back in place; what could not be put back
+stays there, on your machine.
+
 Delete `.noory/evonest/` to remove all Evonest data from a project. What stays is its line in
 `.gitignore` and the commits it made.
 

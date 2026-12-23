@@ -11,7 +11,8 @@ from evonest.server import mcp
 async def evonest_init(path: str, level: str = "standard") -> str:
     """Initialize the project's data root (.noory/evonest/) in a project directory.
 
-    Creates config, identity, progress, and backlog templates.
+    Creates config, progress, and backlog files, and has an agent draft identity.md. The answer says
+    so when no agent could, and identity.md is the blank template.
 
     Args:
         path: Absolute path to the target project directory.

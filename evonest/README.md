@@ -97,6 +97,9 @@ ls .noory/evonest/proposals
 evonest improve . --proposal-id <filename>
 ```
 
+A command that fails prints the reason on stderr and exits with 1, so `evonest improve . && git push`
+does not push after a failure. `evolve` fails when no cycle succeeded and at least one went wrong.
+
 ### Uninstall
 
 Run `/plugin uninstall evonest@noory-ai` in Claude Code, or remove it with `codex plugin` in Codex.
@@ -113,7 +116,7 @@ delete `.noory/evonest/` and its line in `.gitignore` from each project. Commits
   then counts as Evonest's change, and is committed or taken out with it. The agent can also change
   files that Git ignores (such as `.env`), and untracked files over 10 MB, and there is no copy of those.
 - **Git stays yours** — nothing is committed when the agent ran Git commands itself (a commit, another
-  branch, `git stash pop`), and a run does not start during an unfinished merge or rebase.
+  branch, `git stash pop`), and neither `improve` nor `evolve` starts during an unfinished merge or rebase.
   An agent that runs `git stash apply` is not noticed: your changes would then be in the commit.
 - **Verify phase** — runs `verify.build` and `verify.test` after every change
 - **Auto-revert on failure** — if verification fails, changes are discarded; the log names a `git stash apply` command that brings them back until Git cleans up

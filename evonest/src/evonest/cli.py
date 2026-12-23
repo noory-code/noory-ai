@@ -490,7 +490,8 @@ def _dispatch(args: argparse.Namespace) -> None:
             draft = _draft_identity_via_claude(Path(project_path))
             if not draft:
                 print(
-                    "Error: Could not generate draft (claude unavailable?)",
+                    "Error: Could not generate a draft. Is the claude or codex CLI installed and "
+                    "signed in?",
                     file=sys.stderr,
                 )
                 sys.exit(1)

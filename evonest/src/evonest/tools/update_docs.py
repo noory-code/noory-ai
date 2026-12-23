@@ -21,8 +21,8 @@ async def evonest_update_docs(
     Reads the project's MCP tool definitions and docstrings, then proposes updates
     to any supported agent instruction files that are out of sync.
 
-    By default runs in dry_run mode — returns a JSON diff for review without
-    writing anything. Set dry_run=False to apply changes directly.
+    By default runs in dry_run mode — returns the proposed files for review without
+    writing anything. dry_run=False asks the agent again and writes what it answers then.
 
     Args:
         project: Absolute path to the target project.
@@ -76,7 +76,10 @@ async def evonest_update_docs(
         }
         summary = format_changes_summary(changes)
         diff_json = json.dumps(payload, indent=2, ensure_ascii=False)
-        return f"{summary}\n\nCall evonest_update_docs with dry_run=False to apply.\n\n{diff_json}"
+        return (
+            f"{summary}\n\nTo apply exactly this, write each new_content below to its file. "
+            f"dry_run=False asks the agent again, and it can propose something else.\n\n{diff_json}"
+        )
 
     applied = apply_doc_changes(Path(project), changes, target)
     state.log(f"[update_docs] applied {len(applied)} file(s): {applied}")
