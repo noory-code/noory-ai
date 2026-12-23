@@ -3163,7 +3163,7 @@ class StageGuardTest(unittest.TestCase):
                     "",
                 ),
                 "a prefix that may be empty before a project path": (
-                    f'if ls; then S={scratch}; fi; echo x > "$S{root.as_posix()}/lib/a.py"',
+                    f'if ls; then S={scratch}; fi; echo x > "${{S}}{root.as_posix()}/lib/a.py"',
                     "Scope boundary crossed: lib/a.py.",
                 ),
                 "a write in an outside folder in a subshell": (
