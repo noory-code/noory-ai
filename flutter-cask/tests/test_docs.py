@@ -60,6 +60,14 @@ class DocumentTest(unittest.TestCase):
             with self.subTest(document=document):
                 self.assertEqual(names - {"help"}, listed - {"help"})
 
+    def test_yaml_samples_hold_no_bare_placeholder(self) -> None:
+        """`- {name}_core` is not valid YAML: the brace starts a mapping."""
+        for skill in sorted((PLUGIN_ROOT / "skills").rglob("*.md")):
+            text = skill.read_text(encoding="utf-8")
+            for block in re.findall(r"```yaml\n(.*?)```", text, re.DOTALL):
+                with self.subTest(file=str(skill.relative_to(PLUGIN_ROOT))):
+                    self.assertNotRegex(block, r"(?m)^\s*(?:- |\w+: )\{\w+\}\S")
+
 
 if __name__ == "__main__":
     unittest.main()
