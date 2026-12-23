@@ -6,8 +6,9 @@ Schema (created on first connect):
   vec_chunks vec0(embedding float[<dim>])     -- rowid mirrors chunks.id
 
 ``add_file`` is destructive-then-insert: prior rows for the same ``rel_path``
-are deleted before the new chunks are inserted. This keeps the upsert path
-simple and avoids stale vector ↔ row mismatches.
+are deleted before the new chunks are inserted, in one transaction, so a failed
+insert leaves the previous chunks searchable. This keeps the upsert path simple
+and avoids stale vector ↔ row mismatches.
 """
 
 from __future__ import annotations
@@ -91,19 +92,23 @@ class SqliteVecIndex:
 
     # ----------------------------------------------------------------- writes
 
+    @staticmethod
+    def _delete_rows(conn: sqlite3.Connection, rel_path: str) -> int:
+        ids = [
+            int(r[0])
+            for r in conn.execute(
+                "SELECT id FROM chunks WHERE rel_path = ?", (rel_path,)
+            ).fetchall()
+        ]
+        if ids:
+            qmarks = ",".join("?" * len(ids))
+            conn.execute(f"DELETE FROM vec_chunks WHERE rowid IN ({qmarks})", ids)
+            conn.execute(f"DELETE FROM chunks WHERE id IN ({qmarks})", ids)
+        return len(ids)
+
     def delete_file(self, rel_path: str) -> int:
         with self._txn() as conn:
-            ids = [
-                int(r[0])
-                for r in conn.execute(
-                    "SELECT id FROM chunks WHERE rel_path = ?", (rel_path,)
-                ).fetchall()
-            ]
-            if ids:
-                qmarks = ",".join("?" * len(ids))
-                conn.execute(f"DELETE FROM vec_chunks WHERE rowid IN ({qmarks})", ids)
-                conn.execute(f"DELETE FROM chunks WHERE id IN ({qmarks})", ids)
-            return len(ids)
+            return self._delete_rows(conn, rel_path)
 
     def add_file(
         self,
@@ -117,9 +122,9 @@ class SqliteVecIndex:
             raise ValueError(
                 f"embedding shape mismatch: got {embeddings.shape}, expected (N, {self.dim})"
             )
-        self.delete_file(rel_path)
         ids: list[int] = []
         with self._txn() as conn:
+            self._delete_rows(conn, rel_path)
             for idx, (chunk, vec) in enumerate(zip(chunks, embeddings)):
                 cur = conn.execute(
                     "INSERT INTO chunks(rel_path, chunk_idx, text, meta_json) VALUES (?, ?, ?, ?)",

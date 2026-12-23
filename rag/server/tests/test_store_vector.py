@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from rag_mcp.domain.models import ChunkData
 from rag_mcp.infrastructure.vector_sqlitevec import SqliteVecIndex
@@ -66,3 +67,17 @@ def test_dim_mismatch_rejected(tmp_state) -> None:
             [ChunkData(text="x", meta={})],
             np.zeros((1, 16), dtype=np.float32),
         )
+
+
+def test_failed_add_keeps_the_previous_chunks(tmp_state) -> None:
+    from _helpers.fake_embedder import FakeEmbedder
+
+    embedder = FakeEmbedder(dim=16)
+    index = SqliteVecIndex(tmp_state.vec_db, dim=16)
+    index.add_file("a.md", [ChunkData(text="old")], embedder.encode_passages(["old"]))
+    bad = [ChunkData(text="new"), ChunkData(text="\ud800")]  # not encodable as UTF-8
+    with pytest.raises(UnicodeEncodeError):
+        index.add_file("a.md", bad, embedder.encode_passages(["new", "new"]))
+    hits = index.search(embedder.encode_query("old"), k=5)
+    assert [h.text for h in hits] == ["old"]
+    index.close()

@@ -59,7 +59,10 @@ Automatically throws every pre-registered question in `.noory/rag/probes.json` a
      - change chunking.target_tokens (e.g. 400 → 600, when short chunks are breaking semantic units)
      - increase graph.expand_depth, 4 at most: search rejects higher values (when concept-relation-based search is weak)
    - If the user picks one, read the current settings with `rag_get_settings`, merge the new value, and call `rag_set_settings`.
-   - After the change, note "reindexing may be needed" + confirm whether to call `/rag:rag-reindex`.
+   - After the change:
+     - sources added → confirm whether to call `/rag:rag-reindex`.
+     - chunking changed → `/rag:rag-reindex` alone answers "No changes", because it looks only at file content. Confirm with the user, then run `/rag:rag-clear` ("Delete index only") followed by `/rag:rag-reindex`.
+     - graph.expand_depth changed → no reindexing; it applies from the next search.
 
 6. **Re-evaluation flow**: after tuning + reindexing, if the user wants, call `/rag:rag-evaluate` again. Including a before/after table comparison.
 
