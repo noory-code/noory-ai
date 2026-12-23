@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import IO
 
 from evonest.core.config import EvonestConfig
 from evonest.core.lock import running_pid
@@ -50,6 +51,24 @@ def check_startable(
     return state
 
 
+def spawn(cmd: list[str], stderr: int | IO[bytes] = subprocess.DEVNULL) -> subprocess.Popen[bytes]:
+    """Start a runner that goes on when this process ends."""
+    if sys.platform == "win32":
+        flags, new_session = subprocess.CREATE_NEW_PROCESS_GROUP, False
+    else:
+        flags, new_session = 0, True
+    return subprocess.Popen(
+        cmd,
+        # The stdin of an MCP server is its request stream: a verify command that reads stdin
+        # would take requests out of it.
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=stderr,
+        creationflags=flags,
+        start_new_session=new_session,
+    )
+
+
 def start(cmd: list[str], state: ProjectState) -> int:
     """Start the runner detached from this process and return its PID.
 
@@ -57,20 +76,7 @@ def start(cmd: list[str], state: ProjectState) -> int:
     """
     # Whoever waits for "completed" in the log must not find the one of the run before.
     runner_log(state).unlink(missing_ok=True)
-    if sys.platform == "win32":
-        flags, new_session = subprocess.CREATE_NEW_PROCESS_GROUP, False
-    else:
-        flags, new_session = 0, True
-    process = subprocess.Popen(
-        cmd,
-        # The stdin of an MCP server is its request stream: a verify command that reads stdin
-        # would take requests out of it.
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        creationflags=flags,
-        start_new_session=new_session,
-    )
+    process = spawn(cmd)
     deadline = time.monotonic() + 10
     while running_pid(state.lock_path) is None and time.monotonic() < deadline:
         if process.poll() is not None:

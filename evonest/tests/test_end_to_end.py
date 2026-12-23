@@ -191,8 +191,8 @@ class Machine:
 class Host:
     """An MCP host with the server as its child process."""
 
-    def __init__(self, machine: Machine) -> None:
-        self._errors = (machine.root / "server-stderr.txt").open("w+", encoding="utf-8")
+    def __init__(self, machine: Machine, name: str = "server") -> None:
+        self._errors = (machine.root / f"{name}-stderr.txt").open("w+", encoding="utf-8")
         self.process = subprocess.Popen(
             [sys.executable, "-m", "evonest"],
             stdin=subprocess.PIPE,
@@ -441,6 +441,28 @@ def test_a_second_run_started_at_once_is_refused(machine: Machine, host: Host) -
         machine.open_gate(project)
     log = finished_log(project, "analyze")
     assert "evonest analyze started" in log and "Analyze complete: 1 proposals saved" in log
+
+
+def test_closing_the_host_does_not_cut_an_improve_in_half(machine: Machine, host: Host) -> None:
+    """The run was killed: its edits stayed, and the user's own were left in the stash."""
+    project = machine.project(
+        "closed", observe=[{"improvements": [improvement(FIX, "high")]}], gate="execute"
+    )
+    host.call("evonest_init", path=project)
+    host.call("evonest_analyze", project=project)
+    finished_log(project, "analyze")
+    user_changes(project)
+
+    other = Host(machine, "other-server")
+    other.initialize()
+    other.start("evonest_improve", project=project)
+    wait_for(lambda: "execute" in machine.agent_calls(project), other.errors)
+    assert other.close() == 0
+    machine.open_gate(project)
+    assert "Improve complete" in finished_log(project, "improve")
+    wait_for(lambda: "Running: no" in host.call("evonest_status", project=project), host.errors)
+    assert committed(project) == ("improve: reject empty orders", ["app.py", "orders.py"])
+    check_user_changes(project)
 
 
 def test_hook_reports_what_is_left_after_the_improve_tool(machine: Machine, host: Host) -> None:

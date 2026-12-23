@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import tempfile
 from pathlib import Path
 
-from evonest.core.background import check_startable, runner_command, runner_log
+from evonest.core.background import check_startable, runner_command, runner_log, spawn
 from evonest.core.state import ProjectState
 from evonest.server import mcp
 from evonest.tools.proposals import sort_by_priority
@@ -35,18 +36,19 @@ async def _run_one(project: str, proposal_id: str | None) -> tuple[bool, str]:
     if proposal_id:
         cmd += ["--proposal-id", proposal_id]
 
-    proc = await asyncio.create_subprocess_exec(
-        *cmd,
-        stdin=asyncio.subprocess.DEVNULL,
-        stdout=asyncio.subprocess.DEVNULL,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    _, stderr = await proc.communicate()
+    # Not an asyncio subprocess: asyncio kills those when the server ends. Closing the host in the
+    # middle of a run then left half of the edits in the working tree and the user's own changes in
+    # the stash. For the same reason stderr is a file, not a pipe that the server has to read.
+    with tempfile.TemporaryFile() as stderr:
+        proc = spawn(cmd, stderr)
+        while proc.poll() is None:
+            await asyncio.sleep(0.1)
+        stderr.seek(0)
+        errors = stderr.read().decode("utf-8", errors="replace").strip()
     log_path = runner_log(state)
 
     if proc.returncode != 0:
         # A runner that failed early leaves the log of the run before it, so the log is not read.
-        errors = stderr.decode("utf-8", errors="replace").strip()
         logger.error("improve process failed (exit code %s): %s", proc.returncode, errors)
         reason = errors.partition("evonest improve failed: ")[2] or errors[-1000:]
         reason = reason.partition("\n\n")[0] or "(no error output)"
