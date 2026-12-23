@@ -37,7 +37,7 @@ name: my_project
 publish_to: none
 
 environment:
-  sdk: ^3.6.0
+  sdk: ^3.9.0  # melos 7 needs Dart 3.9 or later
 
 workspace:
   - {project}_entities
@@ -46,7 +46,7 @@ workspace:
   - {project}_admin
 
 dev_dependencies:
-  melos: ^6.0.0
+  melos: ^7.0.0  # 6.x does not read the melos section below
 
 melos:
   scripts:
@@ -121,8 +121,7 @@ melos exec --depends-on="freezed" -- dart run build_runner build
 
 ```
 {project}/
-├── pubspec.yaml              # root (workspace definition)
-├── melos.yaml                # (optional) separate config file
+├── pubspec.yaml              # root (workspace definition and melos section)
 ├── {project}_entities/
 │   └── pubspec.yaml          # resolution: workspace
 ├── {project}_core/

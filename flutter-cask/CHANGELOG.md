@@ -46,6 +46,9 @@
 - `help`: say that samples can be behind the current packages, and how to name a guide directly.
 - `flutter-local-notifications`: the scheduling sample set the time zone to Seoul, so a copied 9:00
   notification fired at 9:00 in Seoul wherever the user was. It now reads the zone from the device.
+- `flutter-melos`: the sample pinned melos 6, which stops with "Found no melos.yaml file" because it does
+  not read the `melos:` section of `pubspec.yaml` that the sample uses. It pins melos 7, and no longer
+  lists `melos.yaml`, which melos 7 dropped.
 
 ## [1.3.0] — 2026-07-12
 
