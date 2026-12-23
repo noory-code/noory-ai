@@ -112,6 +112,10 @@
   communities, their members kept different labels and nothing asked for a new one.
 - Fix one unreadable file stopping `rag_diff_files`, and so every reindex. The file is skipped, named in
   `warning`, and stays in the index if it was there.
+- Fix the first pattern in `/rag:rag-share-guide`. After the commands, going back to your own branch took
+  your documents out of the folder, and a colleague's file of the same name was replaced without a
+  question. The guide now brings the documents back, lets the colleague stay on their own branch, and
+  says when git replaces files.
 
 All notable changes to this plugin are documented here.
 

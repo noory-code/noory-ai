@@ -18,7 +18,7 @@ Show the following body to the user as-is.
 
 ## Core principle
 
-`.noory/rag/` is **gitignored by default**. It is not shared automatically. All sharing is explicit opt-in.
+`.noory/rag/` is ignored by git if you accepted that offer in `/rag:init-rag`. Nothing is shared automatically: you choose what to share, with one of the patterns below.
 
 ## Three patterns
 
@@ -33,13 +33,21 @@ git commit -m "share rag corpus"
 git push -u origin <me>/rag-data
 ```
 
-Your colleague:
+Then go back to the branch you came from, here `main`. Git takes these files out of your folder, because now they belong to the other branch. The second command brings them back:
 ```bash
-git fetch
-git checkout <me>/rag-data
+git checkout main
+git restore --source=<me>/rag-data -- .noory/rag/raw/
 ```
 
-`raw/` is now in their project. They run `/rag:rag-reindex`, which builds the index on their own machine.
+Do not switch to `<me>/rag-data` again after you edit these files: git replaces them with the copies in that branch, without asking. To share a newer version, repeat all the steps with a new branch name.
+
+Your colleague first runs `/rag:init-rag` if they have not set up rag yet, and moves their own files out of `.noory/rag/raw/`: git replaces a file of the same name without asking. Then, on their own branch:
+```bash
+git fetch
+git restore --source=origin/<me>/rag-data -- .noory/rag/raw/
+```
+
+Your files are now in their `raw/`. They can move their own files back, under another name where yours has the same one. Then they run `/rag:rag-reindex`, which builds the index on their own machine.
 
 Pro: the index is deterministic per machine, so it matches / Con: the first reindex takes time.
 
@@ -53,7 +61,7 @@ git add -f .noory/rag/raw/services/*.md
 git commit -m "team rag corpus: architecture + services"
 ```
 
-Team members pull, then `/rag:rag-reindex`. If the embedding model and chunking policy are the same, the results nearly match.
+Team members run `/rag:init-rag` once, pull, then run `/rag:rag-reindex`. The pull also replaces a file of the same name in their `raw/` without asking. If the embedding model and chunking policy are the same, the results nearly match.
 
 ### Option 3: snapshot export/import *(large built corpus)*
 
