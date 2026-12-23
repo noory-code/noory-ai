@@ -82,8 +82,8 @@ def git_project(tmp_project: Path) -> Path:
     """`tmp_project` as a Git repository with one commit, Evonest's data ignored."""
     init_repository(tmp_project)
     (tmp_project / ".gitignore").write_text(".noory/evonest/\n", encoding="utf-8")
-    (tmp_project / "app.py").write_text("one\ntwo\nthree\n", encoding="utf-8")
-    (tmp_project / "other.py").write_text("a\nb\nc\n", encoding="utf-8")
+    (tmp_project / "app.py").write_text("one\ntwo\nthree\n", encoding="utf-8", newline="\n")
+    (tmp_project / "other.py").write_text("a\nb\nc\n", encoding="utf-8", newline="\n")
     git(tmp_project, "add", ".")
     git(tmp_project, "commit", "-q", "-m", "start")
     return tmp_project

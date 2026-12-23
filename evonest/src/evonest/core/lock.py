@@ -143,11 +143,13 @@ def _is_process_running(pid: int) -> bool:
         import ctypes
 
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        handle = kernel32.OpenProcess(0x100000, False, pid)  # SYNCHRONIZE
         if not handle:
             return bool(ctypes.get_last_error() == 5)  # ERROR_ACCESS_DENIED: it exists
+        # A process that ended can still be opened while anyone, its parent say, holds a handle.
+        running = kernel32.WaitForSingleObject(handle, 0) == 0x102  # WAIT_TIMEOUT: not ended
         kernel32.CloseHandle(handle)
-        return True
+        return bool(running)
     try:
         os.kill(pid, 0)
     except PermissionError:
