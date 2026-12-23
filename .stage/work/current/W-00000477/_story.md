@@ -1,0 +1,63 @@
+---
+id: W-00000477
+title: 다른 브랜치의 번호와 명령 안 변수 경로를 잘못 읽던 결함 다섯을 고친다
+kind: fix
+maintenance: true
+venue: claude
+environment: cloud
+milestone:
+autonomous: false
+acceptance:
+  - "python3 -m unittest discover -s stage/hooks/tests -p test_stage_guard.py"
+  - "python3 -m unittest discover -s stage/scripts/tests -p test_stage_record_ids.py"
+  - "python3 -m unittest discover -s stage/scripts/tests -p test_stage_id_blocks.py"
+  - "python3 stage/scripts/audit_stage.py --project-root ."
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
+review: pending
+scope: stage/hooks/stage_guard.py,stage/hooks/stage_shell.py,stage/hooks/tests/test_stage_guard.py,stage/scripts/stage_record_ids.py,stage/scripts/stage_id_blocks.py,stage/scripts/tests/test_stage_record_ids.py,stage/scripts/tests/test_stage_id_blocks.py,stage/operations/hooks.md,stage/CHANGELOG.md
+promotes:
+decision_refs:
+---
+
+# W-00000477 다른 브랜치의 번호와 명령 안 변수 경로를 잘못 읽던 결함 다섯을 고친다
+
+## Purpose
+
+번호 도구가 git 설정에 따라 다른 브랜치에서 쓴 번호를 못 보고, 범위 알림과 등록 관문이 명령 안의 변수 경로를 잘못 읽는다
+
+## Actions
+
+
+## Scope
+
+### Included
+
+- 번호 도구가 다른 브랜치를 훑는 `git grep` 의 출력 모양을 git 설정과 무관하게 정한다(`stage_record_ids.py`, `stage_id_blocks.py`).
+- 쓰기 대상의 변수를 명령이 그 변수를 쓰는 자리의 값으로 읽는다. 범위 알림과 등록 관문이 같은 값을 본다.
+- `~/` 로 적은 홈 경로를 프로젝트 밖으로 읽는다.
+
+### Excluded
+
+- 다른 리뷰어가 말한 것 가운데 이 세션이 main 에서 확인하지 않은 것(`/HEAD` 로 끝나는 브랜치, git 이 읽지 못한 브랜치를 말없이 건너뛰는 것, `&&` 로 묶이지 않은 `cd` 뒤의 커밋).
+
+## Success criteria
+
+- git 의 grep·color 설정이 어떻든 번호 도구가 다른 브랜치에서 쓴 번호를 건너뛴다는 것을 테스트가 확인한다
+- 변수 경로와 ~ 경로에 쓰는 명령에서, 프로젝트 안에 쓰면 알리고 밖에 쓰면 알리지 않는다는 것을 고치기 전에 실패하던 입력으로 테스트가 확인한다
+
+## Sessions
+
+
+## Progress
+
+- 2026-12-23 W-00000471 의 재기에서 드러난 결함 다섯을 main 25334e11 에서 다시 일으킨 뒤 고쳤다. 원인은 둘이다. 번호 도구는 `git grep` 의 줄 앞에 번호나 색이 붙으면 아무것도 못 찾았다. 훅은 명령을 다 읽은 뒤에 대상 경로를 명령의 낱말과 다시 맞춰 변수를 풀어서, 나중 대입을 쓰거나 다른 낱말을 대상으로 여겼다. 그 맞추기를 없애고 셸 파서가 대상을 읽는 자리에서 변수를 푼다. `.stage` 관문은 지금처럼 적힌 그대로의 경로를 본다.
+- 등록 관문에도 같은 구멍이 있었다. 열린 일이 없어도 `S=<프로젝트>/a.py && echo x > "$S" && S=<밖>` 이 통과했다. 함께 막혔고 시험이 있다.
+- 새 시험은 main 의 코드에서 14가지 입력이 실패했고 고친 뒤 통과했다. hooks 508개, scripts 1145개, 감사 오류 0건이다.
+- 닫기 리뷰는 아직이다. `stage/operations/` 를 바꾸는 클라우드 카드라서 닫기는 사용자의 확인을 기다린다(DE-00000087).
+
+
+## Verification
