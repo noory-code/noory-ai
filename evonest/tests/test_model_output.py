@@ -19,6 +19,8 @@ KEYS = ("findings",)
         '```JSON\n{"findings": [1]}\n```',
         '```\n{"findings": [1]}\n```',
         '{"findings": [1]}',
+        '```jsonc\n{"findings": [1]}\n```',
+        'I checked the release notes.\n\n{"findings": [1]}\n\nThat is all.',
         # The answer follows a quoted config file, or precedes one
         '```json\n{"scripts": {}}\n```\nSo:\n```json\n{"findings": [1]}\n```',
         '```json\n{"findings": [1]}\n```\nBased on:\n```json\n{"scripts": {}}\n```',
@@ -34,7 +36,17 @@ def test_code_fence_inside_a_string_does_not_cut_the_object() -> None:
     assert extract_json_object(f"```json\n{json.dumps(data)}\n```", KEYS) == data
 
 
-@pytest.mark.parametrize("output", ["", "no json", "```json\n[1, 2]\n```", '```json\n{"a": \n```'])
+@pytest.mark.parametrize(
+    "output",
+    [
+        "",
+        "no json",
+        "```json\n[1, 2]\n```",
+        '```json\n{"a": \n```',
+        # Cut off: the item inside is not the answer
+        '```json\n{"findings": [\n  {"title": "x"},\n  {"tit',
+    ],
+)
 def test_extract_json_object_none(output: str) -> None:
     assert extract_json_object(output, KEYS) is None
 

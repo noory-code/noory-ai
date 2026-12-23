@@ -36,8 +36,8 @@ All notable changes to Evonest are documented here.
 - `evonest backlog` lists the item ids that `remove` needs, and `remove` with an unknown id says so
   instead of answering "Removed item".
 - Pruning no longer drops a completed item of the first cycle before it is 20 cycles old.
-- Meta-observe and scout answers with a second code block, no code fence, or a code fence inside a
-  string are read instead of dropped, and one with wrong JSON types no longer ends the run with a
+- Meta-observe and scout answers with a second code block, no code fence, a sentence before the JSON,
+  or a code fence inside a string are read instead of dropped, and one with wrong JSON types no longer ends the run with a
   traceback that the next run hits again. A single `auto_stimuli` string no longer becomes one
   stimulus per letter.
 - Scout no longer drops new findings as duplicates because the model reused an id. The prompt's
