@@ -3,14 +3,22 @@ id: W-00000474
 title: 두 세션이 결정을 하나씩 적으면 대기 중 결정 목록에서 충돌한다
 kind: fix
 maintenance: true
-venue:
+venue: claude
+environment: cloud
 milestone:
-status: captured
-priority:
 autonomous: false
-acceptance: []
+acceptance:
+  - "python3 -m unittest discover -s stage/scripts/tests -p test_decision_index_merge.py -q"
+  - "python3 stage/scripts/audit_stage.py --project-root ."
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
 review: pending
 scope: .gitattributes,stage/scripts/refresh_decision_index.py,stage/operations/cloud-execution.md,.stage/operations/parallel-sessions.md
+promotes:
+decision_refs:
 ---
 
 # W-00000474 두 세션이 결정을 하나씩 적으면 대기 중 결정 목록에서 충돌한다
@@ -45,3 +53,9 @@ scope: .gitattributes,stage/scripts/refresh_decision_index.py,stage/operations/c
 - 2026-12-22 에 임시 복제본 둘로 해 보았다. 각자 카드를 등록하고 `CHANGELOG.md` 와 보관 목록에 한 줄씩 더한 두 브랜치는 충돌 없이 합쳐졌고, 결정 기록까지 하나씩 더한 두 브랜치는 `.stage/decisions/index.md` 에서만 충돌했다.
 - 실제로는 `b144f5f3`(2026-12-20)이 같은 파일에서 충돌했다. 한 세션이 자기 브랜치를 다시 합친 머지였다.
 - DE-00000091 은 이 목록도 다른 세 목록과 같은 방식으로 다룬다고 정했는데, W-00000377 은 세 목록만 옮겼다.
+
+## Sessions
+
+## Progress
+
+## Verification
