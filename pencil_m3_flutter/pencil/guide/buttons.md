@@ -1,16 +1,16 @@
 # Buttons
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/buttons/overview |
 | Guidelines | https://m3.material.io/components/buttons/guidelines |
 | Specs | https://m3.material.io/components/buttons/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 |
+| M3 variant | Flutter widget |
 |-----------|-------------|
 | Elevated | `ElevatedButton` |
 | Elevated + Icon | `ElevatedButton.icon()` |
@@ -23,23 +23,23 @@
 | Text | `TextButton` |
 | Text + Icon | `TextButton.icon()` |
 
-## 언제 사용하나요?
+## When to use it
 
-- **Filled** — 화면에서 가장 중요한 주요 액션 (저장, 완료 등)
-- **Filled Tonal** — 주요 액션보다 한 단계 낮은 보조 액션
-- **Elevated** — 평면적인 레이아웃에서 버튼을 시각적으로 구분할 때
-- **Outlined** — 중간 강조의 액션, 배경 없이 윤곽선으로 구분할 때
-- **Text** — 가장 낮은 강조, 보조 액션이나 인라인 링크
+- **Filled** — the most important action on the screen (Save, Done, etc.)
+- **Filled Tonal** — a secondary action, one step below the main one
+- **Elevated** — to make a button stand out in a flat layout
+- **Outlined** — medium emphasis; set apart by an outline, no background
+- **Text** — lowest emphasis; secondary actions and inline links
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | 전체 너비 버튼 또는 고정 크기 버튼 |
-| Tablet (medium) | 고정 크기, 콘텐츠 너비에 맞게 |
-| Desktop/Web (expanded) | 고정 크기, 좌측 정렬 또는 폼 하단 배치 |
+| Mobile (compact) | Full-width or fixed-size button |
+| Tablet (medium) | Fixed size, fitted to the content width |
+| Desktop/Web (expanded) | Fixed size, left-aligned or at the bottom of the form |
 
-> 모든 화면에서 동일한 위젯 사용. 레이아웃(너비, 위치)만 조정.
+> Use the same widget on every screen size. Only the layout (width, position) changes.
 
 ## Variants
 
@@ -50,53 +50,53 @@
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Buttons Guide" 프레임을 만들어주세요.
-모든 내용은 이 "Buttons Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/components/buttons/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Buttons Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Buttons Guide" frame in Pencil.
+Draw everything inside this single "Buttons Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+
+Reference: https://m3.material.io/components/buttons/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Buttons"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · buttons"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/buttons/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Buttons Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · Filled — 가장 중요한 주요 액션 (저장, 완료)
-  · Filled Tonal — 주요 액션보다 한 단계 낮은 보조 액션
-  · Elevated — 평면 레이아웃에서 시각 구분이 필요할 때
-  · Outlined — 중간 강조, 테두리로 구분
-  · Text — 가장 낮은 강조, 보조 액션
+## Section 1 — Header
+- Title: "Buttons"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · buttons"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/buttons/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- 5개 타입을 각각 행(그룹)으로 배치, 타입 간 gap 32px
-- 각 타입 행 안에서 Label only 6개(Rounded×3 + Rect×3) / Icon+Label 6개를 가로 나열, gap 12px
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · Filled — the most important action (Save, Done)
+  · Filled Tonal — a secondary action, one step below the main one
+  · Elevated — when a flat layout needs visual separation
+  · Outlined — medium emphasis, set apart by a border
+  · Text — lowest emphasis, secondary actions
+
+---
+
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place each of the 5 types in its own row (group), gap 32px between types
+- In each type row, lay out 6 Label only (Rounded×3 + Rect×3) / 6 Icon+Label horizontally, gap 12px
 
   ─── Elevated ──────────────────────────────────────────────────────────────
-  Label only (좌→우):
+  Label only (left to right):
   ┌──Rounded/sm──┐  ┌──Rounded/md──┐  ┌──Rounded/lg──┐  ┌──Rect/sm──┐  ┌──Rect/md──┐  ┌──Rect/lg──┐
   │h:32dp full   │  │h:40dp full   │  │h:48dp full   │  │h:32dp 12dp│  │h:40dp 12dp│  │h:48dp 12dp│
   │bg:SurfContLow│  │bg:SurfContLow│  │bg:SurfContLow│  │bg:SurfCont│  │bg:SurfCont│  │bg:SurfCont│
@@ -104,7 +104,7 @@
   │pad:16dp,12sp │  │pad:24dp,14sp │  │pad:32dp,16sp │  │pad:16dp   │  │pad:24dp   │  │pad:32dp   │
   │Elevation L1  │  │Elevation L1  │  │Elevation L1  │  │Elev L1    │  │Elev L1    │  │Elev L1    │
   └──────────────┘  └──────────────┘  └──────────────┘  └───────────┘  └───────────┘  └───────────┘
-  Icon+Label (위 6개 각각에 좌측 아이콘 18/18/20dp 추가, gap 8dp):
+  Icon+Label (the 6 above, each with an 18/18/20dp leading icon, gap 8dp):
   Rounded/sm/Icon  Rounded/md/Icon  Rounded/lg/Icon  Rect/sm/Icon  Rect/md/Icon  Rect/lg/Icon
 
   ─── Filled ────────────────────────────────────────────────────────────────
@@ -131,7 +131,7 @@
   Label only:
   ┌──Rounded/sm──┐  ┌──Rounded/md──┐  ┌──Rounded/lg──┐  ┌──Rect/sm──┐  ┌──Rect/md──┐  ┌──Rect/lg──┐
   │h:32dp full   │  │h:40dp full   │  │h:48dp full   │  │h:32dp 12dp│  │h:40dp 12dp│  │h:48dp 12dp│
-  │bg:투명        │  │bg:투명        │  │bg:투명        │  │bg:투명    │  │bg:투명    │  │bg:투명    │
+  │bg:transparent│  │bg:transparent│  │bg:transparent│  │bg:transp. │  │bg:transp. │  │bg:transp. │
   │border:Outl 1dp│  │border:Outl 1dp│  │border:Outl 1dp│  │border:Outl│  │border:Outl│  │border:Outl│
   │label:Primary │  │label:Primary │  │label:Primary │  │label:Prim │  │label:Prim │  │label:Prim │
   │pad:16dp,12sp │  │pad:24dp,14sp │  │pad:32dp,16sp │  │pad:16dp   │  │pad:24dp   │  │pad:32dp   │
@@ -142,7 +142,7 @@
   Label only:
   ┌──Rounded/sm──┐  ┌──Rounded/md──┐  ┌──Rounded/lg──┐  ┌──Rect/sm──┐  ┌──Rect/md──┐  ┌──Rect/lg──┐
   │h:32dp full   │  │h:40dp full   │  │h:48dp full   │  │h:32dp 12dp│  │h:40dp 12dp│  │h:48dp 12dp│
-  │bg:투명        │  │bg:투명        │  │bg:투명        │  │bg:투명    │  │bg:투명    │  │bg:투명    │
+  │bg:transparent│  │bg:transparent│  │bg:transparent│  │bg:transp. │  │bg:transp. │  │bg:transp. │
   │label:Primary │  │label:Primary │  │label:Primary │  │label:Prim │  │label:Prim │  │label:Prim │
   │pad:16dp,12sp │  │pad:24dp,14sp │  │pad:32dp,16sp │  │pad:16dp   │  │pad:24dp   │  │pad:32dp   │
   └──────────────┘  └──────────────┘  └──────────────┘  └───────────┘  └───────────┘  └───────────┘
@@ -150,416 +150,416 @@
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Filled Button을 크게 그리고 번호 레이블 연결:
-  1. Container — height 40dp, corner 20dp, Primary 배경
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Filled Button large and connect numbered labels:
+  1. Container — height 40dp, corner 20dp, Primary background
   2. Label text — 14sp, On-Primary, center
-  3. Leading icon (선택) — 18dp, On-Primary, 좌측
-  4. Trailing icon (선택) — 18dp, On-Primary, 우측
+  3. Leading icon (optional) — 18dp, On-Primary, left
+  4. Trailing icon (optional) — 18dp, On-Primary, right
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성              | Small        | Medium       | Large        |
-  |------------------|--------------|--------------|--------------|
-  | Height           | 32 dp        | 40 dp        | 48 dp        |
-  | AppButtonSize    | .sm          | .md          | .lg          |
-  | Corner (Rounded) | full (9999dp)| full (9999dp)| full (9999dp)|
-  | Corner (Rect)    | sm (12dp)    | sm (12dp)    | sm (12dp)    |
-  | Horizontal pad   | 16 dp        | 24 dp        | 32 dp        |
-  | Icon size        | 18 dp        | 18 dp        | 20 dp        |
-  | Icon gap         | 8 dp         | 8 dp         | 8 dp         |
-  | Label font       | 12sp, medium | 14sp, medium | 16sp, medium |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property         | Small         | Medium        | Large         |
+  |------------------|---------------|---------------|---------------|
+  | Height           | 32 dp         | 40 dp         | 48 dp         |
+  | AppButtonSize    | .sm           | .md           | .lg           |
+  | Corner (Rounded) | full (9999dp) | full (9999dp) | full (9999dp) |
+  | Corner (Rect)    | sm (12dp)     | sm (12dp)     | sm (12dp)     |
+  | Horizontal pad   | 16 dp         | 24 dp         | 32 dp         |
+  | Icon size        | 18 dp         | 18 dp         | 20 dp         |
+  | Icon gap         | 8 dp          | 8 dp          | 8 dp          |
+  | Label font       | 12sp, medium  | 14sp, medium  | 16sp, medium  |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  전체 너비 또는 고정 크기    │
-  │  → FilledButton            │
+  ┌─ Mobile / compact ──────────┐
+  │  Full width or fixed size   │
+  │  → FilledButton             │
   └─────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  콘텐츠 너비에 맞게 고정     │
-  │  → FilledButton            │
-  └─────────────────────────────┘
+  ┌─ Tablet / medium ─────────────┐
+  │  Fixed, fitted to the content │
+  │  → FilledButton               │
+  └───────────────────────────────┘
 
-  ┌─ Desktop / expanded ───────┐
-  │  고정 크기, 좌측 또는 폼 하단│
-  │  → FilledButton            │
-  └─────────────────────────────┘
+  ┌─ Desktop / expanded ─────────────┐
+  │  Fixed size, left or form bottom │
+  │  → FilledButton                  │
+  └──────────────────────────────────┘
 
 ---
 
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Buttons Guide" 프레임 안에 아래 60개 컴포넌트를 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 배치: Type별 그룹(5종), 각 그룹 안에서 가로 나열, gap 12px, 그룹 간 gap 32px
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the 60 components below inside this "Buttons Guide" frame and register each one as a reusable component
+- Arrangement: one group per type (5 types), horizontal within a group, gap 12px, gap 32px between groups
 
-  ─── Elevated (12개) ────────────────────────────────────────────────────────
+  ─── Elevated (12) ──────────────────────────────────────────────────────────
 
   Buttons/Elevated/Rounded/sm:
-  · 높이 32dp, corner full (9999dp), 수평 패딩 16dp
+  · Height 32dp, corner full (9999dp), horizontal padding 16dp
   · bg: Surface Container Low, label: Primary (12sp medium)
-  · Elevation Level 1 (그림자)
-  · 컴포넌트 이름: "Buttons/Elevated/Rounded/sm"
+  · Elevation Level 1 (shadow)
+  · Component name: "Buttons/Elevated/Rounded/sm"
 
   Buttons/Elevated/Rounded/md:
-  · 높이 40dp, corner full (9999dp), 수평 패딩 24dp
+  · Height 40dp, corner full (9999dp), horizontal padding 24dp
   · bg: Surface Container Low, label: Primary (14sp medium)
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rounded/md"
+  · Component name: "Buttons/Elevated/Rounded/md"
 
   Buttons/Elevated/Rounded/lg:
-  · 높이 48dp, corner full (9999dp), 수평 패딩 32dp
+  · Height 48dp, corner full (9999dp), horizontal padding 32dp
   · bg: Surface Container Low, label: Primary (16sp medium)
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rounded/lg"
+  · Component name: "Buttons/Elevated/Rounded/lg"
 
   Buttons/Elevated/Rect/sm:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
+  · Height 32dp, corner 12dp, horizontal padding 16dp
   · bg: Surface Container Low, label: Primary (12sp medium)
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rect/sm"
+  · Component name: "Buttons/Elevated/Rect/sm"
 
   Buttons/Elevated/Rect/md:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
+  · Height 40dp, corner 12dp, horizontal padding 24dp
   · bg: Surface Container Low, label: Primary (14sp medium)
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rect/md"
+  · Component name: "Buttons/Elevated/Rect/md"
 
   Buttons/Elevated/Rect/lg:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
+  · Height 48dp, corner 12dp, horizontal padding 32dp
   · bg: Surface Container Low, label: Primary (16sp medium)
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rect/lg"
+  · Component name: "Buttons/Elevated/Rect/lg"
 
   Buttons/Elevated/Rounded/sm/Icon:
-  · 높이 32dp, corner full, 수평 패딩 16dp
+  · Height 32dp, corner full, horizontal padding 16dp
   · bg: Surface Container Low, label: Primary (12sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, 아이콘-레이블 gap 8dp
+  · Leading icon 18dp, color: Primary, icon-label gap 8dp
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rounded/sm/Icon"
+  · Component name: "Buttons/Elevated/Rounded/sm/Icon"
 
   Buttons/Elevated/Rounded/md/Icon:
-  · 높이 40dp, corner full, 수평 패딩 24dp
+  · Height 40dp, corner full, horizontal padding 24dp
   · bg: Surface Container Low, label: Primary (14sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
+  · Leading icon 18dp, color: Primary, gap 8dp
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rounded/md/Icon"
+  · Component name: "Buttons/Elevated/Rounded/md/Icon"
 
   Buttons/Elevated/Rounded/lg/Icon:
-  · 높이 48dp, corner full, 수평 패딩 32dp
+  · Height 48dp, corner full, horizontal padding 32dp
   · bg: Surface Container Low, label: Primary (16sp medium)
-  · 좌측 아이콘 20dp, 색상: Primary, gap 8dp
+  · Leading icon 20dp, color: Primary, gap 8dp
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rounded/lg/Icon"
+  · Component name: "Buttons/Elevated/Rounded/lg/Icon"
 
   Buttons/Elevated/Rect/sm/Icon:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
+  · Height 32dp, corner 12dp, horizontal padding 16dp
   · bg: Surface Container Low, label: Primary (12sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
+  · Leading icon 18dp, color: Primary, gap 8dp
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rect/sm/Icon"
+  · Component name: "Buttons/Elevated/Rect/sm/Icon"
 
   Buttons/Elevated/Rect/md/Icon:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
+  · Height 40dp, corner 12dp, horizontal padding 24dp
   · bg: Surface Container Low, label: Primary (14sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
+  · Leading icon 18dp, color: Primary, gap 8dp
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rect/md/Icon"
+  · Component name: "Buttons/Elevated/Rect/md/Icon"
 
   Buttons/Elevated/Rect/lg/Icon:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
+  · Height 48dp, corner 12dp, horizontal padding 32dp
   · bg: Surface Container Low, label: Primary (16sp medium)
-  · 좌측 아이콘 20dp, 색상: Primary, gap 8dp
+  · Leading icon 20dp, color: Primary, gap 8dp
   · Elevation Level 1
-  · 컴포넌트 이름: "Buttons/Elevated/Rect/lg/Icon"
+  · Component name: "Buttons/Elevated/Rect/lg/Icon"
 
-  ─── Filled (12개) ──────────────────────────────────────────────────────────
+  ─── Filled (12) ────────────────────────────────────────────────────────────
 
   Buttons/Filled/Rounded/sm:
-  · 높이 32dp, corner full (9999dp), 수평 패딩 16dp
+  · Height 32dp, corner full (9999dp), horizontal padding 16dp
   · bg: Primary, label: On-Primary (12sp medium)
-  · 컴포넌트 이름: "Buttons/Filled/Rounded/sm"
+  · Component name: "Buttons/Filled/Rounded/sm"
 
   Buttons/Filled/Rounded/md:
-  · 높이 40dp, corner full (9999dp), 수평 패딩 24dp
+  · Height 40dp, corner full (9999dp), horizontal padding 24dp
   · bg: Primary, label: On-Primary (14sp medium)
-  · 컴포넌트 이름: "Buttons/Filled/Rounded/md"
+  · Component name: "Buttons/Filled/Rounded/md"
 
   Buttons/Filled/Rounded/lg:
-  · 높이 48dp, corner full (9999dp), 수평 패딩 32dp
+  · Height 48dp, corner full (9999dp), horizontal padding 32dp
   · bg: Primary, label: On-Primary (16sp medium)
-  · 컴포넌트 이름: "Buttons/Filled/Rounded/lg"
+  · Component name: "Buttons/Filled/Rounded/lg"
 
   Buttons/Filled/Rect/sm:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
+  · Height 32dp, corner 12dp, horizontal padding 16dp
   · bg: Primary, label: On-Primary (12sp medium)
-  · 컴포넌트 이름: "Buttons/Filled/Rect/sm"
+  · Component name: "Buttons/Filled/Rect/sm"
 
   Buttons/Filled/Rect/md:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
+  · Height 40dp, corner 12dp, horizontal padding 24dp
   · bg: Primary, label: On-Primary (14sp medium)
-  · 컴포넌트 이름: "Buttons/Filled/Rect/md"
+  · Component name: "Buttons/Filled/Rect/md"
 
   Buttons/Filled/Rect/lg:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
+  · Height 48dp, corner 12dp, horizontal padding 32dp
   · bg: Primary, label: On-Primary (16sp medium)
-  · 컴포넌트 이름: "Buttons/Filled/Rect/lg"
+  · Component name: "Buttons/Filled/Rect/lg"
 
   Buttons/Filled/Rounded/sm/Icon:
-  · 높이 32dp, corner full, 수평 패딩 16dp
+  · Height 32dp, corner full, horizontal padding 16dp
   · bg: Primary, label: On-Primary (12sp medium)
-  · 좌측 아이콘 18dp, 색상: On-Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Filled/Rounded/sm/Icon"
+  · Leading icon 18dp, color: On-Primary, gap 8dp
+  · Component name: "Buttons/Filled/Rounded/sm/Icon"
 
   Buttons/Filled/Rounded/md/Icon:
-  · 높이 40dp, corner full, 수평 패딩 24dp
+  · Height 40dp, corner full, horizontal padding 24dp
   · bg: Primary, label: On-Primary (14sp medium)
-  · 좌측 아이콘 18dp, 색상: On-Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Filled/Rounded/md/Icon"
+  · Leading icon 18dp, color: On-Primary, gap 8dp
+  · Component name: "Buttons/Filled/Rounded/md/Icon"
 
   Buttons/Filled/Rounded/lg/Icon:
-  · 높이 48dp, corner full, 수평 패딩 32dp
+  · Height 48dp, corner full, horizontal padding 32dp
   · bg: Primary, label: On-Primary (16sp medium)
-  · 좌측 아이콘 20dp, 색상: On-Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Filled/Rounded/lg/Icon"
+  · Leading icon 20dp, color: On-Primary, gap 8dp
+  · Component name: "Buttons/Filled/Rounded/lg/Icon"
 
   Buttons/Filled/Rect/sm/Icon:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
+  · Height 32dp, corner 12dp, horizontal padding 16dp
   · bg: Primary, label: On-Primary (12sp medium)
-  · 좌측 아이콘 18dp, 색상: On-Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Filled/Rect/sm/Icon"
+  · Leading icon 18dp, color: On-Primary, gap 8dp
+  · Component name: "Buttons/Filled/Rect/sm/Icon"
 
   Buttons/Filled/Rect/md/Icon:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
+  · Height 40dp, corner 12dp, horizontal padding 24dp
   · bg: Primary, label: On-Primary (14sp medium)
-  · 좌측 아이콘 18dp, 색상: On-Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Filled/Rect/md/Icon"
+  · Leading icon 18dp, color: On-Primary, gap 8dp
+  · Component name: "Buttons/Filled/Rect/md/Icon"
 
   Buttons/Filled/Rect/lg/Icon:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
+  · Height 48dp, corner 12dp, horizontal padding 32dp
   · bg: Primary, label: On-Primary (16sp medium)
-  · 좌측 아이콘 20dp, 색상: On-Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Filled/Rect/lg/Icon"
+  · Leading icon 20dp, color: On-Primary, gap 8dp
+  · Component name: "Buttons/Filled/Rect/lg/Icon"
 
-  ─── FilledTonal (12개) ─────────────────────────────────────────────────────
+  ─── FilledTonal (12) ───────────────────────────────────────────────────────
 
   Buttons/FilledTonal/Rounded/sm:
-  · 높이 32dp, corner full (9999dp), 수평 패딩 16dp
+  · Height 32dp, corner full (9999dp), horizontal padding 16dp
   · bg: Secondary Container, label: On-Secondary-Container (12sp medium)
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rounded/sm"
+  · Component name: "Buttons/FilledTonal/Rounded/sm"
 
   Buttons/FilledTonal/Rounded/md:
-  · 높이 40dp, corner full (9999dp), 수평 패딩 24dp
+  · Height 40dp, corner full (9999dp), horizontal padding 24dp
   · bg: Secondary Container, label: On-Secondary-Container (14sp medium)
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rounded/md"
+  · Component name: "Buttons/FilledTonal/Rounded/md"
 
   Buttons/FilledTonal/Rounded/lg:
-  · 높이 48dp, corner full (9999dp), 수평 패딩 32dp
+  · Height 48dp, corner full (9999dp), horizontal padding 32dp
   · bg: Secondary Container, label: On-Secondary-Container (16sp medium)
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rounded/lg"
+  · Component name: "Buttons/FilledTonal/Rounded/lg"
 
   Buttons/FilledTonal/Rect/sm:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
+  · Height 32dp, corner 12dp, horizontal padding 16dp
   · bg: Secondary Container, label: On-Secondary-Container (12sp medium)
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rect/sm"
+  · Component name: "Buttons/FilledTonal/Rect/sm"
 
   Buttons/FilledTonal/Rect/md:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
+  · Height 40dp, corner 12dp, horizontal padding 24dp
   · bg: Secondary Container, label: On-Secondary-Container (14sp medium)
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rect/md"
+  · Component name: "Buttons/FilledTonal/Rect/md"
 
   Buttons/FilledTonal/Rect/lg:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
+  · Height 48dp, corner 12dp, horizontal padding 32dp
   · bg: Secondary Container, label: On-Secondary-Container (16sp medium)
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rect/lg"
+  · Component name: "Buttons/FilledTonal/Rect/lg"
 
   Buttons/FilledTonal/Rounded/sm/Icon:
-  · 높이 32dp, corner full, 수평 패딩 16dp
+  · Height 32dp, corner full, horizontal padding 16dp
   · bg: Secondary Container, label: On-Secondary-Container (12sp medium)
-  · 좌측 아이콘 18dp, 색상: On-Secondary-Container, gap 8dp
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rounded/sm/Icon"
+  · Leading icon 18dp, color: On-Secondary-Container, gap 8dp
+  · Component name: "Buttons/FilledTonal/Rounded/sm/Icon"
 
   Buttons/FilledTonal/Rounded/md/Icon:
-  · 높이 40dp, corner full, 수평 패딩 24dp
+  · Height 40dp, corner full, horizontal padding 24dp
   · bg: Secondary Container, label: On-Secondary-Container (14sp medium)
-  · 좌측 아이콘 18dp, 색상: On-Secondary-Container, gap 8dp
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rounded/md/Icon"
+  · Leading icon 18dp, color: On-Secondary-Container, gap 8dp
+  · Component name: "Buttons/FilledTonal/Rounded/md/Icon"
 
   Buttons/FilledTonal/Rounded/lg/Icon:
-  · 높이 48dp, corner full, 수평 패딩 32dp
+  · Height 48dp, corner full, horizontal padding 32dp
   · bg: Secondary Container, label: On-Secondary-Container (16sp medium)
-  · 좌측 아이콘 20dp, 색상: On-Secondary-Container, gap 8dp
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rounded/lg/Icon"
+  · Leading icon 20dp, color: On-Secondary-Container, gap 8dp
+  · Component name: "Buttons/FilledTonal/Rounded/lg/Icon"
 
   Buttons/FilledTonal/Rect/sm/Icon:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
+  · Height 32dp, corner 12dp, horizontal padding 16dp
   · bg: Secondary Container, label: On-Secondary-Container (12sp medium)
-  · 좌측 아이콘 18dp, 색상: On-Secondary-Container, gap 8dp
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rect/sm/Icon"
+  · Leading icon 18dp, color: On-Secondary-Container, gap 8dp
+  · Component name: "Buttons/FilledTonal/Rect/sm/Icon"
 
   Buttons/FilledTonal/Rect/md/Icon:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
+  · Height 40dp, corner 12dp, horizontal padding 24dp
   · bg: Secondary Container, label: On-Secondary-Container (14sp medium)
-  · 좌측 아이콘 18dp, 색상: On-Secondary-Container, gap 8dp
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rect/md/Icon"
+  · Leading icon 18dp, color: On-Secondary-Container, gap 8dp
+  · Component name: "Buttons/FilledTonal/Rect/md/Icon"
 
   Buttons/FilledTonal/Rect/lg/Icon:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
+  · Height 48dp, corner 12dp, horizontal padding 32dp
   · bg: Secondary Container, label: On-Secondary-Container (16sp medium)
-  · 좌측 아이콘 20dp, 색상: On-Secondary-Container, gap 8dp
-  · 컴포넌트 이름: "Buttons/FilledTonal/Rect/lg/Icon"
+  · Leading icon 20dp, color: On-Secondary-Container, gap 8dp
+  · Component name: "Buttons/FilledTonal/Rect/lg/Icon"
 
-  ─── Outlined (12개) ────────────────────────────────────────────────────────
+  ─── Outlined (12) ──────────────────────────────────────────────────────────
 
   Buttons/Outlined/Rounded/sm:
-  · 높이 32dp, corner full (9999dp), 수평 패딩 16dp
-  · bg: 투명, border: Outline 1dp, label: Primary (12sp medium)
-  · 컴포넌트 이름: "Buttons/Outlined/Rounded/sm"
+  · Height 32dp, corner full (9999dp), horizontal padding 16dp
+  · bg: transparent, border: Outline 1dp, label: Primary (12sp medium)
+  · Component name: "Buttons/Outlined/Rounded/sm"
 
   Buttons/Outlined/Rounded/md:
-  · 높이 40dp, corner full (9999dp), 수평 패딩 24dp
-  · bg: 투명, border: Outline 1dp, label: Primary (14sp medium)
-  · 컴포넌트 이름: "Buttons/Outlined/Rounded/md"
+  · Height 40dp, corner full (9999dp), horizontal padding 24dp
+  · bg: transparent, border: Outline 1dp, label: Primary (14sp medium)
+  · Component name: "Buttons/Outlined/Rounded/md"
 
   Buttons/Outlined/Rounded/lg:
-  · 높이 48dp, corner full (9999dp), 수평 패딩 32dp
-  · bg: 투명, border: Outline 1dp, label: Primary (16sp medium)
-  · 컴포넌트 이름: "Buttons/Outlined/Rounded/lg"
+  · Height 48dp, corner full (9999dp), horizontal padding 32dp
+  · bg: transparent, border: Outline 1dp, label: Primary (16sp medium)
+  · Component name: "Buttons/Outlined/Rounded/lg"
 
   Buttons/Outlined/Rect/sm:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
-  · bg: 투명, border: Outline 1dp, label: Primary (12sp medium)
-  · 컴포넌트 이름: "Buttons/Outlined/Rect/sm"
+  · Height 32dp, corner 12dp, horizontal padding 16dp
+  · bg: transparent, border: Outline 1dp, label: Primary (12sp medium)
+  · Component name: "Buttons/Outlined/Rect/sm"
 
   Buttons/Outlined/Rect/md:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
-  · bg: 투명, border: Outline 1dp, label: Primary (14sp medium)
-  · 컴포넌트 이름: "Buttons/Outlined/Rect/md"
+  · Height 40dp, corner 12dp, horizontal padding 24dp
+  · bg: transparent, border: Outline 1dp, label: Primary (14sp medium)
+  · Component name: "Buttons/Outlined/Rect/md"
 
   Buttons/Outlined/Rect/lg:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
-  · bg: 투명, border: Outline 1dp, label: Primary (16sp medium)
-  · 컴포넌트 이름: "Buttons/Outlined/Rect/lg"
+  · Height 48dp, corner 12dp, horizontal padding 32dp
+  · bg: transparent, border: Outline 1dp, label: Primary (16sp medium)
+  · Component name: "Buttons/Outlined/Rect/lg"
 
   Buttons/Outlined/Rounded/sm/Icon:
-  · 높이 32dp, corner full, 수평 패딩 16dp
-  · bg: 투명, border: Outline 1dp, label: Primary (12sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Outlined/Rounded/sm/Icon"
+  · Height 32dp, corner full, horizontal padding 16dp
+  · bg: transparent, border: Outline 1dp, label: Primary (12sp medium)
+  · Leading icon 18dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Outlined/Rounded/sm/Icon"
 
   Buttons/Outlined/Rounded/md/Icon:
-  · 높이 40dp, corner full, 수평 패딩 24dp
-  · bg: 투명, border: Outline 1dp, label: Primary (14sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Outlined/Rounded/md/Icon"
+  · Height 40dp, corner full, horizontal padding 24dp
+  · bg: transparent, border: Outline 1dp, label: Primary (14sp medium)
+  · Leading icon 18dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Outlined/Rounded/md/Icon"
 
   Buttons/Outlined/Rounded/lg/Icon:
-  · 높이 48dp, corner full, 수평 패딩 32dp
-  · bg: 투명, border: Outline 1dp, label: Primary (16sp medium)
-  · 좌측 아이콘 20dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Outlined/Rounded/lg/Icon"
+  · Height 48dp, corner full, horizontal padding 32dp
+  · bg: transparent, border: Outline 1dp, label: Primary (16sp medium)
+  · Leading icon 20dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Outlined/Rounded/lg/Icon"
 
   Buttons/Outlined/Rect/sm/Icon:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
-  · bg: 투명, border: Outline 1dp, label: Primary (12sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Outlined/Rect/sm/Icon"
+  · Height 32dp, corner 12dp, horizontal padding 16dp
+  · bg: transparent, border: Outline 1dp, label: Primary (12sp medium)
+  · Leading icon 18dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Outlined/Rect/sm/Icon"
 
   Buttons/Outlined/Rect/md/Icon:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
-  · bg: 투명, border: Outline 1dp, label: Primary (14sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Outlined/Rect/md/Icon"
+  · Height 40dp, corner 12dp, horizontal padding 24dp
+  · bg: transparent, border: Outline 1dp, label: Primary (14sp medium)
+  · Leading icon 18dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Outlined/Rect/md/Icon"
 
   Buttons/Outlined/Rect/lg/Icon:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
-  · bg: 투명, border: Outline 1dp, label: Primary (16sp medium)
-  · 좌측 아이콘 20dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Outlined/Rect/lg/Icon"
+  · Height 48dp, corner 12dp, horizontal padding 32dp
+  · bg: transparent, border: Outline 1dp, label: Primary (16sp medium)
+  · Leading icon 20dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Outlined/Rect/lg/Icon"
 
-  ─── Text (12개) ────────────────────────────────────────────────────────────
+  ─── Text (12) ──────────────────────────────────────────────────────────────
 
   Buttons/Text/Rounded/sm:
-  · 높이 32dp, corner full (9999dp), 수평 패딩 16dp
-  · bg: 투명, label: Primary (12sp medium)
-  · 컴포넌트 이름: "Buttons/Text/Rounded/sm"
+  · Height 32dp, corner full (9999dp), horizontal padding 16dp
+  · bg: transparent, label: Primary (12sp medium)
+  · Component name: "Buttons/Text/Rounded/sm"
 
   Buttons/Text/Rounded/md:
-  · 높이 40dp, corner full (9999dp), 수평 패딩 24dp
-  · bg: 투명, label: Primary (14sp medium)
-  · 컴포넌트 이름: "Buttons/Text/Rounded/md"
+  · Height 40dp, corner full (9999dp), horizontal padding 24dp
+  · bg: transparent, label: Primary (14sp medium)
+  · Component name: "Buttons/Text/Rounded/md"
 
   Buttons/Text/Rounded/lg:
-  · 높이 48dp, corner full (9999dp), 수평 패딩 32dp
-  · bg: 투명, label: Primary (16sp medium)
-  · 컴포넌트 이름: "Buttons/Text/Rounded/lg"
+  · Height 48dp, corner full (9999dp), horizontal padding 32dp
+  · bg: transparent, label: Primary (16sp medium)
+  · Component name: "Buttons/Text/Rounded/lg"
 
   Buttons/Text/Rect/sm:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
-  · bg: 투명, label: Primary (12sp medium)
-  · 컴포넌트 이름: "Buttons/Text/Rect/sm"
+  · Height 32dp, corner 12dp, horizontal padding 16dp
+  · bg: transparent, label: Primary (12sp medium)
+  · Component name: "Buttons/Text/Rect/sm"
 
   Buttons/Text/Rect/md:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
-  · bg: 투명, label: Primary (14sp medium)
-  · 컴포넌트 이름: "Buttons/Text/Rect/md"
+  · Height 40dp, corner 12dp, horizontal padding 24dp
+  · bg: transparent, label: Primary (14sp medium)
+  · Component name: "Buttons/Text/Rect/md"
 
   Buttons/Text/Rect/lg:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
-  · bg: 투명, label: Primary (16sp medium)
-  · 컴포넌트 이름: "Buttons/Text/Rect/lg"
+  · Height 48dp, corner 12dp, horizontal padding 32dp
+  · bg: transparent, label: Primary (16sp medium)
+  · Component name: "Buttons/Text/Rect/lg"
 
   Buttons/Text/Rounded/sm/Icon:
-  · 높이 32dp, corner full, 수평 패딩 16dp
-  · bg: 투명, label: Primary (12sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Text/Rounded/sm/Icon"
+  · Height 32dp, corner full, horizontal padding 16dp
+  · bg: transparent, label: Primary (12sp medium)
+  · Leading icon 18dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Text/Rounded/sm/Icon"
 
   Buttons/Text/Rounded/md/Icon:
-  · 높이 40dp, corner full, 수평 패딩 24dp
-  · bg: 투명, label: Primary (14sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Text/Rounded/md/Icon"
+  · Height 40dp, corner full, horizontal padding 24dp
+  · bg: transparent, label: Primary (14sp medium)
+  · Leading icon 18dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Text/Rounded/md/Icon"
 
   Buttons/Text/Rounded/lg/Icon:
-  · 높이 48dp, corner full, 수평 패딩 32dp
-  · bg: 투명, label: Primary (16sp medium)
-  · 좌측 아이콘 20dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Text/Rounded/lg/Icon"
+  · Height 48dp, corner full, horizontal padding 32dp
+  · bg: transparent, label: Primary (16sp medium)
+  · Leading icon 20dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Text/Rounded/lg/Icon"
 
   Buttons/Text/Rect/sm/Icon:
-  · 높이 32dp, corner 12dp, 수평 패딩 16dp
-  · bg: 투명, label: Primary (12sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Text/Rect/sm/Icon"
+  · Height 32dp, corner 12dp, horizontal padding 16dp
+  · bg: transparent, label: Primary (12sp medium)
+  · Leading icon 18dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Text/Rect/sm/Icon"
 
   Buttons/Text/Rect/md/Icon:
-  · 높이 40dp, corner 12dp, 수평 패딩 24dp
-  · bg: 투명, label: Primary (14sp medium)
-  · 좌측 아이콘 18dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Text/Rect/md/Icon"
+  · Height 40dp, corner 12dp, horizontal padding 24dp
+  · bg: transparent, label: Primary (14sp medium)
+  · Leading icon 18dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Text/Rect/md/Icon"
 
   Buttons/Text/Rect/lg/Icon:
-  · 높이 48dp, corner 12dp, 수평 패딩 32dp
-  · bg: 투명, label: Primary (16sp medium)
-  · 좌측 아이콘 20dp, 색상: Primary, gap 8dp
-  · 컴포넌트 이름: "Buttons/Text/Rect/lg/Icon"
+  · Height 48dp, corner 12dp, horizontal padding 32dp
+  · bg: transparent, label: Primary (16sp medium)
+  · Leading icon 20dp, color: Primary, gap 8dp
+  · Component name: "Buttons/Text/Rect/lg/Icon"
 
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
   // Label only
   ElevatedButton(onPressed: () {}, child: Text('Label'))
   FilledButton(onPressed: () {}, child: Text('Label'))
@@ -583,14 +583,14 @@ import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
-// Filled/Rounded/md (기본)
+// Filled/Rounded/md (default)
 FilledButton(
   onPressed: () {},
   style: FilledButton.styleFrom(
     minimumSize: Size(0, AppButtonSize.md), // 40dp
     shape: StadiumBorder(), // AppRadius.full
   ),
-  child: const Text('저장'),
+  child: const Text('Save'),
 )
 
 // Filled/Rect/md
@@ -602,7 +602,7 @@ FilledButton(
       borderRadius: BorderRadius.circular(AppRadius.sm), // 12dp
     ),
   ),
-  child: const Text('저장'),
+  child: const Text('Save'),
 )
 
 // Filled/Rounded/sm
@@ -612,7 +612,7 @@ FilledButton(
     minimumSize: Size(0, AppButtonSize.sm), // 32dp
     shape: StadiumBorder(),
   ),
-  child: const Text('저장'),
+  child: const Text('Save'),
 )
 
 // Filled/Rounded/lg
@@ -622,7 +622,7 @@ FilledButton(
     minimumSize: Size(0, AppButtonSize.lg), // 48dp
     shape: StadiumBorder(),
   ),
-  child: const Text('저장'),
+  child: const Text('Save'),
 )
 
 // Filled/Rounded/md/Icon
@@ -633,17 +633,17 @@ FilledButton.icon(
     shape: StadiumBorder(),
   ),
   icon: Icon(Icons.add, size: AppIconSize.sm), // 18dp
-  label: const Text('추가'),
+  label: const Text('Add'),
 )
 
-// FilledTonal / Outlined / Text — 동일 패턴
-FilledButton.tonal(onPressed: () {}, child: const Text('임시저장'))
-FilledButton.tonalIcon(onPressed: () {}, icon: Icon(Icons.save), label: const Text('임시저장'))
-OutlinedButton(onPressed: () {}, child: const Text('취소'))
-OutlinedButton.icon(onPressed: () {}, icon: Icon(Icons.close), label: const Text('취소'))
-TextButton(onPressed: () {}, child: const Text('더보기'))
-TextButton.icon(onPressed: () {}, icon: Icon(Icons.arrow_forward), label: const Text('더보기'))
+// FilledTonal / Outlined / Text — same pattern
+FilledButton.tonal(onPressed: () {}, child: const Text('Save draft'))
+FilledButton.tonalIcon(onPressed: () {}, icon: Icon(Icons.save), label: const Text('Save draft'))
+OutlinedButton(onPressed: () {}, child: const Text('Cancel'))
+OutlinedButton.icon(onPressed: () {}, icon: Icon(Icons.close), label: const Text('Cancel'))
+TextButton(onPressed: () {}, child: const Text('More'))
+TextButton.icon(onPressed: () {}, icon: Icon(Icons.arrow_forward), label: const Text('More'))
 
 // Disabled
-FilledButton(onPressed: null, child: const Text('비활성'))
+FilledButton(onPressed: null, child: const Text('Disabled'))
 ```

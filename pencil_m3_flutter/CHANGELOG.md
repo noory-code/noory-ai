@@ -34,6 +34,15 @@
   token with the stated size.
 - `lib/flutter_design.dart` was empty, so importing the Dart package gave no classes. It exports the
   four files in `lib/src/`.
+- `pencil/guide/`, `lib/src/`, `example/` and `pubspec.yaml`: the guides, the Pencil AI prompts in them,
+  the code comments and the sample UI text were in Korean. They are in English. The prompt section of a
+  guide is now headed "Pencil Prompt".
+- `README.md`: rewritten in English for a first-time reader, with the full requirements, the first run
+  step by step, and the files that appear in your project. It named a `design` skill section by a Korean
+  heading that the generated file does not have, and said that `material-design-guide.lib.pen` must be
+  open in Pencil, though `pmf-init` opens the app's own copy.
+- `pmf-init`: with the recommended save path `pencil/`, copying the library failed when the folder did
+  not exist yet. The step now creates it.
 
 ## 1.1.0 — 2026-07-12
 
