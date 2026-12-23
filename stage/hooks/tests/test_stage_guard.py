@@ -1103,6 +1103,12 @@ class StageGuardTest(unittest.TestCase):
                     self.assertEqual(decision(result), "allow", reason(result))
             refused = {
                 "value inside the project": f'S={root}/src && echo x > "$S/a.py"',
+                "project value from a substitution after an outside value": (
+                    f'S={scratch}; S=$(git rev-parse --show-toplevel)/src; echo x > "$S/a.py"'
+                ),
+                "project value with a trailing comment after an outside value": (
+                    f'S={scratch}/x; S={root}/src/a.py # note\necho x > "$S"'
+                ),
                 "outside value assigned only after the write": (
                     f'S={root}/src/a.py && echo x > "$S" && S={scratch}/x'
                 ),
@@ -2916,6 +2922,26 @@ class StageGuardTest(unittest.TestCase):
                 "a read operand does not stand for the write operand": (
                     f'cd src && S={scratch} && cat "$S/a.md" > "out/$S/a.md"',
                     "Scope boundary crossed: src/out/$S/a.md.",
+                ),
+                "a later value from a substitution of several words is unknown": (
+                    f'S={scratch}; S=$(git rev-parse --show-toplevel)/lib; echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a later value from backticks of several words is unknown": (
+                    f'S={scratch}; S=`git rev-parse --show-toplevel`/lib; echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a later array value is unknown": (
+                    f'S={scratch}; S=(lib src); echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a later value with a trailing comment": (
+                    f'S={scratch}/x; S=lib/a.py # note\necho x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value with a trailing comment": (
+                    f'S={scratch} # scratch folder\necho x > "$S/a.md"',
+                    "",
                 ),
                 "an assignment for one command's environment changes no operand": (
                     f'S=lib/a.py; S={scratch}/x echo hi > "$S"',

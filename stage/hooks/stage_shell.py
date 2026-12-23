@@ -568,6 +568,12 @@ SHELL_ASSIGNMENT_RE = re.compile(r"^(?P<name>[A-Za-z_]\w*)=(?P<value>.*)$", re.D
 ASSIGNMENT_COMMANDS = {"export", "declare", "readonly", "local", "typeset"}
 
 
+def _continues_in_next_word(value: str) -> bool:
+    """Whether a value opens a substitution or an array that its own word does not close."""
+
+    return value.count("(") > value.count(")") or value.count("`") % 2 == 1
+
+
 def note_assignments(raw_group: list[str], known: dict[str, str | None]) -> None:
     """Record in `known` the variables one command group assigns for the commands after it.
 
@@ -575,21 +581,29 @@ def note_assignments(raw_group: list[str], known: dict[str, str | None]) -> None
     operands. `NAME=value command` sets the variable for that command's environment alone, and
     the shell expands the command's own operands before it, so it records nothing. A value that
     itself names a variable or a substitution is recorded as unknown (None): the hook cannot
-    tell what it holds, and the value the hook's environment has for that name no longer counts.
+    tell what it holds, and no earlier value or environment value for that name counts any more.
+    A trailing comment is no command, and neither are the words a substitution or an array was
+    split into (`S=$(git rev-parse --show-toplevel)/lib`).
     """
 
     words = [_restore_sentinels(token) for token in _strip_redirections(list(raw_group))]
     declares = bool(words) and words[0] in ASSIGNMENT_COMMANDS
-    matches = [SHELL_ASSIGNMENT_RE.match(word) for word in words[1 if declares else 0 :]]
-    if not declares and not all(matches):
-        return
+    matches: list[re.Match[str]] = []
+    for word in words[1 if declares else 0 :]:
+        if word.startswith("#"):
+            break
+        match = SHELL_ASSIGNMENT_RE.match(word)
+        if match:
+            matches.append(match)
+            if _continues_in_next_word(match.group("value")):
+                break
+        elif not declares:
+            return
     for match in matches:
-        if match is None:
-            continue
         value = match.group("value")
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
             value = value[1:-1]  # non-POSIX shlex keeps the quotes
-        unknown = not value or "$" in value or "`" in value
+        unknown = not value or value.startswith("(") or "$" in value or "`" in value
         known[match.group("name")] = None if unknown else os.path.expanduser(value)
 
 
