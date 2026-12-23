@@ -1,198 +1,198 @@
 # Dialogs
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/dialogs/overview |
 | Guidelines | https://m3.material.io/components/dialogs/guidelines |
 | Specs | https://m3.material.io/components/dialogs/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 |
+| M3 variant | Flutter widget |
 |-----------|-------------|
 | Basic dialog | `AlertDialog` |
 | Full-screen dialog | `Dialog.fullscreen()` |
 | Custom dialog | `Dialog` + `showDialog()` |
 
-## 언제 사용하나요?
+## When to use it
 
-- 삭제, 결제 등 되돌릴 수 없는 고위험 액션을 확인받을 때
-- 사용자가 반드시 확인해야 하는 중요한 정보를 표시할 때
-- 하나의 작업에 집중된 단순한 폼/입력이 필요할 때
-- 현재 화면 흐름을 잠시 중단하고 결정을 요구할 때
+- To confirm a high-risk action that cannot be undone, such as deleting or paying
+- To show important information the user must acknowledge
+- For a simple form or input focused on one task
+- To interrupt the current flow briefly and ask for a decision
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | Full-screen Dialog (복잡한 폼), Basic Dialog (확인) |
-| Tablet (medium) | Basic Dialog, 최대 너비 560dp |
-| Desktop/Web (expanded) | Basic Dialog, 중앙 배치, 최대 너비 560dp |
+| Mobile (compact) | Full-screen Dialog (complex forms), Basic Dialog (confirmation) |
+| Tablet (medium) | Basic Dialog, max width 560dp |
+| Desktop/Web (expanded) | Basic Dialog, centered, max width 560dp |
 
-> Full-screen Dialog는 모바일 전용. 태블릿/데스크탑에서는 일반 Dialog 사용.
+> Full-screen Dialog is for mobile only. Use a regular Dialog on tablet and desktop.
 
 ## Variants
 
-- **Basic** — 제목 + 내용 + 버튼 (AlertDialog)
-- **Full-screen** — 복잡한 작업을 위한 전체 화면 (모바일 전용)
+- **Basic** — title + content + buttons (AlertDialog)
+- **Full-screen** — the whole screen, for complex tasks (mobile only)
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Dialogs Guide" 프레임을 만들어주세요.
-모든 내용은 이 "Dialogs Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/components/dialogs/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Dialogs Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Dialogs Guide" frame in Pencil.
+Draw everything inside this single "Dialogs Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+
+Reference: https://m3.material.io/components/dialogs/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Dialogs"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · dialogs"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/dialogs/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Dialogs Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · 삭제, 결제 등 되돌릴 수 없는 고위험 액션을 확인받을 때
-  · 사용자가 반드시 확인해야 하는 중요한 정보를 표시할 때
-  · 현재 화면 흐름을 잠시 중단하고 결정을 요구할 때
+## Section 1 — Header
+- Title: "Dialogs"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · dialogs"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/dialogs/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- Variant 2개를 가로 나란히 배치, gap 24px
-
-  ┌─ Basic Dialog ─────────────────────┐
-  │  너비: 312dp (최대 560dp)           │
-  │  배경: surfaceContainerHigh        │
-  │  corner: 28dp                      │
-  │  상단 아이콘 (선택): 24dp, center   │
-  │    일반: secondary / 위험: error    │
-  │  제목: "Delete item?"              │
-  │    (headlineSmall, onSurface)      │
-  │  본문: "This action cannot..."     │
-  │    (bodyMedium, onSurfaceVariant)  │
-  │  scrim: black 32%                  │
-  │  하단 버튼 2개 (우측 정렬):         │
-  │    Cancel (TextButton)             │
-  │    Delete (FilledButton)           │
-  └────────────────────────────────────┘
-
-  ┌─ Full-screen Dialog ───────────────┐
-  │  너비: 360dp (전체), 높이: 800dp   │
-  │  배경: Surface                     │
-  │  상단 앱바: 닫기(X) + 제목 + 저장  │
-  │  스크롤 콘텐츠 영역                │
-  │  레이블: "Full-screen (모바일 전용)"│
-  └────────────────────────────────────┘
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · To confirm a high-risk action that cannot be undone, such as deleting or paying
+  · To show important information the user must acknowledge
+  · To interrupt the current flow briefly and ask for a decision
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Basic Dialog를 크게 그리고 번호 레이블 연결:
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place 2 variants side by side, gap 24px
+
+  ┌─ Basic Dialog ────────────────────────────┐
+  │  Width: 312dp (max 560dp)                 │
+  │  Background: surfaceContainerHigh         │
+  │  corner: 28dp                             │
+  │  Top icon (optional): 24dp, center        │
+  │    Normal: secondary / destructive: error │
+  │  Title: "Delete item?"                    │
+  │    (headlineSmall, onSurface)             │
+  │  Body: "This action cannot..."            │
+  │    (bodyMedium, onSurfaceVariant)         │
+  │  scrim: black 32%                         │
+  │  2 buttons at the bottom (right-aligned): │
+  │    Cancel (TextButton)                    │
+  │    Delete (FilledButton)                  │
+  └───────────────────────────────────────────┘
+
+  ┌─ Full-screen Dialog ───────────────────┐
+  │  Width: 360dp (full), height: 800dp    │
+  │  Background: Surface                   │
+  │  Top app bar: Close (X) + title + Save │
+  │  Scrollable content area               │
+  │  Label: "Full-screen (mobile only)"    │
+  └────────────────────────────────────────┘
+
+---
+
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Basic Dialog large and connect numbered labels:
   1. Scrim — black 32% (barrierColor)
   2. Container — corner 28dp, surfaceContainerHigh
-  3. Icon (선택) — 24dp, center (secondary 또는 error)
+  3. Icon (optional) — 24dp, center (secondary or error)
   4. Headline — headlineSmall, onSurface, center
   5. Supporting text — bodyMedium, onSurfaceVariant
-  6. Action buttons — 우측 정렬, TextButton + FilledButton
+  6. Action buttons — right-aligned, TextButton + FilledButton
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성                  | 값                   | 토큰                          |
-  |----------------------|----------------------|-------------------------------|
-  | Min width            | 280 dp               | —                             |
-  | Max width            | 560 dp               | —                             |
-  | Corner radius        | 28 dp                | AppRadius.xl                  |
-  | Padding (all sides)  | 24 dp                | AppSpacing.xl                 |
-  | Icon size            | 24 dp                | AppIconSize.md                |
-  | Headline TextStyle   | headlineSmall        | textTheme.headlineSmall       |
-  | Body TextStyle       | bodyMedium           | textTheme.bodyMedium          |
-  | Headline color       | onSurface            | colorScheme.onSurface         |
-  | Body color           | onSurfaceVariant     | colorScheme.onSurfaceVariant  |
-  | Container color      | surfaceContainerHigh | colorScheme.surfaceContainerHigh |
-  | Icon color (일반)    | secondary            | colorScheme.secondary         |
-  | Icon color (위험)    | error                | colorScheme.error             |
-  | Scrim                | black 32%            | Colors.black54                |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property                 | Value                | Token                            |
+  |--------------------------|----------------------|----------------------------------|
+  | Min width                | 280 dp               | —                                |
+  | Max width                | 560 dp               | —                                |
+  | Corner radius            | 28 dp                | AppRadius.xl                     |
+  | Padding (all sides)      | 24 dp                | AppSpacing.x2l                   |
+  | Icon size                | 24 dp                | AppIconSize.md                   |
+  | Headline TextStyle       | headlineSmall        | textTheme.headlineSmall          |
+  | Body TextStyle           | bodyMedium           | textTheme.bodyMedium             |
+  | Headline color           | onSurface            | colorScheme.onSurface            |
+  | Body color               | onSurfaceVariant     | colorScheme.onSurfaceVariant     |
+  | Container color          | surfaceContainerHigh | colorScheme.surfaceContainerHigh |
+  | Icon color (normal)      | secondary            | colorScheme.secondary            |
+  | Icon color (destructive) | error                | colorScheme.error                |
+  | Scrim                    | black 32%            | Colors.black54                   |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  Basic 또는 Full-screen     │
+  ┌─ Mobile / compact ─────────────────┐
+  │  Basic or Full-screen              │
   │  → AlertDialog / Dialog.fullscreen │
+  └────────────────────────────────────┘
+
+  ┌─ Tablet / medium ───────────┐
+  │  Basic Dialog, max 560dp    │
+  │  → AlertDialog              │
   └─────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  Basic Dialog, 최대 560dp   │
-  │  → AlertDialog             │
-  └─────────────────────────────┘
-
-  ┌─ Desktop / expanded ───────┐
-  │  Basic Dialog, 중앙 배치     │
-  │  → AlertDialog             │
+  ┌─ Desktop / expanded ────────┐
+  │  Basic Dialog, centered     │
+  │  → AlertDialog              │
   └─────────────────────────────┘
 
 ---
 
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Dialogs Guide" 프레임 안에 아래 컴포넌트들을 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 컴포넌트 2개를 가로 나란히 배치, gap 24px:
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the components below inside this "Dialogs Guide" frame and register each one as a reusable component
+- Place 2 components side by side, gap 24px:
 
-  Dialogs/Basic — 기본 다이얼로그:
-  · 컴포넌트 이름: "Dialogs/Basic"
-  · 너비: 280~560dp, 배경: Surface Container High, corner: 28dp
-  · 아이콘 영역: 24dp 아이콘, 수평 중앙 (선택)
-  · 제목: 24sp, On-Surface, 패딩: 24dp
-  · 내용: 14sp, On-Surface-Variant
-  · 버튼 영역: 하단 우측 정렬, TextButton + FilledButton
+  Dialogs/Basic — basic dialog:
+  · Component name: "Dialogs/Basic"
+  · Width: 280~560dp, background: Surface Container High, corner: 28dp
+  · Icon area: 24dp icon, horizontally centered (optional)
+  · Title: 24sp, On-Surface, padding: 24dp
+  · Content: 14sp, On-Surface-Variant
+  · Button area: right-aligned at the bottom, TextButton + FilledButton
 
-  Dialogs/Basic/WithIcon — 아이콘 포함 다이얼로그:
-  · 컴포넌트 이름: "Dialogs/Basic/WithIcon"
-  · 너비: 280~560dp, 배경: Surface Container High, corner: 28dp
-  · 아이콘: 24dp, 수평 중앙, Secondary 또는 Error 색상
-  · 제목: 24sp, On-Surface, 중앙 정렬
-  · 내용: 14sp, On-Surface-Variant
-  · 버튼 영역: 하단 우측 정렬, TextButton + FilledButton
+  Dialogs/Basic/WithIcon — dialog with an icon:
+  · Component name: "Dialogs/Basic/WithIcon"
+  · Width: 280~560dp, background: Surface Container High, corner: 28dp
+  · Icon: 24dp, horizontally centered, Secondary or Error color
+  · Title: 24sp, On-Surface, centered
+  · Content: 14sp, On-Surface-Variant
+  · Button area: right-aligned at the bottom, TextButton + FilledButton
 
-  Dialogs/FullScreen — 전체 화면:
-  · 컴포넌트 이름: "Dialogs/FullScreen"
-  · 전체 화면형 (모바일 전용)
-  · 상단 앱바: 닫기(X) + 제목 + 저장 버튼
+  Dialogs/FullScreen — full screen:
+  · Component name: "Dialogs/FullScreen"
+  · Full-screen layout (mobile only)
+  · Top app bar: Close (X) + title + Save button
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
   // Basic Dialog
   showDialog(
     context: context,
@@ -214,7 +214,7 @@
     ),
   );
 
-  // Full-screen Dialog (모바일 전용)
+  // Full-screen Dialog (mobile only)
   Navigator.push(context, MaterialPageRoute(
     fullscreenDialog: true,
     builder: (context) => Scaffold(
@@ -232,12 +232,12 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 final tt = Theme.of(context).textTheme;
 
-// Basic Dialog — 기본 확인/취소
+// Basic Dialog — confirm/cancel
 showDialog(
   context: context,
   builder: (context) => AlertDialog(
@@ -247,65 +247,65 @@ showDialog(
       borderRadius: BorderRadius.circular(AppRadius.xl), // 28dp
     ),
     icon: Icon(Icons.warning_amber_rounded, color: cs.error),
-    title: Text('항목을 삭제할까요?', style: tt.headlineSmall),
+    title: Text('Delete this item?', style: tt.headlineSmall),
     contentPadding: EdgeInsets.fromLTRB(
-      AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.xl,
+      AppSpacing.x2l, AppSpacing.sm, AppSpacing.x2l, AppSpacing.x2l,
     ),
     content: Text(
-      '이 작업은 되돌릴 수 없습니다.',
+      'This action cannot be undone.',
       style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
     ),
     actionsPadding: EdgeInsets.symmetric(
-      horizontal: AppSpacing.xl, vertical: AppSpacing.sm,
+      horizontal: AppSpacing.x2l, vertical: AppSpacing.sm,
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('취소'),
+        child: const Text('Cancel'),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, true),
-        child: const Text('삭제'),
+        child: const Text('Delete'),
       ),
     ],
   ),
 );
 
-// barrierDismissible — 고위험 액션은 false (배경 탭으로 닫기 방지)
+// barrierDismissible — false for high-risk actions (a tap outside does not close it)
 showDialog(
   context: context,
   barrierDismissible: false,
   builder: (context) => AlertDialog(
-    title: const Text('결제를 진행할까요?'),
-    content: const Text('이 작업은 즉시 결제됩니다.'),
+    title: const Text('Proceed with payment?'),
+    content: const Text('You will be charged immediately.'),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
-      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('결제')),
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Pay')),
     ],
   ),
 );
 
-// scrollable — 콘텐츠가 길 때 (이용약관 등)
+// scrollable — for long content (terms of service, etc.)
 AlertDialog(
   scrollable: true,
-  title: const Text('이용약관'),
-  content: const Text('...긴 내용...'),
+  title: const Text('Terms of service'),
+  content: const Text('...long content...'),
   actions: [
-    TextButton(onPressed: () => Navigator.pop(context), child: const Text('닫기')),
+    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
   ],
 )
 
-// actionsAlignment — 버튼 정렬 변경 (기본: MainAxisAlignment.end)
+// actionsAlignment — changes the button alignment (default: MainAxisAlignment.end)
 AlertDialog(
   actionsAlignment: MainAxisAlignment.spaceEvenly,
   actions: [
-    TextButton(onPressed: () => Navigator.pop(context), child: const Text('나중에')),
-    FilledButton(onPressed: () {}, child: const Text('업데이트')),
+    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Later')),
+    FilledButton(onPressed: () {}, child: const Text('Update')),
   ],
 )
 
-// Full-screen Dialog — 복잡한 폼 (모바일 전용)
-// Option 1: Navigator.push + fullscreenDialog: true (권장)
+// Full-screen Dialog — complex forms (mobile only)
+// Option 1: Navigator.push + fullscreenDialog: true (recommended)
 Navigator.push(
   context,
   MaterialPageRoute(
@@ -316,9 +316,9 @@ Navigator.push(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('새 항목 만들기'),
+        title: const Text('Create new item'),
         actions: [
-          TextButton(onPressed: () {}, child: const Text('저장')),
+          TextButton(onPressed: () {}, child: const Text('Save')),
         ],
       ),
       body: const Placeholder(),
@@ -326,7 +326,7 @@ Navigator.push(
   ),
 );
 
-// Option 2: Dialog.fullscreen() 생성자 (Flutter 3.10+)
+// Option 2: the Dialog.fullscreen() constructor (Flutter 3.10+)
 showDialog(
   context: context,
   builder: (context) => Dialog.fullscreen(
@@ -336,9 +336,9 @@ showDialog(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('새 항목 만들기'),
+        title: const Text('Create new item'),
         actions: [
-          TextButton(onPressed: () {}, child: const Text('저장')),
+          TextButton(onPressed: () {}, child: const Text('Save')),
         ],
       ),
       body: const Placeholder(),

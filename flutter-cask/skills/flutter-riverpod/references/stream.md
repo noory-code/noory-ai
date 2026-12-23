@@ -42,6 +42,8 @@ Stream<List<Message>> chatMessages(Ref ref, String roomId) {
 
 // usage
 class ChatPage extends ConsumerWidget {
+  const ChatPage({super.key, required this.roomId});
+
   final String roomId;
 
   @override

@@ -15,7 +15,10 @@ class TodoList extends _$TodoList {
   Future<List<Todo>> build() async {
     // load initial data
     final response = await dio.get('/todos');
-    return response.data.map(Todo.fromJson).toList();
+    return (response.data as List)
+        .cast<Map<String, dynamic>>()
+        .map(Todo.fromJson)
+        .toList();
   }
 }
 ```

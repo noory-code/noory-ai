@@ -1377,7 +1377,7 @@ requires-dist = [
     { name = "anyio", specifier = ">=4.4.0" },
     { name = "kuzu", specifier = ">=0.7.1" },
     { name = "leidenalg", specifier = ">=0.10.2" },
-    { name = "mcp", specifier = ">=1.2.0" },
+    { name = "mcp", specifier = ">=1.2.0,<2" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "networkx", specifier = ">=3.3" },
     { name = "numpy", specifier = ">=1.26.0" },

@@ -188,6 +188,9 @@ All notable changes to Evonest are documented here.
   the Product Direction section; they always run.
 - Running the test suite no longer starts the installed `claude` CLI, at the developer's expense, and a test
   compares the names in the documents with the code.
+- Plugin description: it said every proposal is reviewed before it runs, which is not true of
+  `evolve`. The Claude Code and Codex descriptions now say the same thing: review proposals, or let
+  it run full cycles.
 - Start the release check at 1.1.3: the 0.3.0, 1.0.0, 1.0.4, and 1.1.2 sections gained lines
   after their release, before `release_plugin.py --check-released` existed, so the check the
   repository `CLAUDE.md` gives for a release branch failed on this plugin (`W-00000462`,

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
+import pytest
 
 from rag_mcp.domain.models import ChunkData
 from rag_mcp.infrastructure.vector_sqlitevec import SqliteVecIndex
@@ -65,4 +68,33 @@ def test_dim_mismatch_rejected(tmp_state) -> None:
             "a.md",
             [ChunkData(text="x", meta={})],
             np.zeros((1, 16), dtype=np.float32),
+        )
+
+
+def test_failed_add_keeps_the_previous_chunks(tmp_state) -> None:
+    from _helpers.fake_embedder import FakeEmbedder
+
+    embedder = FakeEmbedder(dim=16)
+    index = SqliteVecIndex(tmp_state.vec_db, dim=16)
+    index.add_file("a.md", [ChunkData(text="old")], embedder.encode_passages(["old"]))
+    bad = [ChunkData(text="new"), ChunkData(text="\ud800")]  # not encodable as UTF-8
+    with pytest.raises(UnicodeEncodeError):
+        index.add_file("a.md", bad, embedder.encode_passages(["new", "new"]))
+    hits = index.search(embedder.encode_query("old"), k=5)
+    assert [h.text for h in hits] == ["old"]
+    index.close()
+
+
+def test_python_without_extension_support_is_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The python.org build for macOS has no Connection.enable_load_extension."""
+
+    class Connection:
+        pass
+
+    monkeypatch.setattr("sqlite3.Connection", Connection)
+    with pytest.raises(RuntimeError, match="cannot load SQLite extensions"):
+        SqliteVecIndex(tmp_path / "vec.db", 4).add_file(
+            "a.md", [ChunkData(text="x")], np.zeros((1, 4), dtype=np.float32)
         )

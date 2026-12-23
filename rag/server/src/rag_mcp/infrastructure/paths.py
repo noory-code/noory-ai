@@ -50,6 +50,19 @@ def _resolve_project_root(cwd: Path | str | None) -> Path:
     )
 
 
+def file_identity(path: Path) -> tuple[int, int] | None:
+    """Identify the file now at ``path``; None when there is none.
+
+    Database adapters compare it with the file they opened, to notice that
+    ``/rag:rag-clear`` or another session deleted or replaced it.
+    """
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return (st.st_dev, st.st_ino)
+
+
 @dataclass(frozen=True)
 class RagPaths:
     project_root: Path

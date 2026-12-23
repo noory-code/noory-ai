@@ -24,7 +24,8 @@ class TodoDetail extends _$TodoDetail {
     return await fetchTodo(todoId);
   }
 
-  Future<void> update(String title) async {
+  // not named update(): that would clash with AsyncNotifier.update
+  Future<void> rename(String title) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       return await updateTodo(todoId, title);  // todoId is accessible here

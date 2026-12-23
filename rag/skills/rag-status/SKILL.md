@@ -18,8 +18,8 @@ metadata:
 
 2. **Collect stats**:
    - Call `rag_stats()` → counts / embedding info
-   - Bash `du -sh .noory/rag/` for disk usage
-   - Read `.noory/rag/manifest.json` if possible to extract the indexed file count and last modified time (mtime)
+   - Disk usage: `du -sh .noory/rag/`, or in PowerShell `(Get-ChildItem .noory/rag -Recurse -File -Force | Measure-Object Length -Sum).Sum`, which prints bytes
+   - Last indexing: the modification time of `.noory/rag/manifest.json`, from `ls -l`, or in PowerShell `(Get-Item .noory/rag/manifest.json).LastWriteTime`. If the file is absent, nothing is indexed yet
 
 3. **Output format**:
    ```
@@ -56,4 +56,4 @@ metadata:
 
 ## Error handling
 
-- The MCP server itself cannot run → guide uv installation + debug command `python -m rag_mcp --probe`.
+- The MCP server itself cannot run → guide uv installation + debug command `uv run python -m rag_mcp --probe`, run in the plugin's `server/` directory.

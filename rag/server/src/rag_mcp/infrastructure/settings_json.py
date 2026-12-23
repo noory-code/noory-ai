@@ -17,6 +17,8 @@ from ..domain.models import SourceSpec
 
 DEFAULT_EMBED_MODEL = "intfloat/multilingual-e5-small"
 DEFAULT_EMBED_DIM = 384
+# The search tools and the graph query accept no deeper expansion.
+MAX_EXPAND_DEPTH = 4
 
 
 class _SourceSpecJSON(BaseModel):
@@ -67,7 +69,7 @@ class _ChunkingJSON(BaseModel):
 
 
 class _GraphJSON(BaseModel):
-    expand_depth: int = Field(2, ge=0)
+    expand_depth: int = Field(2, ge=0, le=MAX_EXPAND_DEPTH)
     community_algo: Literal["leiden"] = "leiden"
 
 
@@ -163,6 +165,16 @@ def default_settings() -> Settings:
     )
 
 
+def _cap_expand_depth(raw: Any) -> None:
+    """Read a depth above the limit, which older versions saved, as the limit.
+    Refusing the whole file would leave a project that no rag tool can open."""
+    graph = raw.get("graph") if isinstance(raw, dict) else None
+    if isinstance(graph, dict):
+        depth = graph.get("expand_depth")
+        if isinstance(depth, (int, float)) and depth > MAX_EXPAND_DEPTH:
+            graph["expand_depth"] = MAX_EXPAND_DEPTH
+
+
 def load(settings_file: Path) -> Settings:
     if not settings_file.exists():
         raise SettingsError(f"settings file not found: {settings_file}")
@@ -170,6 +182,7 @@ def load(settings_file: Path) -> Settings:
         raw = json.loads(settings_file.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise SettingsError(f"invalid JSON in {settings_file}: {e}") from e
+    _cap_expand_depth(raw)
     try:
         return _from_pydantic(_SettingsJSON.model_validate(raw))
     except ValidationError as e:

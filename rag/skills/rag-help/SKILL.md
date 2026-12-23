@@ -1,6 +1,6 @@
 ---
 name: rag-help
-description: Full usage guide for the rag plugin — one-line concept, quick start, index of 17 skills, FAQ, troubleshooting, Windows/macOS install. Example utterances "rag usage", "rag help", "how do I use rag?", "rag-help".
+description: Full usage guide for the rag plugin — one-line concept, quick start, index of 20 skills, FAQ, troubleshooting, install. Example utterances "rag usage", "rag help", "how do I use rag?", "rag-help".
 user-invocable: true
 metadata:
   type: action
@@ -16,65 +16,63 @@ Show the following body to the user as-is. If the project already has an index (
 
 ---
 
-## One-line concept
+## What rag does
 
-rag is a plugin that indexes the **current project's domain material** (PDFs · notes · docs) locally along two axes — **vector + graph** — and provides semantic search only when explicitly invoked. **0 external API keys**; all data is self-contained in `.noory/rag/`. **First-class support on both macOS · Windows.**
+rag lets you ask questions about **this project's own documents** (notes · PDFs · images) and get an answer that names the file it came from. It searches by meaning, not exact words. It runs only when you ask for it, and needs no extra API key.
+
+**Development is paused**: it keeps working, but expect no new features or releases.
+
+**Where your data goes**: the index stays in `.noory/rag/` in the project. To index and to answer, the current Claude Code or Codex session reads your documents, so their content goes to that AI provider and counts toward your usage, like any file you ask it to read. Nothing else receives it.
 
 ## Install
 
-Claude Code:
+Claude Code, then restart it:
 
 ```text
 /plugin marketplace add noory-code/noory-ai
-/plugin marketplace update noory-ai
 /plugin install rag@noory-ai
 ```
 
-Codex:
+Codex, then start a new session:
 
 ```text
 codex plugin marketplace add noory-code/noory-ai
 codex plugin add rag@noory-ai
 ```
 
-### Prerequisite: `uv` (Python package manager)
+### Needed first: `uv` (Python package manager)
 
 | OS | Install command |
 |---|---|
 | **macOS** | `brew install uv` |
-| **Windows (PowerShell)** | `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
+| **Windows (PowerShell)** | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
 | **Linux** | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 
-Python 3.11–3.13 is managed automatically by uv. ~500MB of disk is needed (dependencies + a ~120MB embedding-model download).
+uv fetches a suitable Python (3.11–3.13) itself. One-time downloads: Python packages, about 170 MB on a Mac, 240 MB on Windows and 2.2 GB on Linux, plus a 490 MB embedding model. Intel Macs are not supported, because PyTorch has no build for them.
 
-### Recommended: MCP timeout env
+### If the first start times out
 
-The first dependency install, the embedding-model download, and bulk indexing can make MCP calls take a long time. The following values are recommended under `env` in the project's `.claude/settings.json`.
+Claude Code gives a server 30 seconds to start. Codex gives it 10, and 60 for each tool call. That can be too short for the first download. Run both downloads in a terminal, in the installed plugin's `server/` folder. Claude Code keeps plugins under `~/.claude/plugins/cache/` and Codex under `~/.codex/plugins/cache/` (on Windows, `~` is your user folder):
 
-```json
-{
-  "env": {
-    "MCP_TIMEOUT": "60000",
-    "MCP_TOOL_TIMEOUT": "120000"
-  }
-}
+```text
+uv run python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-small')"
 ```
 
-This timeout is a Claude/MCP client setting. The `env` in `rag/.mcp.json` serves a different purpose — it passes `RAG_PROJECT_ROOT` to the MCP server process.
+Then restart, or in Claude Code open `/mcp` and choose Reconnect. On Claude Code you can also allow more time with `"env": { "MCP_TIMEOUT": "600000" }` in the project's `.claude/settings.json`. If Codex still times out after the downloads, see ["More time on Codex"](https://github.com/noory-code/noory-ai/blob/main/rag/README.md#more-time-on-codex) in the README.
 
-## Quick start (4 + 2 steps)
+## Quick start
 
-The basic 4-step flow:
+1. `/rag:init-rag` creates `.noory/rag/` and offers to add it to `.gitignore`.
+2. Put documents in `.noory/rag/raw/` (subfolders are fine), or add a folder you already have with `/rag:rag-add-source docs/`.
+3. `/rag:rag-reindex` indexes them. Run it again after documents change.
+4. `/rag:rag-search "Who approves large refunds?"` answers and names the source files.
 
-1. `/rag:init-rag` — interactive initialization. Creates `.noory/rag/raw/` and `settings.json`, and auto-updates the project `.gitignore`.
-2. Freely place PDFs · notes · external material in `.noory/rag/raw/`. Subfolders OK.
-3. `/rag:rag-reindex` — Claude extracts chunks · entities and loads them.
-4. `/rag:rag-search "what I want to know"` — an answer with results + source citations.
+Optional, to measure quality:
 
-To go all the way to quality measurement · tuning, +2 steps (recommended):
+5. `/rag:rag-probe-add` saves 3–5 questions you ask often (rag calls them probes).
+6. `/rag:rag-evaluate` runs them all and explains which ones the index answers badly, and why.
 
-5. `/rag:rag-probe-add` — register 3–5 frequently asked questions (e.g. "the project's authentication flow", "the payment module's state diagram").
-6. `/rag:rag-evaluate` — batch-measure index quality with the registered questions + the active AI session's diagnosis (which material is lacking, whether chunking needs adjusting).
+On Codex, ask in words instead: "set up rag", "reindex rag", "rag search …".
 
 ## 20 skills
 
@@ -119,7 +117,7 @@ To go all the way to quality measurement · tuning, +2 steps (recommended):
 |---|---|
 | `/rag:rag-export <out>` | create a snapshot tarball |
 | `/rag:rag-import <in>` | apply a snapshot (auto compatibility check) |
-| `/rag:rag-share-guide` | guide on how to share with the team (materials + settings only; personal probes auto-excluded) |
+| `/rag:rag-share-guide` | how to share with the team (personal probes are never included) |
 
 ### Help
 | Skill | One line |
@@ -129,42 +127,43 @@ To go all the way to quality measurement · tuning, +2 steps (recommended):
 ## FAQ
 
 **Q. It says `uv` is missing.**
-A. Install it with the per-OS command in the "Prerequisite" table above, then restart Claude Code or start a new Codex session. The MCP server auto-installs dependencies on the first call.
+A. Install it with the per-OS command in the "Needed first" table above, then restart Claude Code or start a new Codex session. The MCP server installs its Python packages on its first start.
 
-**Q. The embedding-model download takes a long time.**
-A. On the first indexing · search, it downloads about 120MB (`intfloat/multilingual-e5-small`). After that it loads instantly from the local cache (`~/.cache/huggingface`).
+**Q. Why does the first indexing or search take so long?**
+A. It downloads the embedding model once, about 490 MB (`intfloat/multilingual-e5-small`), into `~/.cache/huggingface`. Later runs use that copy.
 
-**Q. Search over Korean material does not work well.**
-A. The default model supports 100 languages including Korean, but the result varies with the amount of material and chunking quality. Add more material, tidy it up with `/rag:rag-rebalance`, then check which questions are weak with `/rag:rag-evaluate`.
+**Q. Does it work for documents that are not in English?**
+A. Yes. The model is multilingual, and a question in one language can find a document in another. Quality varies by language; check yours with `/rag:rag-evaluate`.
+
+**Q. How do I remove rag?**
+A. Move anything you still need out of `.noory/rag/raw/`, then delete `.noory/rag/` and any `.noory/rag.bak-*` folder in the project. Uninstall with `/plugin uninstall rag@noory-ai` on Claude Code, or on Codex through `/plugins`. To free disk space, delete `models--intfloat--multilingual-e5-small` in `~/.cache/huggingface/hub/`.
 
 **Q. What are probes and why are they managed separately?**
-A. Probes are the questions you get asked most often (e.g. the go-to questions in new-hire onboarding). They **do not affect indexing · search**; they are used only by `/rag:rag-evaluate`, which batch-runs them to measure "can the current index answer these questions". Being personal material, they live separately from settings as `.noory/rag/probes.json`, and are auto-excluded from `rag-share-guide`.
+A. Probes are the questions you get asked most often (e.g. the go-to questions in new-hire onboarding). They **do not affect indexing · search**; they are used only by `/rag:rag-evaluate`, which batch-runs them to measure "can the current index answer these questions". They are kept in their own file, `.noory/rag/probes.json`, which an export leaves out.
 
 **Q. I want to share the index with a teammate.**
 A. See `/rag:rag-share-guide`. Three patterns (personal branch / selective `git add -f` / `rag-export` snapshot). Personal probes are not shared in any of them.
 
 **Q. Does `.noory/rag/` get committed to git?**
-A. `init-rag` adds it to the project `.gitignore` automatically. By default it is a private area.
+A. Not if you let `init-rag` add it to the project `.gitignore`, which it offers during setup.
 
 **Q. How does PDF indexing work?**
-A. Text is extracted with `pypdf`, then chunked · embedded the same as ordinary markdown/text. Scans (image-based PDFs that need OCR) are unsupported.
+A. The active AI session reads the PDF itself, then its text is chunked · embedded the same as ordinary markdown/text. If the host cannot open PDFs, it uses the bundled `pypdf`, which cannot read scans (image-based PDFs that need OCR).
 
 **Q. Does it work well on Windows?**
-A. Yes. The code uses only `pathlib` + `os.environ`, and every native dependency provides a win_amd64 wheel. Claude Code passes `RAG_PROJECT_ROOT` explicitly; Codex preserves the workspace cwd with `RAG_PROJECT_ROOT_FROM_CWD=1`.
+A. Yes, on Windows x64. The test suite runs on Windows, macOS and Linux.
 
 ## Troubleshooting
 
 - **Index is empty?** → check with `/rag:rag-status` → if 0, `/rag:rag-reindex`.
 - **Search results are inaccurate?** → measure which probe is weak with `/rag:rag-evaluate` → add material or adjust chunking → reindex.
 - **DB corrupted?** → `/rag:rag-clear` then `/rag:rag-reindex` (the raw/ material is preserved as-is).
-- **The MCP server doesn't come up?** → run `uv run python -m rag_mcp --probe` directly in the plugin directory → check stderr.
+- **The MCP server doesn't come up?** → run `uv run python -m rag_mcp --probe` directly in the plugin's `server/` directory → check stderr.
 - **The project root cannot be resolved?** → restart the active host and reinstall `rag@noory-ai` with the host-specific command above if the error persists.
-- **MCP calls time out?** → add `MCP_TIMEOUT=60000`, `MCP_TOOL_TIMEOUT=120000` to `env` in the project's `.claude/settings.json` and restart Claude Code. The `RAG_*` env in `.mcp.json` is for passing server paths, not the place to fix a timeout problem.
-- **The first call is too slow?** → the embedding-model download + Python dependency install happen at once. 1–3 minutes is normal.
+- **The server times out on the first start?** → see "If the first start times out" above.
+- **A tool call is cut off after 2 minutes?** → remove `MCP_TOOL_TIMEOUT` from `env` in `.claude/settings.json`. An earlier version of this guide recommended `120000`, which is far below Claude Code's own limit and can stop the model download.
 
 ## References
 
 - Plugin README: [rag/README.md](../../README.md)
 - Changelog: [rag/CHANGELOG.md](../../CHANGELOG.md)
-- Repo guide: [CLAUDE.md](../../../CLAUDE.md)
-- Manual end-to-end test: `rag/server/scripts/manual_e2e.md`
