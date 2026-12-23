@@ -66,7 +66,7 @@ decision_refs: DE-00000122
 
 ## Verification
 
-- 환경은 `cloud` 다. 이 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다(2026-12-23 에 실행해 확인).
+- 환경은 `cloud` 다. 닫기 리뷰는 같은 모델 리뷰이고 교차 venue 리뷰가 아니다. 이 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다(2026-12-23 에 실행해 확인). 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 판정하고, `close_work.py` 에는 그 판정 파일을 넘기는 명령만 이번 닫기에 한해 준다. `settings.json` 은 커밋하지 않는다.
 - 2026-12-23 이 컨테이너에서 `5a2583dd` 로 실행: `python3 -m unittest discover -s stage/hooks/tests -q` 506 tests OK, `python3 -m unittest discover -s stage/scripts/tests -q` 는 `a016347f` 에서 1142 tests OK(그 뒤 바뀐 것은 `stage/operations/cloud-execution.md` 한 파일이고 그 문서를 읽는 `test_orchestra_skill.py` 는 다시 통과), `python3 stage/scripts/audit_stage.py --project-root .` errors=0.
 - 새 시험이 고치기 전에는 실패하는지 봤다: `.gitattributes` 와 `refresh_decision_index.py` 를 되돌리면 `test_decision_index_merge.py` 7개 중 4개가 실패하고, `close_pm_card.py` 의 다시 만들기 호출을 빼면 `test_close_pm_card.py` 의 새 시험이 실패한다.
 - Checked 2026-12-23 on 클라우드 세션 컨테이너(Linux, git 2.43, Python 3.13, 이 저장소를 복제한 임시 저장소 `/tmp/w474-proc2`) at 5a2583dd: 1 — held; 세션 a 와 b 가 실제 `register_work.py` 와 `stage_record_ids.py` 로 카드와 결정 기록(DE-00000123, DE-00000124)을 하나씩 더하고 `refresh_decision_index.py` 를 실행해 올린 뒤, a 를 머지 버튼처럼(text 병합) main 에 합치고, 문서 `stage/operations/cloud-execution.md` 의 "Merge a pull request" 만 받은 서브에이전트가 b 에서 `git fetch origin`, `git merge origin/main`, `python3 stage/scripts/refresh_decision_index.py --project-root .`, `git status --short`, 커밋, `git push origin b` 를 실행 — 머지는 멈추지 않았고, union 이 남긴 순서(124, 123)를 명령이 고쳐 커밋 하나(`0cf3152f`)가 생겼고, 손으로 고친 줄은 없고, 목록에 두 결정이 모두 있고, `audit_stage.py` 가 errors=0 이고, 그 뒤 text 병합으로 b 를 main 에 합치는 것도 멈추지 않았다
