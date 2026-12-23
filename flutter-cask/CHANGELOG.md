@@ -4,6 +4,9 @@
 
 - Pause development. No new features or releases are planned; the plugin stays installable and
   its code stays in the repository.
+- `new-skill.py`: it stopped with "Template file not found" on every run, because the template moved
+  to `scaffold/template/` in 1.2.2. It now reads the template there and works from any directory.
+  `CONTRIBUTING.md` starts it with `python3`, since the file is not executable.
 
 ## [1.3.0] — 2026-07-12
 

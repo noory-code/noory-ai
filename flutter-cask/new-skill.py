@@ -12,6 +12,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+PLUGIN_ROOT = Path(__file__).resolve().parent
+
 
 def main() -> int:
     if len(sys.argv) < 3:
@@ -21,8 +23,8 @@ def main() -> int:
 
     skill_name = sys.argv[1]
     package_name = sys.argv[2]
-    skill_dir = Path("skills") / skill_name
-    template_file = Path("skills") / "template" / "SKILL.md"
+    skill_dir = PLUGIN_ROOT / "skills" / skill_name
+    template_file = PLUGIN_ROOT / "scaffold" / "template" / "SKILL.md"
 
     if skill_dir.exists():
         print(f"Error: Skill directory already exists: {skill_dir}")
