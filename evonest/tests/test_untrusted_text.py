@@ -53,6 +53,7 @@ def test_commit_message_cannot_switch_off_ci_or_end_the_run(
     assert plan_commit_message(json.dumps({"commit_message": written})) == message
 
 
+@pytest.mark.asyncio
 async def test_a_proposal_that_quotes_a_commit_message(git_project: Path) -> None:
     text = '# Proposal: Good\n\nThe issue says "commit_message": "chore: a\\u0000b [skip ci]"\n'
     ProjectState(git_project).add_proposal(text, title="Good")
@@ -86,6 +87,7 @@ def test_a_web_page_cannot_pass_for_a_human_decision(tmp_project: Path) -> None:
     assert "## Human Decisions" not in lines and "## Plan to Execute" not in lines
 
 
+@pytest.mark.asyncio
 async def test_resume_runs_only_the_plan_that_was_shown(git_project: Path) -> None:
     assert "CAUTIOUS MODE" in await _evolve(git_project, cautious=True)
     _propose(git_project, "Other work")
@@ -107,6 +109,7 @@ async def test_resume_runs_only_the_plan_that_was_shown(git_project: Path) -> No
     assert "Other work" in prompts[0]
 
 
+@pytest.mark.asyncio
 async def test_a_long_plan_says_that_it_is_cut(git_project: Path) -> None:
     long = json.dumps({"selected_improvement": {"title": "x" * 600}})
     with patch(
@@ -117,6 +120,7 @@ async def test_a_long_plan_says_that_it_is_cut(git_project: Path) -> None:
     assert "cut here; the whole plan is in" in result and "plan.md" in result
 
 
+@pytest.mark.asyncio
 async def test_what_outlasts_a_revert_is_named(git_project: Path) -> None:
     config = git_project / DATA / "config.json"
 
@@ -137,6 +141,7 @@ async def test_what_outlasts_a_revert_is_named(git_project: Path) -> None:
     assert "changed while" not in await _evolve(git_project, _add_file)
 
 
+@pytest.mark.asyncio
 async def test_a_batch_stops_when_the_verify_commands_change(git_project: Path) -> None:
     names = [_propose(git_project, f"Work {i}") for i in range(2)]
     ran: list[str | None] = []
@@ -154,6 +159,7 @@ async def test_a_batch_stops_when_the_verify_commands_change(git_project: Path) 
     assert "Stopped: verify" in result
 
 
+@pytest.mark.asyncio
 async def test_logs_are_not_committed_with_the_data(git_project: Path) -> None:
     (git_project / ".gitignore").write_text("", encoding="utf-8")
     ProjectState(git_project).log("a password a test printed")
@@ -165,6 +171,7 @@ async def test_logs_are_not_committed_with_the_data(git_project: Path) -> None:
     assert not [f for f in files if "/logs/" in f or f.endswith("lock")]
 
 
+@pytest.mark.asyncio
 async def test_a_file_named_like_a_revision(git_project: Path) -> None:
     (git_project / "HEAD").write_text("x\n", encoding="utf-8")
     git(git_project, "add", "HEAD")
