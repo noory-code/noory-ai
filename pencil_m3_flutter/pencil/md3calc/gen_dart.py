@@ -26,7 +26,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -48,9 +50,13 @@ _DART_NAME = {
 
 
 def hex_to_dart_color(hex_str: str) -> str:
-    """'#RRGGBB' → 'Color(0xFFRRGGBB)'"""
+    """'#RRGGBB' → 'Color(0xFFRRGGBB)'. Pencil also writes '#RRGGBBAA' and '#RGB'."""
     h = hex_str.lstrip("#").upper()
-    return f"Color(0xFF{h})"
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    if not re.fullmatch(r"[0-9A-F]{6}([0-9A-F]{2})?", h):
+        sys.exit(f"Error: not a hex color: {hex_str!r}")
+    return f"Color(0x{h[6:] or 'FF'}{h[:6]})"
 
 
 # ---------------------------------------------------------------------------
@@ -537,6 +543,7 @@ def _normalize_variables(data: dict | list) -> list[dict]:
     Supports two formats:
     - Format A (list): {"variables": [{name, themes: {theme_key: value}}]}
     - Format B (dict/native): {varName: {type, value: [{theme, value}]}}
+      where theme is "Axis/Value" or, as in the .pen file, {"Axis": "Value"}
     """
     # Unwrap {"variables": ...} wrapper if present
     if isinstance(data, dict) and "variables" in data:
@@ -556,9 +563,13 @@ def _normalize_variables(data: dict | list) -> list[dict]:
             parsed = []
             for var_name, var_data in data.items():
                 themes = {}
-                for tv in var_data.get("value", []):
+                values = var_data.get("value")
+                # A variable without themes holds a plain value; the palette has none.
+                for tv in values if isinstance(values, list) else []:
                     theme = tv.get("theme", "")
-                    themes[theme] = tv.get("value", "")
+                    keys = [f"{k}/{v}" for k, v in theme.items()] if isinstance(theme, dict) else [theme]
+                    for key in keys:
+                        themes[key] = tv.get("value", "")
                 parsed.append({"name": var_name, "themes": themes})
             return parsed
 
@@ -627,6 +638,10 @@ def main() -> None:
     parser.add_argument("--barrel", metavar="NAME",
                         help="Generate a barrel file NAME.dart that re-exports all 4 files (e.g. --barrel myapp_ui)")
     args = parser.parse_args()
+
+    # A Windows console encoding such as cp949 has no check mark: escape it instead of crashing.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="backslashreplace")
 
     if args.from_json:
         # JSON mode: read from .pen variables export (SSOT)

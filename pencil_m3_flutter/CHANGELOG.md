@@ -10,6 +10,13 @@
   its code stays in the repository.
 - `lib/src/semantic_color_palette.dart`: `tertiary95` was `#FEFFD4`, a greenish yellow; the Pencil
   library has `#FFEFD4`. High-contrast light and dark themes use this tone.
+- `gen_dart.py --from-json`: it crashed with `TypeError: unhashable type: 'dict'` on variables whose
+  theme is an object, the way the `.pen` file stores them, and on a variable that has no themes.
+- `gen_dart.py`: a color with alpha, such as `#BB0066FF`, became a different color
+  (`0xFFBB0066FF`, read by Flutter as translucent blue). `#RRGGBBAA` and `#RGB` are now converted,
+  and a value that is not a hex color stops the run before any file is written.
+- `gen_dart.py`: on Windows with a cp949 or cp1252 console encoding it stopped after the first of the
+  Dart files, because the check mark in its output could not be printed.
 
 ## 1.1.0 — 2026-07-12
 
