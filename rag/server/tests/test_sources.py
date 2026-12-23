@@ -75,5 +75,6 @@ def test_walk_matches_extensions_in_any_case(tmp_path: Path) -> None:
         path="raw/", include=("**/*.pdf", "**/*.jpg", "**/*.md"), exclude=("**/draft.md",)
     )
     fs = FilesystemSources(tmp_path)
-    found = [fs.rel_to_project(p) for p in fs.walk([src])]
-    assert found == ["raw/IMG_1.JPG", "raw/SCAN.PDF", "raw/note.md"]
+    # A set: Windows sorts paths without regard to case, so the order differs there.
+    found = {fs.rel_to_project(p) for p in fs.walk([src])}
+    assert found == {"raw/IMG_1.JPG", "raw/SCAN.PDF", "raw/note.md"}
