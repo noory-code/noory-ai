@@ -389,3 +389,6 @@
 | W-00000476 | completed | [items/W-00000476/_story.md](items/W-00000476/_story.md) | 규칙 후보 목록을 R-00000470 까지 반영한다 |
 | W-00000474 | completed | [items/W-00000474/_story.md](items/W-00000474/_story.md) | 두 세션이 결정을 하나씩 적으면 대기 중 결정 목록에서 충돌한다 |
 | W-00000477 | completed | [items/W-00000477/_story.md](items/W-00000477/_story.md) | 다른 브랜치의 번호와 명령 안 변수 경로를 잘못 읽던 결함 다섯을 고친다 |
+| W-00000471 | completed | [items/W-00000471/_story.md](items/W-00000471/_story.md) | 닫기 리뷰가 닫은 뒤에 드러나는 결함도 잡게 할 방법을 정한다 |
+| W-00000472 | completed | [items/W-00000472/_story.md](items/W-00000472/_story.md) | 질문 게이트(B3)를 남길지 뺄지 빼 본 결과로 정한다 |
+| W-00000473 | completed | [items/W-00000473/_story.md](items/W-00000473/_story.md) | 영향 자리를 세는 표(A4, B7)를 남길지 뺄지 빼 본 결과로 정한다 |

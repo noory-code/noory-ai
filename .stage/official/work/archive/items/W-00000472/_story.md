@@ -8,12 +8,13 @@ milestone: M-00000006
 autonomous: false
 acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000472
 promotion: deferred
-review: pending
+review: passed
 scope: stage/hooks/stage_guard.py,stage/hooks/stage_runtime.py,stage/hooks/tests,stage/operations/hooks.md,.stage/research/claude-fit
 promotes:
 decision_refs: DE-00000124
@@ -82,3 +83,7 @@ decision_refs: DE-00000124
 - User verdict 2026-12-23: 그 결과를 보고 사용자가 남길지 뺄지 골랐고 그 결정이 결정 기록에 있다 — held; "병합하고 셋 다 둬"; rests on 세션이 보여 준 센 수와 물음: "195번을 병합하고 장치 셋을 다 둘까요, 게이트만 뺄까요?"
 
 - 2026-12-23 닫기 리뷰는 같은 모델 리뷰다. 이 클라우드 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않아, 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 판정했다. `settings.json` 은 커밋하지 않았다.
+
+- Checks at close 2026-12-23: 1 passed — `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-23 by claude-subagent: approved (1 PASS ran, 2 PASS read)
+- Load at close 2026-12-23: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)

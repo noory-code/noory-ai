@@ -8,12 +8,13 @@ milestone: M-00000006
 autonomous: false
 acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000473
 promotion: deferred
-review: pending
+review: passed
 scope: stage/skills/stage-work/SKILL.md,stage/skills/stage-decision/SKILL.md,.stage/research/claude-fit
 promotes:
 decision_refs: DE-00000125
@@ -80,3 +81,15 @@ decision_refs: DE-00000125
 - User verdict 2026-12-23: 그 결과를 보고 사용자가 남길지 뺄지 골랐고 그 결정이 결정 기록에 있다 — held; "병합하고 셋 다 둬"; rests on 세션이 센 수(고치기 전 값)와 물음: "195번을 병합하고 장치 셋을 다 둘까요, 게이트만 뺄까요?"
 
 - 2026-12-23 닫기 리뷰는 같은 모델 리뷰다. 이 클라우드 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않아, 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 판정했다. `settings.json` 은 커밋하지 않았다.
+
+- Review at close 2026-12-23 by claude-subagent: rejected (1 FAIL ran, 2 PASS read)
+
+- Review at close 2026-12-23 by claude-subagent: rejected (1 FAIL ran, 2 PASS read)
+
+- Review at close 2026-12-23 by claude-subagent: rejected (1 FAIL ran, 2 PASS read)
+
+- 2026-12-23 세 번의 반려를 모두 받아들여 고쳤다. 첫째는 판정이 적힌 다섯 줄을 안 적힘으로 센 것, 둘째는 W-00000155 의 반려가 다른 기록에 있던 것, 셋째는 W-00000078 이 통과였다는 기록이 없다고 잘못 적은 것이다. 한 가지는 미뤘다: W-00000166 의 처음 두 회차에 지적이 있었는데 판정이 적혀 있지 않아 안 적힘 줄로 더 셀 수도 있다. 넣어도 방향은 바뀌지 않고, 자료는 빠진 건이 있을 수 있다고 이미 적는다.
+
+- Checks at close 2026-12-23: 1 passed — `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-23 by claude-subagent: approved (1 PASS ran, 2 PASS read)
+- Load at close 2026-12-23: attempts 4, review FAIL rounds 3, repeated findings unknown, driver rounds 0, driver failures 0 (timed out 0)
