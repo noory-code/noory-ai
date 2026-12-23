@@ -3,198 +3,59 @@
 > **Development paused.** No new features or releases are planned; the last feature work
 > landed in March 2026. Existing installs keep working, and the code stays in this repository.
 
-Claude Code 및 Codex 플러그인 — Flutter Material Design 3 디자인 시스템 자동화.
+A plugin for Claude Code and Codex that sets up a Material Design 3 (M3) design system for a
+Flutter app.
 
-[Pencil](https://pencil.ai) 앱과 Claude Code 또는 Codex를 연동해 앱별 M3 디자인 라이브러리를 초기화하고,
-시드 컬러 기반 Flutter 테마 코드를 자동 생성하며, 화면 디자인 프롬프트를 만든다.
+[Pencil](https://pencil.ai) is a design app that AI agents can drive through its MCP server. This
+plugin connects it with your coding agent. From one seed color it gives you:
 
----
-
-## 이 플러그인이 하는 일
-
-```
-/pencil-m3-flutter:pmf-init
-  → 앱별 <appname>-design-guide.lib.pen 생성
-  → 시드 컬러 설정 (Pencil 변수 + Flutter Dart 코드 자동 생성)
-  → 로고 설정
-  → 프로젝트 전용 design 스킬 생성
-
-/pencil-m3-flutter:pmf-change-seed-color
-  → 시드 컬러 변경 → Pencil 변수 + Flutter 코드 동시 업데이트
-
-/pencil-m3-flutter:pmf-change-logo
-  → 로고 컴포넌트 교체 (AI 생성 / 이미지 / 텍스트 이니셜)
-```
+- **A Pencil library for your app**: 166 M3 components in your colors, with your logo.
+- **Flutter theme code** in the same colors: six color schemes (light and dark, each in standard,
+  medium and high contrast), an `AppTheme`, and tokens for spacing, corners, elevation and icon sizes.
+- **A `design` skill in your project** that turns "make a login screen" into a prompt for Pencil's
+  AI chat, following the M3 rules.
 
 ---
 
-## 스킬 목록
+## Skills
 
-| 스킬 | 역할 |
+| Skill | What it does |
 |------|------|
-| `pmf-init` | 앱 디자인 시스템 초기화 (원스톱 온보딩) |
-| `design-guide` | M3 화면 디자인 베이스 규칙 (non-invocable, 프로젝트 design 스킬의 베이스) |
-| `pmf-change-seed-color` | 시드 컬러 변경 → Pencil + Flutter 코드 동기화 |
-| `pmf-change-logo` | 로고 컴포넌트 교체 |
+| `pmf-init` | Sets up everything for one app, step by step. Start here |
+| `pmf-change-seed-color` | Changes the seed color and updates the Pencil variables and the Flutter code together |
+| `pmf-change-logo` | Replaces the logo (AI-generated, an image file, or text initials) |
+| `design-guide` | The M3 rules that your project's `design` skill builds on. You do not call it yourself |
 
 ---
 
-## 환경 요구사항
+## Requirements
 
-### 1. Pencil 앱 + MCP 서버
+### 1. The Pencil app and its MCP server
 
-[Pencil](https://pencil.ai) 앱이 실행 중이어야 하고, Claude Code와 MCP로 연결되어 있어야 한다.
-`material-design-guide.lib.pen` 파일이 Pencil에서 열려 있어야 한다.
+Install [Pencil](https://pencil.ai) and connect its MCP server to Claude Code or Codex. In Pencil,
+**Settings → MCP Server** shows whether the server is running. Keep Pencil open while you use the
+skills; `pmf-init` opens the right file for you.
 
-### 2. Python 3.9+
+### 2. Python 3.9+ and one package
 
-시드 컬러 팔레트 계산 및 Dart 코드 생성에 Python이 필요하다.
+The skills calculate the palette and generate the Dart code with Python. The only package they need is
+`materialyoucolor`, which provides HCT, Material's color algorithm:
 
 ```bash
-# materialyoucolor 설치 (HCT 알고리즘)
-pip install materialyoucolor
+python3 -m pip install materialyoucolor
 ```
 
-### 3. Python 스크립트 위치
+The skills run `python3`, so install the package for the interpreter that `python3` starts in your
+agent's shell. This should print `ok`:
 
-```
-pencil_m3_flutter/pencil/md3calc/
-├── hct_palette.py   # 시드 컬러 → M3 팔레트 JSON 계산
-└── gen_dart.py      # 팔레트 JSON → Flutter Dart 파일 생성
-```
-
-스킬 실행 시 Claude Code가 이 스크립트들을 자동으로 호출한다.
-프로젝트 루트에서 실행되므로 별도 설정 불필요.
-
----
-
-## 빠른 시작
-
-### 1. 플러그인 설치
-
-Claude Code:
-
-```text
-/plugin marketplace add noory-code/noory-ai
-/plugin install pencil-m3-flutter@noory-ai
+```bash
+python3 -c "import materialyoucolor; print('ok')"
 ```
 
-Codex:
+### 3. A Flutter project
 
-```text
-codex plugin marketplace add noory-code/noory-ai
-codex plugin add pencil-m3-flutter@noory-ai
-```
-
-### 2. 앱 초기화
-
-```
-/pencil-m3-flutter:pmf-init
-```
-
-Claude가 순서대로 안내한다:
-- 저장 경로 및 앱 이름 → `.lib.pen` 파일 생성
-- 시드 컬러 hex → Pencil 변수 + Flutter Dart 코드 자동 생성
-- 로고 설정
-- 프로젝트 전용 `design` 스킬 생성
-
-### 3. 화면 디자인
-
-`init` 완료 후 프로젝트에 생성된 `design` 스킬 사용:
-
-```
-/design 로그인 화면 만들어줘
-```
-
-→ Pencil AI 채팅창에 붙여넣을 프롬프트 출력.
-→ 복사해서 Pencil AI에 붙여넣으면 화면 자동 생성.
-
----
-
-## 스킬 상세
-
-### `pmf-init` — 앱 디자인 시스템 초기화
-
-1. `<appname>-design-guide.lib.pen` 생성 (Pencil 라이브러리)
-2. 시드 컬러 설정:
-   - Pencil: Color Scheme 변수 전체 업데이트 (light/dark)
-   - Flutter: `gen_dart.py`로 Dart 파일 4개 자동 생성
-3. 로고 설정
-4. 프로젝트 전용 `design` 스킬 생성 (`.claude/skills/design/SKILL.md` + `.agents/skills/design/SKILL.md`)
-
-### `design-guide` — M3 화면 디자인 베이스
-
-두 가지 역할:
-- **베이스 레이어**: 프로젝트 `design` 스킬이 이 규칙을 상속
-- **직접 실행**: Claude Code가 Pencil MCP를 통해 화면을 직접 조립
-
-M3 Expressive 규칙, 컴포넌트 ID 레퍼런스, 화면 패턴, 프롬프트 생성 방법론 포함.
-
-### `pmf-change-seed-color` — 시드 컬러 변경
-
-1. `hct_palette.py`로 새 팔레트 계산
-2. Pencil `set_variables`로 Color Scheme 업데이트
-3. `gen_dart.py`로 Flutter Dart 파일 재생성
-
-### `pmf-change-logo` — 로고 교체
-
-AI 생성 / 이미지 파일 / 텍스트 이니셜 중 선택.
-`logo` reusable 컴포넌트를 교체하면 모든 인스턴스에 즉시 반영.
-
----
-
-## 프로젝트 design 스킬
-
-`init` 실행 시 Claude Code와 Codex 경로에 동일하게 생성되는 프로젝트 스킬
-(`.claude/skills/design/SKILL.md` + `.agents/skills/design/SKILL.md`).
-
-- `pencil-m3-flutter:design-guide`의 M3 규칙을 베이스로 상속
-- 프로젝트 고유 컴포넌트, 화면 패턴 추가 정의
-- 사용자 요청 → **Pencil AI 채팅창에 붙여넣을 프롬프트 텍스트 출력**
-
-생성 후 `## 프로젝트 고유 규칙` 섹션을 앱에 맞게 직접 채워야 한다.
-
----
-
-## lib/src/ — 생성 결과물 참조용 예시
-
-`lib/src/`의 Dart 파일들은 `gen_dart.py`가 생성하는 코드의 **참조 예시**다.
-실제 앱 프로젝트에는 `init` 스킬이 앱 경로에 직접 생성한다.
-
-```
-lib/src/
-├── semantic_color_palette.dart  # Layer 1 — 팔레트 원시값 (seed #E91E63 예시)
-├── theme_colors.dart            # Layer 2 — ColorScheme 6개 variant
-├── theme.dart                   # Layer 3 — AppTheme (ThemeData)
-└── tokens.dart                  # Spacing / Radius / Elevation / IconSize / Opacity
-```
-
-### 생성된 코드 사용법
-
-```dart
-// MaterialApp 세팅
-MaterialApp(
-  theme:     AppTheme.light,
-  darkTheme: AppTheme.dark,
-  themeMode: ThemeMode.system,
-)
-
-// 색상 접근
-final cs = Theme.of(context).colorScheme;
-cs.primary      // 브랜드 컬러
-cs.surface      // 배경
-cs.onSurface    // 텍스트
-
-// 디자인 토큰
-EdgeInsets.all(AppSpacing.base)         // 12dp
-BorderRadius.circular(AppRadius.md)     // 16dp
-AppElevation.level1                     // 1dp
-AppIconSize.md                          // 24dp
-```
-
-### 의존성
-
-생성된 `theme.dart`는 `google_fonts`를 사용한다:
+Run the skills from your Flutter project's root. The generated `theme.dart` uses `google_fonts`, so add
+it to the project's `pubspec.yaml`:
 
 ```yaml
 dependencies:
@@ -203,9 +64,165 @@ dependencies:
 
 ---
 
-## Pencil 가이드
+## Quick start
 
-`pencil/guide/` 폴더에 31개 M3 컴포넌트 + 8개 토큰 시스템 가이드가 있다.
-각 파일에는 컴포넌트 사용 규칙과 Flutter 코드 연동 방법이 포함되어 있다.
+### 1. Install the plugin
 
-`pencil/guide/_overview.md` 참조.
+Claude Code (type these in a session):
+
+```text
+/plugin marketplace add noory-code/noory-ai
+/plugin install pencil-m3-flutter@noory-ai
+```
+
+Codex (run these in a terminal, then start a new session):
+
+```text
+codex plugin marketplace add noory-code/noory-ai
+codex plugin add pencil-m3-flutter@noory-ai
+```
+
+### 2. Set up your app
+
+In Claude Code:
+
+```
+/pencil-m3-flutter:pmf-init
+```
+
+In Codex, pick `pmf-init` in the skill picker, or ask "Initialize a Pencil M3 Flutter design system".
+
+The skill checks Python, then goes through these steps with you:
+
+1. **Three questions**: where to save the library (default `pencil/`), the app name, and where to put
+   the Dart code (default `lib/src/design/`).
+2. **Library**: copies the plugin's M3 library to `<appname>-design-guide.lib.pen`, checks the Pencil
+   connection, and opens the copy in Pencil.
+3. **Seed color**: asks for a hex color such as `#6750A4`, updates the library's colors, and generates
+   the Dart files.
+4. **Logo**: AI-generated, an image file, or text initials. Convert an SVG to PNG or JPG first; the
+   skill shows how.
+5. **Pub workspace**: if your root `pubspec.yaml` has a `workspace:` list, it tells you to add the app.
+6. **`design` skill**: writes the project skill for Claude Code and Codex.
+
+With the default answers, these files appear in your project:
+
+```
+pencil/<appname>-design-guide.lib.pen    # your app's Pencil library
+lib/src/design/
+├── semantic_color_palette.dart          # raw palette values
+├── theme_colors.dart                    # the 6 ColorScheme variants
+├── theme.dart                           # AppTheme (ThemeData)
+├── tokens.dart                          # Spacing / Radius / Elevation / IconSize / Opacity / ButtonSize / Thickness
+└── <appname>_ui.dart                    # exports the 4 files above
+lib/src/<appname>_ui.dart                # exports lib/src/design/<appname>_ui.dart
+.claude/skills/design/SKILL.md           # project design skill for Claude Code
+.agents/skills/design/SKILL.md           # the same skill for Codex
+```
+
+Then finish two things by hand:
+
+- Fill in the `## Project-Specific Rules` section of both `SKILL.md` files: your own components and
+  their ids, screens you use often, brand details. Keep the two files the same.
+- In Pencil, create a file for your screens, for example `<appname>-screens.pen`, and import
+  `<appname>-design-guide.lib.pen` into it.
+
+### 3. Design a screen
+
+Use the project's `design` skill:
+
+```
+/design Make a login screen
+```
+
+1. It prints a prompt. It does not draw anything itself.
+2. Paste the prompt into Pencil's AI chat, with your screens file open. Pencil's AI builds the screen.
+
+---
+
+## Using the generated code
+
+```dart
+import 'package:<app>/src/design/<appname>_ui.dart';
+
+// Set up MaterialApp
+MaterialApp(
+  theme:     AppTheme.light,
+  darkTheme: AppTheme.dark,
+  themeMode: ThemeMode.system,
+)
+
+// Colors
+final cs = Theme.of(context).colorScheme;
+cs.primary      // brand color
+cs.surface      // background
+cs.onSurface    // text
+
+// Design tokens
+EdgeInsets.all(AppSpacing.base)         // 12dp
+BorderRadius.circular(AppRadius.md)     // 16dp
+AppElevation.level1                     // 1dp
+AppIconSize.md                          // 24dp
+```
+
+`<app>` is your app's pub package name. The files are generated: the next color change overwrites them,
+so keep your own code elsewhere.
+
+---
+
+## Changing the color or logo later
+
+### Seed color
+
+Open `<appname>-design-guide.lib.pen` in Pencil, then name that file in the request:
+
+```
+/pencil-m3-flutter:pmf-change-seed-color Change <appname>-design-guide.lib.pen to #6750A4
+```
+
+Without a file name, the skill works on the plugin's own `material-design-guide.lib.pen` and not on your
+app's library. It asks for the Dart folder when it does not know it; the default is `lib/src/design/`.
+
+The skill:
+
+1. calculates the new palette with `hct_palette.py`
+2. updates the palette and the light and dark Color Scheme in Pencil. The medium and high contrast
+   schemes in Pencil stay as they are; the ones in the Flutter code do change
+3. generates the Dart files again with `gen_dart.py`, from the variables in the Pencil file
+
+### Logo
+
+Open your app's library in Pencil, then run:
+
+```
+/pencil-m3-flutter:pmf-change-logo
+```
+
+It replaces the reusable `logo` component, so every instance changes at once.
+
+---
+
+## What is in this folder
+
+| Path | Contents |
+|------|------|
+| `skills/` | The four skills |
+| `pencil/material-design-guide.lib.pen` | The M3 library that `pmf-init` copies |
+| `pencil/md3calc/hct_palette.py` | Seed color → M3 palette as JSON |
+| `pencil/md3calc/gen_dart.py` | Palette → Flutter Dart files |
+| `pencil/guide/` | Guides for 31 M3 components and 8 token systems: when to use each, its specs, and Flutter code. Start with [`_overview.md`](pencil/guide/_overview.md) |
+| `lib/src/` | A sample of the Dart code, made with the seed `#E91E63` |
+
+The skills call the Python scripts for you. `lib/src/` is for reference only; your app gets its own copy
+from `pmf-init`:
+
+```
+lib/src/
+├── semantic_color_palette.dart  # Layer 1 — raw palette values (sample seed #E91E63)
+├── theme_colors.dart            # Layer 2 — the 6 ColorScheme variants
+├── theme.dart                   # Layer 3 — AppTheme (ThemeData)
+└── tokens.dart                  # Spacing / Radius / Elevation / IconSize / Opacity / ButtonSize / Thickness
+```
+
+Some example text inside the Pencil library (guide frames and sample labels in components) is still in
+Korean. It does not affect the components; replace the labels as you use them.
