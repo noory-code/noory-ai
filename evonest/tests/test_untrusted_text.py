@@ -6,13 +6,17 @@ It reaches Evonest through the model's answers and the project's files. The mark
 from __future__ import annotations
 
 import json
+import os
+import platform
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from evonest import server  # noqa: F401  registers the tools, which import it in turn
+from evonest.core import notify as notify_module
 from evonest.core.background import runner_command
 from evonest.core.claude_runner import EXECUTE_TOOLS, ClaudeResult
 from evonest.core.config import EvonestConfig
@@ -205,3 +209,15 @@ def test_a_link_that_came_with_the_repository(git_project: Path, name: str) -> N
     assert done.returncode != 0
     mine = outside / "note.md" if outside.is_dir() else outside
     assert mine.read_text(encoding="utf-8") == "mine\n"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a shell script")
+def test_a_notification_text_is_not_an_option(tmp_path: Path) -> None:
+    script = tmp_path / "notify-send"
+    script.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{tmp_path}/args"\n', encoding="utf-8")
+    script.chmod(0o755)
+    path = f"{tmp_path}{os.pathsep}{os.environ['PATH']}"
+    with patch.object(platform, "system", return_value="Linux"), patch.dict(os.environ, PATH=path):
+        notify_module.notify("title", "--action=x")
+    args = (tmp_path / "args").read_text(encoding="utf-8").split()
+    assert args == ["--", "title", "--action=x"]

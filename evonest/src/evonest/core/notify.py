@@ -33,7 +33,7 @@ def notify(title: str, message: str) -> None:
             )
         elif system == "Linux":
             subprocess.run(
-                ["notify-send", title, message],
+                ["notify-send", "--", title, message],
                 timeout=3,
                 capture_output=True,
             )
