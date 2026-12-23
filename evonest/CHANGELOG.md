@@ -84,8 +84,6 @@ All notable changes to Evonest are documented here.
   `pom.xml`, `pubspec.yaml`, and others, and the scout example is no longer about FastMCP.
 - An adversarial challenge names its target as an area. The prompt said "Target directory: storage
   and persistence layer", a directory no project has.
-- The `identity.md` template no longer says that the business personas run only when Product
-  Direction is filled in; they always run, and the comment shows how to turn one off.
 - `evonest_init` rejects an unknown `level` instead of writing a config that no later command can
   load, and says so when an existing `config.json` keeps its own level.
 - `evonest init` and the `.evonest/` migration no longer fail on a `.gitignore` that is not UTF-8,

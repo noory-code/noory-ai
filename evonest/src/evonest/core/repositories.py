@@ -153,8 +153,8 @@ def _read_user_text(path: Path) -> str:
     return text.replace("\r\n", "\n")
 
 
-def _take(path: Path, archive_dir: Path) -> str | None:
-    """Move a file a person wrote to archive_dir and return its text.
+def _take(path: Path, archive_dir: Path) -> tuple[str, Path] | None:
+    """Move a file a person wrote to archive_dir. Returns its text and where it is now.
 
     None if that fails, such as for a file still open in an editor on Windows. It stays
     for the next cycle, and the caller goes on with the others: an error here would lose
@@ -167,7 +167,7 @@ def _take(path: Path, archive_dir: Path) -> str | None:
     except OSError as e:
         logger.warning("Not taken, will be tried again in the next cycle: %s", e)
         return None
-    return text
+    return text, dest
 
 
 def _unused_path(path: Path) -> Path:
@@ -484,9 +484,9 @@ class StimulusRepository:
         if not self._paths.stimuli_dir.exists():
             return results
         for f in sorted(self._paths.stimuli_dir.glob("*.md")):
-            text = _take(f, self._paths.processed_stimuli_dir)
-            if text is not None:
-                results.append(text)
+            taken = _take(f, self._paths.processed_stimuli_dir)
+            if taken is not None:
+                results.append(taken[0])
         return results
 
 
@@ -515,9 +515,9 @@ class DecisionRepository:
         for f in sorted(self._paths.decisions_dir.glob("*.md")):
             # Kept, not deleted: the cycle that takes a decision can still fail before using it
             self._paths.processed_decisions_dir.mkdir(parents=True, exist_ok=True)
-            text = _take(f, self._paths.processed_decisions_dir)
-            if text is not None:
-                results.append(text)
+            taken = _take(f, self._paths.processed_decisions_dir)
+            if taken is not None:
+                results.append(taken[0])
         return results
 
 
