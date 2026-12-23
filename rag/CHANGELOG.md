@@ -56,6 +56,10 @@
   one form, and warns about indexing a whole project, single files of other types and links that
   leave the project.
 - `/rag:rag-import` offers to add `.noory/rag/` to `.gitignore` in a project that was never set up.
+- Fix every indexing and search call failing on a Mac whose Python 3.11 to 3.13 came from python.org
+  ("'sqlite3.Connection' object has no attribute 'enable_load_extension'"). uv preferred that Python,
+  which cannot load the vector extension. The server now always uses the Python uv manages, and an
+  environment made before says what to delete.
 - Require `mcp` below 2. mcp 2.0 renamed the module the server imports, so an environment built
   without `uv.lock` got a server that stops at import. The plugin itself starts from the lock and
   was not affected.
