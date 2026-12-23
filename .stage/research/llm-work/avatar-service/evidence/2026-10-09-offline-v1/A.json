@@ -1,5 +1,0 @@
-{
-  "case": "A",
-  "error": "ValueError",
-  "detail": "Relational observation needs both speakers"
-}
