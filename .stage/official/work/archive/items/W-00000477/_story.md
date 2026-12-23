@@ -12,12 +12,13 @@ acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -p test_stage_record_ids.py"
   - "python3 -m unittest discover -s stage/scripts/tests -p test_stage_id_blocks.py"
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000477
-promotion: pending
-review: pending
+promotion: not_applicable
+review: passed
 scope: stage/hooks/stage_guard.py,stage/hooks/stage_shell.py,stage/hooks/tests/test_stage_guard.py,stage/scripts/stage_record_ids.py,stage/scripts/stage_id_blocks.py,stage/scripts/tests/test_stage_record_ids.py,stage/scripts/tests/test_stage_id_blocks.py,stage/operations/hooks.md,stage/CHANGELOG.md
 promotes:
 decision_refs:
@@ -88,6 +89,15 @@ decision_refs:
 - 2026-12-24 스물한째 시도의 닫기 리뷰는 괄호를 떼는 규칙이 `case` 문의 홀로 닫는 괄호와, 몸이 괄호로 된 함수에서 틀린다고 짚었다. 괄호를 500겹 겹치면 훅이 오류로 끝나는 것도 찾았다. 스물두째 시도(7e3cdd70)는 `case` 나 함수가 있는 명령을 떼지 않고 전처럼 통째로 판정한다. 너무 깊이 겹친 명령도 그렇다. 쓰기 16,000개에서 알리지 않게 된 226개를 bash 로 돌렸고 프로젝트에 쓴 것은 없었다. 이 수는 마지막 한 줄(`<<<` 를 heredoc 으로 읽지 않기)을 넣기 전에 잰 것이고, 그 뒤에는 훅 테스트만 다시 돌렸다.
 
 
+### Executor report at close — 2026-12-23
+
+```
+What changed: Twenty-second attempt. stage/hooks/stage_shell.py: a command that holds `case` or a function is judged whole, as before 9f5f0491, and so is one nested too deep to take apart; a here-string no longer counts as a heredoc; a cd to a pattern goes to the folders it matches now. stage/operations/hooks.md says so. test_stage_guard.py gains three inputs for the report and two for the delete gate.
+Why: W-00000477's second criterion and the .stage gates, which the close review of the twenty-first attempt rejected.
+Decisions made: Taking a command apart is only right when every subshell's end is certain, so anything that makes it uncertain sends the command to the reading main gives it, plus the readings this branch added. Over 10000 generated delete commands, read as text and never run, 50 are let through that main denied, all in a subshell of its own, and 822 are denied now that main let through; 10 of those hold no `.stage`, and all 10 assign the project's own folder to a variable. Sweep of 16000 commands for writes, with `case`, functions, and multi-line subshells added: main reports 226 that this version does not, and bash, run on each of the 226, wrote in the project for none. Write comparison over 600 commands: of 186 that wrote in the project main reports nothing for 53 and this version for 2; one is `${S%/}`, which main misses too, and the other was a here-string beside a subshell, which this commit then fixed. 64433 fuzz inputs raise nothing. These numbers are from the code before the here-string line; the hooks suite ran after it.
+Work not done: What 6b105b6f, 71315041, and 9f5f0491 list. In a command with a `case` or a function, a subshell's cd is not followed, as on main, so an outside write there may be reported.
+```
+
 ## Verification
 
 - 환경은 `cloud` 다. 닫기 리뷰는 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 한다. 교차 venue 리뷰가 아니다. 이 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다. `close_work.py` 에는 그 판정 파일을 넘기는 명령만 이번 닫기에 한해 주고 `settings.json` 은 커밋하지 않는다.
@@ -136,3 +146,7 @@ decision_refs:
 - Reviewer traces at close 2026-12-23: ignored files written 3 (stage/hooks/__pycache__/stage_guard.cpython-313.pyc, stage/hooks/__pycache__/stage_shell.cpython-313.pyc, stage/hooks/tests/__pycache__/test_stage_guard.cpython-313.pyc)
 
 - Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
+
+- Checks at close 2026-12-23: 5 passed — `python3 -m unittest discover -s stage/hooks/tests -p test_stage_guard.py`; `python3 -m unittest discover -s stage/scripts/tests -p test_stage_record_ids.py`; `python3 -m unittest discover -s stage/scripts/tests -p test_stage_id_blocks.py`; `python3 stage/scripts/audit_stage.py --project-root .`; `python3 -m unittest discover -s stage/hooks/tests -q`
+- Review at close 2026-12-23 by claude-subagent: approved (1 PASS ran, 2 PASS ran)
+- Load at close 2026-12-23: attempts 23, review FAIL rounds 21, repeated findings unknown, driver rounds 0, driver failures 0 (timed out 0)
