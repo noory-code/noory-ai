@@ -60,6 +60,9 @@ Commands to run after each Execute phase. `null` = skip. Each one fails after 5 
 The command is split into words and started directly, not through a shell: `&&`, pipes, `cd`, and
 `$VARIABLES` have no effect. Put several steps in a script or a task runner and name that here.
 
+`improve` and `evolve` run these commands with your account's permissions. Read them before you use
+either mode in a project you did not set up. `analyze` never runs them.
+
 ```json
 "verify": {
   "build": "npm run build",

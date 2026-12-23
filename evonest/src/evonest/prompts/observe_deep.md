@@ -11,12 +11,14 @@ Examine the current state of the codebase and identify concrete, actionable impr
 
 ## Tasks
 
-1. **Run tests**: Execute the project's test suite and analyze results
-   - How many tests pass/fail?
-   - Any flaky or slow tests?
+This phase only reads. You have file reading and search tools; you cannot run commands, tests, or
+builds. The Verify phase runs the project's build and test commands after a change.
+
+1. **Review tests**: Read the test files, starting from the Test Inventory when this prompt has one
+   - Which tests look flaky or slow (sleeps, network, shared state)?
    - What areas lack test coverage?
 
-2. **Check build**: Run the build command — any errors or warnings?
+2. **Review build setup**: Read the build and tool configuration — any errors or stale settings?
 
 3. **Analyze from your perspective**:
    - Read project docs (CLAUDE.md, ROADMAP.md) to understand current priorities
@@ -41,9 +43,11 @@ Examine the current state of the codebase and identify concrete, actionable impr
    - Skip this task if you are not a business-logic persona
 
 7. **Environment check** (only if Project Identity has an Ecosystem section):
-   - Run package manager outdated check (e.g., `npm outdated --json`, `pip list --outdated --format=json`)
-   - Check for security advisories if tools are available (e.g., `npm audit --json`, `pip-audit`)
-   - If specific tools are mentioned in the Ecosystem section (e.g., "Claude Code CLI"), check their version
+   - Read the dependency manifests and lockfiles (e.g., `package.json`, `pyproject.toml`, `uv.lock`)
+   - Flag declared versions you know to be end-of-life, deprecated, or affected by a security
+     advisory. Name the declared version. Do not claim to have checked the latest release
+   - If specific tools are mentioned in the Ecosystem section (e.g., "Claude Code CLI"), check the
+     version the project's files require
    - Report findings as improvements with category `"ecosystem"`
    - Only flag changes RELEVANT to this project. Prioritize:
      security fixes > breaking changes > new features matching project values
@@ -59,11 +63,11 @@ Respond with a JSON object:
   "perspective": "Your Perspective Name",
   "test_results": {
     "total": 118,
-    "passed": 118,
-    "failed": 0,
+    "passed": null,
+    "failed": null,
     "slow_tests": []
   },
-  "build_status": "clean",
+  "build_status": "not_run",
   "improvements": [
     {
       "id": "improve-001",
@@ -85,8 +89,8 @@ Respond with a JSON object:
     }
   ],
   "observations": [
-    "All 118 tests passing",
-    "No TypeScript errors",
+    "118 tests in the inventory",
+    "tsconfig.json enables strict mode",
     "parser module lacks dedicated tests"
   ]
 }
@@ -100,6 +104,9 @@ Focus on improvements that are:
 - **Valuable** (improves reliability, maintainability, or coverage)
 
 If you have an adversarial challenge, prioritize writing tests that expose weaknesses over fixing code directly.
+
+`test_results.total` is the count in the Test Inventory, or `null` when there is none. `passed`,
+`failed`, and `build_status` keep the values shown: nothing is run in this phase.
 
 ## Deep Observe Mode
 

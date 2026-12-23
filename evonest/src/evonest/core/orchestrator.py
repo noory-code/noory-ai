@@ -66,7 +66,7 @@ async def run_analyze(
     state.log(f"Evonest analyze starting ({total} persona(s))")
 
     # Gather static context once — shared across all personas to avoid redundant LLM tool calls
-    static_context = _gather_static_context(project, config)
+    static_context = _gather_static_context(project)
     if static_context:
         state.log(f"  [Analyze] Static context gathered ({len(static_context)} chars)")
 
@@ -198,7 +198,7 @@ async def run_cycles(
     proj_name = Path(project).resolve().name
 
     # Gather static context once — reused across all cycles/personas
-    static_context = _gather_static_context(project, config)
+    static_context = _gather_static_context(project)
     if static_context:
         state.log(f"  Static context gathered ({len(static_context)} chars)")
 

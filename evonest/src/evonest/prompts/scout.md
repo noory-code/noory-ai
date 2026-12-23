@@ -18,7 +18,8 @@ Find recent, high-quality external signals that could guide the project's evolut
 
 2. **Search for recent developments** (focus on the last 6 months):
    - Use `WebFetch` to check release pages, changelogs, or official docs
-   - Use `Bash` to check installed package versions if helpful
+   - Use `Read`, `Glob`, and `Grep` on the dependency manifests and lockfiles to see which
+     versions the project uses
    - Target: changes that directly affect THIS project
 
 3. **Score each finding** against project alignment (1-10):

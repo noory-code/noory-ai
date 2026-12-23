@@ -7,6 +7,18 @@ All notable changes to Evonest are documented here.
 
 ## Unreleased
 
+### Security
+
+- Only the Execute phase runs with full permissions. In Claude Code, the agents of Observe, Plan,
+  meta-observe, scout, the identity draft, and `evonest_update_docs` get file reading and search
+  tools for the project directory (scout also fetches web pages), without a shell, edits, or MCP
+  servers. In Codex they run in the read-only sandbox.
+- `analyze`, and the phases of `evolve` before Execute, start no command from the project's config and
+  import none of its code. The test list in the Observe prompt is read from the source text, and the
+  prompts ask the agent to read tests, build files, and dependency manifests, not to run them.
+- `README.md`, `PRIVACY.md`, and the docs say what each phase may do: Execute has full permissions and
+  Verify runs the project's own commands, so use `improve` and `evolve` only on projects you trust.
+
 ### Behaviour to know about
 
 - **Exit code 1 on failure.** `improve`, `analyze`, `evolve`, `backlog`, and `personas` exit with 1 and
@@ -69,11 +81,6 @@ All notable changes to Evonest are documented here.
   a paid run each time. Each proposal is now tried once, and the answer lists those still pending.
 - A phase that succeeded, or was cut off after 10 minutes, is no longer run again up to three times because
   its progress mentions `429` or `overloaded`. Only a failure that names a rate limit is repeated.
-- Phases that only read can no longer use Claude's `Edit`, `Write`, and `NotebookEdit` tools:
-  Observe, Plan, meta-observe, scout, the identity draft, and `evonest_update_docs` (also Codex's
-  read-only sandbox there). Claude keeps `Bash`, and a shell command can still write a file.
-- `analyze` and `evolve` no longer run the tests of a project that does not use pytest while they gather
-  context: `npm test --collect-only` runs them.
 - A long prompt no longer ends the run with `Argument list too long`, and the log no longer repeats it.
 - Stopping a run (Ctrl+C, `kill`, a closed terminal, the 10-minute limit) also stops the agent and every
   command it started. They went on editing the project. Ctrl+C no longer prints a traceback.
@@ -283,8 +290,6 @@ All notable changes to Evonest are documented here.
   them.
 - Two decisions or stimuli added in the same moment are both kept. On Windows, whose clock moves in
   steps, the second one overwrote the first.
-- `analyze` and `evolve` no longer run the test script of a project that does not use pytest while they
-  gather context: `npm test --collect-only` runs the tests.
 - One proposal that is not UTF-8 no longer stops `improve` from choosing or running any.
 - `--cycles 0` or a negative number is refused instead of reporting "0/-3 cycles succeeded".
 - An `evolve` run in which no agent worked says why and fails, and one that found nothing to improve says
@@ -441,10 +446,6 @@ All notable changes to Evonest are documented here.
   of printing a traceback, and a closed terminal stops the run in order, with the lock released.
 - A phase cut off at the 10-minute limit is no longer started again, up to three more times, because
   a line of its recent progress mentions `429` or `overloaded`. Only its very last line counts.
-- Observe, Plan, meta-observe, scout, the identity draft, and `evonest_update_docs` can no longer use
-  Claude's `Edit`, `Write`, and `NotebookEdit` tools. The list of allowed tools passed to `claude`
-  only names what runs without asking, and Evonest runs it with all questions off, so these phases
-  could edit code. They keep `Bash`, and a shell command can still write a file.
 - Background runs work in a project that has a file named like a standard Python module, such as
   `logging.py` or `platform.py`, at its root. The runner imported and ran that file in place of the
   standard module, and the run died without a word after "started".

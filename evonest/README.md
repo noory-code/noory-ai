@@ -20,10 +20,13 @@ It calls each point of view a **persona**; there are 20.
   project in Git with at least one commit.
 - **Your files:** `improve` and `evolve` edit files and commit to your current branch. They never
   push, unless you turn on [pull requests](#pull-requests). Commit your own work first.
-- **No permission prompts:** the agents run commands without asking you, Claude with
-  `--dangerously-skip-permissions`, Codex with full access while it edits. In `analyze` the agent is
-  told to only read. Codex enforces that with a read-only sandbox; Claude gets no file-editing tools,
-  but its shell could still write. Use Evonest on code you would let an agent work on alone.
+- **No permission prompts:** in `improve` and `evolve` the agent that changes the code has full
+  permissions: it can run any command and read or write any file your account can, without asking
+  you. After it, Evonest runs the build and test commands in the project's `config.json`. Use these
+  two modes only on projects you trust and would let an agent work on alone.
+- **`analyze` only reads:** its agent can read and search files but not change them, and Evonest runs
+  none of the project's commands. In Claude Code it has no shell; in Codex a read-only sandbox applies.
+  See [Safety](#safety).
 - **Your code** goes to the model provider of that CLI, as in any other session, and nowhere else.
   See [PRIVACY.md](PRIVACY.md).
 - **Cost:** every step is a separate agent run on that CLI's account, an estimated $0.05–0.15 for
@@ -116,12 +119,18 @@ delete `.noory/evonest/` and its line in `.gitignore` from each project. Commits
   then counts as Evonest's change, and is committed or taken out with it. The agent can also change
   files that Git ignores (such as `.env`), and untracked files over 10 MB, and there is no copy of those.
 - **Code and text of strangers** — what the agent reads (issues, dependencies, web pages) can steer it,
-  and it runs with your user account and your environment variables, tokens included. In a repository
-  you did not write, read `.noory/evonest/config.json` first if it has one: Evonest runs the `verify`
-  commands in it, and `analyze` runs a `verify.test` that names `pytest` to list the tests.
+  and in Execute it runs with your user account and your environment variables, tokens included. In a
+  repository you did not write, read `.noory/evonest/config.json` first if it has one: `improve` and
+  `evolve` run the `verify` commands in it, as written and with your account's permissions.
 - **Git stays yours** — nothing is committed when the agent ran Git commands itself (a commit, another
   branch, `git stash pop`), and neither `improve` nor `evolve` starts during an unfinished merge or rebase.
   An agent that runs `git stash apply` is not noticed: your changes would then be in the commit.
+- **Only Execute can change files** — in Claude Code the agents of the other phases, the `identity.md`
+  draft, and documentation sync can only read and search files in the project, without a shell or your
+  MCP servers. The scout can also read web pages. In Codex they run in the
+  read-only sandbox, where the agent may still start commands that cannot write files.
+- **Execute has full permissions** — Claude runs with `--dangerously-skip-permissions`, Codex without
+  a sandbox.
 - **Verify phase** — runs `verify.build` and `verify.test` after every change
 - **Auto-revert on failure** — if verification fails, changes are discarded; the log names a `git stash apply` command that brings them back until Git cleans up
 - **Lock file** — prevents concurrent runs from colliding

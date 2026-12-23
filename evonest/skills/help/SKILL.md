@@ -21,7 +21,7 @@ Evonest reads your project from the point of view of one of 20 specialists, call
 - **improve** carries out one proposal, runs your build and tests, and commits to the current branch.
 - **evolve** does both without asking, 5 times unless you give a number. Cautious mode shows the first plan and asks.
 
-Before the first `improve` or `evolve`: commit your own work, and set `verify.build` and `verify.test` in `.noory/evonest/config.json`; without them every change is committed unchecked. Each step is a paid agent run on your `claude` or `codex` account, and the agents run without permission prompts. The README has the details and the costs: https://github.com/noory-code/noory-ai/tree/main/evonest
+Before the first `improve` or `evolve`: commit your own work, and set `verify.build` and `verify.test` in `.noory/evonest/config.json`; without them every change is committed unchecked. Each step is a paid agent run on your `claude` or `codex` account, and in `improve` and `evolve` the agent that changes the code has full permissions and does not ask: use them only on projects you trust. The README has the details and the costs: https://github.com/noory-code/noory-ai/tree/main/evonest
 
 Each tool takes `project` (absolute path) as its first argument, except `evonest_init`, which takes `path`.
 
