@@ -60,6 +60,8 @@
   ("'sqlite3.Connection' object has no attribute 'enable_load_extension'"). uv preferred that Python,
   which cannot load the vector extension. The server now always uses the Python uv manages, and an
   environment made before says what to delete.
+- Refuse an `embedding.model` that is a folder inside the project. Such a folder can carry Python code
+  that the model library runs, and a cloned repository can bring its own `.noory/rag/settings.json`.
 - Require `mcp` below 2. mcp 2.0 renamed the module the server imports, so an environment built
   without `uv.lock` got a server that stops at import. The plugin itself starts from the lock and
   was not affected.
