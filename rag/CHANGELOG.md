@@ -110,6 +110,8 @@
   the distance of another one.
 - Fix `/rag:rag-rebalance` leaving a community with contradictory labels. After a merge joined two
   communities, their members kept different labels and nothing asked for a new one.
+- Fix one unreadable file stopping `rag_diff_files`, and so every reindex. The file is skipped, named in
+  `warning`, and stays in the index if it was there.
 
 All notable changes to this plugin are documented here.
 

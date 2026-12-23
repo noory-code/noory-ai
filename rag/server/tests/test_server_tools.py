@@ -512,3 +512,35 @@ def test_damaged_feedback_file_does_not_stop_search(project: Path, content: byte
     # A new vote must not replace the old ones the user may still repair.
     assert srv.tool_record_feedback("alpha", rel, "good")["ok"] is False
     assert feedback.read_bytes() == content
+
+
+# ------------------------------------------------------- files that cannot be read
+
+
+def test_unreadable_file_is_skipped_and_stays_in_the_index(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _configure(project)
+    raw = project / ".noory" / "rag" / "raw"
+    for name in ("a.md", "locked-new.md", "locked-old.md"):
+        (raw / name).write_text(name, encoding="utf-8")
+    manifest = project / ".noory" / "rag" / "manifest.json"
+    manifest.write_text(
+        json.dumps({"hashes": {".noory/rag/raw/locked-old.md": "h"}}), encoding="utf-8"
+    )
+    sources = srv._State.get().sources
+    real_hash = sources.hash_file
+
+    def hash_file(path: Path) -> str:
+        if path.name.startswith("locked"):
+            raise PermissionError(13, "Permission denied", str(path))
+        return real_hash(path)
+
+    monkeypatch.setattr(sources, "hash_file", hash_file)
+    for r in (srv.tool_diff_files(), srv.tool_diff_files(source_path=".noory/rag/raw/")):
+        assert r["added"] == [".noory/rag/raw/a.md"]
+        assert (r["changed"], r["removed"]) == ([], [])
+        assert "locked-new.md" in r["warning"] and "locked-old.md" in r["warning"]
+
+    monkeypatch.setattr(sources, "hash_file", real_hash)
+    assert "warning" not in srv.tool_diff_files()

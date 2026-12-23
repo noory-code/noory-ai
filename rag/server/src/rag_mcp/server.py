@@ -228,6 +228,10 @@ def tool_diff_files(source_path: str | None = None) -> dict[str, Any]:
             "skipped links that lead outside the project: "
             + ", ".join(container.sources.skipped_links)
         )
+    if container.indexer.unreadable:
+        warnings.append(
+            "skipped files that cannot be read: " + ", ".join(container.indexer.unreadable)
+        )
     if warnings:
         resp["warning"] = "; ".join(warnings)
     return resp
