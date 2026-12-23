@@ -41,6 +41,8 @@
   step by step, and the files that appear in your project. It named a `design` skill section by a Korean
   heading that the generated file does not have, and said that `material-design-guide.lib.pen` must be
   open in Pencil, though `pmf-init` opens the app's own copy.
+- `pmf-init`: with the recommended save path `pencil/`, copying the library failed when the folder did
+  not exist yet. The step now creates it.
 
 ## 1.1.0 — 2026-07-12
 

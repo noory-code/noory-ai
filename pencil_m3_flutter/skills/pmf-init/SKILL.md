@@ -100,6 +100,7 @@ Creating an empty file would lack M3 components/variables, so the copy method mu
 ### 2-1. Copy File (Pencil not required)
 
 ```bash
+mkdir -p "<save_path>"
 cp <plugin-root>/pencil/material-design-guide.lib.pen "<save_path>/<appname>-design-guide.lib.pen"
 ```
 
