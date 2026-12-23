@@ -76,10 +76,10 @@ Run the tests from the `plainly/` package directory:
 python3 -m unittest discover -s tests -q
 ```
 
-To see the style load without releasing the plugin:
+To see the style load without releasing the plugin, run from the repository root:
 
 ```text
-claude -p --plugin-dir plainly --debug-file log.txt
+claude -p "hello" --plugin-dir plainly --debug-file log.txt
 grep "Using forced plugin output style" log.txt
 ```
 
@@ -92,10 +92,14 @@ and again without it, and reports the score difference.
 | Case | What it checks |
 |---|---|
 | `style-active` | The session names Plainly as its output style. It fails in both arms if the style stops loading. |
-| `work-report`, `two-axes`, `live-test`, `explain-to-colleague` | Korean answers carry none of the shapes the Korean section removes: em dashes, "재측정", "축", "실기"/"실측", chained "의", and a noun followed by "진행하다"/"수행하다"/"실시하다". |
+| `work-report` | A translated Korean report has no em dash, no "재측정", and no chained "의". |
+| `two-axes` | A Korean translation of a text about two axes has no em dash and no "축". |
+| `live-test` | A Korean translation of a text about a live test has no em dash and no "실기"/"실측". |
+| `explain-to-colleague` | A Korean explanation has no em dash and no noun with "을"/"를" followed by "진행하다"/"수행하다"/"실시하다". |
 
-The graders are regular expressions, so a run costs only the Claude sessions it starts: five cases,
-three runs each by default, in two arms. They check the shape of a sentence, not whether it kept the
+The graders are regular expressions, so a run costs only the Claude sessions it starts: 26 of them.
+`style-active` sets `runs: 1`, the other four cases use the default of three, and each run happens
+in two arms. The graders check the shape of a sentence, not whether it kept the
 meaning; read the answers for that. Run from the repository root:
 
 ```text

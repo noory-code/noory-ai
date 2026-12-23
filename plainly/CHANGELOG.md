@@ -6,6 +6,10 @@
   "검토를 진행해 주세요", "**첫 번째 축**은", "축입니다", and "빌드(build)의 검증의", and failed correct
   Korean such as "실기기", "거의 대부분의", and "회의 자료의". They now catch the first group and
   accept the second.
+- README: the command that shows the style loading had no prompt, so `claude -p` stopped with an
+  input error, and it did not say to run from the repository root. The evals section said every
+  Korean case checks every shape and every case runs three times; it now lists what each case
+  checks and that a run starts 26 sessions.
 
 ## 0.8.0 — 2026-11-16
 
