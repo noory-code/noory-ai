@@ -114,6 +114,7 @@ delete `.noory/evonest/` and its line in `.gitignore` from each project. Commits
   files that Git ignores (such as `.env`), and untracked files over 10 MB, and there is no copy of those.
 - **Git stays yours** — nothing is committed when the agent ran Git commands itself (a commit, another
   branch, `git stash pop`), and a run does not start during an unfinished merge or rebase.
+  An agent that runs `git stash apply` is not noticed: your changes would then be in the commit.
 - **Verify phase** — runs `verify.build` and `verify.test` after every change
 - **Auto-revert on failure** — if verification fails, changes are discarded; the log names a `git stash apply` command that brings them back until Git cleans up
 - **Lock file** — prevents concurrent runs from colliding
