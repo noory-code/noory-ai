@@ -52,6 +52,21 @@
   `package:flutter_design`, which does not exist, and the color frame named `AppColors`, which is not
   generated. They show the barrel file `pmf-init` generates, `SemanticColorPalette` and `ThemeColors`.
   Five samples and table rows paired a token with another token's size (`AppSpacing.base // 16dp` is 12dp).
+- `gen_dart.py`: the Flutter color schemes left out 19 of the 46 color roles the Pencil library defines
+  (`surfaceDim`, `surfaceBright`, the surface containers, `surfaceTint` and the `Fixed` roles), so Flutter
+  picked its own colors for them. All 46 are set, to the tones the library uses. This changes
+  `surfaceContainerHighest`, and `ThemeColors` has the container roles in place of `surfaceVariant`.
+- `hct_palette.py`: 11 `neutral` tones that the library's surface roles use were not calculated, so those
+  roles could not follow a new seed color. They are in the output, and in the generated Dart palette.
+- `hct_palette.py`: a seed with a missing digit, such as `#6750A`, gave the palette of another color with no
+  error. A seed that is not `#RRGGBB` stops the run with a message, and `#RGB` is accepted.
+- `gen_dart.py`: a missing or empty JSON file, or a missing palette variable, ended in a Python traceback,
+  and a missing `seed` came out as black. The run now stops and names what is missing. It also found no
+  variables at all when the first one had no value.
+- `gen_dart.py`: `--barrel "Bob's App"` wrote Dart that does not compile, `--barrel tokens` overwrote
+  `tokens.dart`, and `--out .` overwrote the barrel file with a broken one. The name may hold only lowercase
+  letters, digits and underscores. The header of a generated file names the skill that makes it again, not
+  a script path that your project does not have.
 
 ## 1.1.0 — 2026-07-12
 

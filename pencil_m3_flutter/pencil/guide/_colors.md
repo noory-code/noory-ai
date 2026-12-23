@@ -36,7 +36,8 @@ Layer 3 — Material Color Scheme      (AppTheme → colorScheme)
 
 **File**: `lib/src/semantic_color_palette.dart` → `SemanticColorPalette`
 
-Raw palette values. 6 hues × 13 tones = 78 constants.
+Raw palette values. 6 hues × 13 tones, plus 11 more neutral tones for the surface
+containers = 89 constants.
 
 ```dart
 // Never use these directly in UI code
