@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from evonest.core.data_root import has_data_root
+from evonest.core.process_manager import stop_on_signals
 
 _BACKLOG_ACTIONS = ["list", "add", "remove", "prune"]
 
@@ -214,8 +215,17 @@ def cli_main() -> None:
         parser.print_help()
         sys.exit(1)
 
+    stop_on_signals()
     try:
         _dispatch(args)
+    except KeyboardInterrupt:
+        print(
+            "\nStopped. If a plan was being executed, the unfinished edits are in the working "
+            "tree, and changes you had before the run are in the `evonest-checkpoint` entry of "
+            "`git stash list`.",
+            file=sys.stderr,
+        )
+        sys.exit(130)
     except (FileNotFoundError, PermissionError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)

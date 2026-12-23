@@ -134,6 +134,9 @@ All notable changes to Evonest are documented here.
   the background run and show the plan of a cautious one, instead of reporting a result right after
   the start. Missing settings and environment variables are listed in `docs/configuration.md`, and a
   test compares tool names, parameters, flags, and mutation names in the documents with the code.
+- Ctrl+C stops `evonest evolve` and the other commands at once, with their agent. Since the agent
+  got its own process group (above, not released yet), the first Ctrl+C did nothing until the phase
+  was over, and closing the terminal left the agent editing the project without Evonest.
 
 ## [1.2.1] — 2026-11-20
 

@@ -16,6 +16,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from types import FrameType
 
 logger = logging.getLogger("evonest")
 
@@ -86,6 +87,29 @@ def _run_in_own_group(
         process.wait()
         raise
     return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
+
+
+def stop_on_signals() -> None:
+    """Make Ctrl+C, a stop request, and a closed terminal raise, so that the agent is ended too.
+
+    The agent runs in a process group of its own, so the terminal's signals reach only Evonest.
+    `asyncio.run` answers the first Ctrl+C by cancelling its task, which does nothing while a phase
+    blocks, unless a handler is already installed. An ignored signal (`nohup`) stays ignored.
+    """
+    if signal.getsignal(signal.SIGINT) is signal.default_int_handler:
+        signal.signal(signal.SIGINT, _raise_interrupt)
+    for name in ("SIGTERM", "SIGHUP"):  # Windows has no SIGHUP
+        signum = getattr(signal, name, None)
+        if signum is not None and signal.getsignal(signum) is signal.SIG_DFL:
+            signal.signal(signum, _raise_exit)
+
+
+def _raise_interrupt(signum: int, frame: FrameType | None) -> None:
+    raise KeyboardInterrupt
+
+
+def _raise_exit(signum: int, frame: FrameType | None) -> None:
+    raise SystemExit(128 + signum)
 
 
 def _kill_tree(process: subprocess.Popen[str]) -> None:
