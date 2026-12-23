@@ -692,6 +692,7 @@ COMPOUND_WORDS = {"do", "done", "then", "fi", "case", "esac", "{", "}"}
 MKTEMP_RE = re.compile(r"\$\(mktemp(?: -[dqu]+| --directory)*\)")
 # Commands that print a name without a folder.
 NAME_OUTPUT_RE = re.compile(r"\$\((date|basename|whoami|hostname|uname|uuidgen)(?: [^()`]*)?\)")
+ARITHMETIC_RE = re.compile(r"\$\(\([^()]*\)\)")
 UNREAD_NAME = "\ue00f"  # stands for the `$` of a value that names its own variable
 SHELL_FOLDER_RE = re.compile(
     r"^(?P<name>[A-Za-z_]\w*)=(?:\$\(pwd\)|`pwd`|\$PWD(?!\w)|\$\{PWD\})(?=/|$)"
@@ -883,6 +884,7 @@ def _with_known_outputs(words: list[str]) -> list[str]:
     result: list[str] = []
     for word in _with_whole_substitutions(words):
         read = NAME_OUTPUT_RE.sub(lambda m: f"{UNREAD_NAME}{m.group(1)}", word)
+        read = ARITHMETIC_RE.sub(f"{UNREAD_NAME}date", read)  # a number is such a name too
         if ".." not in read:
             read = MKTEMP_RE.sub(lambda _m: f"{tempfile.gettempdir()}/mktemp", read)
         result.append(read)
@@ -978,7 +980,7 @@ def expand_variable_operand(operand: str, values: VariableValues) -> list[str]:
     text = operand
     if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
         text = text[1:-1]  # non-POSIX shlex keeps the quotes
-    if not SHELL_VARIABLE_RE.match(text):
+    if not SHELL_VARIABLE_RE.match(text) and not text.startswith(("/", "~", "../")):
         return [operand]
     forms = [""]
     as_written = False
@@ -1457,7 +1459,7 @@ class _TargetList:
         written = self._anchored(text, anchors)
         # A variable the hook cannot read may name the project from any folder, so its target
         # stays relative, which the callers read as a project path.
-        unread = SHELL_VARIABLE_RE.match(text) is not None
+        unread = re.match(r"\$\{?[A-Za-z_]", text) is not None
         expanded = [
             [form] if unread and form == text else self._anchored(form, anchors)
             for form in expand_variable_operand(text, values)
@@ -1516,8 +1518,9 @@ def _inner_command(name: str, raw_group: list[str]) -> tuple[str, list[str]]:
         if not skip or skip >= len(group):
             break
         del group[:skip]
-    while len(group) > 1 and group[-1] == ")":
-        group.pop()  # the end of a subshell: `( cp a b )`
+    if ")" in group[1:]:
+        # The end of a subshell: `( cp a b ) 2>/dev/null`. Only redirections may follow it.
+        del group[group.index(")", 1) :]
     head = _restore_sentinels(group[0])
     if len(group) == len(raw_group) and not head.startswith("("):
         return name, raw_group

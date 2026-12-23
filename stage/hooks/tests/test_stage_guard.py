@@ -3088,6 +3088,26 @@ class StageGuardTest(unittest.TestCase):
                     f'( S=lib; cp {scratch}/a.txt "$S/a.py" )',
                     "Scope boundary crossed: lib/a.py.",
                 ),
+                "a copy in a subshell whose output is redirected": (
+                    f'( S=lib; cp {scratch}/a.txt "$S/a.py" ) 2>/dev/null',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a copy in a subshell that feeds a pipe": (
+                    "( true; cp a.txt lib/a.py ) 2>&1 | tail",
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a trimmed variable after a cd": (
+                    f'S={root}/lib; cd {scratch}; echo x > "${{S%/}}/a.py"',
+                    "Scope boundary crossed: ${S%/}/a.py.",
+                ),
+                "a number in a name in an outside folder": (
+                    f'cd {scratch}; n=$((1+2)); echo x > "$n.txt"',
+                    "",
+                ),
+                "listed names in a folder above the project": (
+                    f"for f in a b; do ls > {root.parent}/$f.txt; done",
+                    "",
+                ),
                 "an edit in a subshell that is one command": (
                     "( sed -i s/x/y/ lib/a.py )",
                     "Scope boundary crossed: lib/a.py.",
