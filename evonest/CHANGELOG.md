@@ -36,6 +36,17 @@ All notable changes to Evonest are documented here.
 - `evonest backlog` lists the item ids that `remove` needs, and `remove` with an unknown id says so
   instead of answering "Removed item".
 - Pruning no longer drops a completed item of the first cycle before it is 20 cycles old.
+- Meta-observe and scout answers with a second code block, no code fence, or a code fence inside a
+  string are read instead of dropped, and one with wrong JSON types no longer ends the run with a
+  traceback that the next run hits again. A single `auto_stimuli` string no longer becomes one
+  stimulus per letter.
+- Scout no longer drops new findings as duplicates because the model reused an id. The prompt's
+  example id alone reduced a whole answer to its first finding. The already-reported list now
+  carries the titles, not only hashes.
+- The id of a generated persona is reduced to letters, digits, `_`, and `-`. An id with spaces made
+  the branch of `"code_output": "pr"` fail, which committed to the current branch instead.
+- `--adversarial-id` runs a challenge that the config disables, as `--persona-id` already did, and
+  the log says when a forced id does not exist.
 - `evonest status`, `progress`, and `history` no longer print `Last run: None`, `Adversarial: None`,
   and `Change: None`.
 

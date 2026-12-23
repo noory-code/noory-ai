@@ -10,12 +10,12 @@ Results are cached in .noory/evonest/scout.json to prevent duplicate injection.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from importlib import resources
 from typing import Any
 
 from evonest.core.config import EvonestConfig
+from evonest.core.model_output import as_list, as_text, extract_json_object
 from evonest.core.state import ProjectState
 
 
@@ -43,17 +43,16 @@ def build_scout_prompt(state: ProjectState) -> str:
     # Include already-seen finding IDs so Claude can avoid re-reporting them
     scout_cache = state.read_scout()
     seen_findings = scout_cache.get("findings", [])
-    seen_ids = [f["id"] for f in seen_findings if f.get("id")]
+    seen = [f"- {f['id']}: {f.get('title', '')}" for f in seen_findings if f.get("id")]
 
     parts = [template]
 
     if identity:
         parts.append(f"\n---\n\n## Project Identity\n\n{identity}")
 
-    if seen_ids:
+    if seen:
         parts.append(
-            "\n---\n\n## Already Reported Findings (do not repeat)\n\n"
-            + "\n".join(f"- {fid}" for fid in seen_ids[-50:])
+            "\n---\n\n## Already Reported Findings (do not repeat)\n\n" + "\n".join(seen[-50:])
         )
 
     return "\n".join(parts)
@@ -61,20 +60,22 @@ def build_scout_prompt(state: ProjectState) -> str:
 
 def parse_scout_json(output: str) -> dict | None:  # type: ignore[type-arg]
     """Extract JSON from scout output (inside ```json ... ``` block)."""
-    match = re.search(r"```json\s*\n(.*?)```", output, re.DOTALL)
-    if not match:
-        return None
-    try:
-        data: dict = json.loads(match.group(1))  # type: ignore[type-arg]
-        return data
-    except (json.JSONDecodeError, ValueError):
-        return None
+    return extract_json_object(output, ("findings",))
 
 
 def _make_finding_id(title: str, source_url: str = "") -> str:
     """Generate a stable short ID from title + source_url."""
     raw = f"{title}|{source_url}"
     return hashlib.md5(raw.encode()).hexdigest()[:12]
+
+
+def _relevance(value: Any) -> float:
+    """Read a 1-10 score the model wrote as 8, "8" or "8/10". 0 if there is none."""
+    match = re.search(r"\d+(?:\.\d+)?", as_text(value))
+    if not match:
+        return 0
+    score = float(match.group())
+    return int(score) if score.is_integer() else score
 
 
 def apply_scout_results(
@@ -99,30 +100,31 @@ def apply_scout_results(
         state.log("  Scout: JSON parse failed, skipping application")
         return result
 
-    findings = scout_json.get("findings", [])
+    findings = [f for f in as_list(scout_json.get("findings")) if isinstance(f, dict)]
     if not findings:
         return result
 
     # Load existing cache
     cache = state.read_scout()
     existing_findings = cache.get("findings", [])
-    existing_ids = {f["id"] for f in existing_findings if f.get("id")}
+    # The model's own ids are no key: it copies the placeholder of the prompt's example,
+    # or counts from "finding-1" in every run. Only ids generated here identify a finding.
+    existing_ids = {
+        _make_finding_id(f.get("title", ""), f.get("source_url", "")) for f in existing_findings
+    }
 
     result["findings_found"] = len(findings)
 
     for finding in findings:
-        title = finding.get("title", "")
-        source_url = finding.get("source_url", "")
-        relevance = finding.get("relevance_score", 0)
-        summary = finding.get("summary", "")
-        mutation_direction = finding.get("mutation_direction", "")
+        title = as_text(finding.get("title"))
+        source_url = as_text(finding.get("source_url"))
+        relevance = _relevance(finding.get("relevance_score"))
+        summary = as_text(finding.get("summary"))
+        mutation_direction = as_text(finding.get("mutation_direction"))
 
-        # Generate stable ID
-        fid = finding.get("id") or _make_finding_id(title, source_url)
-        finding["id"] = fid
-
-        # Skip duplicates
-        if fid in existing_ids:
+        # Skip duplicates: the same title and URL, or an id from the already-reported list
+        fid = _make_finding_id(title, source_url)
+        if fid in existing_ids or as_text(finding.get("id")) in existing_ids:
             result["findings_skipped_duplicate"] += 1
             continue
 
@@ -152,6 +154,7 @@ def apply_scout_results(
             finding["injected_cycle"] = current_cycle
             result["findings_injected"] += 1
 
+        finding.update(id=fid, title=title, source_url=source_url)
         existing_findings.append(finding)
         existing_ids.add(fid)
 

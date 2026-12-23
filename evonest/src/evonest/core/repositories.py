@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from evonest.core.model_output import as_list, as_text
 from evonest.core.paths import EvonestPaths
 
 logger = logging.getLogger("evonest")
@@ -230,7 +231,13 @@ class AdviceRepository:
 
     def read(self) -> dict[str, Any]:
         data = _read_json(self._paths.advice_path)
-        return data if isinstance(data, dict) else {}
+        if not isinstance(data, dict):
+            return {}
+        # The file holds what the model wrote; the observe prompt joins these as strings
+        for key in ("untapped_areas", "diminishing_returns"):
+            if key in data:
+                data[key] = [as_text(v) for v in as_list(data[key])]
+        return data
 
     def write(self, data: dict[str, Any]) -> None:
         _write_json(self._paths.advice_path, data)
