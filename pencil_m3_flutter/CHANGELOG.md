@@ -8,6 +8,8 @@
   for a release branch failed on this plugin (`W-00000462`, DE-00000117).
 - Pause development. No new features or releases are planned; the plugin stays installable and
   its code stays in the repository.
+- `lib/src/semantic_color_palette.dart`: `tertiary95` was `#FEFFD4`, a greenish yellow; the Pencil
+  library has `#FFEFD4`. High-contrast light and dark themes use this tone.
 
 ## 1.1.0 — 2026-07-12
 
