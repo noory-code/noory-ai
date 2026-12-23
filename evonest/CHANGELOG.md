@@ -14,6 +14,14 @@ All notable changes to Evonest are documented here.
   repository `CLAUDE.md` gives for a release branch failed on this plugin (`W-00000462`,
   DE-00000117).
 
+### Fixed
+
+- Two runs started at the same moment no longer both get the project lock. The lock was a check
+  followed by a write, and in a test with four simultaneous starts all four ran on the same working
+  tree. It is now an operating system lock, which the system also drops when a run dies: a crashed
+  run whose PID went to another program used to block every later run until the lock file was
+  deleted by hand, and on Windows the check itself sent Ctrl+C to the process with that PID.
+
 ## [1.2.1] — 2026-11-20
 
 ### Fixed
