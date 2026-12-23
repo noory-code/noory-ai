@@ -84,6 +84,7 @@ decision_refs:
 - 2026-12-24 열여덟째 시도의 닫기 리뷰는 놓치는 쓰기를 새로 찾지 못했다(이미 적어 둔 한계 하나만 다시 봤다). 대신 `for d in build dist; do rm -rf "$d/"; done` 를 `.stage` 삭제로 잘못 막고, 밖의 파일만 도는 반복문을 알린다고 짚어 반려했다. 열아홉째 시도(d7d718bb)는 반복문의 변수를 그 반복문 안에서는 비어 있지 않은 값으로 읽는다. 삭제 명령 10,000개의 답을 다시 견줬고 main 이 막던 것 가운데 풀린 것은 0개, 새로 막는 것은 1,019개다. 글에 `.stage` 가 없는 13개는 모두 프로젝트 폴더를 변수에 넣는 줄이 있다. 쓰기는 8,000개에서 알리지 않게 된 79개를 bash 로 돌렸고 프로젝트에 쓴 것은 없었다.
 - 2026-12-24 바로잡음: 열여덟째 커밋(02952cf9)의 보고에 "서브셸 안의 다른 삭제 넷을 보는 테스트"를 넣었다고 적었는데 그 커밋에는 들어 있지 않았다. 그 테스트는 열아홉째 커밋에 일곱 개로 넣었고, 고치기 전 코드에서 실패하는 것을 확인했다.
 - 2026-12-24 열아홉째 시도의 닫기 리뷰는 넷을 짚었다. 갈래 뒤의 `: "${OUT:=lib}"` 와, 비어 있을 수 있는 변수 뒤에 프로젝트 절대 경로가 붙은 쓰기를 놓쳤다. `(cd lib && find . -name '*.o' -delete)` 를 `.stage` 삭제로 잘못 막았다. 여러 폴더에 걸친 패턴을 도는 반복문에서 훅이 몇 초 걸렸다. 스무째 시도(c96ac93a)가 넷을 고쳤다. 괄호로 연 셸 안의 `cd` 는 그 안에서만 옮긴 것으로 읽는다. 그래서 `( cd lib; rm -rf .stage )` 는 이제 통과한다. lib/.stage 를 지우는 명령이고, main 도 괄호가 없으면 통과시킨다. 삭제 명령 10,000개에서 새로 통과하는 것은 71개이고, 괄호 안을 따로 판정하게 하면 main 도 71개를 모두 통과시킨다. 쓰기는 12,000개에서 알리지 않게 된 196개를 bash 로 돌렸고 프로젝트에 쓴 것은 없었다.
+- 2026-12-24 스무째 시도의 닫기 리뷰는 괄호 안 셸의 `cd` 를 따라가던 방식이 새로 낸 구멍을 짚었다. `(cd /tmp/o && make) > build.log` 의 리다이렉트를 밖의 폴더에서 판정했고, 괄호가 겹치거나 따옴표 안에 괄호가 있으면 그 뒤의 명령까지 놓쳤다. 스물한째 시도(9f5f0491)는 그 방식을 걷어냈다. 괄호가 있는 명령을 괄호 없는 글 여럿으로 떼어 따로 판정한다. `a; (b; c) > d` 는 `a; : > d` 와 `a; b; c` 다. 삭제 명령 10,000개에서 새로 통과하는 55개는, 떼어 낸 글을 주면 main 도 모두 통과시킨다. 쓰기는 16,000개에서 알리지 않게 된 237개를 bash 로 돌렸고 프로젝트에 쓴 것은 없었다.
 
 
 ## Verification
@@ -129,3 +130,6 @@ decision_refs:
 - Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
 
 - Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
+
+- Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
+- Reviewer traces at close 2026-12-23: ignored files written 3 (stage/hooks/__pycache__/stage_guard.cpython-313.pyc, stage/hooks/__pycache__/stage_shell.cpython-313.pyc, stage/hooks/tests/__pycache__/test_stage_guard.cpython-313.pyc)
