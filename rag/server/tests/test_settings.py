@@ -34,8 +34,8 @@ def test_save_load_roundtrip(tmp_path: Path) -> None:
     assert loaded.embedding.dim == DEFAULT_EMBED_DIM
 
 
-def test_load_missing_raises(tmp_path: Path) -> None:
-    with pytest.raises(SettingsError):
+def test_load_missing_names_the_setup_command(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError, match="settings not found.*/rag:init-rag"):
         load(tmp_path / "nope.json")
 
 
@@ -70,6 +70,26 @@ def test_load_reads_an_expand_depth_saved_above_the_limit_as_the_limit(tmp_path:
     file = tmp_path / "settings.json"
     file.write_text(json.dumps({"graph": {"expand_depth": 9}}), encoding="utf-8")
     assert load(file).graph.expand_depth == 4
+
+
+def test_unknown_fields_are_refused_by_name_when_written() -> None:
+    """Dropping them in silence loses, for example, an exclusion."""
+    with pytest.raises(SettingsError) as e:
+        validate_dict(
+            {
+                "sources": [{"path": "docs/"}, {"path": "notes/", "excludes": ["**/draft*"]}],
+                "graph": {"depth": 2},
+                "sorces": [],
+            }
+        )
+    for name in ("sorces", "graph.depth", "sources[1].excludes"):
+        assert name in str(e.value)
+
+
+def test_unknown_fields_in_an_existing_file_do_not_stop_the_load(tmp_path: Path) -> None:
+    file = tmp_path / "settings.json"
+    file.write_text(json.dumps({"note": "x", "graph": {"depth": 2}}), encoding="utf-8")
+    assert validate_dict(load(file).to_dict()) == load(file)
 
 
 def test_load_corrupt_json(tmp_path: Path) -> None:

@@ -77,6 +77,12 @@ setting is needed. While the plugin is enabled, Claude Code uses this style in p
 /plugin disable plainly@noory-ai
 ```
 
+To turn it on again:
+
+```text
+/plugin enable plainly@noory-ai
+```
+
 A change applies to the next session. Claude Code disables output styles in safe mode, and Plainly
 does nothing there.
 
@@ -94,7 +100,8 @@ spelling.
 
 `output-styles/plainly.md` is the whole plugin. Edit it directly; nothing is generated.
 
-Run the tests from the `plainly/` package directory:
+Run the tests from the `plainly/` directory in a clone of the repository. They also read the
+marketplace file above it, which the installed copy does not have:
 
 ```text
 python3 -m unittest discover -s tests -q

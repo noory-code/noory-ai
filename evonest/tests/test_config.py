@@ -317,3 +317,196 @@ def test_load_with_path_traversal(tmp_path: Path) -> None:
     malicious_path = tmp_path / ".." / ".." / ".." / "etc" / "passwd"
     with pytest.raises(FileNotFoundError):
         EvonestConfig.load(malicious_path)
+
+
+# ── what a saved or hand-edited file resolves to ────────
+
+
+def _config_path(project: Path) -> Path:
+    return project / ".noory" / "evonest" / "config.json"
+
+
+def _edit(project: Path, **settings: object) -> None:
+    path = _config_path(project)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**data, **settings}), encoding="utf-8")
+
+
+def test_set_active_level_takes_effect(tmp_project: Path) -> None:
+    """The documented `config --set active_level deep` used to keep running sonnet."""
+    config = EvonestConfig.load(tmp_project)
+    config.set("active_level", "deep")
+    assert config.model == "opus"
+    config.save()
+
+    reloaded = EvonestConfig.load(tmp_project)
+    assert (reloaded.model, reloaded.observe_mode) == ("opus", "deep")
+    assert reloaded.max_turns.plan == 20
+
+
+def test_set_active_level_replaces_presets_an_earlier_save_wrote(tmp_project: Path) -> None:
+    """Earlier versions wrote every resolved value, which then overrode the new level."""
+    _config_path(tmp_project).write_text(EvonestConfig().to_json(), encoding="utf-8")
+    config = EvonestConfig.load(tmp_project)
+    config.set("active_level", "deep")
+    config.save()
+    assert EvonestConfig.load(tmp_project).model == "opus"
+    assert EvonestConfig.load(tmp_project).max_turns.execute == 35
+
+
+@pytest.mark.parametrize("order", [("model", "active_level"), ("active_level", "model")])
+def test_set_level_keeps_an_explicit_model(tmp_project: Path, order: tuple[str, str]) -> None:
+    values = {"model": "sonnet", "active_level": "deep"}
+    config = EvonestConfig.load(tmp_project)
+    for key in order:
+        config.set(key, values[key])
+    config.save()
+
+    reloaded = EvonestConfig.load(tmp_project)
+    assert (reloaded.model, reloaded.observe_mode) == ("sonnet", "deep")
+
+
+def test_level_preset_applies_its_max_turns(tmp_project: Path) -> None:
+    """The template's copy of the standard turns used to override every other level."""
+    _edit(tmp_project, active_level="deep")
+    assert EvonestConfig.load(tmp_project).max_turns.plan == 20
+
+
+def test_save_writes_only_the_projects_own_settings(tmp_project: Path) -> None:
+    _edit(tmp_project, my_note="keep me")
+    before = json.loads(_config_path(tmp_project).read_text(encoding="utf-8"))
+    config = EvonestConfig.load(tmp_project, max_cycles_per_run=9)
+    config.set("language", "korean")
+    config.save()
+
+    after = json.loads(_config_path(tmp_project).read_text(encoding="utf-8"))
+    assert after == {**before, "language": "korean"}
+
+
+def test_save_keeps_a_copy_of_the_comments(tmp_project: Path) -> None:
+    path = _config_path(tmp_project)
+    path.write_text('{\n  // why deep\n  "active_level": "deep"\n}\n', encoding="utf-8")
+    config = EvonestConfig.load(tmp_project)
+    config.set("language", "korean")
+    config.save()
+
+    backup = path.with_name("config.json.bak")
+    assert "// why deep" in backup.read_text(encoding="utf-8")
+    # A later save has no comments to lose and leaves the copy alone
+    config.save()
+    assert "// why deep" in backup.read_text(encoding="utf-8")
+
+
+def test_double_slash_inside_a_string_is_not_a_comment(tmp_project: Path) -> None:
+    path = _config_path(tmp_project)
+    text = '{"verify": {"test": "curl \\"http://localhost/a\\""} // check\n}'
+    path.write_text(text, encoding="utf-8")
+    assert EvonestConfig.load(tmp_project).verify.test == 'curl "http://localhost/a"'
+
+
+def test_load_file_with_bom(tmp_project: Path) -> None:
+    """Notepad and PowerShell 5 write a byte order mark."""
+    path = _config_path(tmp_project)
+    path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+    assert EvonestConfig.load(tmp_project).model == "sonnet"
+
+
+def test_section_dict_changes_only_the_entries_it_names(tmp_project: Path) -> None:
+    """evonest_config(settings={"verify": {"build": …}}) used to erase verify.test."""
+    config = EvonestConfig.load(tmp_project)
+    config.set("verify.test", "pytest")
+    config.set("personas.architect", False)
+    config.set("verify", {"build": "make"})
+    config.set("personas", {"contrarian": False})
+    config.save()
+
+    reloaded = EvonestConfig.load(tmp_project)
+    assert (reloaded.verify.build, reloaded.verify.test) == ("make", "pytest")
+    assert sorted(reloaded.disabled_persona_ids) == ["architect", "contrarian"]
+
+
+def test_verify_command_can_be_unset(tmp_project: Path) -> None:
+    config = EvonestConfig.load(tmp_project)
+    config.set("verify.test", "pytest")
+    config.set("verify.test", "null")
+    assert config.verify.test is None
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("active_level", "depe"),
+        ("code_output", "PR"),
+        ("observe_mode", "fast"),
+        ("max_cycles_per_run", "0"),
+        ("max_cycles_per_run", "many"),
+        ("scout_enabled", "maybe"),
+        ("verify", "pytest"),
+        ("verify.lint", "ruff"),
+        ("save", "x"),
+        ("disabled_persona_ids", "x"),
+    ],
+)
+def test_set_rejects_what_would_break_the_next_load(
+    tmp_project: Path, key: str, value: str
+) -> None:
+    with pytest.raises(ValueError):
+        EvonestConfig.load(tmp_project).set(key, value)
+
+
+def test_strings_for_booleans_in_the_file(tmp_project: Path) -> None:
+    """ "false" is a non-empty string, which used to mean enabled."""
+    _edit(tmp_project, scout_enabled="false", personas={"architect": "false"})
+    config = EvonestConfig.load(tmp_project)
+    assert config.scout_enabled is False
+    assert config.disabled_persona_ids == ["architect"]
+
+
+def test_null_in_the_file_means_the_default(tmp_project: Path) -> None:
+    _edit(tmp_project, verify=None, max_turns=None, language=None, model=None, active_level=None)
+    config = EvonestConfig.load(tmp_project)
+    assert config.verify.test is None
+    assert (config.language, config.model, config.max_turns.plan) == ("english", "sonnet", 15)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"verify": {"build": False, "test": False}},
+        {"personas": {"architect": None}},
+        {"personas": {"_comment": "business personas are off", "//": "see the docs"}},
+    ],
+)
+def test_file_that_1_2_1_loaded_still_loads(tmp_project: Path, data: dict[str, object]) -> None:
+    _edit(tmp_project, **data)
+
+    cfg = EvonestConfig.load(tmp_project)
+
+    assert (cfg.verify.build, cfg.verify.test) == (None, None)
+    assert cfg.disabled_persona_ids == []
+
+
+@pytest.mark.parametrize("text", ["{", "[]"])
+def test_unreadable_config_names_the_file(tmp_project: Path, text: str) -> None:
+    _config_path(tmp_project).write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match="config.json"):
+        EvonestConfig.load(tmp_project)
+
+
+def test_code_output_other_than_commit_or_pr_is_an_error(tmp_project: Path) -> None:
+    """ "PR" used to be taken as "commit" and wrote to the current branch."""
+    _edit(tmp_project, code_output="PR")
+    with pytest.raises(ValueError, match="code_output"):
+        EvonestConfig.load(tmp_project)
+
+
+def test_save_keeps_a_change_made_since_the_load(tmp_project: Path) -> None:
+    """Someone edits verify.test while `evonest config --set` or the MCP server has the file."""
+    config = EvonestConfig.load(tmp_project)
+    _edit(tmp_project, verify={"build": None, "test": "go test ./..."})
+    config.set("active_level", "deep")
+    config.save()
+
+    saved = EvonestConfig.load(tmp_project)
+    assert saved.verify.test == "go test ./..."
+    assert (saved.active_level, saved.model) == ("deep", "opus")

@@ -18,7 +18,8 @@ Find recent, high-quality external signals that could guide the project's evolut
 
 2. **Search for recent developments** (focus on the last 6 months):
    - Use `WebFetch` to check release pages, changelogs, or official docs
-   - Use `Bash` to check installed package versions if helpful
+   - Use `Read`, `Glob`, and `Grep` on the dependency manifests and lockfiles to see which
+     versions the project uses
    - Target: changes that directly affect THIS project
 
 3. **Score each finding** against project alignment (1-10):
@@ -46,23 +47,23 @@ Respond with a JSON object:
 
 ```json
 {
-  "keywords_used": ["fastmcp", "mcp protocol", "python mcp"],
+  "keywords_used": ["<framework>", "<database driver>", "<runtime version>"],
   "findings": [
     {
       "id": "auto-generated-or-leave-empty",
-      "title": "FastMCP 0.4 released with breaking API change",
+      "title": "<framework> 4.0 released with breaking API change",
       "source_url": "https://github.com/...",
       "relevance_score": 8,
-      "summary": "FastMCP 0.4 changes how tools are registered. The @mcp.tool() decorator now requires explicit type annotations.",
-      "mutation_direction": "Update tool registration code in tools/ to add explicit return type annotations"
+      "summary": "<framework> 4.0 changes how routes are registered. Handlers without an explicit method are now rejected at startup.",
+      "mutation_direction": "Name the method in every route registration before upgrading"
     },
     {
       "id": "auto-generated-or-leave-empty",
-      "title": "Python 3.12 deprecates X",
-      "source_url": "https://docs.python.org/...",
+      "title": "<runtime> 22 deprecates X",
+      "source_url": "https://...",
       "relevance_score": 5,
-      "summary": "Python 3.12 deprecates the `distutils` module. Not a current issue but will affect 3.13+.",
-      "mutation_direction": "Add a note to track this for future Python version upgrades"
+      "summary": "<runtime> 22 deprecates X and the next major version removes it. Not a current issue for this project.",
+      "mutation_direction": "Replace the uses of X before the next runtime upgrade"
     }
   ]
 }

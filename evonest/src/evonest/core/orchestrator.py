@@ -6,10 +6,10 @@ for each cycle. Tracks progress, archives history, handles git checkpoints.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import subprocess
 import time
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -17,37 +17,23 @@ from typing import Any
 from evonest.core import claude_runner
 from evonest.core.backlog import prune
 from evonest.core.config import EvonestConfig
+from evonest.core.delivery import Delivery, apply_plan
 from evonest.core.lock import EvonestLock
 from evonest.core.meta_observe import apply_meta_results, build_meta_prompt, should_run_meta
-from evonest.core.mutations import select_mutation
-from evonest.core.notify import notify
-from evonest.core.phases import (
-    _gather_static_context,
-    run_execute,
-    run_observe,
-    run_plan,
-    run_verify,
+from evonest.core.mutations import (
+    load_adversarials,
+    load_personas,
+    select_mutation,
+    unknown_name,
 )
+from evonest.core.notify import notify
+from evonest.core.phases import _gather_static_context, run_observe, run_plan
 from evonest.core.progress import recalculate_weights, update_progress
-from evonest.core.scout import apply_scout_results, build_scout_prompt, should_run_scout
+from evonest.core.scout import run_scout, should_run_scout
 from evonest.core.state import ProjectState
+from evonest.core.worktree import repository_problem
 
 logger = logging.getLogger("evonest")
-
-
-@dataclass
-class CycleResult:
-    """Result from a single evolution cycle."""
-
-    cycle_num: int
-    success: bool
-    persona_id: str
-    persona_name: str
-    adversarial_id: str | None
-    duration_seconds: int
-    commit_message: str
-    changed_files: list[str]
-    skipped_reason: str | None = None
 
 
 async def run_analyze(
@@ -65,75 +51,41 @@ async def run_analyze(
     No backlog storage: every improvement item becomes a proposal.
     Returns a summary string.
     """
-    config = EvonestConfig.load(project)
-    if level is not None:
-        config.active_level = level
-        config._apply_level(level)
-    if observe_mode is not None:
-        config.observe_mode = observe_mode
-
+    config = _config_for_run(project, level, observe_mode)
     state = ProjectState(project)
+    if problem := unknown_name(state, persona_id, adversarial_id, group):
+        return f"Error: {problem}"
     state.ensure_dirs()
 
-    file_count = _count_source_files(project)
-    config.max_turns.observe = max(
-        config.observe_turns_min_quick,
-        int(file_count * config.observe_turns_quick_ratio),
-    )
-    config.max_turns.observe_deep = max(
-        config.observe_turns_min_deep,
-        int(file_count * config.observe_turns_deep_ratio),
-    )
-
-    # Build persona sweep queue if --all-personas requested
-    persona_queue: list[str] | None = None
-    if all_personas:
-        from evonest.core.mutations import load_personas
-
-        persona_queue = [p["id"] for p in load_personas(state)]
-
-    total = len(persona_queue) if persona_queue is not None else 1
+    # One run for each persona, or one with the requested or a random persona
+    persona_queue = [p["id"] for p in load_personas(state)] if all_personas else [persona_id]
+    total = len(persona_queue)
     saved_total = 0
+    failures: list[str] = []
 
     state.log(f"Evonest analyze starting ({total} persona(s))")
 
     # Gather static context once — shared across all personas to avoid redundant LLM tool calls
-    static_context = _gather_static_context(project, config)
+    static_context = _gather_static_context(project)
     if static_context:
         state.log(f"  [Analyze] Static context gathered ({len(static_context)} chars)")
 
     with EvonestLock(state.lock_path):
-        for i in range(total):
-            effective_persona_id = persona_queue[i] if persona_queue is not None else persona_id
-
+        for i, forced_persona_id in enumerate(persona_queue, 1):
             mutation = select_mutation(
                 state,
                 config.adversarial_probability,
                 config,
-                persona_id=effective_persona_id,
+                persona_id=forced_persona_id,
                 adversarial_id=adversarial_id,
                 group=group,
             )
-
-            progress = state.read_progress()
-            total_so_far = progress.get("total_cycles", 0)
-            if config.observe_mode == "deep":
-                deep_observe = True
-            elif config.observe_mode == "quick":
-                deep_observe = False
-            else:
-                deep_observe = (
-                    config.deep_cycle_interval > 0
-                    and total_so_far > 0
-                    and total_so_far % config.deep_cycle_interval == 0
-                )
-
-            state.log(f"  [Analyze {i + 1}/{total}] persona={mutation['persona_name']}")
+            state.log(f"  [Analyze {i}/{total}] persona={mutation['persona_name']}")
             result = run_observe(
                 state,
                 config,
                 mutation,
-                deep=deep_observe,
+                deep=_is_deep(state, config),
                 analyze_mode=True,
                 static_context=static_context,
             )
@@ -145,8 +97,18 @@ async def run_analyze(
             else:
                 stderr_detail = f" stderr: {result.stderr[:200]}" if result.stderr else ""
                 state.log(f"  [Analyze] Observe failed.{stderr_detail}")
+                failures.append(result.stderr.strip()[-200:] or "no output")
+                # The next persona, or the next run, still needs what this one was given.
+                state.stimuli.restore()
+                state.decisions.restore()
 
-    summary = f"Analyze complete: {saved_total} proposals saved from {total} persona(s)"
+    summary = f"{saved_total} proposals saved from {total} persona(s)"
+    if failures and len(failures) == total:
+        summary = f"Error: Observe failed: {failures[-1]}\n{summary}"
+    else:
+        summary = f"Analyze complete: {summary}"
+        if failures:
+            summary += f"\n{len(failures)} persona(s) failed. The last one: {failures[-1]}"
     state.log(summary)
     return summary
 
@@ -180,22 +142,25 @@ async def run_cycles(
     if resume is True:
         return await _resume_cautious(project)
 
-    if resume is False and _has_pending(project):
+    if resume is False:
+        if not _has_pending(project):
+            return "No paused cautious session found."
         state_tmp = ProjectState(project)
         state_tmp.clear_pending()
         return "Cautious evolve cancelled. No changes made."
 
+    config = _config_for_run(project, level, observe_mode)
+
     # Deprecate --dry-run: redirect to run_analyze
-    if dry_run:
+    if dry_run or config.dry_run:
         import warnings
 
         warnings.warn(
-            "--dry-run is deprecated. Use `evonest analyze` instead.",
+            "dry_run is deprecated. Use `evonest analyze` instead.",
             DeprecationWarning,
             stacklevel=2,
         )
-        _state_dep = ProjectState(project)
-        _state_dep.log("WARNING: --dry-run is deprecated. Redirecting to analyze mode.")
+        ProjectState(project).log("WARNING: dry_run is deprecated. Redirecting to analyze mode.")
         return await run_analyze(
             project=project,
             persona_id=persona_id,
@@ -203,85 +168,66 @@ async def run_cycles(
             group=group,
             all_personas=all_personas,
             observe_mode=observe_mode,
+            level=level,
         )
-    config = EvonestConfig.load(project, dry_run=dry_run)
-    if level is not None:
-        config.active_level = level
-        config._apply_level(level)
+    if problem := repository_problem(ProjectState(project).project):
+        return f"Error: {problem}"
     if cycles is not None:
+        if cycles < 1:
+            return f"Error: cycles must be 1 or more, got {cycles}"
         config.max_cycles_per_run = cycles
-    if observe_mode is not None:
-        config.observe_mode = observe_mode
 
     state = ProjectState(project)
+    if problem := unknown_name(state, persona_id, adversarial_id, group):
+        return f"Error: {problem}"
     state.ensure_dirs()
-    proj_name = Path(project).name
 
-    # Dynamically compute observe max_turns based on project file count
-    # Use git ls-files to respect .gitignore (excludes .venv, node_modules, etc.)
-    file_count = _count_source_files(project)
-    config.max_turns.observe = max(
-        config.observe_turns_min_quick,
-        int(file_count * config.observe_turns_quick_ratio),
+    # One cycle for each persona, or each cycle with the requested or a random persona
+    persona_queue = (
+        [p["id"] for p in load_personas(state)]
+        if all_personas
+        else [persona_id] * config.max_cycles_per_run
     )
-    config.max_turns.observe_deep = max(
-        config.observe_turns_min_deep,
-        int(file_count * config.observe_turns_deep_ratio),
-    )
-
-    # Build persona sweep queue if --all-personas requested
-    persona_queue: list[str] | None = None
-    if all_personas:
-        from evonest.core.mutations import load_personas
-
-        _state_tmp = ProjectState(project)
-        persona_queue = [p["id"] for p in load_personas(_state_tmp)]
-        config.max_cycles_per_run = len(persona_queue)
-
-    total_cycles = config.max_cycles_per_run
+    total_cycles = len(persona_queue)
     completed = 0
-    results: list[CycleResult] = []
+    notes: list[str] = []
+    failures: list[str] = []  # why each failed cycle did
+    unchanged = 0
 
-    state.log(
-        f"Evonest starting ({total_cycles} cycles, model={config.model}, "
-        f"dry_run={config.dry_run}, files={file_count})"
-    )
+    state.log(f"Evonest starting ({total_cycles} cycles, model={config.model})")
 
     proj_name = Path(project).resolve().name
 
     # Gather static context once — reused across all cycles/personas
-    static_context = _gather_static_context(project, config)
+    static_context = _gather_static_context(project)
     if static_context:
         state.log(f"  Static context gathered ({len(static_context)} chars)")
 
     with EvonestLock(state.lock_path):
-        for cycle in range(1, total_cycles + 1):
+        for cycle, forced_persona_id in enumerate(persona_queue, 1):
             state.log(f"=== Cycle {cycle}/{total_cycles} ===")
             cycle_start = time.time()
 
             # --- Meta-observe check ---
-            if not no_meta and not config.dry_run:
+            if not no_meta:
                 progress = state.read_progress()
                 if should_run_meta(progress, config):
                     state.log("  [META] Running meta-observe...")
                     _run_meta_observe(state, config)
 
             # --- Scout check (external search) ---
-            if not no_scout and not config.dry_run:
+            if not no_scout:
                 progress = state.read_progress()
                 if should_run_scout(progress, config):
                     state.log("  [SCOUT] Running external scout...")
                     _run_scout(state, config)
 
             # --- Select mutation ---
-            effective_persona_id = (
-                persona_queue[cycle - 1] if persona_queue is not None else persona_id
-            )
             mutation = select_mutation(
                 state,
                 config.adversarial_probability,
                 config,
-                persona_id=effective_persona_id,
+                persona_id=forced_persona_id,
                 adversarial_id=adversarial_id,
                 group=group,
             )
@@ -292,18 +238,7 @@ async def run_cycles(
             )
 
             # --- Phase 1: Observe ---
-            progress = state.read_progress()
-            total_so_far = progress.get("total_cycles", 0)
-            if config.observe_mode == "deep":
-                deep_observe = True
-            elif config.observe_mode == "quick":
-                deep_observe = False
-            else:  # "auto"
-                deep_observe = (
-                    config.deep_cycle_interval > 0
-                    and total_so_far > 0
-                    and total_so_far % config.deep_cycle_interval == 0
-                )
+            deep_observe = _is_deep(state, config)
             observe_turns = (
                 config.max_turns.observe_deep if deep_observe else config.max_turns.observe
             )
@@ -322,10 +257,13 @@ async def run_cycles(
                 )
                 state.log(f"  ERROR: Observe produced no output. Skipping cycle.{stderr_detail}")
                 notify(f"Evonest [{proj_name}] — ⚠️ Skipped", "Observe produced no output")
+                failures.append(f"Observe failed: {observe_result.stderr[:300] or 'no output'}")
                 update_progress(
                     state, False, mutation["persona_id"], mutation["adversarial_id"], []
                 )
                 _record_cycle(state, cycle, cycle_start, False, mutation, [], "")
+                state.stimuli.restore()
+                state.decisions.restore()
                 continue
 
             state.log(f"  Observe complete ({len(observe_result.output)} bytes)")
@@ -338,14 +276,17 @@ async def run_cycles(
                 stderr_detail = f" stderr: {plan_result.stderr[:300]}" if plan_result.stderr else ""
                 state.log(f"  ERROR: Plan produced no output. Skipping cycle.{stderr_detail}")
                 notify(f"Evonest [{proj_name}] — ⚠️ Skipped", "Plan produced no output")
+                failures.append(f"Plan failed: {plan_result.stderr[:300] or 'no output'}")
                 update_progress(
                     state, False, mutation["persona_id"], mutation["adversarial_id"], []
                 )
                 _record_cycle(state, cycle, cycle_start, False, mutation, [], "")
+                state.decisions.restore()  # Execute has not seen them
                 continue
 
             if plan_result.metadata.get("no_improvements"):
                 state.log("  No improvements needed. Stopping.")
+                notes.append(f"Stopped in cycle {cycle}: the plan found nothing worth improving.")
                 break
 
             state.log(f"  Plan complete ({len(plan_result.output)} bytes)")
@@ -353,7 +294,7 @@ async def run_cycles(
 
             # --- Cautious mode: pause after Plan ---
             if cautious:
-                plan_summary = plan_result.output[:500]
+                plan_summary = _plan_summary(state, plan_result.output)
                 pending_data = {
                     "created_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "project": str(state.project),
@@ -362,12 +303,16 @@ async def run_cycles(
                         "persona_id": mutation["persona_id"],
                         "persona_name": mutation["persona_name"],
                         "adversarial_id": mutation.get("adversarial_id"),
+                        "adversarial_name": mutation.get("adversarial_name"),
+                        "decisions_section": mutation.get("decisions_section", ""),
                     },
                     "plan_summary": plan_summary,
                     "plan_path": str(state.plan_path),
+                    "plan_digest": _plan_digest(state),
                     "config_snapshot": {
                         "model": config.model,
                         "code_output": config.code_output,
+                        "execute_turns": config.max_turns.execute,
                     },
                     "status": "waiting_for_confirmation",
                 }
@@ -381,112 +326,93 @@ async def run_cycles(
                     f"To cancel:  call evonest_evolve(project=..., resume=False)"
                 )
 
-            # --- Phase 3: Execute (skip if dry-run) ---
-            if config.dry_run:
-                state.log("  [3/4] Execute: SKIPPED (dry run)")
-                state.log("  [4/4] Verify: SKIPPED (dry run)")
-                update_progress(state, True, mutation["persona_id"], mutation["adversarial_id"], [])
-                completed += 1
-                _recalculate(state, mutation)
-                _record_cycle(state, cycle, cycle_start, True, mutation, [], "dry-run")
-                results.append(
-                    CycleResult(
-                        cycle_num=cycle,
-                        success=True,
-                        persona_id=mutation["persona_id"],
-                        persona_name=mutation["persona_name"],
-                        adversarial_id=mutation["adversarial_id"],
-                        duration_seconds=int(time.time() - cycle_start),
-                        commit_message="",
-                        changed_files=[],
-                        skipped_reason="dry_run",
-                    )
-                )
-                continue
-
+            # --- Phase 3: Execute, Phase 4: Verify ---
             state.log("  [3/4] Execute...")
 
-            # Git checkpoint
-            _git_stash(state.project)
-
-            execute_result = run_execute(state, config, mutation.get("decisions_section", ""))
-            state.log(f"  Execute complete ({len(execute_result.output)} bytes)")
-            notify(f"Evonest [{proj_name}] — Execute ✓", "→ Verify phase")
-
-            # --- Phase 4: Verify ---
-            state.log("  [4/4] Verify...")
-            verify = run_verify(state, config, cycle)
-
-            if verify.overall and verify.changed_files:
-                # Success — commit or PR
-                state.log(f"  PASS: {verify.commit_message}")
-                notify(f"Evonest [{proj_name}] — ✅ PASS", verify.commit_message[:80])
-                if config.code_output == "pr":
-                    branch = f"evonest/cycle-{cycle}-{mutation['persona_id']}"
-                    _git_commit_pr(state.project, verify.commit_message, branch, state, mutation)
-                else:
-                    _git_commit(state.project, verify.commit_message)
-                _git_stash_drop(state.project)
+            delivery = apply_plan(
+                state,
+                config,
+                cycle_num=cycle,
+                branch=f"evonest/cycle-{cycle}-{mutation['persona_id']}",
+                mutation=mutation,
+                decisions_section=mutation.get("decisions_section", ""),
+            )
+            notes += [note for note in delivery.notes if note not in notes]
+            if _finish_cycle(state, cycle, cycle_start, mutation, delivery):
                 completed += 1
-
-                update_progress(
-                    state,
-                    True,
-                    mutation["persona_id"],
-                    mutation["adversarial_id"],
-                    verify.changed_files,
-                )
-                _recalculate(state, mutation)
-                prune(state, state.read_progress().get("total_cycles", 0))
-                _record_cycle(
-                    state,
-                    cycle,
-                    cycle_start,
-                    True,
-                    mutation,
-                    verify.changed_files,
-                    verify.commit_message,
-                )
-                results.append(
-                    CycleResult(
-                        cycle_num=cycle,
-                        success=True,
-                        persona_id=mutation["persona_id"],
-                        persona_name=mutation["persona_name"],
-                        adversarial_id=mutation["adversarial_id"],
-                        duration_seconds=int(time.time() - cycle_start),
-                        commit_message=verify.commit_message,
-                        changed_files=verify.changed_files,
-                    )
-                )
-
-            elif verify.overall and not verify.changed_files:
-                # No changes made
-                state.log("  SKIP: No changes made. Dropping stash.")
-                _git_stash_drop(state.project)
-                update_progress(
-                    state, False, mutation["persona_id"], mutation["adversarial_id"], []
-                )
-                _recalculate(state, mutation)
-                _record_cycle(state, cycle, cycle_start, False, mutation, [], "")
-
+            elif delivery.status == "failed":
+                failures.append(delivery.reason)
             else:
-                # Verification failed — revert
-                state.log(f"  FAIL: {verify.notes} — Reverting.")
-                notify(f"Evonest [{proj_name}] — ❌ FAIL", "Reverting changes...")
-                _git_revert(state.project)
-                update_progress(
-                    state, False, mutation["persona_id"], mutation["adversarial_id"], []
-                )
-                _recalculate(state, mutation)
-                _record_cycle(state, cycle, cycle_start, False, mutation, [], "")
+                unchanged += 1
 
             duration = int(time.time() - cycle_start)
             state.log(f"  Cycle {cycle} complete ({duration}s)")
 
     summary = f"Evonest complete: {completed}/{total_cycles} cycles succeeded"
+    if failures and not completed:
+        summary = f"Error: {failures[-1]}\n{summary}"
+    elif failures:
+        summary += f"\n{len(failures)} cycle(s) failed. The last one: {failures[-1]}"
+    if unchanged:
+        summary += f"\n{unchanged} cycle(s) changed no files: there was nothing to commit."
+    summary += "".join(f"\nNote: {note}" for note in notes)
     state.log(summary)
     return summary
+
+
+def _config_for_run(
+    project: str, level: str | None = None, observe_mode: str | None = None
+) -> EvonestConfig:
+    """The project's config with what this run asked for, and Observe's turns for its size."""
+    config = EvonestConfig.load(project)
+    config.apply_run_options(level, observe_mode)
+    files = _count_source_files(project)
+    config.max_turns.observe = max(
+        config.observe_turns_min_quick, int(files * config.observe_turns_quick_ratio)
+    )
+    config.max_turns.observe_deep = max(
+        config.observe_turns_min_deep, int(files * config.observe_turns_deep_ratio)
+    )
+    return config
+
+
+def _is_deep(state: ProjectState, config: EvonestConfig) -> bool:
+    """Whether the next Observe is a deep one. In "auto", every deep_cycle_interval-th cycle is."""
+    if config.observe_mode != "auto":
+        return config.observe_mode == "deep"
+    total = int(state.read_progress().get("total_cycles", 0))
+    interval = config.deep_cycle_interval
+    return interval > 0 and total > 0 and total % interval == 0
+
+
+def _finish_cycle(
+    state: ProjectState,
+    cycle: int,
+    cycle_start: float,
+    mutation: dict[str, Any],
+    delivery: Delivery,
+) -> bool:
+    """Report a cycle that reached Execute, and record it in progress and history."""
+    title = f"Evonest [{state.project.name}]"
+    success = delivery.status == "delivered"
+    if success:
+        state.log(f"  PASS: {delivery.commit_message}")
+        notify(f"{title} — ✅ PASS", delivery.commit_message[:80])
+    elif delivery.status == "unchanged":
+        state.log("  SKIP: No changes made.")
+    else:
+        state.log(f"  FAIL: {delivery.reason} — Reverted.")
+        notify(f"{title} — ❌ FAIL", "Changes reverted")
+
+    files = delivery.changed_files if success else []
+    adversarial_id = mutation.get("adversarial_id")
+    update_progress(state, success, mutation["persona_id"], adversarial_id, files)
+    _recalculate(state, mutation)
+    if success:
+        prune(state, state.read_progress().get("total_cycles", 0))
+    message = delivery.commit_message if success else ""
+    _record_cycle(state, cycle, cycle_start, success, mutation, files, message)
+    return success
 
 
 def _run_meta_observe(state: ProjectState, config: EvonestConfig) -> None:
@@ -503,11 +429,12 @@ def _run_meta_observe(state: ProjectState, config: EvonestConfig) -> None:
     state.write_text(state.meta_observe_path, result.output)
 
     if result.success:
-        progress = state.read_progress()
-        current_cycle = progress.get("total_cycles", 0)
-        apply_meta_results(state, result.output, config, current_cycle)
-        progress["last_meta_cycle"] = current_cycle
-        state.write_progress(progress)
+        with state.transaction():
+            progress = state.read_progress()
+            current_cycle = progress.get("total_cycles", 0)
+            apply_meta_results(state, result.output, config, current_cycle)
+            progress["last_meta_cycle"] = current_cycle
+            state.write_progress(progress)
         state.log("  [META] Meta-observe complete")
     else:
         state.log("  [META] No output from meta-observe")
@@ -515,23 +442,12 @@ def _run_meta_observe(state: ProjectState, config: EvonestConfig) -> None:
 
 def _run_scout(state: ProjectState, config: EvonestConfig) -> None:
     """Run the scout sub-phase (external search-based mutation generation)."""
-    prompt = build_scout_prompt(state)
-    result = claude_runner.run(
-        prompt,
-        model=config.model,
-        max_turns=config.max_turns.scout,
-        allowed_tools=claude_runner.SCOUT_TOOLS,
-        cwd=str(state.project),
-    )
-
-    state.write_text(state.root / "scout.txt", result.output)
-
-    if result.success:
-        progress = state.read_progress()
-        current_cycle = progress.get("total_cycles", 0)
-        summary = apply_scout_results(state, result.output, config, current_cycle)
-        progress["last_scout_cycle"] = current_cycle
-        state.write_progress(progress)
+    _, summary = run_scout(state, config)
+    if summary is not None:
+        with state.transaction():
+            progress = state.read_progress()
+            progress["last_scout_cycle"] = progress.get("total_cycles", 0)
+            state.write_progress(progress)
         state.log(
             f"  [SCOUT] Scout complete: {summary['findings_injected']} injected, "
             f"{summary['findings_skipped_score']} below threshold"
@@ -542,8 +458,6 @@ def _run_scout(state: ProjectState, config: EvonestConfig) -> None:
 
 def _recalculate(state: ProjectState, mutation: dict[str, Any]) -> None:
     """Recalculate weights for the personas/adversarials used."""
-    from evonest.core.mutations import load_adversarials, load_personas
-
     personas = load_personas(state)
     adversarials = load_adversarials(state)
     recalculate_weights(
@@ -597,6 +511,7 @@ def _count_source_files(project: str) -> int:
     try:
         result = subprocess.run(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.py"],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -630,181 +545,6 @@ def _count_source_files(project: str) -> int:
     return count
 
 
-# ── Git helpers ──────────────────────────────────────────
-
-
-def _git_stash(project: Path) -> None:
-    try:
-        ts = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-        subprocess.run(
-            ["git", "stash", "push", "-m", f"evonest-checkpoint-{ts}", "--quiet", "--", "."],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-    except (subprocess.SubprocessError, FileNotFoundError) as e:
-        logger.warning(f"git stash failed: {e}")
-
-
-def _git_stash_drop(project: Path) -> None:
-    try:
-        subprocess.run(
-            ["git", "stash", "drop", "--quiet"],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-    except (subprocess.SubprocessError, FileNotFoundError) as e:
-        logger.warning(f"git stash drop failed: {e}")
-
-
-def _git_commit(project: Path, message: str) -> None:
-    try:
-        subprocess.run(
-            ["git", "add", "--", "."],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-        full_msg = f"{message}\n\nCo-Authored-By: Evonest <noreply@evonest.dev>"
-        subprocess.run(
-            ["git", "commit", "-m", full_msg, "--quiet"],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-    except (subprocess.SubprocessError, FileNotFoundError):
-        pass
-
-
-def _pr_body(mutation: dict[str, Any] | None) -> str:
-    persona = mutation.get("persona_name", "unknown") if mutation else "unknown"
-    adversarial = mutation.get("adversarial_name") if mutation else None
-    lines = [f"Automated improvement by Evonest.\n\nPersona: **{persona}**"]
-    if adversarial:
-        lines.append(f"Adversarial: **{adversarial}**")
-    lines.append("\n---\n*Review and merge if this looks good.*")
-    return "\n".join(lines)
-
-
-def _git_commit_pr(
-    project: Path,
-    message: str,
-    branch: str,
-    state: ProjectState | None = None,
-    mutation: dict[str, Any] | None = None,
-) -> None:
-    """Commit changes to a new branch and open a pull request via gh CLI."""
-    try:
-        # Get current branch to return to later
-        result = subprocess.run(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=str(project),
-            timeout=30,
-        )
-        base_branch = result.stdout.strip() or "main"
-
-        # Create and switch to new branch
-        subprocess.run(
-            ["git", "checkout", "-b", branch],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-
-        # Commit
-        subprocess.run(["git", "add", "--", "."], capture_output=True, cwd=str(project), timeout=30)
-        full_msg = f"{message}\n\nCo-Authored-By: Evonest <noreply@evonest.dev>"
-        subprocess.run(
-            ["git", "commit", "-m", full_msg, "--quiet"],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-
-        # Push
-        push_proc = subprocess.run(
-            ["git", "push", "-u", "origin", branch],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=str(project),
-            timeout=60,
-        )
-        if push_proc.returncode != 0:
-            logger.warning(
-                "git push failed (code %d): %s",
-                push_proc.returncode,
-                push_proc.stderr.strip()[:300] if push_proc.stderr else "(none)",
-            )
-            raise subprocess.SubprocessError("git push failed")
-
-        # Create PR
-        pr_proc = subprocess.run(
-            [
-                "gh",
-                "pr",
-                "create",
-                "--title",
-                message,
-                "--body",
-                _pr_body(mutation),
-                "--base",
-                base_branch,
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=str(project),
-            timeout=60,
-        )
-        if pr_proc.returncode != 0:
-            logger.warning(
-                "gh pr create failed (code %d): %s",
-                pr_proc.returncode,
-                pr_proc.stderr.strip()[:300] if pr_proc.stderr else "(none)",
-            )
-            raise subprocess.SubprocessError("gh pr create failed")
-
-        # Return to base branch
-        subprocess.run(
-            ["git", "checkout", base_branch],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-    except (subprocess.SubprocessError, FileNotFoundError):
-        # Fallback to direct commit if gh or git fails
-        logger.warning("PR creation failed — falling back to direct commit on current branch")
-        if state is not None:
-            state.log("  WARNING: PR creation failed — falling back to direct commit")
-        _git_commit(project, message)
-
-
-def _git_revert(project: Path) -> None:
-    try:
-        subprocess.run(
-            ["git", "checkout", "--", "."],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-        subprocess.run(
-            ["git", "stash", "pop", "--quiet"],
-            capture_output=True,
-            cwd=str(project),
-            timeout=30,
-        )
-    except (subprocess.SubprocessError, FileNotFoundError) as e:
-        logger.warning(f"git revert failed: {e}")
-
-
 # ── Cautious mode helpers ─────────────────────────────────
 
 
@@ -817,52 +557,75 @@ def _has_pending(project: str) -> bool:
         return False
 
 
+def _plan_summary(state: ProjectState, plan: str) -> str:
+    if len(plan) <= 500:
+        return plan
+    return f"{plan[:500]}\n[... cut here; the whole plan is in {state.plan_path}]"
+
+
+def _plan_digest(state: ProjectState) -> str:
+    return hashlib.sha256(state.read_text(state.plan_path).encode("utf-8")).hexdigest()
+
+
 async def _resume_cautious(project: str) -> str:
     """Resume a paused cautious evolve cycle (Execute + Verify + commit)."""
     state = ProjectState(project)
-    pending = state.read_pending()
-    if not pending:
+    if not state.read_pending():
         return "No paused cautious session found."
+    if problem := repository_problem(state.project):
+        return f"Error: {problem}"
 
     config = EvonestConfig.load(project)
 
-    snap = pending.get("config_snapshot", {})
-    if snap.get("code_output"):
-        config.code_output = snap["code_output"]
+    with EvonestLock(state.lock_path):
+        pending = state.read_pending()
+        if not pending:
+            return "No paused cautious session found."
+        digest = _plan_digest(state)
+        if pending.get("plan_digest", digest) != digest:
+            # `improve` and another `evolve` write the same file.
+            state.write_pending({**pending, "plan_digest": digest})
+            plan = _plan_summary(state, state.read_text(state.plan_path))
+            return (
+                "Error: the plan was changed after it was shown to you, by another run or by hand. "
+                f"Nothing was executed. {state.plan_path} now holds:\n\n{plan}\n\n"
+                "Resume again to execute this plan, or cancel."
+            )
+        snap = pending.get("config_snapshot", {})
+        if snap.get("code_output"):
+            config.code_output = snap["code_output"]
+        if snap.get("model"):
+            config.model = snap["model"]
+        if snap.get("execute_turns"):
+            config.max_turns.execute = snap["execute_turns"]
 
-    cycle_num = pending.get("cycle", 1)
-    mutation = pending.get("mutation", {})
+        cycle_num = pending.get("cycle", 1)
+        mutation = {
+            "persona_id": "unknown",
+            "persona_name": "unknown",
+            **pending.get("mutation", {}),
+        }
 
-    state.log(f"  [Cautious] Resuming cycle {cycle_num} (Execute + Verify)")
-    cycle_start = time.time()
-
-    _git_stash(state.project)
-
-    execute_result = run_execute(state, config, "")
-    state.log(f"  [Cautious] Execute complete ({len(execute_result.output)} bytes)")
-
-    verify = run_verify(state, config, cycle_num)
-
-    if verify.overall and verify.changed_files:
-        state.log(f"  [Cautious] PASS: {verify.commit_message}")
-        if config.code_output == "pr":
-            branch = f"evonest/cycle-{cycle_num}-{mutation.get('persona_id', 'unknown')}"
-            _git_commit_pr(state.project, verify.commit_message, branch, state, mutation)
-        else:
-            _git_commit(state.project, verify.commit_message)
-        _git_stash_drop(state.project)
+        state.log(f"  [Cautious] Resuming cycle {cycle_num} (Execute + Verify)")
+        cycle_start = time.time()
+        delivery = apply_plan(
+            state,
+            config,
+            cycle_num=cycle_num,
+            branch=f"evonest/cycle-{cycle_num}-{mutation['persona_id']}",
+            mutation=mutation,
+            decisions_section=mutation.get("decisions_section", ""),
+        )
         state.clear_pending()
+        _finish_cycle(state, cycle_num, cycle_start, mutation, delivery)
+
+    if delivery.status == "delivered":
         duration = int(time.time() - cycle_start)
         return (
-            f"Cautious evolve complete: {verify.commit_message}\n"
-            f"Changed: {', '.join(verify.changed_files)}\n"
-            f"Duration: {duration}s"
+            f"Cautious evolve complete: {delivery.commit_message}\n"
+            f"Changed: {', '.join(delivery.changed_files)}\n"
+            f"Duration: {duration}s{delivery.note_lines}"
         )
-    elif verify.overall and not verify.changed_files:
-        _git_stash_drop(state.project)
-        state.clear_pending()
-        return "Cautious evolve: Execute succeeded but no files were changed."
-    else:
-        _git_revert(state.project)
-        state.clear_pending()
-        return f"Cautious evolve FAILED: {verify.notes}. Changes reverted."
+    if delivery.status == "unchanged":
+        return f"Cautious evolve: No files were changed.{delivery.note_lines}"
+    return f"Cautious evolve FAILED: {delivery.reason}. Changes reverted.{delivery.note_lines}"

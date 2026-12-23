@@ -31,7 +31,7 @@ Indexing is incremental, so over time ① the same concept gets duplicated under
    - Collect the results into a `merges: [{ keep_id, drop_id }, ...]` array.
    For a large number of candidates (20+), ask the user once which way to go — auto merge / user confirmation.
 
-4. **Community summary (the active AI session)**: for each community with `needs_summary=true`
+4. **Community summary (the active AI session)**: for each community with `needs_summary=true` (no label yet, or its members carry different ones)
    - Look at the member entity names and write a short 1-line topic label (e.g. "Flutter state management tools").
    - Collect them into a `summaries: [{ community_id, summary }, ...]` array.
 

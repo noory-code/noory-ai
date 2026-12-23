@@ -13,33 +13,40 @@ import json
 import logging
 import re
 import shlex
+import shutil
 import subprocess
 import textwrap
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from evonest.core import claude_runner
+from evonest.core import claude_runner, worktree
 from evonest.core.backlog import build_context as build_backlog_context
 from evonest.core.backlog import save_observations
 from evonest.core.config import EvonestConfig
 from evonest.core.history import build_history_summary
+from evonest.core.model_output import as_list, as_text, clean_text, extract_json_object
 from evonest.core.progress import build_convergence_context
 from evonest.core.state import ProjectState
+from evonest.core.static_inventory import list_python_tests
 
 logger = logging.getLogger("evonest")
+
+MAX_LISTED_TESTS = 100
 
 
 # ── Static context gathering ──────────────────────────────
 
 
-def _gather_static_context(project: str, config: EvonestConfig) -> str:
+def _gather_static_context(project: str) -> str:
     """Collect deterministic project signals once and return as a markdown string.
 
-    Gathers: recent git log, source file tree, and test list (collection only, no execution).
+    Gathers: recent git log, source file tree, and test list. Runs git only: no command from the
+    project's config and no project code, so that analyze stays read-only.
     This is injected into the Observe prompt so the LLM does not need to re-discover
-    these facts via Bash tool calls — reducing turns and cost, especially with --all-personas.
+    these facts via tool calls — reducing turns and cost, especially with --all-personas.
 
     Silently skips any command that fails or times out.
     """
@@ -49,6 +56,7 @@ def _gather_static_context(project: str, config: EvonestConfig) -> str:
     try:
         result = subprocess.run(
             ["git", "log", "--stat", "-5", "--oneline", "--", project],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -65,6 +73,7 @@ def _gather_static_context(project: str, config: EvonestConfig) -> str:
     try:
         result = subprocess.run(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "."],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -88,32 +97,17 @@ def _gather_static_context(project: str, config: EvonestConfig) -> str:
     except (subprocess.SubprocessError, FileNotFoundError):
         pass
 
-    # 3. Test list (pytest --collect-only, no execution)
-    test_cmd = config.verify.test or ""
-    if test_cmd:
-        # Derive pytest invocation from verify.test (e.g. "uv run pytest" → add --collect-only -q)
-        # We attempt collection only — never run tests here.
-        collect_args = test_cmd.split() + ["--collect-only", "-q", "--no-header"]
-        try:
-            result = subprocess.run(
-                collect_args,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                cwd=project,
-                timeout=30,
-            )
-            if result.returncode == 0 and result.stdout.strip():
-                lines = result.stdout.strip().splitlines()
-                test_lines = [line for line in lines if "::" in line][:100]
-                if test_lines:
-                    sections.append(
-                        f"### Test Inventory ({len(test_lines)} tests)\n\n"
-                        f"```\n{chr(10).join(test_lines)}\n```"
-                    )
-        except (subprocess.SubprocessError, FileNotFoundError):
-            pass
+    # 3. Test list, read from the source text
+    tests = list_python_tests(Path(project))
+    if tests:
+        shown = tests[:MAX_LISTED_TESTS]
+        rest = len(tests) - len(shown)
+        more = f"\n... and {rest} more" if rest else ""
+        sections.append(
+            f"### Test Inventory ({len(tests)} tests)\n\n"
+            "Read from the source files; the tests were not run.\n\n"
+            f"```\n{chr(10).join(shown)}{more}\n```"
+        )
 
     if not sections:
         return ""
@@ -282,6 +276,19 @@ def run_observe(
     return PhaseResult(phase="observe", output=result.output, success=True)
 
 
+def _improvements(output: str) -> list[dict[str, Any]]:
+    """The improvements in an observe answer. Entries that are not objects are dropped."""
+    data = extract_json_object(output, ("improvements",))
+    if data is None:
+        logger.warning("Observe: no JSON object in the answer, improvements not saved")
+        return []
+    items = as_list(data.get("improvements"))
+    improvements = [item for item in items if isinstance(item, dict)]
+    if len(improvements) < len(items):
+        logger.warning("Observe: skipped %d malformed item(s)", len(items) - len(improvements))
+    return improvements
+
+
 def _save_observations_from_output(
     state: ProjectState,
     output: str,
@@ -294,45 +301,40 @@ def _save_observations_from_output(
     - "ecosystem" category items → cached in environment.json (also in backlog)
     - All other items → saved to backlog as usual
     """
-    match = re.search(r"```json\s*\n(.*?)```", output, re.DOTALL)
-    if not match:
+    improvements = _improvements(output)
+    if not improvements:
         return
-    try:
-        data = json.loads(match.group(1))
-        improvements = data.get("improvements", [])
-        if not improvements:
-            return
 
-        progress = state.read_progress()
-        cycle = progress.get("total_cycles", 0)
+    progress = state.read_progress()
+    cycle = progress.get("total_cycles", 0)
 
-        # Separate proposals from regular improvements
-        proposals = [imp for imp in improvements if imp.get("category") == "proposal"]
-        regular = [imp for imp in improvements if imp.get("category") != "proposal"]
+    # Separate proposals from regular improvements
+    proposals = [imp for imp in improvements if imp.get("category") == "proposal"]
+    regular = [imp for imp in improvements if imp.get("category") != "proposal"]
 
-        # Save regular improvements to backlog
-        if regular:
-            save_observations(state, regular, persona_id, cycle)
+    # Save regular improvements to backlog
+    if regular:
+        save_observations(state, regular, persona_id, cycle)
 
-        # Save proposals to .noory/evonest/proposals/ (human review required)
-        language = config.language if config else "english"
-        for proposal in proposals:
-            _save_proposal(state, proposal, persona_id, cycle, language=language)
+    # Save proposals to .noory/evonest/proposals/ (human review required)
+    for proposal in proposals:
+        _save_proposal(state, proposal, persona_id, cycle)
 
-        # Cache ecosystem items to environment.json
-        eco_items = [imp for imp in regular if imp.get("category") == "ecosystem"]
-        if eco_items:
-            env = state.read_environment()
-            existing = env.get("items", [])
-            existing_ids = {e.get("id") for e in existing}
-            for item in eco_items:
-                if item.get("id") and item["id"] not in existing_ids:
-                    existing.append(item)
-            env["items"] = existing
-            env["last_scan_cycle"] = cycle
-            state.write_environment(env)
-    except (json.JSONDecodeError, ValueError):
-        logger.warning("Observe: JSON extraction failed, improvements not saved")
+    # Cache ecosystem items to environment.json
+    eco_items = [imp for imp in regular if imp.get("category") == "ecosystem"]
+    if eco_items:
+        env = state.read_environment()
+        existing = env.get("items", [])
+        # By title: a model numbers its items from 001 again in every answer
+        known = {as_text(e.get("title")) for e in existing}
+        for item in eco_items:
+            title = as_text(item.get("title"))
+            if title and title not in known:
+                existing.append(item)
+                known.add(title)
+        env["items"] = existing
+        env["last_scan_cycle"] = cycle
+        state.write_environment(env)
 
 
 def _save_all_as_proposals(
@@ -346,60 +348,11 @@ def _save_all_as_proposals(
     Used in analyze mode: no backlog, no category filtering — everything becomes a proposal.
     Returns count of proposals saved.
     """
-    match = re.search(r"```json\s*\n(.*?)```", output, re.DOTALL)
-    if not match:
-        return 0
-    try:
-        data = json.loads(match.group(1))
-        improvements = data.get("improvements", [])
-        if not improvements:
-            return 0
-
-        progress = state.read_progress()
-        cycle = progress.get("total_cycles", 0)
-        language = config.language if config else "english"
-
-        for imp in improvements:
-            _save_proposal(state, imp, persona_id, cycle, language=language)
-
-        return len(improvements)
-    except (json.JSONDecodeError, ValueError):
-        logger.warning("Analyze: JSON extraction failed, proposals not saved")
-        return 0
-
-
-_PROPOSAL_LABELS: dict[str, dict[str, str]] = {
-    "korean": {
-        "heading": "Proposal",
-        "priority": "Priority",
-        "persona": "Author Persona",
-        "cycle": "Cycle",
-        "status": "Status",
-        "status_value": "Pending Review",
-        "description": "Description",
-        "files": "Related Files",
-        "footer1": (
-            "*This proposal was generated during the analysis phase. "
-            "It has not been implemented yet.*  "
-        ),
-        "footer2": "*Run it with the improve command, or have the team review and action it.*",
-    },
-    "english": {
-        "heading": "Proposal",
-        "priority": "Priority",
-        "persona": "Author Persona",
-        "cycle": "Cycle",
-        "status": "Status",
-        "status_value": "Pending Review",
-        "description": "Description",
-        "files": "Related Files",
-        "footer1": (
-            "*This proposal was generated during the analysis phase. "
-            "It has not been implemented yet.*  "
-        ),
-        "footer2": ("*Run it with the improve command, or have the team review and action it.*"),
-    },
-}
+    improvements = _improvements(output)
+    cycle = state.read_progress().get("total_cycles", 0)
+    for imp in improvements:
+        _save_proposal(state, imp, persona_id, cycle)
+    return len(improvements)
 
 
 def _save_proposal(
@@ -407,39 +360,37 @@ def _save_proposal(
     proposal: dict[str, Any],
     persona_id: str,
     cycle: int,
-    *,
-    language: str = "english",
 ) -> None:
     """Save a business-logic proposal to .noory/evonest/proposals/."""
-    lbl = _PROPOSAL_LABELS.get(language.lower(), _PROPOSAL_LABELS["english"])
+    title = " ".join(as_text(proposal.get("title")).split()) or "Untitled Proposal"
+    description = as_text(proposal.get("description"))
+    priority = as_text(proposal.get("priority")) or "medium"
+    files = [as_text(f) for f in as_list(proposal.get("files"))]
 
-    title = proposal.get("title", "Untitled Proposal")
-    description = proposal.get("description", "")
-    priority = proposal.get("priority", "medium")
-    files = proposal.get("files", [])
-
+    # The labels are English in every language: `improve.parse_proposal` reads them.
     lines = [
-        f"# {lbl['heading']}: {title}",
+        f"# Proposal: {title}",
         "",
-        f"**{lbl['priority']}**: {priority}  ",
-        f"**{lbl['persona']}**: {persona_id}  ",
-        f"**{lbl['cycle']}**: {cycle}  ",
-        f"**{lbl['status']}**: {lbl['status_value']}",
+        f"**Priority**: {priority}  ",
+        f"**Author Persona**: {persona_id}  ",
+        f"**Cycle**: {cycle}  ",
+        "**Status**: Pending Review",
         "",
-        f"## {lbl['description']}",
+        "## Description",
         "",
         textwrap.fill(description, width=80, break_long_words=False, break_on_hyphens=False),
     ]
     if files:
-        lines += ["", f"## {lbl['files']}", ""]
+        lines += ["", "## Related Files", ""]
         lines += [f"- {f}" for f in files]
 
     lines += [
         "",
         "---",
         "",
-        lbl["footer1"],
-        lbl["footer2"],
+        "*This proposal was generated during the analysis phase. "
+        "It has not been implemented yet.*  ",
+        "*Run it with the improve command, or have the team review and action it.*",
     ]
 
     state.add_proposal("\n".join(lines), title=title, persona_id=persona_id)
@@ -517,6 +468,10 @@ def run_plan(
 
 def _plan_says_no_improvements(output: str) -> bool:
     """Check if plan output indicates no improvements are needed."""
+    plan = extract_json_object(output, ("selected_improvement",))
+    if plan is not None and "selected_improvement" in plan:
+        # A plan can say "no improvements" about something else, so its own field decides.
+        return not plan["selected_improvement"]
     lower = output.lower()
     return any(
         phrase in lower
@@ -602,140 +557,102 @@ class VerifyResult:
     test_passed: bool
     overall: bool
     changed_files: list[str]
-    diff_stat: str
     commit_message: str
     notes: str
+
+
+def _run_check(state: ProjectState, command: str, label: str) -> str:
+    """Run one verify command. Returns "passed" or why it failed."""
+    process = None
+    try:
+        args = shlex.split(command)
+        # Windows starts only .exe files by bare name, and `npm` and the like are .cmd files.
+        args[0] = shutil.which(args[0]) or args[0]
+        process = subprocess.Popen(
+            args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            cwd=str(state.project),
+        )
+        _, stderr = process.communicate(timeout=300)
+    except subprocess.TimeoutExpired:
+        if process:
+            process.kill()
+            process.wait()
+        outcome, stderr = "FAILED (timeout)", ""
+    except (OSError, ValueError, IndexError) as exc:
+        outcome, stderr = f"FAILED (cannot start {command!r}: {exc})", ""
+    else:
+        outcome = "passed" if process.returncode == 0 else "FAILED"
+    state.log(f"    {label}: {outcome.replace('passed', 'PASSED')}")
+    if stderr and outcome != "passed":
+        state.log(f"    {label} stderr: {stderr.strip()[-500:]}")
+    return outcome
 
 
 def run_verify(
     state: ProjectState,
     config: EvonestConfig,
     cycle_num: int,
+    known: Iterable[str] = (),
 ) -> VerifyResult:
-    """Run build + test commands and check git status."""
-    build_passed = True
-    test_passed = True
+    """Run build + test commands and check git status.
+
+    Args:
+        known: Files that are the user's, not changes of Execute.
+    """
+    # Taken before the commands run: what they leave behind (coverage data, build output) is not
+    # part of the improvement.
+    changed_files = worktree.changed_files(state.project, known)
+
     notes_parts: list[str] = []
-
-    # Build check
+    build = test = "passed"
     if config.verify.build:
-        process = None
-        try:
-            process = subprocess.Popen(
-                shlex.split(config.verify.build),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                cwd=str(state.project),
-            )
-            stdout, stderr = process.communicate(timeout=300)
-            if process.returncode == 0:
-                notes_parts.append("build: passed")
-                state.log("    Build: PASSED")
-            else:
-                build_passed = False
-                notes_parts.append("build: FAILED")
-                state.log("    Build: FAILED")
-                if stderr:
-                    state.log(f"    Build stderr: {stderr.strip()[-500:]}")
-        except subprocess.TimeoutExpired:
-            build_passed = False
-            notes_parts.append("build: FAILED (timeout)")
-            state.log("    Build: FAILED (timeout)")
-            if process:
-                process.kill()
-                process.wait()
-
-    # Test check
+        build = _run_check(state, config.verify.build, "Build")
+        notes_parts.append(f"build: {build}")
     if config.verify.test:
-        process = None
-        try:
-            process = subprocess.Popen(
-                shlex.split(config.verify.test),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                cwd=str(state.project),
-            )
-            stdout, stderr = process.communicate(timeout=300)
-            if process.returncode == 0:
-                notes_parts.append("tests: passed")
-                state.log("    Tests: PASSED")
-            else:
-                test_passed = False
-                notes_parts.append("tests: FAILED")
-                state.log("    Tests: FAILED")
-                if stderr:
-                    state.log(f"    Tests stderr: {stderr.strip()[-500:]}")
-        except subprocess.TimeoutExpired:
-            test_passed = False
-            notes_parts.append("tests: FAILED (timeout)")
-            state.log("    Tests: FAILED (timeout)")
-            if process:
-                process.kill()
-                process.wait()
-
-    # Git status
-    diff_stat = _git_diff_stat(state.project)
-    changed_files = _git_changed_files(state.project)
+        test = _run_check(state, config.verify.test, "Tests")
+        notes_parts.append(f"tests: {test}")
 
     # Extract commit message from plan
     plan_text = state.read_text(state.plan_path)
-    commit_message = _extract_commit_message(plan_text, cycle_num)
 
-    overall = build_passed and test_passed
     return VerifyResult(
-        build_passed=build_passed,
-        test_passed=test_passed,
-        overall=overall,
+        build_passed=build == "passed",
+        test_passed=test == "passed",
+        overall=build == test == "passed",
         changed_files=changed_files,
-        diff_stat=diff_stat,
-        commit_message=commit_message,
+        commit_message=_extract_commit_message(plan_text, cycle_num),
         notes=", ".join(notes_parts),
     )
 
 
-def _git_diff_stat(project: Path) -> str:
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--stat", "HEAD", "--", "."],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=str(project),
-            timeout=30,
-        )
-        return result.stdout.strip() if result.returncode == 0 else "no changes"
-    except (subprocess.SubprocessError, FileNotFoundError):
-        return "no changes"
+# What GitHub, GitLab, and others read in a commit message as "run no checks"
+_SKIP_CI = re.compile(
+    r"[ \t]*(?:\[(?:skip[ -](?:ci|actions)|(?:ci|actions)[ -]skip|no ci)\]|\*{3}NO_CI\*{3})"
+    r"|^skip-checks:.*$",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
-def _git_changed_files(project: Path) -> list[str]:
+def plan_commit_message(plan_text: str) -> str | None:
+    """The commit message in the plan's JSON, or None when it has none."""
+    match = re.search(r'"commit_message"\s*:\s*("(?:\\.|[^"\\])*")', plan_text)
+    if not match:
+        return None
     try:
-        result = subprocess.run(
-            ["git", "diff", "--name-only", "HEAD", "--", "."],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=str(project),
-            timeout=30,
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            return [f for f in result.stdout.strip().split("\n") if f]
-        return []
-    except (subprocess.SubprocessError, FileNotFoundError):
-        return []
+        message = json.loads(match.group(1), strict=False)
+    except ValueError:
+        return None
+    # The text can be quoted from an issue or a web page. It must not switch off the project's CI.
+    message = _SKIP_CI.sub("", clean_text(str(message)))
+    return message.strip() or None
 
 
 def _extract_commit_message(plan_text: str, cycle_num: int) -> str:
     """Try to extract commit message from plan JSON output."""
-    match = re.search(r'"commit_message"\s*:\s*"([^"]*)"', plan_text)
-    if match and match.group(1):
-        return match.group(1)
-    return f"evolve: auto-improvement (cycle {cycle_num})"
+    return plan_commit_message(plan_text) or f"evolve: auto-improvement (cycle {cycle_num})"

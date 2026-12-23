@@ -14,11 +14,13 @@ from typing import Any
 
 from evonest.core.config import EvonestConfig
 from evonest.core.history import build_history_summary
+from evonest.core.model_output import as_list, as_text, extract_json_object
 from evonest.core.mutations import load_adversarials, load_personas
 from evonest.core.progress import build_convergence_context
-from evonest.core.state import ProjectState
+from evonest.core.state import ProjectState, in_transaction
 
 
+@in_transaction
 def expire_dynamic_mutations(state: ProjectState, current_cycle: int) -> dict[str, int]:
     """Remove expired dynamic mutations. Returns counts of removed items."""
     removed = {"personas": 0, "adversarials": 0}
@@ -73,6 +75,7 @@ def build_meta_prompt(state: ProjectState, config: EvonestConfig) -> str:
                 }
                 for k, v in progress.get("persona_stats", {}).items()
             },
+            "area_touch_counts": progress.get("area_touch_counts", {}),
             "convergence_flags": progress.get("convergence_flags", {}),
         },
         indent=2,
@@ -86,7 +89,7 @@ def build_meta_prompt(state: ProjectState, config: EvonestConfig) -> str:
             "total_items": len(items),
             "pending": sum(1 for i in items if i.get("status") == "pending"),
             "stale": sum(1 for i in items if i.get("status") == "stale"),
-            "categories": sorted(set(i.get("category", "general") for i in items)),
+            "categories": sorted({as_text(i.get("category")) or "general" for i in items}),
         },
         indent=2,
     )
@@ -120,16 +123,31 @@ def build_meta_prompt(state: ProjectState, config: EvonestConfig) -> str:
 
 def parse_meta_json(output: str) -> dict | None:  # type: ignore[type-arg]
     """Extract JSON from meta-observe output (inside ```json ... ``` block)."""
-    match = re.search(r"```json\s*\n(.*?)```", output, re.DOTALL)
-    if not match:
-        return None
-    try:
-        data: dict = json.loads(match.group(1))  # type: ignore[type-arg]
-        return data
-    except (json.JSONDecodeError, ValueError):
-        return None
+    return extract_json_object(
+        output, ("new_personas", "new_adversarials", "auto_stimuli", "advice")
+    )
 
 
+def _new_mutations(raw: Any, text_key: str) -> list[dict[str, Any]]:
+    """Return the usable mutations in a model's list: id, name, and text all present.
+
+    The id ends up in git branch names and config keys, so anything but letters,
+    digits, "_" and "-" becomes "-".
+    """
+    mutations = []
+    for entry in as_list(raw):
+        if not isinstance(entry, dict):
+            continue
+        mutation_id = re.sub(r"[^\w-]+", "-", as_text(entry.get("id"))).strip("-")[:60]
+        text = as_text(entry.get(text_key))
+        if not mutation_id or not text:
+            continue
+        name = as_text(entry.get("name")) or mutation_id
+        mutations.append({**entry, "id": mutation_id, "name": name, text_key: text})
+    return mutations
+
+
+@in_transaction
 def apply_meta_results(
     state: ProjectState,
     meta_output: str,
@@ -167,11 +185,11 @@ def apply_meta_results(
     current_dynamic = state.read_dynamic_personas()
     existing_ids = {p.get("id") for p in load_personas(state)}
 
-    for p in meta_json.get("new_personas", []):
+    for p in _new_mutations(meta_json.get("new_personas"), "perspective"):
         if len(current_dynamic) >= config.max_dynamic_personas:
             break
-        pid = p.get("id")
-        if not pid or pid in existing_ids:
+        pid = p["id"]
+        if pid in existing_ids:
             continue
         p["dynamic"] = True
         p["expires_cycle"] = expires_cycle
@@ -186,11 +204,11 @@ def apply_meta_results(
     current_dyn_adv = state.read_dynamic_adversarials()
     existing_adv_ids = {a.get("id") for a in load_adversarials(state)}
 
-    for a in meta_json.get("new_adversarials", []):
+    for a in _new_mutations(meta_json.get("new_adversarials"), "challenge"):
         if len(current_dyn_adv) >= config.max_dynamic_adversarials:
             break
-        aid = a.get("id")
-        if not aid or aid in existing_adv_ids:
+        aid = a["id"]
+        if aid in existing_adv_ids:
             continue
         a["dynamic"] = True
         a["expires_cycle"] = expires_cycle
@@ -202,7 +220,7 @@ def apply_meta_results(
         state.write_dynamic_adversarials(current_dyn_adv)
 
     # 5. Generate auto-stimuli
-    for stimulus_text in meta_json.get("auto_stimuli", []):
+    for stimulus_text in map(as_text, as_list(meta_json.get("auto_stimuli"))):
         if not stimulus_text:
             continue
         content = f"# Auto-Generated Stimulus (Meta-Observe)\n\n{stimulus_text}"

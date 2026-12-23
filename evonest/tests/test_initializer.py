@@ -145,12 +145,14 @@ def test_init_uses_claude_draft_when_available(tmp_path: Path) -> None:
 def test_init_falls_back_to_template_when_claude_fails(tmp_path: Path) -> None:
     """init_project falls back to blank template when Claude draft returns None."""
     with patch("evonest.core.initializer._draft_identity_via_claude", return_value=None):
-        init_project(tmp_path)
+        result = init_project(tmp_path)
 
     identity = (tmp_path / ".noory" / "evonest" / "identity.md").read_text(encoding="utf-8")
     # Blank template has the placeholder sections
     assert "## Mission" in identity
     assert "## Boundaries" in identity
+    assert "identity.md is the blank template" in result
+    assert "blank template" not in init_project(tmp_path)  # the file is the user's now
 
 
 def test_draft_identity_returns_none_on_failure(tmp_path: Path) -> None:
@@ -207,3 +209,50 @@ def test_clean_handles_md_fence_tag() -> None:
     result = _clean_identity_draft(raw)
     assert result.startswith("# Project Identity")
     assert "```" not in result
+
+
+def test_clean_keeps_code_blocks_of_the_document() -> None:
+    """A draft with command examples used to shrink to the text between two of them."""
+    draft = (
+        "# Project Identity\n\n## Mission\nDo stuff.\n\n```bash\nmake\n```\n\n"
+        "## Core Values\n- Simple\n\n```bash\nmake test\n```\n\n## Boundaries\n- .git/"
+    )
+    assert _clean_identity_draft(draft) == draft
+    assert _clean_identity_draft(f"Here it is:\n```markdown\n{draft}\n```\nAnything else?") == draft
+
+
+@pytest.mark.parametrize("fence", ["```", "````", "~~~"])
+def test_clean_draft_without_a_title(fence: str) -> None:
+    """A comment in a shell example was taken for the first heading: the mission was cut."""
+    draft = "## Mission\nX\n\n```bash\n# install\nmake\n```\n\n## Core Values\n- V"
+    assert _clean_identity_draft(draft) == draft
+    assert _clean_identity_draft(f"Sure!\n{fence}markdown\n{draft}\n{fence}\nDone.") == draft
+
+
+# ── existing files and bad input ──────────────────────────
+
+
+def test_init_rejects_an_unknown_level(tmp_path: Path) -> None:
+    """An unknown level went into config.json, and every later command failed on it."""
+    with pytest.raises(ValueError, match="level must be one of"):
+        init_project(tmp_path, level="fast")
+    assert not (tmp_path / ".noory").exists()
+
+
+def test_init_says_when_it_does_not_apply_the_level(tmp_path: Path) -> None:
+    assert "not applied" not in init_project(tmp_path, level="quick")
+    assert "not applied" in init_project(tmp_path, level="deep")
+    config = json.loads((tmp_path / ".noory" / "evonest" / "config.json").read_text("utf-8"))
+    assert config["active_level"] == "quick"
+
+
+def test_init_with_a_gitignore_that_is_not_utf8(tmp_path: Path) -> None:
+    gitignore = tmp_path / ".gitignore"
+    original = "# 데이터\ndist/\n".encode("cp949")
+    gitignore.write_bytes(original)
+
+    init_project(tmp_path)
+
+    content = gitignore.read_bytes()
+    assert content.startswith(original)
+    assert b".noory/evonest/" in content

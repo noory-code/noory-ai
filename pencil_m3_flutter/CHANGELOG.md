@@ -52,6 +52,39 @@
   `package:flutter_design`, which does not exist, and the color frame named `AppColors`, which is not
   generated. They show the barrel file `pmf-init` generates, `SemanticColorPalette` and `ThemeColors`.
   Five samples and table rows paired a token with another token's size (`AppSpacing.base // 16dp` is 12dp).
+- `gen_dart.py`: the Flutter color schemes left out 19 of the 46 color roles the Pencil library defines
+  (`surfaceDim`, `surfaceBright`, the surface containers, `surfaceTint` and the `Fixed` roles), so Flutter
+  picked its own colors for them. All 46 are set, to the tones the library uses. This changes
+  `surfaceContainerHighest`, and `ThemeColors` has the container roles in place of `surfaceVariant`.
+- `hct_palette.py`: 11 `neutral` tones that the library's surface roles use were not calculated, so those
+  roles could not follow a new seed color. They are in the output, and in the generated Dart palette.
+- `hct_palette.py`: a seed with a missing digit, such as `#6750A`, gave the palette of another color with no
+  error. A seed that is not `#RRGGBB` stops the run with a message, and `#RGB` is accepted.
+- `gen_dart.py`: a missing or empty JSON file, or a missing palette variable, ended in a Python traceback,
+  and a missing `seed` came out as black. The run now stops and names what is missing. It also found no
+  variables at all when the first one had no value.
+- `gen_dart.py`: `--barrel "Bob's App"` wrote Dart that does not compile, `--barrel tokens` overwrote
+  `tokens.dart`, and `--out .` overwrote the barrel file with a broken one. The name may hold only lowercase
+  letters, digits and underscores. The header of a generated file names the skill that makes it again, not
+  a script path that your project does not have.
+- `pmf-change-seed-color`: after a color change some surface roles kept the old seed's tint in the medium
+  and high contrast schemes, and several container levels got the same color in light and dark. The skill
+  sets the 11 extra `neutral` tones and gives each level its own tone. Run it again with the same color to
+  correct an app that was set up earlier. The `README.md` said that the contrast schemes do not change;
+  they do.
+- `pmf-change-logo`: the steps for text initials put them into the picture's rectangle and were written for
+  a 192x192 logo. They now replace the picture inside the 1024x1024 `logo` frame. Not tried in Pencil.
+- `pmf-init`: with a Windows path, or an apostrophe in the path, the check for the plugin's files said that
+  the plugin is not installed.
+- `pmf-init`: the logo picture was not copied with the library, so the copy's logo pointed at nothing.
+- `pmf-init`: the app name defaults to `name` in `pubspec.yaml`, because a folder name can hold characters
+  that a Dart file name cannot. A comment that contains `workspace:` no longer counts as a pub workspace.
+- `pmf-init`, `pmf-change-seed-color`: the commands failed when the plugin's path has a space, and one
+  changed into the plugin's folder, where a later step could write the Dart files.
+- `pencil/guide/`: some names did not match the library's: `$elevation/0` to `$elevation/5`,
+  `$onInverseSurface`, `Switch/On/WithIcon`, `Switch/Off/WithIcon`, and the `Focused` text fields.
+- `README.md`: it dated the last feature work to March 2026, but Codex support came in July. It also says
+  what to do when `pip` refuses to install the package.
 
 ## 1.1.0 — 2026-07-12
 

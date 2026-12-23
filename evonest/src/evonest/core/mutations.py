@@ -12,6 +12,7 @@ import random
 from importlib import resources
 from typing import Any
 
+from evonest.core.model_output import as_text
 from evonest.core.state import ProjectState
 
 
@@ -25,14 +26,41 @@ def _load_builtin(filename: str) -> list[dict[str, Any]]:
         return []
 
 
+def _usable(mutations: list[Any]) -> list[dict[str, Any]]:
+    """Drop entries without a string id, which every caller indexes by."""
+    return [m for m in mutations if isinstance(m, dict) and isinstance(m.get("id"), str)]
+
+
 def list_all_personas(state: ProjectState) -> list[dict[str, Any]]:
     """Return all personas (built-in + dynamic) without any filtering."""
-    return _load_builtin("personas.json") + state.read_dynamic_personas()
+    return _load_builtin("personas.json") + _usable(state.read_dynamic_personas())
 
 
 def list_all_adversarials(state: ProjectState) -> list[dict[str, Any]]:
     """Return all adversarials (built-in + dynamic) without any filtering."""
-    return _load_builtin("adversarial.json") + state.read_dynamic_adversarials()
+    return _load_builtin("adversarial.json") + _usable(state.read_dynamic_adversarials())
+
+
+def unknown_name(
+    state: ProjectState,
+    persona_id: str | None = None,
+    adversarial_id: str | None = None,
+    group: str | None = None,
+) -> str | None:
+    """Say which of these a run was given does not exist, with the valid ones, or None.
+
+    Checked before a run starts: the selection below would quietly run something else.
+    """
+    personas = list_all_personas(state)
+    groups = {p["group"] for p in personas if isinstance(p.get("group"), str)}
+    for kind, name, valid in (
+        ("persona", persona_id, [p["id"] for p in personas]),
+        ("adversarial", adversarial_id, [*(a["id"] for a in list_all_adversarials(state)), "none"]),
+        ("group", group, sorted(groups)),
+    ):
+        if name and name not in valid:
+            return f"unknown {kind} '{name}'. Valid: {', '.join(valid)}"
+    return None
 
 
 def load_personas(
@@ -41,7 +69,7 @@ def load_personas(
     disabled_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Merge built-in + dynamic personas, optionally filtered by group and disabled list."""
-    all_personas = _load_builtin("personas.json") + state.read_dynamic_personas()
+    all_personas = list_all_personas(state)
     if active_groups:
         filtered = [p for p in all_personas if p.get("group") in active_groups]
         all_personas = filtered if filtered else all_personas
@@ -55,7 +83,7 @@ def load_adversarials(
     disabled_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Merge built-in + dynamic adversarials, optionally filtered by disabled list."""
-    all_adv = _load_builtin("adversarial.json") + state.read_dynamic_adversarials()
+    all_adv = list_all_adversarials(state)
     if disabled_ids:
         all_adv = [a for a in all_adv if a.get("id") not in disabled_ids]
     return all_adv
@@ -99,6 +127,18 @@ def weighted_random_select(
             return i
 
     return len(items) - 1
+
+
+def _adversarial_section(adversarial: dict[str, Any]) -> str:
+    """Build the prompt text of a challenge. Its target is a directory or an area in words."""
+    target = as_text(adversarial.get("target"))
+    if target in ("", "."):
+        target = "the whole project"
+    return (
+        f"## Adversarial Challenge: {adversarial.get('name', '')}\n\n"
+        f"{adversarial.get('challenge', '')}\n\n"
+        f"Target: {target}"
+    )
 
 
 def select_mutation(
@@ -148,6 +188,9 @@ def select_mutation(
         # forced persona_id: search full pool (ignore group filter and disabled list)
         all_personas = load_personas(state)
         selected_persona = next((p for p in all_personas if p.get("id") == persona_id), None)
+        if selected_persona is None:
+            # A generated persona can expire while a run goes through all of them.
+            state.log(f"  WARNING: Unknown persona '{persona_id}', selecting one at random")
     if selected_persona is None and personas:
         idx = weighted_random_select(personas, progress, "persona_stats")
         selected_persona = personas[idx]
@@ -173,29 +216,21 @@ def select_mutation(
     if adversarial_id == "none":
         pass  # explicitly disabled
     elif adversarial_id:
-        adv = next((a for a in adversarials if a.get("id") == adversarial_id), None)
-        if adv:
+        # forced adversarial_id: search full pool (ignore the disabled list)
+        all_adversarials = load_adversarials(state)
+        adv = next((a for a in all_adversarials if a.get("id") == adversarial_id), None)
+        if adv is None:
+            state.log(f"  WARNING: Unknown adversarial '{adversarial_id}', running without one")
+        else:
             selected_adversarial_id = adv.get("id")
             adversarial_name = adv.get("name", "")
-            challenge = adv.get("challenge", "")
-            target = adv.get("target", ".")
-            adversarial_section = (
-                f"## Adversarial Challenge: {adversarial_name}\n\n"
-                f"{challenge}\n\n"
-                f"Target directory: {target}"
-            )
+            adversarial_section = _adversarial_section(adv)
     elif adversarials and random.random() < adversarial_probability:
         adv_idx = weighted_random_select(adversarials, progress, "adversarial_stats")
         adv = adversarials[adv_idx]
         selected_adversarial_id = adv.get("id")
         adversarial_name = adv.get("name", "")
-        challenge = adv.get("challenge", "")
-        target = adv.get("target", ".")
-        adversarial_section = (
-            f"## Adversarial Challenge: {adversarial_name}\n\n"
-            f"{challenge}\n\n"
-            f"Target directory: {target}"
-        )
+        adversarial_section = _adversarial_section(adv)
     adversarial_id = selected_adversarial_id
 
     # 3. External stimuli

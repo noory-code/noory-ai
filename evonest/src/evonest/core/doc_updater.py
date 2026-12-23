@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import logging
-import re
 from dataclasses import dataclass
 from importlib import resources
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Literal
+
+from evonest.core.model_output import clean_text, extract_json_object
 
 logger = logging.getLogger("evonest")
 
@@ -22,6 +22,10 @@ _TARGET_GLOBS: dict[str, list[str]] = {
     "rules": [".claude/rules/*.md"],
     "claude_md": ["CLAUDE.md", "AGENTS.md"],
 }
+
+
+class DocSyncError(RuntimeError):
+    """The agent did not produce a usable answer, so nothing is known about the files."""
 
 
 @dataclass
@@ -42,9 +46,11 @@ def _load_prompt() -> str:
 
 def _collect_targets(project: Path, target: str) -> dict[str, str]:
     """Return {relative_path: content} for all existing target files."""
-    globs = _TARGET_GLOBS.get(target, []) if target != "all" else [
-        g for patterns in _TARGET_GLOBS.values() for g in patterns
-    ]
+    globs = (
+        _TARGET_GLOBS.get(target, [])
+        if target != "all"
+        else [g for patterns in _TARGET_GLOBS.values() for g in patterns]
+    )
     result: dict[str, str] = {}
     for pattern in globs:
         for path in sorted(project.glob(pattern)):
@@ -53,44 +59,37 @@ def _collect_targets(project: Path, target: str) -> dict[str, str]:
                 rel = path.relative_to(project).as_posix()
                 try:
                     result[rel] = path.read_text(encoding="utf-8")
-                except OSError as exc:
+                except (OSError, UnicodeDecodeError) as exc:
                     logger.warning("update_docs: cannot read %s: %s", rel, exc)
     return result
 
 
 def _parse_llm_output(raw: str) -> list[DocChange]:
-    """Extract DocChange list from LLM JSON output."""
-    # Strip code fences if present
-    text = raw.strip()
-    fence = re.search(r"```(?:json)?\s*\n(.*?)```", text, re.DOTALL)
-    if fence:
-        text = fence.group(1).strip()
-
-    # Find outermost JSON object
-    brace = text.find("{")
-    if brace != -1:
-        text = text[brace:]
-
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as exc:
-        logger.warning("update_docs: LLM output is not valid JSON: %s", exc)
-        return []
+    """Extract DocChange list from LLM JSON output. Raises DocSyncError when there is none."""
+    data = extract_json_object(raw, ("files",))
+    if data is None or not isinstance(data.get("files"), list):
+        raise DocSyncError(f"the agent's answer has no JSON list of files: {raw.strip()[:200]!r}")
 
     changes: list[DocChange] = []
-    for item in data.get("files", []):
+    for item in data["files"]:
         try:
+            if not isinstance(item["path"], str) or not isinstance(item["new_content"], str):
+                raise TypeError("path and new_content must be strings")
+            if not item["new_content"].strip():
+                raise TypeError(f"new_content of {item['path']} is empty")
             changes.append(
                 DocChange(
                     path=item["path"],
-                    action=item.get("action", "update"),
+                    action="create" if item.get("action") == "create" else "update",
                     current_content=item.get("current_content", ""),
-                    new_content=item["new_content"],
-                    reason=item.get("reason", ""),
+                    new_content=clean_text(item["new_content"]),
+                    reason=str(item.get("reason") or ""),
                 )
             )
         except (KeyError, TypeError) as exc:
             logger.warning("update_docs: skipping malformed entry: %s", exc)
+    if data["files"] and not changes:
+        raise DocSyncError("the agent named files to change, but gave no usable content for them")
     return changes
 
 
@@ -102,7 +101,8 @@ def run_update_docs(
 ) -> list[DocChange]:
     """Run the LLM-based docs sync and return proposed changes.
 
-    No files are written — caller decides whether to apply.
+    No files are written — caller decides whether to apply. Raises DocSyncError when the agent
+    fails or its answer cannot be read.
     """
     from evonest.core import claude_runner
 
@@ -124,21 +124,47 @@ def run_update_docs(
         full_prompt,
         model=model,
         max_turns=max_turns,
-        allowed_tools=claude_runner.EXECUTE_TOOLS,
+        allowed_tools=claude_runner.OBSERVE_TOOLS,
         cwd=str(project),
     )
 
     if not result.success:
-        logger.warning("update_docs: agent run failed: %s", result.stderr[:200])
-        return []
+        raise DocSyncError(
+            f"the agent run failed: {(result.stderr or result.output or 'no output')[:500]}"
+        )
 
     return _parse_llm_output(result.output)
 
 
-def apply_doc_changes(project: Path, changes: list[DocChange]) -> list[str]:
-    """Write proposed changes to disk. Returns list of modified relative paths."""
+def _is_target(project: Path, path: str, target: str) -> bool:
+    """Whether the path is one of the target's instruction files, inside the project."""
+    if "\\" in path or "\0" in path:  # a backslash separates directories on Windows only
+        return False
+    rel = PurePosixPath(path)
+    if rel.is_absolute() or ".." in rel.parts:
+        return False
+    if not any(
+        path == pattern
+        or ("*" in pattern and path.startswith(pattern.split("*")[0]) and rel.suffix == ".md")
+        for category, patterns in _TARGET_GLOBS.items()
+        if target in ("all", category)
+        for pattern in patterns
+    ):
+        return False
+    return (project / path).resolve().is_relative_to(project.resolve())
+
+
+def apply_doc_changes(project: Path, changes: list[DocChange], target: str = "all") -> list[str]:
+    """Write proposed changes to disk. Returns list of modified relative paths.
+
+    The paths come from the model. One that is not an instruction file of the project, or not of the
+    requested target, is skipped.
+    """
     applied: list[str] = []
     for change in changes:
+        if not _is_target(project, change.path, target):
+            logger.warning("update_docs: skipped a path that is not a target: %s", change.path)
+            continue
         target_path = project / change.path
         if change.action == "create":
             target_path.parent.mkdir(parents=True, exist_ok=True)

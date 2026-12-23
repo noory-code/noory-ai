@@ -49,3 +49,28 @@ def test_the_check_finds_a_call_without_encoding(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert _text_mode_calls_without_encoding(sample) == [2]
+
+
+def _calls_that_inherit_stdin(path: Path) -> list[int]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    return [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in {"run", "Popen"}
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "subprocess"
+        and not {"stdin", "input"} & {keyword.arg for keyword in node.keywords}
+    ]
+
+
+def test_no_child_process_inherits_stdin() -> None:
+    """The stdin of the MCP server is its request stream. On Windows, `git` waits at its start for
+    the server to stop reading it, so every such call in a tool ran into its timeout."""
+    inheriting = [
+        f"{path.relative_to(SOURCE_ROOT).as_posix()}:{line}"
+        for path in sorted(SOURCE_ROOT.rglob("*.py"))
+        for line in _calls_that_inherit_stdin(path)
+    ]
+    assert inheriting == []

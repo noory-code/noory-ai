@@ -54,6 +54,16 @@
 - `flutter-google-fonts` listed Pretendard, which is not in Google Fonts; `flutter-fvm` ignored only
   `.fvm/flutter_sdk` although it says to ignore all of `.fvm/`; `flutter-firebase-analytics` samples
   logged revenue in Korean won.
+- `new-skill.py`: it accepted any name, so `../../evil` made a folder outside the plugin and `--help` a
+  skill called `--help`. A name that is not kebab-case, or that is not a pub.dev package name, now stops the
+  run. A new skill's changelog carries the date it was made, not 2026-03-01.
+- `flutter-melos`: the two `pubspec.yaml` samples were not valid YAML, because `{project}` was left in them
+  as a placeholder. They use `my_project`, the name the sample already had.
+- `CONTRIBUTING.md`: its steps for a new skill left the repository's tests failing. It now lists the places
+  that give the number of skills, and both test commands.
+- `CONTRIBUTING.md`: it asked for descriptions of 50 characters or fewer, which 7 guides did not meet; the
+  limit is 70. `update-flutter-skills` said to raise a skill's version and `CONTRIBUTING.md` said not to;
+  both now say to leave it and to add a line to `CHANGELOG.md`.
 
 ## [1.3.0] — 2026-07-12
 

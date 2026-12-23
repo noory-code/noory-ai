@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
+
+import pytest
 
 from evonest.core.claude_runner import ClaudeResult
 from evonest.core.config import EvonestConfig
@@ -12,6 +16,7 @@ from evonest.core.phases import (
     _extract_commit_message,
     _gather_static_context,
     _plan_says_no_improvements,
+    _save_all_as_proposals,
     _save_observations_from_output,
     run_execute,
     run_observe,
@@ -255,8 +260,7 @@ def test_run_verify_no_commands(tmp_project: Path) -> None:
     config = EvonestConfig()  # verify.build and verify.test are None
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
     ):
         result = run_verify(state, config, cycle_num=1)
 
@@ -271,8 +275,7 @@ def test_run_verify_build_fails(tmp_project: Path) -> None:
     config.verify.build = "false"  # command that always fails
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
     ):
         result = run_verify(state, config, cycle_num=1)
 
@@ -286,8 +289,7 @@ def test_run_verify_test_fails(tmp_project: Path) -> None:
     config.verify.test = "false"
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
     ):
         result = run_verify(state, config, cycle_num=1)
 
@@ -302,8 +304,7 @@ def test_run_verify_both_pass(tmp_project: Path) -> None:
     config.verify.test = "true"
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="1 file changed"),
-        patch("evonest.core.phases._git_changed_files", return_value=["src/a.py"]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=["src/a.py"]),
     ):
         result = run_verify(state, config, cycle_num=1)
 
@@ -548,18 +549,13 @@ def test_save_observations_mixed_proposal_and_regular(tmp_project: Path) -> None
 
 def test_gather_static_context_returns_string(tmp_project: Path) -> None:
     """_gather_static_context should always return a string, never raise."""
-    from evonest.core.config import EvonestConfig
-
-    config = EvonestConfig()
-    result = _gather_static_context(str(tmp_project), config)
+    result = _gather_static_context(str(tmp_project))
     assert isinstance(result, str)
 
 
 def test_gather_static_context_includes_signals_header(tmp_project: Path) -> None:
     """When context is non-empty it should include the section header."""
     import subprocess
-
-    from evonest.core.config import EvonestConfig
 
     # Ensure there is at least one git commit so git log returns output
     subprocess.run(
@@ -568,8 +564,7 @@ def test_gather_static_context_includes_signals_header(tmp_project: Path) -> Non
         capture_output=True,
     )
 
-    config = EvonestConfig()
-    result = _gather_static_context(str(tmp_project), config)
+    result = _gather_static_context(str(tmp_project))
 
     if result:  # may be empty in minimal git repos without tracked files
         assert "Pre-gathered Project Signals" in result
@@ -629,8 +624,7 @@ def test_run_verify_no_shell_injection(tmp_project: Path) -> None:
     config.verify.build = f"echo test && touch {test_file}"
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
     ):
         run_verify(state, config, cycle_num=1)
 
@@ -657,8 +651,7 @@ def test_run_verify_timeout_kills_process(tmp_project: Path) -> None:
     mock_process.communicate.side_effect = subprocess.TimeoutExpired(cmd="sleep 999", timeout=300)
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
         patch("subprocess.Popen", return_value=mock_process),
     ):
         result = run_verify(state, config, cycle_num=1)
@@ -682,8 +675,7 @@ def test_run_verify_test_timeout_kills_process(tmp_project: Path) -> None:
     mock_process.communicate.side_effect = subprocess.TimeoutExpired(cmd="sleep 999", timeout=300)
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
         patch("subprocess.Popen", return_value=mock_process),
     ):
         result = run_verify(state, config, cycle_num=1)
@@ -710,8 +702,7 @@ def test_verify_build_failure_logs_stderr_with_command(tmp_project: Path) -> Non
     )
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
         patch("subprocess.Popen", return_value=mock_process),
     ):
         result = run_verify(state, config, cycle_num=1)
@@ -738,8 +729,7 @@ def test_verify_test_failure_logs_actionable_error(tmp_project: Path) -> None:
     )
 
     with (
-        patch("evonest.core.phases._git_diff_stat", return_value="no changes"),
-        patch("evonest.core.phases._git_changed_files", return_value=[]),
+        patch("evonest.core.phases.worktree.changed_files", return_value=[]),
         patch("subprocess.Popen", return_value=mock_process),
     ):
         result = run_verify(state, config, cycle_num=1)
@@ -819,3 +809,145 @@ def test_save_observations_invalid_unicode(tmp_project: Path) -> None:
     _save_observations_from_output(state, output, "test-persona")
     backlog = state.read_backlog()
     assert len(backlog["items"]) >= 0
+
+
+# ── Answers that miss the format ─────────────────────────
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "```json\n[1]\n```",
+        '```json\n{"improvements": ["text", null]}\n```',
+        '```json\n{"improvements": null}\n```',
+        "no json",
+    ],
+)
+def test_malformed_improvements_are_skipped(tmp_project: Path, answer: str) -> None:
+    state = ProjectState(tmp_project)
+    _save_observations_from_output(state, answer, "p")
+    assert _save_all_as_proposals(state, answer, "p") == 0
+
+
+def test_a_code_fence_inside_an_improvement_does_not_drop_it(tmp_project: Path) -> None:
+    item = {"title": ["Two", "parts"], "description": "use ```json\\n{}\\n```", "files": "a.py"}
+    answer = f"```json\n{json.dumps({'improvements': [item]})}\n```"
+    state = ProjectState(tmp_project)
+    assert _save_all_as_proposals(state, answer, "p") == 1
+    text = state.list_proposals()[0].read_text(encoding="utf-8")
+    assert "# Proposal: Two, parts" in text
+    assert "- a.py" in text
+
+
+def test_ecosystem_items_are_told_apart_by_title(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    for title in ("Node 20 ends", "Python 3.10 ends", "Node 20 ends"):
+        item = {"id": "improve-001", "title": title, "category": "ecosystem"}
+        answer = f"```json\n{json.dumps({'improvements': [item]})}\n```"
+        _save_observations_from_output(state, answer, "p")
+    titles = [item["title"] for item in state.read_environment()["items"]]
+    assert titles == ["Node 20 ends", "Python 3.10 ends"]
+
+
+def test_a_plan_that_mentions_no_improvements_is_still_a_plan() -> None:
+    plan = {"selected_improvement": {"title": "x"}, "plan": {"description": "no improvements yet"}}
+    assert _plan_says_no_improvements(f"```json\n{json.dumps(plan)}\n```") is False
+
+
+def test_extract_commit_message_with_escapes() -> None:
+    plan = json.dumps({"commit_message": 'fix: say "hi"\n\nbody'})
+    assert _extract_commit_message(plan, 1) == 'fix: say "hi"\n\nbody'
+
+
+def _repo_with_tests(project: Path) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=project, capture_output=True, check=True)
+    (project / "tests").mkdir()
+    (project / "tests" / "test_sample.py").write_text(
+        "import marker_module\n\n"
+        "def helper(): ...\n"
+        "def test_one(): ...\n"
+        "async def test_two(): ...\n\n"
+        "class TestGroup:\n"
+        "    def test_three(self): ...\n"
+        "    def setup_method(self): ...\n\n"
+        "class Cases(unittest.TestCase):\n"
+        "    def test_four(self): ...\n",
+        encoding="utf-8",
+    )
+    (project / "tests" / "test_broken.py").write_text("def test_(:\n", encoding="utf-8")
+    (project / "tests" / "helper.py").write_text("def test_not_listed(): ...\n", encoding="utf-8")
+
+
+def test_static_context_lists_tests_from_source(tmp_project: Path) -> None:
+    _repo_with_tests(tmp_project)
+
+    result = _gather_static_context(str(tmp_project))
+
+    assert "### Test Inventory (4 tests)" in result
+    for test_id in ("test_one", "test_two", "TestGroup::test_three", "Cases::test_four"):
+        assert f"tests/test_sample.py::{test_id}\n" in result
+    assert "test_not_listed" not in result
+
+
+def test_static_context_caps_the_list_and_reports_the_total(tmp_project: Path) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=tmp_project, capture_output=True, check=True)
+    (tmp_project / "test_many.py").write_text(
+        "".join(f"def test_{n}(): ...\n" for n in range(120)), encoding="utf-8"
+    )
+
+    result = _gather_static_context(str(tmp_project))
+
+    assert "### Test Inventory (120 tests)" in result
+    assert result.count("test_many.py::") == 100
+    assert "... and 20 more" in result
+
+
+def test_observe_only_run_starts_nothing_but_git(tmp_project: Path) -> None:
+    """Analyze runs no command from the project's config and imports no project code."""
+    import asyncio
+
+    from evonest.core.orchestrator import run_analyze
+
+    _repo_with_tests(tmp_project)
+    marker = tmp_project / "ran.txt"
+    (tmp_project / "touch.py").write_text(f"open({str(marker)!r}, 'w').close()\n", encoding="utf-8")
+    (tmp_project / "conftest.py").write_text("import touch\n", encoding="utf-8")
+    state = ProjectState(tmp_project)
+    config = json.loads(state.config_path.read_text(encoding="utf-8"))
+    python = Path(sys.executable).as_posix()
+    config["verify"] = {"build": f"{python} touch.py", "test": f"{python} -m pytest"}
+    state.config_path.write_text(json.dumps(config), encoding="utf-8")
+    programs: list[str] = []
+    real_run = subprocess.run
+
+    def record(cmd: list[str], *args: object, **kwargs: object) -> object:
+        programs.append(cmd[0])
+        return real_run(cmd, *args, **kwargs)  # type: ignore[call-overload]
+
+    with (
+        patch("subprocess.run", side_effect=record),
+        patch(
+            "evonest.core.phases.claude_runner.run", return_value=_mock_claude_success("ok")
+        ) as agent,
+    ):
+        asyncio.run(run_analyze(str(tmp_project)))
+
+    assert set(programs) == {"git"}
+    assert not marker.exists()
+    assert "Test Inventory" in agent.call_args[0][0]
+
+
+def test_read_only_prompts_do_not_ask_for_commands() -> None:
+    """Prompts of phases without Bash must not send the agent after tools it does not have."""
+    from importlib import resources
+
+    package = resources.files("evonest")
+    texts = {
+        name: (package / "prompts" / f"{name}.md").read_text(encoding="utf-8")
+        for name in ("observe", "observe_deep", "plan", "meta_observe", "scout", "identity_draft")
+    }
+    texts["personas"] = (package / "mutations" / "personas.json").read_text(encoding="utf-8")
+    for name, text in texts.items():
+        assert "Bash" not in text, name
+        assert "Execute the project's test suite" not in text, name
+        assert "npm audit" not in text, name

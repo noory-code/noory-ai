@@ -7,10 +7,25 @@ success status, changes, and timing.
 
 from __future__ import annotations
 
-import json
+import logging
 from pathlib import Path
+from typing import Any
 
 from evonest.core.state import ProjectState
+
+logger = logging.getLogger("evonest")
+
+
+def _load_recent(state: ProjectState, files: list[Path]) -> list[dict[str, Any]]:
+    """Read history files newest first, skipping any that cannot be parsed."""
+    cycles: list[dict[str, Any]] = []
+    for f in reversed(files):
+        data = state.read_json(f)
+        if isinstance(data, dict) and data:
+            cycles.append(data)
+        else:
+            logger.warning("Unreadable history file skipped: %s", f)
+    return cycles
 
 
 def build_history_summary(state: ProjectState, count: int = 5) -> str:
@@ -23,13 +38,12 @@ def build_history_summary(state: ProjectState, count: int = 5) -> str:
     recent = files[-count:]
 
     lines = ["## Recent Cycle History", ""]
-    for f in reversed(recent):  # newest first
-        data = json.loads(f.read_text(encoding="utf-8"))
+    for data in _load_recent(state, recent):
         ts = data.get("timestamp", "unknown")
         success = data.get("success", False)
         mutation = data.get("mutation", {})
         persona = mutation.get("persona", "unknown")
-        adversarial = mutation.get("adversarial", "none")
+        adversarial = mutation.get("adversarial") or "none"
         duration = data.get("duration_seconds", 0)
         title = data.get("improvement_title") or data.get("changes") or "N/A"
         status = "SUCCESS" if success else "FAIL"
@@ -52,15 +66,14 @@ def get_recent_history(project: str | Path, count: int = 10) -> str:
     recent = files[-count:]
     lines = [f"Showing {len(recent)} of {len(files)} total cycles:", ""]
 
-    for f in reversed(recent):
-        data = json.loads(f.read_text(encoding="utf-8"))
+    for data in _load_recent(state, recent):
         ts = data.get("timestamp", "unknown")
         success = data.get("success", False)
         mutation = data.get("mutation", {})
         persona = mutation.get("persona", "unknown")
-        adversarial = mutation.get("adversarial", "none")
+        adversarial = mutation.get("adversarial") or "none"
         duration = data.get("duration_seconds", 0)
-        title = data.get("improvement_title", "N/A")
+        title = data.get("improvement_title") or "N/A"
         status = "SUCCESS" if success else "FAIL"
         commit = data.get("commit_message", "")
 

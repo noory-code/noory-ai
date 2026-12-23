@@ -8,6 +8,7 @@ supplied directly.
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,19 @@ def test_searcher_applies_feedback(tmp_state, fake_embedder) -> None:
     graph.close()
 
 
+def test_feedback_raises_a_file_from_below_the_top_k(tmp_state, fake_embedder) -> None:
+    boosts: dict[str, float] = {}
+    indexer, searcher, graph = _wire(tmp_state, fake_embedder, boosts)
+    for name in ("a.md", "b.md", "c.md", "d.md"):
+        indexer.upsert_file(name, [ChunkData(text=f"alpha beta {name}")], [], [])
+    order = [h.rel_path for h in searcher.search("alpha beta", k=4).chunks]
+
+    boosts[order[3]] = 100.0
+    top = searcher.search("alpha beta", k=2).chunks
+    assert [h.rel_path for h in top] == [order[3], order[0]]
+    graph.close()
+
+
 # ---------------------------------------------------------- MCP tool surface
 
 def test_feedback_mcp_tools_roundtrip(tmp_path: Path, monkeypatch) -> None:
@@ -111,6 +125,7 @@ def test_feedback_mcp_tools_roundtrip(tmp_path: Path, monkeypatch) -> None:
 
     r1 = server.tool_record_feedback("auth flow", "docs/auth.md", "good")
     assert r1["ok"] is True
+    assert datetime.fromisoformat(r1["recorded"]["ts"]).tzinfo is not None
     r2 = server.tool_get_feedback()
     assert r2["ok"] is True
     assert r2["count"] == 1

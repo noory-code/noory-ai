@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio  # noqa: F401 — needed for pytest-asyncio event loop
 import os
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from evonest.core.claude_runner import ClaudeResult
+from evonest.core.config import EvonestConfig
 from evonest.core.orchestrator import run_analyze, run_cycles
 from evonest.core.state import ProjectState
 
@@ -89,17 +91,19 @@ async def test_analyze_observe_failure(tmp_project: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_observe_failure_skips_cycle(tmp_project: Path) -> None:
+async def test_observe_failure_skips_cycle(git_project: Path) -> None:
     """If observe fails in evolve mode, the cycle should be skipped."""
     with (
         patch("evonest.core.phases.claude_runner.run") as mock_run,
-        patch("evonest.core.orchestrator._git_stash"),
-        patch("evonest.core.orchestrator._git_revert"),
     ):
-        mock_run.return_value = ClaudeResult(output="", exit_code=1, success=False)
-        result = await run_cycles(str(tmp_project), cycles=1)
+        mock_run.return_value = ClaudeResult(
+            output="", exit_code=1, success=False, stderr="command not found: claude"
+        )
+        result = await run_cycles(str(git_project), cycles=2)
 
-    assert "0/1 cycles succeeded" in result
+    # The prefix makes the command exit 1 and marks the notification as failed
+    assert result.startswith("Error: Observe failed: command not found: claude\n")
+    assert "0/2 cycles succeeded" in result
 
 
 @pytest.mark.asyncio
@@ -117,12 +121,10 @@ async def test_observe_failure_logs_stderr(tmp_project: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_observe_failure_stderr_contains_actionable_info(tmp_project: Path) -> None:
+async def test_observe_failure_stderr_contains_actionable_info(git_project: Path) -> None:
     """Verify that on observe failure, stderr contains actionable information for the user."""
     with (
         patch("evonest.core.phases.claude_runner.run") as mock_run,
-        patch("evonest.core.orchestrator._git_stash"),
-        patch("evonest.core.orchestrator._git_revert"),
     ):
         mock_run.return_value = ClaudeResult(
             output="",
@@ -130,9 +132,9 @@ async def test_observe_failure_stderr_contains_actionable_info(tmp_project: Path
             success=False,
             stderr="Command 'claude' not found. Install with: pip install mcp[cli]",
         )
-        await run_cycles(str(tmp_project), cycles=1)
+        await run_cycles(str(git_project), cycles=1)
 
-    state = ProjectState(tmp_project)
+    state = ProjectState(git_project)
     log_text = state.log_path.read_text(encoding="utf-8")
     # Verify the error message includes the command name and resolution steps
     assert "claude" in log_text.lower()
@@ -140,7 +142,7 @@ async def test_observe_failure_stderr_contains_actionable_info(tmp_project: Path
 
 
 @pytest.mark.asyncio
-async def test_plan_no_improvements_stops(tmp_project: Path) -> None:
+async def test_plan_no_improvements_stops(git_project: Path) -> None:
     """If plan says no improvements, should stop early."""
     no_imp = ClaudeResult(
         output='{"selected_improvement": null, "reason": "no improvements"}',
@@ -149,13 +151,12 @@ async def test_plan_no_improvements_stops(tmp_project: Path) -> None:
     )
     with (
         patch("evonest.core.phases.claude_runner.run") as mock_run,
-        patch("evonest.core.orchestrator._git_stash"),
-        patch("evonest.core.orchestrator._git_revert"),
     ):
         mock_run.side_effect = [_mock_observe_output(), no_imp]
-        result = await run_cycles(str(tmp_project), cycles=3)
+        result = await run_cycles(str(git_project), cycles=3)
 
     assert "0/3 cycles succeeded" in result
+    assert "Stopped in cycle 1: the plan found nothing worth improving." in result
 
 
 @pytest.mark.asyncio
@@ -304,3 +305,58 @@ async def test_all_personas_runs_each_once(tmp_project: Path) -> None:
         await run_analyze(str(tmp_project), all_personas=True)
 
     assert called_persona_ids == all_ids
+
+
+@pytest.mark.asyncio
+async def test_a_cycle_count_below_one_is_refused(git_project: Path) -> None:
+    assert "cycles must be 1 or more" in await run_cycles(str(git_project), cycles=0)
+
+
+UNKNOWN = [
+    ({"group": "nope"}, "unknown group 'nope'. Valid: biz, quality, tech"),
+    ({"persona_id": "auditor"}, "unknown persona 'auditor'. Valid: security-auditor,"),
+    ({"adversarial_id": "nope"}, "unknown adversarial 'nope'. Valid: break-interfaces,"),
+]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("engine", [run_analyze, run_cycles])
+@pytest.mark.parametrize(("option", "message"), UNKNOWN)
+async def test_an_unknown_name_is_refused_before_an_agent_starts(
+    git_project: Path, engine: Callable[..., Awaitable[str]], option: dict[str, str], message: str
+) -> None:
+    with patch("evonest.core.claude_runner.run") as agent:
+        result = await engine(str(git_project), **option)
+    agent.assert_not_called()
+    assert result.startswith(f"Error: {message}")
+
+
+@pytest.mark.asyncio
+async def test_generated_and_disabled_personas_can_be_forced(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    state.write_dynamic_personas([{"id": "sql-expert", "name": "SQL", "group": "db"}])
+    config = EvonestConfig.load(tmp_project)
+    config.set("personas", {"architect": False})
+    config.save()
+    options = [
+        {"persona_id": "sql-expert"},
+        {"group": "db"},
+        {"persona_id": "architect", "adversarial_id": "none"},
+    ]
+    for option in options:
+        with patch("evonest.core.claude_runner.run", return_value=_mock_observe_output()):
+            assert "Analyze complete" in await run_analyze(str(tmp_project), **option)
+
+
+@pytest.mark.asyncio
+async def test_dry_run_in_the_config_is_obeyed(git_project: Path) -> None:
+    config = EvonestConfig.load(git_project)
+    config.set("dry_run", True)
+    config.save()
+    with (
+        patch("evonest.core.claude_runner.run", return_value=_mock_observe_output()) as agent,
+        pytest.warns(DeprecationWarning),
+    ):
+        result = await run_cycles(str(git_project))
+    assert "Analyze complete" in result
+    assert agent.call_count == 1

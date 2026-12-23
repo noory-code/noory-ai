@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from evonest.server import mcp
 
 
@@ -19,12 +21,12 @@ async def evonest_identity(project: str, content: str | None = None) -> str:
 
 @mcp.tool()
 async def evonest_identity_refresh(project: str) -> str:
-    """Re-draft identity.md by having Claude explore the project.
+    """Re-draft identity.md by having an agent explore the project.
 
-    Uses the same LLM-based approach as `evonest init` — Claude reads project
-    files (README, pyproject.toml, CLAUDE.md, etc.) and produces a fresh draft.
+    Uses the same approach as `evonest init`: the agent reads project files (README,
+    package manifests, CLAUDE.md, etc.) and produces a fresh draft.
 
-    Returns a dict with 'current' and 'draft' keys so the caller can review
+    Returns a JSON object with 'current' and 'draft' keys so the caller can review
     the proposed changes and decide whether to apply them via evonest_identity().
     """
     import json
@@ -36,10 +38,13 @@ async def evonest_identity_refresh(project: str) -> str:
     state = ProjectState(project)
     current = state.read_identity()
 
-    draft = _draft_identity_via_claude(Path(project))
+    draft = await asyncio.to_thread(_draft_identity_via_claude, Path(project))
     if not draft:
         return json.dumps(
-            {"error": "Could not generate draft — claude CLI unavailable or failed"},
+            {
+                "error": "Could not generate a draft: the claude or codex CLI is not available, "
+                "or it failed"
+            },
             ensure_ascii=False,
         )
 

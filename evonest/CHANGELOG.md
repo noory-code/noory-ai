@@ -7,15 +7,462 @@ All notable changes to Evonest are documented here.
 
 ## Unreleased
 
+### Security
+
+- Only the Execute phase runs with full permissions. In Claude Code, the agents of Observe, Plan,
+  meta-observe, scout, the identity draft, and `evonest_update_docs` get file reading and search
+  tools for the project directory (scout also fetches web pages), without a shell, edits, or MCP
+  servers. In Codex they run in the read-only sandbox.
+- `analyze`, and the phases of `evolve` before Execute, start no command from the project's config and
+  import none of its code. The test list in the Observe prompt is read from the source text, and the
+  prompts ask the agent to read tests, build files, and dependency manifests, not to run them.
+- `README.md`, `PRIVACY.md`, and the docs say what each phase may do: Execute has full permissions and
+  Verify runs the project's own commands, so use `improve` and `evolve` only on projects you trust.
+
+### Behaviour to know about
+
+- **Exit code 1 on failure.** `improve`, `analyze`, `evolve`, `backlog`, and `personas` exit with 1 and
+  print the reason on stderr. They exited with 0, so `evonest improve . && git push` pushed after a
+  failure. `evolve` fails when no cycle succeeded and at least one went wrong.
+- **A Git repository with a commit is required** by `improve` and `evolve`. Without one they edited files
+  that nothing could revert. They also refuse to start during an unfinished merge, rebase, cherry-pick,
+  revert, or bisect; a commit went into the middle of your rebase.
+- **A failed Execute is reverted.** When the agent fails or is cut short, its edits are taken out, not
+  verified and committed, and the files it created are removed too. In `improve` the proposal stays
+  pending; it was archived as done.
+- **A cycle in which the agent ran Git itself fails** (a commit, another branch, `git stash pop`). You are
+  returned to your branch and your changes come back.
+- **Wrong settings are refused** instead of ignored: `"code_output": "PR"` (it committed to your branch),
+  an unknown level, a value of the wrong type. `"false"` in quotes is now false.
+- **Unknown names are refused** before a paid run. A mistyped `--group`, persona, or adversarial id ran a
+  random persona, or no challenge.
+- **`"dry_run": true` in `config.json` works**: `evolve` then only analyzes. It was ignored, and the code
+  was changed.
+- **A closed Claude Code or Codex does not stop a started `evonest_improve`.** It finishes in the
+  background, as `analyze` and `evolve` do, with the result in `.noory/evonest/logs/current.log`. It was
+  killed, with half of an improvement in the working tree and your own changes in `git stash`.
+
+### Fixed: your files and commits
+
+- Your uncommitted changes survive a successful cycle. They were stashed before Execute, and the stash
+  entry was then dropped. They are now put back after every run, exactly as they were (staged changes,
+  line endings, content a Git filter strips), also when it fails, crashes, or is stopped. When they
+  overlap the committed change they stay in the stash, and the result gives the command to restore them.
+- Your older `git stash` entries are left alone. A cycle that started from a clean working tree dropped
+  or applied the latest one.
+- Untracked and ignored files of yours are never committed or pushed with an improvement, also when
+  `.gitignore` changes during the run. An `.env` could be committed after a success and deleted after a
+  failure. What the verify commands leave behind stays out of the commit too.
+- An untracked file of yours that the agent deletes is put back. For one that it edits, the result says
+  where the earlier version is. Both were lost.
+- When a cycle cannot be reverted, the result says so; only the log did. After a crash that nothing can
+  catch, the next run says where your files are.
+- Edits you make while the verify commands run are no longer wiped when your changes overlap the commit.
+- `"code_output": "pr"`: you always return to your own branch, and each branch name is new. A failed push
+  left you on the new branch, and a name used before (or a generated persona id with spaces) put the
+  commit on yours. When no pull request can be opened, the commit waits on its own branch.
+- A commit that Git refuses (a failing hook, no `user.name`) is reported as a failure, and the verified
+  changes are kept in the stash. It was reported as a success.
+- A plan that only creates new files is committed. It was reported as "no changes", and `improve` archived
+  the proposal as done.
+- Projects in a subdirectory of a repository, submodules, a file that became a directory, and an editor
+  that holds Git's index lock no longer break a cycle or its revert.
+
+### Fixed: runs
+
+- Two runs of one project can no longer work at the same time. In a test, four simultaneous starts all
+  ran on the same working tree. A command that finds another run active says so without a stack trace. A
+  crashed run no longer blocks later ones or shows as "Running: yes",
+  and on Windows the check no longer sends Ctrl+C to another program.
+- `evonest_evolve` obeys `resume`. `resume=False`, which cancels a paused cautious plan, started several
+  cycles that edit code, and so did `resume=True`. A resumed plan uses the model and the decisions of the
+  paused run, and appears in progress and history.
+- `evonest_improve(all=True)` ends. A proposal that failed verification was picked again without end, with
+  a paid run each time. Each proposal is now tried once, and the answer lists those still pending.
+- A phase that succeeded, or was cut off after 10 minutes, is no longer run again up to three times because
+  its progress mentions `429` or `overloaded`. Only a failure that names a rate limit is repeated.
+- A long prompt no longer ends the run with `Argument list too long`, and the log no longer repeats it.
+- Stopping a run (Ctrl+C, `kill`, a closed terminal, the 10-minute limit) also stops the agent and every
+  command it started. They went on editing the project. Ctrl+C no longer prints a traceback.
+- `evonest_analyze` and `evonest_evolve` report at once a project that is not initialized, an invalid
+  config, an unknown option, and a run in progress. They answered "started" and failed unseen; a mistyped
+  path became an initialized project, and the log of the active run was emptied.
+- Failures are shown as failures, with the reason: an `analyze` whose agent did not work ("Analyze complete:
+  0 proposals"), an `evolve` without a success ("0/5 cycles succeeded"), a crashed `evonest_improve`
+  ("Improve complete."), a failed `evonest_scout`, and the notification after a background run.
+- Background runs work in a project with a file named like a Python module, such as `logging.py`. The run
+  died without a word after "started".
+- A verify command that does not exist fails the cycle instead of ending the run with a traceback. An agent
+  CLI that cannot start fails the phase. On Windows, `npm`, `claude`, `codex`, and other `.cmd` programs
+  are found.
+- `improve` names the proposal that failed and is still pending, `evolve` says how many cycles changed no
+  files, and commands that Evonest prints work for a project path with a space. In a terminal,
+  `evolve --cautious` no longer names the MCP call that continues it next to its own question.
+- `--cycles 0` or a negative number is refused instead of reporting "0/-3 cycles succeeded".
+- The MCP server answers other calls while `evonest_scout`, `evonest_identity_refresh`,
+  `evonest_update_docs`, `evonest_init`, or `evonest_run` waits for its agent. All of them hung.
+- `evonest_run` no longer hangs on Windows. `git`, started from the MCP server, waited for the server's own
+  input until its time limit, once for every command.
+- Require `mcp` below 2. An environment built without `uv.lock` got a server that stops at import.
+
+### Fixed: proposals, progress, and notes
+
+- An interrupted write of `progress.json` no longer resets the project to cycle 0. Reads fall back to
+  `progress.json.bak`, an unreadable file is kept as `<name>.corrupt-<timestamp>`, and a restarted counter
+  does not overwrite old `history/` files.
+- Two processes changing one file keep both changes and no longer fail with `FileNotFoundError`.
+  `evonest backlog add` or `evonest config --set` during a background run undid what the run had saved, and
+  on Windows `evonest status` could make a cycle fail with `PermissionError`.
+- Stimuli and decisions are no longer lost: they go back when the cycle fails before using them, two added
+  in the same moment are both kept, a processed one does not overwrite an earlier one of the same name,
+  and used decisions move to `decisions/.processed/` instead of being deleted.
+- A proposal, stimulus, decision, or `identity.md` that is not UTF-8 is read in the system encoding (or
+  UTF-16, as Windows PowerShell 5 writes). One such file stopped every cycle. One that is locked by an
+  editor on Windows waits for the next cycle.
+- Proposals are listed and carried out in one order: by priority, then oldest first, as documented. Within
+  a priority it was the file name, and one without a priority was last in the list but not in the run.
+- Proposals with a title in a non-Latin script keep it in the file name. All were `<persona>-untitled-…`.
+- `improve` names its commit after the proposal, not `evolve: auto-improvement (cycle 0)`, and a commit
+  message with quotation marks is no longer cut at the first one.
+- An agent's answer that is not quite in the expected format (a second code block, no code fence, text
+  before the JSON, `null` or text where a list belongs) is read instead of dropped, and no longer ends this
+  run and every later one with a traceback. A plan that mentions "no improvements" does not stop the run.
+- Scout and ecosystem findings are no longer dropped because the model reused an id. The example id in the
+  prompt alone reduced an answer to its first finding.
+- One `auto_stimuli` text from meta-observe no longer becomes one stimulus per letter.
+- An area counts as touched once per cycle, as documented. One commit with three files under `src/` flagged
+  it as converged for good.
+- One truncated history file no longer stops every cycle and `evonest history`, and cycle 10000 no longer
+  sorts before 9999.
+- `evonest backlog` shows the ids that `remove` needs, `remove` with an unknown id is an error, the actions
+  work without a project path, and pruning keeps a completed item for 20 cycles.
+- `evonest status`, `progress`, and `history` no longer print `None` for what is missing.
+
+### Fixed: configuration and setup
+
+- `evonest config . --set active_level deep` takes effect. Saving wrote the old level's `model`,
+  `observe_mode`, and `max_turns` into `config.json`, where they won. It now writes only your own settings
+  and the change, keeps keys it does not know, and copies a file with `//` comments to `config.json.bak`.
+  The next `active_level` change repairs a file saved by an earlier version.
+- `evonest init . --level deep` (or `quick`) gets that level's turn limits. In a project initialized
+  before, delete the top-level `max_turns` from `config.json` to get the same.
+- `//` inside a string, such as `"test": "curl http://localhost"`, is no longer cut off as a comment, and a
+  file with a byte order mark loads. Both stopped every command.
+- `evonest_config` with `{"verify": {"build": "make"}}` or `{"personas": {…}}` changes only what it names.
+  It erased `verify.test`, or enabled every disabled persona.
+- `evonest config --set` rejects a value that the next command would fail on, `--set verify.test null`
+  removes the command instead of running one named `null`, and `null` in the file means the default.
+- `init` says when `identity.md` is only the blank template because no agent could draft it, refuses an
+  unknown `level`, and says so when an existing `config.json` keeps its own.
+- An `identity.md` draft with code blocks is kept whole. It was cut to the text between two blocks.
+- `init` and the move from `.evonest/` no longer fail on a `.gitignore` that is not UTF-8, and a project
+  that ignored `.evonest` without the slash keeps ignoring the moved data.
+- `--adversarial-id` can force a challenge that the config disables, as `--persona-id` already could.
+- `EVONEST_LOG_LEVEL` works again. `"logging": {"output": "stdout"}` no longer breaks the MCP server's
+  answers, and log files are UTF-8 on Windows.
+
+### Fixed: commands, tools, and documents
+
+- `evonest_update_docs` works: every call failed with "Project not initialized". It writes only instruction
+  files of the requested `target` inside the project, and says so when the agent failed or its answer is
+  unusable instead of "all files are up to date".
+- The slash commands work on the project you are in, not on the maintainer's own repositories, and offer to
+  set up a project that is not. They wait for a background run and show the plan of a cautious one.
+- The notice about remaining proposals after `evonest_improve` appears, also for a path with
+  non-English characters on Windows. Its hook never ran.
+- A notification whose text holds a quote appears on macOS and Windows. The text was part of a script, so
+  a commit message written by the model could run a command on your machine.
+- A mistyped command (`evonest anaylze .`) is an error. It started the MCP server, which waits in silence.
+  An unknown `action` of `evonest_proposals` is an error instead of a plain listing.
+- Built-in personas and prompts fit any kind of project, not only a Python, npm, or Rust command line tool,
+  and name the target of a challenge as an area instead of a directory no project has.
+- Commands in the documents that failed are corrected: `pip install evonest` and `uvx evonest` (Evonest is
+  not on PyPI), `~/.claude/mcp.json`, `evonest analyze -p .`, and `evonest_init(project=…)`. Missing
+  settings and environment variables are listed in `docs/configuration.md`.
+
 ### Changed
 
 - Plugin description: it said every proposal is reviewed before it runs, which is not true of
   `evolve`. The Claude Code and Codex descriptions now say the same thing: review proposals, or let
   it run full cycles.
+- The README and `/evonest:help` start with what Evonest does, what it needs, what it may do to your files,
+  that agents run without permission prompts, and what a run costs. The first use is a list of things to
+  say or type, up to undoing a commit and uninstalling.
+- PRIVACY.md says at the top that the project files an agent reads go to your model provider, and lists what
+  is kept in the Git directory and what stays after `.noory/evonest/` is deleted.
+- The `identity.md` template says that boundaries are not enforced, and no longer that some personas need
+  the Product Direction section; they always run.
+- Running the test suite no longer starts the installed `claude` CLI, at the developer's expense, and a test
+  compares the names in the documents with the code.
 - Start the release check at 1.1.3: the 0.3.0, 1.0.0, 1.0.4, and 1.1.2 sections gained lines
   after their release, before `release_plugin.py --check-released` existed, so the check the
   repository `CLAUDE.md` gives for a release branch failed on this plugin (`W-00000462`,
   DE-00000117).
+- The README starts with what Evonest does, what it needs (`uv`, Git), what it may do to your files,
+  that agents run without permission prompts, where your code goes, and what a run costs. The first
+  use is a list of things to say or type, up to undoing a commit and uninstalling; it used to be MCP
+  calls such as `evonest_init(path=...)`, which nobody types.
+- PRIVACY.md says at the top that the project files an agent reads go to your model provider, and
+  what stays after `.noory/evonest/` is deleted. It opened with "operates entirely on your local
+  machine".
+- `/evonest:help` explains personas, the three modes, cost, and the settings to make before the first
+  change. The `identity.md` template no longer says that some personas run only when Product
+  Direction is filled in (they always run), and says that boundaries are not enforced.
+
+### Fixed
+
+- A commit message can no longer switch off your CI. Text such as `[skip ci]`, quoted in a proposal
+  from an issue or a web page, ended up in the commit; such markers are now taken out.
+- Half an emoji or a NUL character in a model's answer no longer ends the run with a traceback, nor
+  empties the file `evonest_update_docs` was about to write.
+- A cloned repository can no longer make Evonest overwrite your files. When it shipped, for example,
+  `.noory/evonest/logs/current.log` as a symbolic link to a file outside the project, the next run
+  replaced that file. Evonest now stops and names the link. Links you made yourself still work.
+- Resuming a cautious run executes only the plan you were shown. After an `improve` in between, it
+  executed that proposal again in place of the plan. A changed plan is now shown first, and a second
+  resume runs it. A plan summary that is cut at 500 characters says so.
+- The result says when `config.json`, a Git hook, or a Git setting changed while the agent worked.
+  Those can run commands later, and stay when the change is reverted. `evonest_improve` with
+  `all=True` stops when the verify commands changed; it ran the new ones with the next proposal.
+- Logs and lock files are no longer committed when a project keeps `.noory/evonest/` in Git. The log
+  holds error output of your tests, which can include a password. If yours are tracked already:
+  `git rm -r --cached .noory/evonest/logs`.
+- A project with a file named `HEAD` works. Every cycle failed there and left your uncommitted
+  changes in `git stash`.
+- Text the scout phase takes from a web page is quoted in the next prompt and marked as information.
+  A heading in it could pass for a section of Evonest's own, such as your decisions.
+- A desktop notification on Linux whose text begins with a dash is shown, not read as an option.
+- `evonest init` names the build and test commands of a `config.json` that is already there, such as
+  one that came with a cloned repository. Evonest runs them without asking.
+- A run is refused while another one of the same project is starting. When a host sent two calls at
+  once, or the second one came while the first still collected the test list, both answered
+  "started", the second emptied the log of the first, and `improve` answered with lines of that log.
+- `evonest improve`, `analyze`, `evolve`, `backlog`, and `personas` exit with 1 and print the reason
+  on stderr when they fail. They exited with 0, so `evonest improve . && git push` pushed after a
+  failure. A command that finds another run active says so without a stack trace.
+- Closing Claude Code or Codex while `evonest_improve` runs no longer kills the run in the middle.
+  Half of an improvement stayed in the working tree, your own uncommitted changes were left in
+  `git stash`, and nothing said so. The run now finishes in the background, as `analyze` and
+  `evolve` do, with the result in `.noory/evonest/logs/current.log`.
+- A successful cycle no longer deletes your uncommitted changes. They were stashed before Execute and
+  the stash entry was dropped after the commit. They are now put back after every cycle, staged
+  changes included, and also when the run fails, crashes or is stopped. When they overlap the
+  committed change they stay in the stash, and the result gives the command to restore them.
+- An older `git stash` entry of yours is no longer dropped or applied. That happened in every cycle
+  that started from a clean working tree.
+- Your untracked files are no longer committed (or pushed, with `"code_output": "pr"`) together with
+  an improvement. Only the files Execute changed are, and not what the verify commands leave behind.
+- A plan that only creates new files counts as a change. It was reported as "no changes", the files
+  stayed uncommitted, and `improve` archived the proposal as done.
+- Files that Git ignores are never committed because a `.gitignore` changed during the run. Your own
+  uncommitted line in `.gitignore` was set aside with the rest, so the `.env` it covers looked like a
+  new file: a success committed it, and a failure deleted it.
+- An untracked file of yours that the agent deletes is put back, and one that it edits is named in
+  the result with the place of the earlier version. Both were lost.
+- An agent that runs Git itself no longer gets your work committed. After `git stash pop` your
+  uncommitted changes went into Evonest's commit, or were reverted with it, and after `git stash
+  clear` or `drop` they were gone. Such a cycle now fails and your changes come back. The same holds
+  when the agent commits or changes the branch: you are returned to yours, and told what it committed.
+- Stopping a run (Ctrl+C, `kill`) while it sets your work aside or puts it back no longer leaves it in
+  the stash. After a crash that nothing can catch, the next run says where your files are.
+- Your changes are put back exactly. Content that a Git filter strips (notebook outputs), line
+  endings, and staged content that the file itself no longer had were lost.
+- Edits made while the verify commands ran are no longer wiped when your changes overlap the commit.
+- A project in a subdirectory with other work staged outside it: a failed cycle left its changes there.
+- A file that became a directory, or a repository the agent created, no longer ends the run halfway.
+  A submodule on another commit of yours is no longer committed.
+- `evolve` and `improve` do not start during an unfinished merge, rebase, cherry-pick, revert or
+  bisect. A commit went into the middle of your rebase.
+- An editor that holds Git's index lock for a moment no longer makes a cycle fail.
+- When a failed cycle cannot be reverted, the result says so. Only the log did.
+- A failed cycle also removes the files Execute created. They stayed and went into the next commit.
+- `"code_output": "pr"`: a failed push or `gh pr create` left you on the new branch, and a branch
+  name used before put the commit on your own branch. Each branch name is now unique, you are always
+  returned to your branch, and the commit waits on its own branch when no pull request can be opened.
+- A commit that Git refuses (a failing hook, no `user.name`) is a failure instead of a success, and
+  the verified changes are kept in the stash.
+- An Execute phase that fails or is cut short is reverted instead of verified. In `improve` the
+  proposal stays pending; it was archived as done when the agent was not signed in or rate limited.
+- A verify command that does not exist fails the cycle instead of ending the run with a traceback
+  that left your changes in the stash. On Windows, `npm` and other `.cmd` programs are found.
+- `evolve` and `improve` say at once that they need a Git repository with a commit. Without one they
+  edited files that nothing could revert.
+- `improve` names its commit after the proposal, not `evolve: auto-improvement (cycle 0)`, and a
+  commit message with quotation marks is no longer cut at the first one.
+- Proposals of the same priority are taken oldest first, as documented, not by file name.
+- A resumed cautious session takes the project lock, uses the model and the decisions of the paused
+  run, and appears in progress and history.
+- Stimuli and decisions go back to their directory when the cycle that took them fails before using
+  them.
+- Two decisions or stimuli added in the same moment are both kept. On Windows, whose clock moves in
+  steps, the second one overwrote the first.
+- One proposal that is not UTF-8 no longer stops `improve` from choosing or running any.
+- `--cycles 0` or a negative number is refused instead of reporting "0/-3 cycles succeeded".
+- An `evolve` run in which no agent worked says why and fails, and one that found nothing to improve says
+  that. Both ended with "0/5 cycles succeeded".
+- An `analyze` run whose agent failed says so. It ended with "Analyze complete: 0 proposals".
+- `evonest status` no longer says "Running: yes" after a crashed run.
+- An observe answer with wrong JSON types or a code fence inside a string no longer ends the run or
+  loses every improvement, ecosystem findings that reuse an id are kept, and a plan that mentions
+  "no improvements" in its text no longer stops the run.
+- Require `mcp` below 2. mcp 2.0 renamed the module the server imports, so an environment built
+  without `uv.lock` got a server that stops at import.
+- The slash commands work on the project you are in. They carried path rules for the maintainer's own
+  repositories, so Claude was told to look for sibling checkouts you do not have. In a project that
+  is not set up yet they now offer to do it; the answer was "Run: evonest init", a command the
+  plugin does not install.
+- A half-written `progress.json` no longer resets the project to cycle 0. Reads now fall back to
+  `progress.json.bak`, a file that does not parse is kept as `<name>.corrupt-<timestamp>` instead
+  of being overwritten, and a restarted cycle counter no longer overwrites old
+  `history/cycle-NNNN.json` files.
+- Two processes writing the same data file (the MCP server and a background run) no longer fail with
+  `FileNotFoundError`: each write uses its own temporary file.
+- Two processes changing the same file no longer undo each other. `evonest backlog add` or
+  `evonest config --set` during a background run wrote back the whole file as it was read before, so
+  the other side's items or settings were gone. Updates now wait for each other (`.update-lock` in
+  the data folder), and saving the config keeps what changed in the file since it was read.
+- A stimulus, decision, or `identity.md` that is not UTF-8 (many Windows editors save the local code page) no
+  longer stops every cycle with `UnicodeDecodeError`; it is read in the system encoding, and UTF-16
+  (what `echo` writes in Windows PowerShell 5) is recognized.
+- One stimulus or decision that cannot be read or moved, such as a file still open in an editor on
+  Windows, no longer stops the cycle and loses the ones taken before it. It waits for the next cycle.
+- On Windows, a cycle no longer fails with `PermissionError` because another process, such as
+  `evonest status`, reads `progress.json` at the moment it is replaced. The operation is tried again
+  for about a second.
+- A decision taken by a cycle that then fails is no longer lost: consumed decisions move to
+  `decisions/.processed/`, as stimuli already did, instead of being deleted.
+- A processed stimulus or finished proposal no longer overwrites an earlier one of the same name.
+- Proposals with a title in a non-Latin script are no longer all named
+  `<persona>-untitled-<time>.md`; the file name keeps the title in any language.
+- A backlog item the model wrote with the wrong JSON types (`"files": null`, a list as title) no
+  longer raises `TypeError` in that cycle and in every later one.
+- History after cycle 9999 is shown in the right order; cycle 10000 sorted before cycle 9999, so the
+  recent history stood still.
+- One truncated `history/cycle-NNNN.json` no longer stops every cycle and `evonest history`.
+- An area counts as touched once per cycle, as documented. One commit with three files under `src/`
+  used to flag `src` as converged for good.
+- `evonest backlog` lists the item ids that `remove` needs, and `remove` with an unknown id says so
+  instead of answering "Removed item".
+- Pruning no longer drops a completed item of the first cycle before it is 20 cycles old.
+- Meta-observe and scout answers with a second code block, no code fence, a sentence before the JSON,
+  or a code fence inside a string are read instead of dropped, and one with wrong JSON types no longer ends the run with a
+  traceback that the next run hits again. A single `auto_stimuli` string no longer becomes one
+  stimulus per letter.
+- Scout no longer drops new findings as duplicates because the model reused an id. The prompt's
+  example id alone reduced a whole answer to its first finding. The already-reported list now
+  carries the titles, not only hashes.
+- The id of a generated persona is reduced to letters, digits, `_`, and `-`. An id with spaces made
+  the branch of `"code_output": "pr"` fail, which committed to the current branch instead.
+- `--adversarial-id` runs a challenge that the config disables, as `--persona-id` already did, and
+  the log says when a forced id does not exist.
+- `evonest config . --set active_level deep` takes effect. Saving wrote every resolved value to
+  `config.json`, and the written `model`, `observe_mode`, and `max_turns` then overrode the new
+  level, so runs stayed on sonnet. Saving now writes only the project's own settings and the change,
+  keeps keys it does not know, and copies a file with `//` comments to `config.json.bak` first.
+  A file an earlier version saved is repaired by the next `active_level` change.
+- `evonest init . --level deep` (or `quick`) gets that level's turn limits. The template carried the
+  standard ones at the top level, where they win. In a project initialized before, delete the
+  top-level `max_turns` from `config.json` to get the same.
+- `//` inside a string in `config.json`, such as `"test": "curl http://localhost"`, is no longer cut
+  off as a comment, and a file saved with a byte order mark loads. Both stopped every command.
+- `evonest_config` with `{"verify": {"build": "make"}}` or `{"personas": {…}}` changes the named
+  entries only; it used to erase `verify.test` or enable every persona that was disabled.
+- `evonest config --set` rejects a value the next load would fail on (`active_level depe`), and
+  `--set verify.test null` removes the command instead of running one named `null`.
+- `"code_output": "PR"` is reported as an error instead of committing to the current branch, a
+  boolean written as `"false"` is false, and `null` means the default instead of `AttributeError`.
+- An `identity.md` draft with code blocks is kept whole. `evonest init` and `identity --refresh`
+  used to reduce it to the text between two blocks.
+- Built-in personas and prompts no longer assume a Python, npm, or Rust project, or a command line
+  tool. The dependency check names the tools of more languages and installs none, the UX critic also
+  looks at the screens of an app and at use in another language, identity drafts read `go.mod`,
+  `pom.xml`, `pubspec.yaml`, and others, and the scout example is no longer about FastMCP.
+- An adversarial challenge names its target as an area. The prompt said "Target directory: storage
+  and persistence layer", a directory no project has.
+- `evonest_init` rejects an unknown `level` instead of writing a config that no later command can
+  load, and says so when an existing `config.json` keeps its own level.
+- `evonest init` and the `.evonest/` migration no longer fail on a `.gitignore` that is not UTF-8,
+  and a project that ignored `.evonest` without the trailing slash keeps ignoring the moved data.
+- `evonest status`, `progress`, and `history` no longer print `Last run: None`, `Adversarial: None`,
+  and `Change: None`.
+- Two runs started at the same moment no longer both get the project lock. The lock was a check
+  followed by a write, and in a test with four simultaneous starts all four ran on the same working
+  tree. It is now an operating system lock, which the system also drops when a run dies: a crashed
+  run whose PID went to another program used to block every later run until the lock file was
+  deleted by hand, and on Windows the check itself sent Ctrl+C to the process with that PID.
+- A phase with a long prompt no longer stops the run with `Argument list too long`. The prompt went
+  to `claude -p` and `codex exec` as one argument, limited to 128 KiB on Linux and about 32,000
+  characters on Windows; both now read it from stdin. The log no longer repeats the whole prompt.
+- A phase that succeeded is no longer run again, up to three more times, because its stderr mentions
+  `429`, `rate limit`, or `overloaded`. `codex exec` writes its progress there, so reading a file
+  with "429" in it was enough, also for the phase that edits code. Only a failed run whose last
+  lines name a rate limit is repeated.
+- A phase that reaches the 10-minute limit no longer leaves the commands the agent started running
+  on the project. The whole process tree is stopped, not only `claude` or `codex`.
+- An agent CLI that is present but cannot start is reported as a failed phase. It raised an error
+  after the working tree had been stashed. On Windows, the `.cmd` files npm installs for `claude`
+  and `codex` are found.
+- A notification whose text holds a quote now appears on macOS and Windows. The text was pasted into
+  AppleScript or PowerShell source, so a quote broke the notification, and a commit message written
+  by the model could run a command on the machine.
+- The notice about remaining proposals after `evonest_improve` appears. The hook was registered for
+  a tool named `evonest_improve`, and the host calls the tool
+  `mcp__plugin_evonest_evonest__evonest_improve`, so the hook never ran. On Windows it now also
+  finds a project whose path has non-English characters.
+- `evonest_evolve` obeys `resume`. It was ignored: `resume=False`, which cancels a paused cautious
+  plan, started a normal run of several cycles that edits code, and `resume=True` did the same
+  instead of executing the plan you had reviewed.
+- `evonest_analyze` and `evonest_evolve` report at once a project that is not initialized, an
+  invalid config, an unknown `level` or `observe_mode`, and a run already in progress. They answered
+  "started" and failed unseen. A mistyped path was created on disk as an initialized project, and a
+  second run emptied the log of the one in progress.
+- Stopping a background run by its PID also stops its agent and releases the lock. The agent went on
+  editing the project by itself.
+- The notification at the end of a background run shows a failed improve as failed, not with a check
+  mark.
+- `evonest_improve(all=True)` ends. A proposal that failed verification stays pending and was picked
+  again without end, with a paid agent run each time. Every proposal is now tried once and the
+  answer lists the ones still pending.
+- `evonest_improve` reports a run that crashed. It answered "Improve complete.", or repeated the
+  result of the run before.
+- `evonest_update_docs` works. Every call failed with "Project not initialized", because it looked
+  for the config one directory too deep. It also no longer answers "all files are up to date" when
+  the agent failed or when the proposed content held a code block, writes only instruction files
+  inside the project (a proposed path such as `../notes.md` was written outside it), and runs
+  Codex in its read-only sandbox, since the default mode promises not to change anything.
+- A mistyped command (`evonest anaylze .`) is an error with the list of commands. It started the MCP
+  server, which waits for input without a word.
+- `evonest backlog add --title …` and the other backlog actions work without a project path, as the
+  help says. The action was taken for the project: "Project directory not found: …/add".
+- `EVONEST_LOG_LEVEL` takes effect again; the level of the project's config always won.
+- `"logging": {"output": "stdout"}` no longer writes log lines between the MCP server's answers, and
+  a log file is written as UTF-8 on Windows.
+- The MCP server answers other calls while `evonest_scout`, `evonest_identity_refresh`,
+  `evonest_update_docs`, `evonest_init`, or `evonest_run` waits for its agent. Every call, `status`
+  included, hung until the agent was done, up to 10 minutes per phase.
+- Running the test suite no longer starts the installed `claude` CLI. Three tests that initialize a
+  project did, at the developer's expense.
+- The documents match the code. Commands that failed are corrected: `pip install evonest` and
+  `uvx evonest` (Evonest is not on PyPI), `~/.claude/mcp.json` (Claude Code does not read it),
+  `evonest analyze -p .`, and `evonest_init(project=…)`. The slash commands and skills now wait for
+  the background run and show the plan of a cautious one, instead of reporting a result right after
+  the start. Missing settings and environment variables are listed in `docs/configuration.md`, and a
+  test compares tool names, parameters, flags, and mutation names in the documents with the code.
+- A command stopped with Ctrl+C says where its unfinished edits and your earlier changes are, instead
+  of printing a traceback, and a closed terminal stops the run in order, with the lock released.
+- A phase cut off at the 10-minute limit is no longer started again, up to three more times, because
+  a line of its recent progress mentions `429` or `overloaded`. Only its very last line counts.
+- Background runs work in a project that has a file named like a standard Python module, such as
+  `logging.py` or `platform.py`, at its root. The runner imported and ran that file in place of the
+  standard module, and the run died without a word after "started".
+- Two runs started at the same moment no longer both get the project lock on a file system that does
+  not support system locks (some network and FUSE mounts).
+- `evonest_update_docs` with a `target` writes only files of that target; it wrote any instruction
+  file the model named. It reports proposed changes without usable content as an error instead of
+  "all files are up to date", and a `null` action no longer ends the call with `AttributeError`.
+- One proposal file that is not UTF-8 no longer stops `evonest_proposals` from listing the others, an
+  unknown `action` is an error instead of a plain listing, and `evonest_scout` says why it failed
+  instead of "Scout produced no output".
 
 ## [1.2.1] — 2026-11-20
 

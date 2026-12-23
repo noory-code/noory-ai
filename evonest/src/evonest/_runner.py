@@ -8,7 +8,7 @@ Usage:
                                                  [--adversarial-id A] [--level L]
                                                  [--observe-mode M] [--all-personas]
     python -m evonest._runner evolve  <project> [--cycles N] [--no-meta] [--no-scout]
-                                                 [--cautious] [--level L] ...
+                                                 [--cautious] [--resume] [--level L] ...
     python -m evonest._runner improve <project> [--proposal-id P]
 """
 
@@ -20,7 +20,11 @@ import logging
 import sys
 from pathlib import Path
 
-from evonest.core.data_root import evonest_data_root
+from evonest.core.background import FAILURE_PREFIXES, STOPPED, runner_log
+from evonest.core.data_root import has_data_root, shell_path
+from evonest.core.lock import LockHeldError, process_lock
+from evonest.core.process_manager import stop_on_signals
+from evonest.core.state import ProjectState
 
 
 def _setup_logging(log_path: Path) -> None:
@@ -65,6 +69,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_evolve.add_argument("--all-personas", action="store_true")
     p_evolve.add_argument("--cautious", action="store_true")
     p_evolve.add_argument("--level")
+    p_evolve.add_argument("--resume", action="store_true")
 
     # improve
     p_improve = sub.add_parser("improve")
@@ -103,6 +108,7 @@ async def _run(args: argparse.Namespace) -> str:
             all_personas=args.all_personas,
             cautious=args.cautious,
             level=args.level,
+            resume=True if args.resume else None,
         )
 
     if args.command == "improve":
@@ -121,19 +127,47 @@ def main() -> None:
     args = parser.parse_args()
 
     project = Path(args.project)
-    log_path = evonest_data_root(project) / "logs" / "current.log"
+    if not has_data_root(project):
+        # Opening the log below would create the data root and make the directory look initialized.
+        print(f"Project not initialized. Run: evonest init {shell_path(project)}", file=sys.stderr)
+        sys.exit(1)
+    stop_on_signals()
+    state = ProjectState(project)
+    try:
+        # Before the log is opened: opening it empties the log of a run that is still going.
+        with process_lock(state.lock_path):
+            ok, message = _run_logged(args, project, runner_log(state))
+    except LockHeldError as exc:
+        print(f"evonest {args.command} failed: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    from evonest.core.notify import notify
+
+    # Without the lock: a notification can take seconds, and the next run may start meanwhile.
+    mark = "✅" if ok and not message.startswith(FAILURE_PREFIXES) else "❌"
+    notify(f"Evonest [{project.name}] — {args.command} {mark}", message[:100])
+    if not ok:
+        sys.exit(1)
+
+
+def _run_logged(args: argparse.Namespace, project: Path, log_path: Path) -> tuple[bool, str]:
+    """Run the command and report it in the log.
+
+    Returns whether it ended without an exception, and its result or the exception's text.
+    """
     _setup_logging(log_path)
 
     logger = logging.getLogger("evonest")
     proj_name = project.name
     logger.info("evonest %s started for %s", args.command, proj_name)
 
-    from evonest.core.notify import notify
-
     try:
         result = asyncio.run(_run(args))
         logger.info("evonest %s completed:\n%s", args.command, result)
-        notify(f"Evonest [{proj_name}] — {args.command} ✅", result[:100])
+        return True, result
+    except (KeyboardInterrupt, SystemExit):
+        logger.error("evonest %s failed: %s", args.command, STOPPED)
+        raise
     except Exception as exc:
         # Collect execution context
         context_parts = [
@@ -162,8 +196,7 @@ def main() -> None:
         error_msg = f"{exc}\n\nexecution context:\n  {context_str}"
 
         logger.error("evonest %s failed: %s", args.command, error_msg, exc_info=True)
-        notify(f"Evonest [{proj_name}] — {args.command} ❌", str(exc)[:100])
-        sys.exit(1)
+        return False, str(exc)
 
 
 if __name__ == "__main__":
