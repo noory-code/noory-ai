@@ -143,6 +143,9 @@ All notable changes to Evonest are documented here.
   Claude's `Edit`, `Write`, and `NotebookEdit` tools. The list of allowed tools passed to `claude`
   only names what runs without asking, and Evonest runs it with all questions off, so these phases
   could edit code. They keep `Bash`, and a shell command can still write a file.
+- Background runs work in a project that has a file named like a standard Python module, such as
+  `logging.py` or `platform.py`, at its root. The runner imported and ran that file in place of the
+  standard module, and the run died without a word after "started".
 
 ## [1.2.1] — 2026-11-20
 
