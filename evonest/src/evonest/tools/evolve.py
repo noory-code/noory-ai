@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-import subprocess
-import sys
-from pathlib import Path
-
-from evonest.core.data_root import evonest_data_root
+from evonest.core.background import check_startable, runner_command, runner_log, start
 from evonest.server import mcp
 
 
@@ -39,14 +35,29 @@ async def evonest_evolve(
         adversarial_id: Force adversarial, or "none" to disable.
         group: Persona group filter.
         all_personas: Run every persona once.
-        cautious: If True, pause after Plan phase and return plan summary.
-                  Call again with resume=True to execute, resume=False to cancel.
-        resume: None = normal run; True = resume paused cautious session;
-                False = cancel paused cautious session.
+        cautious: If True, the run ends after the Plan phase of the first cycle and writes the
+                  plan to .noory/evonest/plan.md. Review it, then call again with resume=True
+                  to execute it or resume=False to cancel it.
+        resume: None = normal run; True = execute the plan of a paused cautious session;
+                False = cancel that session. The other options have no effect with resume.
         level: Analysis depth preset — "quick" (haiku), "standard" (sonnet), "deep" (opus).
                Overrides active_level from config.
     """
-    cmd = [sys.executable, "-m", "evonest._runner", "evolve", project]
+    state = check_startable(project, level=level, observe_mode=observe_mode)
+    cmd = runner_command("evolve", project)
+    if resume is not None:
+        if not state.read_pending():
+            return "No paused cautious session found."
+        if not resume:
+            state.clear_pending()
+            return "Cautious evolve cancelled. No changes made."
+        cmd += ["--resume"]
+        return (
+            f"Resumed the paused plan (PID {start(cmd, state)}).\n"
+            f"Progress log: {runner_log(state)}\n"
+            f"A desktop notification will fire at completion."
+        )
+
     if cycles is not None:
         cmd += ["--cycles", str(cycles)]
     if no_meta:
@@ -68,23 +79,16 @@ async def evonest_evolve(
     if level:
         cmd += ["--level", level]
 
-    log_path = evonest_data_root(Path(project)) / "logs" / "current.log"
-    if sys.platform == "win32":
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
-        )
-    else:
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
+    pid = start(cmd, state)
+    if cautious:
+        return (
+            f"Evolve started in cautious mode (PID {pid}). It stops after the Plan phase.\n"
+            f"Progress log: {runner_log(state)}\n"
+            f"When the log says 'CAUTIOUS MODE: Paused', the plan is in {state.plan_path}.\n"
+            f"Then call evonest_evolve with resume=True to execute it, or resume=False to cancel."
         )
     return (
-        f"Evolve started (PID {proc.pid}).\n"
-        f"Progress log: {log_path}\n"
-        f"A macOS notification will fire on each phase and at completion."
+        f"Evolve started (PID {pid}).\n"
+        f"Progress log: {runner_log(state)}\n"
+        f"A desktop notification will fire on each phase and at completion."
     )

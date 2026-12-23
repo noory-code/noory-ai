@@ -8,7 +8,7 @@ Usage:
                                                  [--adversarial-id A] [--level L]
                                                  [--observe-mode M] [--all-personas]
     python -m evonest._runner evolve  <project> [--cycles N] [--no-meta] [--no-scout]
-                                                 [--cautious] [--level L] ...
+                                                 [--cautious] [--resume] [--level L] ...
     python -m evonest._runner improve <project> [--proposal-id P]
 """
 
@@ -17,10 +17,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import signal
 import sys
 from pathlib import Path
+from types import FrameType
 
-from evonest.core.data_root import evonest_data_root
+from evonest.core.data_root import evonest_data_root, has_data_root
 
 
 def _setup_logging(log_path: Path) -> None:
@@ -65,6 +67,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_evolve.add_argument("--all-personas", action="store_true")
     p_evolve.add_argument("--cautious", action="store_true")
     p_evolve.add_argument("--level")
+    p_evolve.add_argument("--resume", action="store_true")
 
     # improve
     p_improve = sub.add_parser("improve")
@@ -103,6 +106,7 @@ async def _run(args: argparse.Namespace) -> str:
             all_personas=args.all_personas,
             cautious=args.cautious,
             level=args.level,
+            resume=True if args.resume else None,
         )
 
     if args.command == "improve":
@@ -116,11 +120,25 @@ async def _run(args: argparse.Namespace) -> str:
     raise ValueError(f"Unknown command: {args.command}")
 
 
+# How the engine words a run that ended without an exception and without success.
+_FAILURE_PREFIXES = ("Error:", "Improve failed", "Cautious evolve FAILED")
+
+
+def _stop(signum: int, frame: FrameType | None) -> None:
+    """Turn a stop request into an exception, so the agent is stopped and the lock released."""
+    raise SystemExit(128 + signum)
+
+
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
 
     project = Path(args.project)
+    if not has_data_root(project):
+        # Opening the log below would create the data root and make the directory look initialized.
+        print(f"Project not initialized. Run: evonest init {project}", file=sys.stderr)
+        sys.exit(1)
+    signal.signal(signal.SIGTERM, _stop)
     log_path = evonest_data_root(project) / "logs" / "current.log"
     _setup_logging(log_path)
 
@@ -133,7 +151,16 @@ def main() -> None:
     try:
         result = asyncio.run(_run(args))
         logger.info("evonest %s completed:\n%s", args.command, result)
-        notify(f"Evonest [{proj_name}] — {args.command} ✅", result[:100])
+        mark = "❌" if result.startswith(_FAILURE_PREFIXES) else "✅"
+        notify(f"Evonest [{proj_name}] — {args.command} {mark}", result[:100])
+    except SystemExit:
+        logger.error(
+            "evonest %s was stopped. If it was executing a plan, the unfinished edits are in the "
+            "working tree, and changes you had before the run are in the `evonest-checkpoint` "
+            "entry of `git stash list`.",
+            args.command,
+        )
+        raise
     except Exception as exc:
         # Collect execution context
         context_parts = [

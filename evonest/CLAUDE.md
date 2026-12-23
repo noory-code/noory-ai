@@ -21,12 +21,12 @@
 - `src/evonest/core/` — Engine logic (MCP-agnostic, all business logic here)
 - `src/evonest/prompts/` — Phase prompt templates (observe, plan, execute, verify, meta)
 - `src/evonest/templates/` — Init templates copied to the project's data root (`.noory/evonest/`)
-- `mutations/` — Built-in personas and adversarial challenges (read-only at runtime)
+- `src/evonest/mutations/` — Built-in personas and adversarial challenges (read-only at runtime)
 
 ## Key Patterns
 
 - **ProjectState**: All file access goes through `core/state.py`. Never construct `.noory/evonest/` paths manually.
-- **Static/Dynamic separation**: `mutations/` is read-only. Dynamic mutations go to `.noory/evonest/dynamic-*.json`.
+- **Static/Dynamic separation**: `src/evonest/mutations/` is read-only. Dynamic mutations go to `.noory/evonest/dynamic-*.json`.
 - **Config 3-tier**: Engine defaults < `.noory/evonest/config.json` < runtime parameters.
 - **Tool/Core separation**: `tools/` are thin wrappers. Logic lives in `core/`.
 - **Agent runner**: All `claude -p` and `codex exec` subprocess calls go through the backwards-compatible `core/claude_runner.py` module.
@@ -73,4 +73,4 @@ Do not manually edit either host's installed plugin cache; reinstall through tha
 ## Boundaries (DO NOT modify)
 
 - `.noory/evonest/` in target projects — user data, never auto-delete (legacy `.evonest/` migrates automatically)
-- `mutations/` — built-in data, never modified at runtime
+- `src/evonest/mutations/` — built-in data, never modified at runtime

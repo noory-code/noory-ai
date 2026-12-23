@@ -16,18 +16,24 @@ Determine the project path:
 
 Call `evonest_evolve` with:
 - `project`: absolute path to the target project
-- `cycles`: number of cycles (default: from config, usually 1)
+- `cycles`: number of cycles if the user gave one; otherwise omit it (`max_cycles_per_run` in the
+  config, 5 unless changed)
 - `cautious`: true if the user said `--cautious` (pause after Plan for review)
 - `all_personas`: true if the user said `--all-personas`
-- `observe_mode`: "quick", "deep", or "auto" (default: "auto")
+- `observe_mode`: "quick", "deep", or "auto" if the user asked for one; otherwise omit it, so the
+  project's level decides
+
+The tool only **starts** the run and returns a PID and a log path. Tell the user that it runs in the
+background and that a desktop notification appears at the end.
 
 **Cautious mode flow**:
 1. Call `evonest_evolve` with `cautious=true`
-2. Show the plan summary to the user and ask: "Proceed? [y/N]"
-3. If yes: call `evonest_evolve` again with `resume=true`
-4. If no: call `evonest_evolve` with `resume=false` to cancel
+2. Wait until `.noory/evonest/logs/current.log` contains `CAUTIOUS MODE: Paused after Plan phase`
+3. Show `.noory/evonest/plan.md` to the user and ask: "Proceed? [y/N]"
+4. If yes: call `evonest_evolve` again with `resume=true` (starts another background run)
+5. If no: call `evonest_evolve` with `resume=false` to cancel
 
-After the tool returns, summarize:
+When the log contains `evonest evolve completed:` or `evonest evolve failed:`, summarize it:
 - How many cycles succeeded
 - Which files were changed
 - Commit message or PR link

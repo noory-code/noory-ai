@@ -71,6 +71,69 @@ All notable changes to Evonest are documented here.
   and a project that ignored `.evonest` without the trailing slash keeps ignoring the moved data.
 - `evonest status`, `progress`, and `history` no longer print `Last run: None`, `Adversarial: None`,
   and `Change: None`.
+- Two runs started at the same moment no longer both get the project lock. The lock was a check
+  followed by a write, and in a test with four simultaneous starts all four ran on the same working
+  tree. It is now an operating system lock, which the system also drops when a run dies: a crashed
+  run whose PID went to another program used to block every later run until the lock file was
+  deleted by hand, and on Windows the check itself sent Ctrl+C to the process with that PID.
+- A phase with a long prompt no longer stops the run with `Argument list too long`. The prompt went
+  to `claude -p` and `codex exec` as one argument, limited to 128 KiB on Linux and about 32,000
+  characters on Windows; both now read it from stdin. The log no longer repeats the whole prompt.
+- A phase that succeeded is no longer run again, up to three more times, because its stderr mentions
+  `429`, `rate limit`, or `overloaded`. `codex exec` writes its progress there, so reading a file
+  with "429" in it was enough, also for the phase that edits code. Only a failed run whose last
+  lines name a rate limit is repeated.
+- A phase that reaches the 10-minute limit no longer leaves the commands the agent started running
+  on the project. The whole process tree is stopped, not only `claude` or `codex`.
+- An agent CLI that is present but cannot start is reported as a failed phase. It raised an error
+  after the working tree had been stashed. On Windows, the `.cmd` files npm installs for `claude`
+  and `codex` are found.
+- A notification whose text holds a quote now appears on macOS and Windows. The text was pasted into
+  AppleScript or PowerShell source, so a quote broke the notification, and a commit message written
+  by the model could run a command on the machine.
+- The notice about remaining proposals after `evonest_improve` appears. The hook was registered for
+  a tool named `evonest_improve`, and the host calls the tool
+  `mcp__plugin_evonest_evonest__evonest_improve`, so the hook never ran. On Windows it now also
+  finds a project whose path has non-English characters.
+- `evonest_evolve` obeys `resume`. It was ignored: `resume=False`, which cancels a paused cautious
+  plan, started a normal run of several cycles that edits code, and `resume=True` did the same
+  instead of executing the plan you had reviewed.
+- `evonest_analyze` and `evonest_evolve` report at once a project that is not initialized, an
+  invalid config, an unknown `level` or `observe_mode`, and a run already in progress. They answered
+  "started" and failed unseen. A mistyped path was created on disk as an initialized project, and a
+  second run emptied the log of the one in progress.
+- Stopping a background run by its PID also stops its agent and releases the lock. The agent went on
+  editing the project by itself.
+- The notification at the end of a background run shows a failed improve as failed, not with a check
+  mark.
+- `evonest_improve(all=True)` ends. A proposal that failed verification stays pending and was picked
+  again without end, with a paid agent run each time. Every proposal is now tried once and the
+  answer lists the ones still pending.
+- `evonest_improve` reports a run that crashed. It answered "Improve complete.", or repeated the
+  result of the run before.
+- `evonest_update_docs` works. Every call failed with "Project not initialized", because it looked
+  for the config one directory too deep. It also no longer answers "all files are up to date" when
+  the agent failed or when the proposed content held a code block, writes only instruction files
+  inside the project (a proposed path such as `../notes.md` was written outside it), and runs
+  Codex in its read-only sandbox, since the default mode promises not to change anything.
+- A mistyped command (`evonest anaylze .`) is an error with the list of commands. It started the MCP
+  server, which waits for input without a word.
+- `evonest backlog add --title …` and the other backlog actions work without a project path, as the
+  help says. The action was taken for the project: "Project directory not found: …/add".
+- `EVONEST_LOG_LEVEL` takes effect again; the level of the project's config always won.
+- `"logging": {"output": "stdout"}` no longer writes log lines between the MCP server's answers, and
+  a log file is written as UTF-8 on Windows.
+- The MCP server answers other calls while `evonest_scout`, `evonest_identity_refresh`,
+  `evonest_update_docs`, `evonest_init`, or `evonest_run` waits for its agent. Every call, `status`
+  included, hung until the agent was done, up to 10 minutes per phase.
+- Running the test suite no longer starts the installed `claude` CLI. Three tests that initialize a
+  project did, at the developer's expense.
+- The documents match the code. Commands that failed are corrected: `pip install evonest` and
+  `uvx evonest` (Evonest is not on PyPI), `~/.claude/mcp.json` (Claude Code does not read it),
+  `evonest analyze -p .`, and `evonest_init(project=…)`. The slash commands and skills now wait for
+  the background run and show the plan of a cautious one, instead of reporting a result right after
+  the start. Missing settings and environment variables are listed in `docs/configuration.md`, and a
+  test compares tool names, parameters, flags, and mutation names in the documents with the code.
 
 ## [1.2.1] — 2026-11-20
 

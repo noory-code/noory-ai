@@ -4,70 +4,81 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sys
 from pathlib import Path
 
-from evonest.core.data_root import evonest_data_root
+from evonest.core.background import check_startable, runner_command, runner_log
+from evonest.core.state import ProjectState
 from evonest.server import mcp
+from evonest.tools.proposals import sort_by_priority
 
 logger = logging.getLogger(__name__)
 
 
-def _pending_count(project: str) -> int:
-    proposals_dir = evonest_data_root(Path(project)) / "proposals"
-    if not proposals_dir.is_dir():
-        return 0
-    return sum(1 for f in proposals_dir.iterdir() if f.suffix == ".md" and f.is_file())
-
-
-def _extract_result(log_path: Path) -> str:
-    """Extract the last improve result from the log file."""
+def _log_after(log_path: Path, marker: str) -> str:
+    """Return the text that follows the marker in the runner's log, or an empty string."""
     try:
-        lines = log_path.read_text(errors="replace").splitlines()
+        text = log_path.read_text(encoding="utf-8", errors="replace")
     except OSError as e:
-        exists = log_path.exists()
-        readable = log_path.is_file() and bool(log_path.stat().st_mode & 0o400) if exists else False
-        logger.warning(
-            "Failed to read log file: path=%s, error=%s, exists=%s, readable=%s",
-            log_path,
-            e,
-            exists,
-            readable,
-        )
-        return "Improve complete."
-
-    # Find the last "evonest improve completed:" marker and collect lines after it
-    for i in range(len(lines) - 1, -1, -1):
-        if "evonest improve completed:" in lines[i]:
-            result_lines = lines[i + 1 :]
-            return "\n".join(result_lines).strip() or "Improve complete."
-    return "Improve complete."
+        logger.warning("Failed to read log file: path=%s, error=%s", log_path, e)
+        return ""
+    return text.partition(marker)[2].strip()
 
 
-async def _run_one(project: str, proposal_id: str | None) -> str:
-    """Run a single improve cycle synchronously. Returns the result string."""
-    cmd = [sys.executable, "-m", "evonest._runner", "improve", project]
+async def _run_one(project: str, proposal_id: str | None) -> tuple[bool, str]:
+    """Run a single improve cycle and wait for it.
+
+    Returns whether the runner finished, and the result or the error. A proposal that failed
+    verification is a finished run.
+    """
+    state = check_startable(project)
+    cmd = runner_command("improve", project)
     if proposal_id:
         cmd += ["--proposal-id", proposal_id]
 
-    log_path = evonest_data_root(Path(project)) / "logs" / "current.log"
-
     proc = await asyncio.create_subprocess_exec(
         *cmd,
+        stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.DEVNULL,
         stderr=asyncio.subprocess.PIPE,
     )
     _, stderr = await proc.communicate()
+    log_path = runner_log(state)
 
     if proc.returncode != 0:
-        stderr_text = stderr.decode(errors="replace").strip() if stderr else ""
-        logger.error(
-            "improve process failed (exit code %d): %s",
-            proc.returncode,
-            stderr_text or "(no stderr)",
+        # A runner that failed early leaves the log of the run before it, so the log is not read.
+        errors = stderr.decode("utf-8", errors="replace").strip()
+        logger.error("improve process failed (exit code %s): %s", proc.returncode, errors)
+        reason = errors.partition("evonest improve failed: ")[2] or errors[-1000:]
+        reason = reason.partition("\n\n")[0] or "(no error output)"
+        return False, (
+            f"Error: improve stopped with exit code {proc.returncode}: {reason}\nLog: {log_path}"
         )
 
-    return _extract_result(log_path)
+    result = _log_after(log_path, "evonest improve completed:\n")
+    return True, result or f"Improve finished, but its result is not in the log: {log_path}"
+
+
+async def _run_all(project: str) -> str:
+    """Execute every proposal that is pending now, each once."""
+    state = ProjectState(project)
+    names = [p.name for p in sort_by_priority(state.list_proposals())]
+    if not names:
+        return "No pending proposals found."
+
+    results: list[str] = []
+    for name in names:
+        finished, result = await _run_one(project, name)
+        results.append(result)
+        if not finished:
+            break  # the cause is the project or the setup, so the next proposal would hit it too
+
+    # A proposal whose changes failed verification stays pending.
+    pending = {p.name for p in state.list_proposals()}
+    left = [name for name in names if name in pending]
+    summary = f"Batch complete: {len(names) - len(left)} of {len(names)} proposal(s) processed."
+    if left:
+        summary += f"\nStill pending: {', '.join(left)}"
+    return summary + "\n\n" + "\n\n---\n\n".join(results)
 
 
 @mcp.tool()
@@ -84,24 +95,11 @@ async def evonest_improve(
     Args:
         project: Absolute path to target project.
         proposal_id: Bare filename of the proposal to execute
-                     (e.g. 'proposal-0000-shell-injection-risk.md').
+                     (e.g. 'security-auditor-shell-injection-risk-103000.md').
                      If omitted, auto-selects by priority (high first) then age (oldest first).
-        all: If True, process all pending proposals sequentially until none remain.
+        all: If True, execute every pending proposal once, in the same order. A proposal whose
+             changes fail verification stays pending, and the batch goes on with the next one.
     """
     if all:
-        results: list[str] = []
-        while True:
-            pending = _pending_count(project)
-            if pending == 0:
-                break
-            result = await _run_one(project, proposal_id=None)
-            results.append(result)
-            if "no proposals" in result.lower() or "no pending" in result.lower():
-                break
-        if not results:
-            return "No pending proposals found."
-        return f"Batch complete: {len(results)} proposal(s) processed.\n\n" + "\n\n---\n\n".join(
-            results
-        )
-
-    return await _run_one(project, proposal_id)
+        return await _run_all(project)
+    return (await _run_one(project, proposal_id))[1]

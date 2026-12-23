@@ -37,10 +37,11 @@ Evonest evolves its own codebase through the same cycle. Real findings from 164 
 
 ```
 /plugin marketplace add noory-code/noory-ai
-/plugin install evonest
+/plugin install evonest@noory-ai
 ```
 
-Slash commands (`/evonest:analyze`, `/evonest:improve`, `/evonest:evolve`) become available immediately.
+Slash commands (`/evonest:analyze`, `/evonest:improve`, `/evonest:evolve`, `/evonest:identity`)
+become available immediately.
 
 ### Codex Plugin
 
@@ -55,18 +56,27 @@ backend automatically.
 
 ### Manual
 
+Evonest is not on PyPI; `uvx` runs it from this repository
+([uv](https://docs.astral.sh/uv/) and `git` must be installed):
+
 ```bash
-pip install evonest   # or: uvx evonest
+claude mcp add --scope user evonest -- \
+  uvx --from "git+https://github.com/noory-code/noory-ai#subdirectory=evonest" evonest
 ```
 
-Add to `~/.claude/mcp.json`:
+To write the entry by hand, use `.mcp.json` in the project (one project) or `~/.claude.json` (all
+projects):
 
 ```json
 {
   "mcpServers": {
     "evonest": {
       "command": "uvx",
-      "args": ["evonest"]
+      "args": [
+        "--from",
+        "git+https://github.com/noory-code/noory-ai#subdirectory=evonest",
+        "evonest"
+      ]
     }
   }
 }
@@ -76,17 +86,24 @@ For a manual Codex MCP setup, use the same server command and set
 `EVONEST_AGENT_BACKEND=codex`. Set `EVONEST_CODEX_MODEL` only when you want to override Codex's
 configured default model.
 
+For the `evonest` command in a terminal:
+
+```bash
+uv tool install "git+https://github.com/noory-code/noory-ai#subdirectory=evonest"
+```
+
 See [docs/mcp-tools.md](docs/mcp-tools.md) for the full MCP tool reference.
 
 ## Quick Start
 
 ```
-1. evonest_init(project="/path/to/project")
+1. evonest_init(path="/path/to/project")
    → creates .noory/evonest/ (identity.md, config.json, proposals/, history/, ...)
    → edit identity.md: mission, values, boundaries
 
 2. evonest_analyze(project="...")
    → scans codebase, saves all improvements as proposals — no code changes
+   → runs in the background; a desktop notification tells you when it is done
 
 3. evonest_proposals(project="...")
    → review pending proposals, then:
@@ -108,7 +125,8 @@ See [docs/mcp-tools.md](docs/mcp-tools.md) for the full MCP tool reference.
 ├── history/           ← cycle logs
 ├── stimuli/           ← injected external context
 ├── decisions/         ← human decisions for next cycle
-└── (generated)        ← observe.txt, plan.txt, advice.json per cycle
+├── logs/              ← current.log (latest background run), orchestrator.log
+└── (generated)        ← observe.md, plan.md, execute.md, advice.json per cycle
 ```
 
 ## Safety
@@ -117,7 +135,7 @@ See [docs/mcp-tools.md](docs/mcp-tools.md) for the full MCP tool reference.
 - **Verify phase** — runs `verify.build` and `verify.test` after every change
 - **Auto-revert on failure** — if verification fails, changes are discarded
 - **Lock file** — prevents concurrent runs from colliding
-- **Execution bounds** — Claude uses turn limits; Codex uses the phase timeout and Evonest cycle boundaries
+- **Execution bounds** — every phase stops after 10 minutes; Claude also has turn limits
 - **Cautious mode** — `--cautious` shows the plan and waits for approval before executing
 
 Configure verify commands in `.noory/evonest/config.json`:
@@ -137,7 +155,7 @@ On the Claude backend, Evonest runs Claude subprocesses. Estimated cost per cycl
 
 | Phase | Max turns | Typical cost |
 |-------|-----------|--------------|
-| Observe | 25 | ~$0.05–0.15 |
+| Observe (quick) | 15, or 10% of the number of `.py` files if that is more | ~$0.05–0.15 |
 | Plan | 15 | ~$0.03–0.08 |
 | Execute | 25 | ~$0.05–0.15 |
 | **Per cycle** | | **~$0.15–0.40** |
@@ -148,7 +166,7 @@ Codex usage follows the model and account configured in Codex; Evonest does not 
 that pricing. Set `EVONEST_CODEX_MODEL` to opt into a specific Codex model.
 
 **To reduce cost:**
-- Switch to `haiku` — 5–7× cheaper
+- Use the `quick` level (`haiku`) — 5–7× cheaper
 - Use `observe_mode: "quick"` — shorter observe phase
 - Use `--cautious` — cancel if the plan doesn't look worth executing
 - Use `analyze` mode first — read-only, lets you review before spending on execution
@@ -166,9 +184,9 @@ that pricing. Set `EVONEST_CODEX_MODEL` to opt into a specific Codex model.
 /evonest:improve
 /evonest:evolve
 
-evonest analyze . [--all-personas] [--observe-mode quick|deep]
-evonest improve . [--proposal <filename>]
-evonest evolve  . [--cycles N] [--cautious]
+evonest analyze . [--all-personas] [--observe-mode auto|quick|deep] [--level quick|standard|deep]
+evonest improve . [--proposal-id <filename>]
+evonest evolve  . [--cycles N] [--cautious] [--level quick|standard|deep]
 ```
 
 ## How Mutations Work
@@ -188,19 +206,19 @@ Selection is weighted by past success. You can enable/disable any persona or gro
 ### Adversarial Challenges (8 built-in)
 
 With 20% probability per cycle, a challenge layers on top of the persona:
-`break-interfaces`, `corrupt-state`, `scale-100x`, `remove-feature`, and more.
+`break-interfaces`, `corrupt-state`, `scale-100x`, `dependency-apocalypse`, and more.
 
 Set `adversarial_probability: 0.0` to disable, or force one with `adversarial_id`.
 
 ### Dynamic Mutations
 
-Evonest generates project-specific personas and adversarials via meta-observe — stored in `.noory/evonest/dynamic-personas.json` and `.noory/evonest/dynamic-adversarials.json`, pruned automatically by effectiveness.
+Evonest generates project-specific personas and adversarials via meta-observe — stored in `.noory/evonest/dynamic-personas.json` and `.noory/evonest/dynamic-adversarials.json`, each removed after 15 cycles (`dynamic_mutation_ttl_cycles`).
 
 ## Adaptive Intelligence
 
-Persona weights update after every cycle (floor: 0.2, cap: 3.0). Successful personas run more often; underperforming ones are deprioritized but never silenced. A recency bonus encourages exploration of unused perspectives.
+Persona weights update after every cycle (floor: 0.2, cap: 3.0). Successful personas run more often; underperforming ones are deprioritized but never silenced. A recency bonus brings back a persona that has not run for 3 cycles.
 
-If the same directory is touched 3+ times without a clean pass, it's flagged as a convergence zone — the next cycle receives a warning to look elsewhere or try a different approach.
+When successful cycles have changed the same top-level directory 3 times, it's flagged as a convergence zone — later cycles receive a warning to look elsewhere.
 
 See [docs/architecture.md](docs/architecture.md) for weight formula and convergence details.
 
@@ -224,7 +242,7 @@ Set `code_output: "pr"` to have Evonest open pull requests instead of direct com
 
 ## Self-Evolution
 
-This repo has its own `.noory/evonest/` and evolves through the same cycle. See [docs/self-evolution.md](docs/self-evolution.md).
+Evonest evolves its own code through the same cycle. See [docs/self-evolution.md](docs/self-evolution.md).
 
 ## License
 

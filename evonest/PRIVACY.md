@@ -15,7 +15,12 @@ All Evonest data is stored locally in the `.noory/evonest/` directory within you
 |------|---------|
 | `config.json` | Engine configuration (turn limits, verify commands) |
 | `identity.md` | Project identity document |
-| `proposals/` | Analysis proposals and execution history |
+| `proposals/` | Analysis proposals, pending and done |
+| `progress.json`, `history/` | Cycle statistics and results |
+| `backlog.json`, `stimuli/`, `decisions/` | Improvement ideas and your input for later cycles |
+| `scout.json`, `environment.json`, `advice.json` | Findings and guidance from earlier cycles |
+| `observe.md`, `plan.md`, `execute.md`, `meta-observe.md`, `scout.txt` | Latest agent output per phase |
+| `logs/` | Run logs |
 | `dynamic-personas.json` | Runtime-generated personas |
 | `dynamic-adversarials.json` | Runtime-generated challenges |
 
@@ -23,15 +28,18 @@ You have full control: delete `.noory/evonest/` to remove all Evonest data from 
 
 ## Code Execution Safety
 
-Evonest modifies code in your local repository only. Safety mechanisms:
+Evonest modifies code in your local repository. With `"code_output": "pr"` it also pushes a branch to
+`origin` and opens a pull request with `gh`; the default only commits locally. Safety mechanisms:
 - **Git stash checkpoint** before every code change
 - **Auto-revert** on test/build failure
 - **Lock file** prevents concurrent execution
-- **Turn limits** cap resource usage per phase
+- **A 10-minute limit** per phase, and turn limits on the Claude backend
 
 ## Third-Party Services
 
-Evonest does not add a separate telemetry or data service. It launches `claude -p` or `codex exec`, selected by the active plugin host, so model traffic follows the account and provider configuration of that installed CLI.
+Evonest does not add a separate telemetry or data service. It launches `claude -p` or `codex exec`, selected by the active plugin host, so model traffic, including the project files the agent reads, follows the account and provider configuration of that installed CLI.
+
+The scout phase asks the agent to look up public web pages about the technologies your `identity.md` names. Set `"scout_enabled": false` in `config.json` to turn it off.
 
 ## Changes to This Policy
 
@@ -43,4 +51,4 @@ For questions, open an issue at [github.com/noory-code/noory-ai](https://github.
 
 ---
 
-*Last updated: 2026-07-12*
+*Last updated: 2026-12-23*

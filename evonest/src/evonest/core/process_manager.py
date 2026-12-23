@@ -7,7 +7,11 @@ to improve testability and reliability.
 from __future__ import annotations
 
 import logging
+import os
+import shutil
+import signal
 import subprocess
+import sys
 import time
 import uuid
 from dataclasses import dataclass
@@ -30,10 +34,73 @@ class ProcessResult:
 _RATE_LIMIT_SIGNALS = ("rate limit", "429", "too many requests", "overloaded")
 
 
+# The error that ended a process is at the end of its stderr. `codex exec` writes its whole progress
+# there, file contents and command output included, and any of that can contain "429".
+_RATE_LIMIT_TAIL_LINES = 5
+
+
 def _is_rate_limit(text: str) -> bool:
-    """Check whether the text contains a rate limit signal."""
-    lower = text.lower()
-    return any(sig in lower for sig in _RATE_LIMIT_SIGNALS)
+    """Check whether the last lines of the text contain a rate limit signal."""
+    tail = "\n".join(text.strip().splitlines()[-_RATE_LIMIT_TAIL_LINES:]).lower()
+    return any(sig in tail for sig in _RATE_LIMIT_SIGNALS)
+
+
+def _run_in_own_group(
+    cmd: list[str], *, cwd: str | None, input_text: str | None, timeout: float
+) -> subprocess.CompletedProcess[str]:
+    """`subprocess.run` that ends the whole process tree when the run is cut short.
+
+    An agent starts processes of its own (a shell, a test run, a dev server). Killing the agent
+    alone leaves those working on the project after Evonest has moved on.
+    """
+    if sys.platform == "win32":
+        # CreateProcess finds only .exe files, and npm installs `claude` and `codex` as .cmd files.
+        cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
+        flags, new_session = subprocess.CREATE_NEW_PROCESS_GROUP, False
+    else:
+        flags, new_session = 0, True
+    process = subprocess.Popen(
+        cmd,
+        stdin=subprocess.DEVNULL if input_text is None else subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=cwd,
+        creationflags=flags,
+        start_new_session=new_session,
+    )
+    try:
+        stdout, stderr = process.communicate(input=input_text, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        _kill_tree(process)
+        try:
+            # Bounded: a process that left the group can still hold the pipe open.
+            exc.stderr = process.communicate(timeout=5)[1].encode("utf-8")
+        except subprocess.TimeoutExpired:
+            pass
+        raise
+    except BaseException:  # Ctrl+C, or the background run was told to stop
+        _kill_tree(process)
+        process.wait()
+        raise
+    return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
+
+
+def _kill_tree(process: subprocess.Popen[str]) -> None:
+    if sys.platform == "win32":
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+        )
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    process.kill()
 
 
 class ProcessManager:
@@ -66,6 +133,7 @@ class ProcessManager:
         cmd: list[str],
         *,
         cwd: str | None = None,
+        input_text: str | None = None,
         _retry_attempt: int = 0,
         _retry_chain_id: str | None = None,
     ) -> ProcessResult:
@@ -74,6 +142,7 @@ class ProcessManager:
         Args:
             cmd: Command list to execute.
             cwd: Working directory.
+            input_text: Text written to the process's stdin. Without it, stdin is empty.
             _retry_attempt: Internal use — current retry count (starts at 0).
             _retry_chain_id: Internal use — unique ID linking retries in the same chain.
 
@@ -95,16 +164,7 @@ class ProcessManager:
         started_at = datetime.now()
 
         try:
-            result = subprocess.run(
-                cmd,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                cwd=cwd,
-                timeout=self.timeout,
-            )
+            result = _run_in_own_group(cmd, cwd=cwd, input_text=input_text, timeout=self.timeout)
             elapsed = (datetime.now() - started_at).total_seconds()
             output = result.stdout.strip()
             stderr = result.stderr.strip()
@@ -115,12 +175,13 @@ class ProcessManager:
             # Exponential backoff strategy: 30s → 60s → 120s (up to 3 retries)
             should_retry = (
                 self.retry_on_rate_limit
+                and result.returncode != 0
                 and _retry_attempt < self.max_retries
                 and _is_rate_limit(stderr)
             )
             if should_retry:
                 return self._retry_after_rate_limit(
-                    cmd, cwd, elapsed, _retry_attempt, _retry_chain_id
+                    cmd, cwd, input_text, elapsed, _retry_attempt, _retry_chain_id
                 )
 
             return ProcessResult(
@@ -143,7 +204,7 @@ class ProcessManager:
             )
             if should_retry_timeout:
                 return self._retry_after_rate_limit(
-                    cmd, cwd, elapsed, _retry_attempt, _retry_chain_id
+                    cmd, cwd, input_text, elapsed, _retry_attempt, _retry_chain_id
                 )
 
             logger.error("subprocess timed out after %.1fs (limit=%.0fs)", elapsed, self.timeout)
@@ -162,6 +223,16 @@ class ProcessManager:
                 exit_code=-1,
                 success=False,
                 stderr=f"command not found: {cmd[0]}",
+                elapsed_seconds=0.0,
+            )
+
+        except OSError as exc:
+            logger.error("cannot start %s: %s", cmd[0], exc)
+            return ProcessResult(
+                output="",
+                exit_code=-1,
+                success=False,
+                stderr=f"cannot start {cmd[0]}: {exc}",
                 elapsed_seconds=0.0,
             )
 
@@ -191,6 +262,7 @@ class ProcessManager:
         self,
         cmd: list[str],
         cwd: str | None,
+        input_text: str | None,
         elapsed: float,
         attempt: int,
         retry_chain_id: str,
@@ -221,7 +293,13 @@ class ProcessManager:
             retry_chain_id,
             next_attempt + 1,
         )
-        return self.run(cmd, cwd=cwd, _retry_attempt=next_attempt, _retry_chain_id=retry_chain_id)
+        return self.run(
+            cmd,
+            cwd=cwd,
+            input_text=input_text,
+            _retry_attempt=next_attempt,
+            _retry_chain_id=retry_chain_id,
+        )
 
     @staticmethod
     def _decode_stderr(stderr: bytes | str | None) -> str:

@@ -3,7 +3,7 @@
 ## Key Differentiators
 
 ### Multi-Persona System
-Single-AI tools (Aider, Cursor) offer only one perspective at a time. Evonest picks one persona per cycle, runs it as a fully isolated Claude Code or Codex process, and rotates through 20 built-in perspectives over time. security-auditor, chaos-engineer, and performance-analyst run independently with no shared context between them.
+Single-AI tools (Aider, Cursor) offer only one perspective at a time. Evonest picks one persona per cycle, runs it as a fully isolated Claude Code or Codex process, and rotates through 20 built-in perspectives over time. security-auditor, chaos-engineer, and performance-engineer run independently with no shared context between them.
 
 ### Adaptive Learning
 GitHub Copilot Workspace uses a fixed workflow. Evonest recalculates persona weights after every cycle — successful personas run more often; underperforming ones are deprioritized. After 50 cycles, the distribution reflects what actually works for your specific project.
@@ -19,11 +19,12 @@ src/evonest/
 ├── __main__.py           # python -m evonest
 ├── server.py             # FastMCP server (stdio transport)
 ├── cli.py                # argparse CLI (init, run, status, config, ...)
+├── _runner.py            # Background process for analyze / evolve / improve started by MCP tools
 │
 ├── tools/                 # MCP tool definitions (thin wrappers)
-│   ├── analyze.py         # evonest_analyze → core.orchestrator.run_analyze
-│   ├── improve.py         # evonest_improve → core.improve.run_improve
-│   ├── evolve.py          # evonest_evolve → core.orchestrator.run_cycles
+│   ├── analyze.py         # evonest_analyze → _runner → core.orchestrator.run_analyze
+│   ├── improve.py         # evonest_improve → _runner → core.improve.run_improve
+│   ├── evolve.py          # evonest_evolve → _runner → core.orchestrator.run_cycles
 │   ├── run.py             # evonest_run (deprecated → evonest_evolve)
 │   ├── init.py            # evonest_init → core.initializer.init_project
 │   ├── proposals.py       # evonest_proposals → core.state.list_proposals
@@ -31,7 +32,7 @@ src/evonest/
 │   ├── status.py          # evonest_status → core.state.ProjectState.summary
 │   ├── history.py         # evonest_history → core.history.get_recent_history
 │   ├── config.py          # evonest_config → core.config.EvonestConfig
-│   ├── identity.py        # evonest_identity(_refresh) → core.state / core.initializer
+│   ├── identity.py        # evonest_identity, evonest_identity_refresh → core.state / core.initializer
 │   ├── progress.py        # evonest_progress → core.progress.get_progress_report
 │   ├── backlog.py         # evonest_backlog → core.backlog.manage_backlog
 │   ├── stimuli.py         # evonest_stimuli → core.state.add_stimulus
@@ -45,11 +46,12 @@ src/evonest/
 │   ├── paths.py           # EvonestPaths — pure path calculations, no I/O
 │   ├── repositories.py    # Per-concern repositories (Identity, Proposal, Stimulus, ...) — file I/O
 │   ├── config.py          # EvonestConfig — 3-tier resolution dataclass
-│   ├── lock.py            # EvonestLock — context manager lock file
+│   ├── lock.py            # EvonestLock — one run per project (OS lock on a lock file)
 │   ├── initializer.py     # init_project — create data root + templates
 │   ├── orchestrator.py    # run_cycles — main cycle loop
 │   ├── phases.py          # run_observe, run_plan, run_execute, run_verify
 │   ├── improve.py         # run_improve — select_proposal → Execute → Verify → commit/PR
+│   ├── background.py      # Checks and starts _runner processes for the MCP tools
 │   ├── claude_runner.py   # Claude Code / Codex subprocess wrapper
 │   ├── process_manager.py # ProcessManager — subprocess retry/timeout/stderr abstraction
 │   ├── mutations.py       # load + merge + weighted select
@@ -112,31 +114,31 @@ evonest evolve
       │   ├─ Pick persona (built-in + dynamic, weighted by success rate)
       │   ├─ Maybe pick adversarial (20% chance, weighted)
       │   ├─ Consume stimuli (.noory/evonest/stimuli/*.md → .processed/)
-      │   └─ Consume decisions (.noory/evonest/decisions/*.md → delete)
+      │   └─ Consume decisions (.noory/evonest/decisions/*.md)
       │
       ├─ Phase 1: OBSERVE
       │   ├─ Assemble prompt (observe.md + identity + history + convergence
       │   │   + advisor guidance + environment cache
       │   │   + persona + adversarial + stimuli + decisions)
-      │   ├─ Run selected agent backend in read-only mode
-      │   ├─ Save output to .noory/evonest/observe.txt
+      │   ├─ Run selected agent backend (Codex: read-only sandbox)
+      │   ├─ Save output to .noory/evonest/observe.md
       │   ├─ Extract improvements → .noory/evonest/backlog.json
+      │   ├─ Proposal items → .noory/evonest/proposals/{persona}-{title}-{HHMMSS}.md (no code change)
       │   └─ Cache ecosystem items → .noory/evonest/environment.json
       │
       ├─ Phase 2: PLAN
-      │   ├─ Assemble prompt (plan.md + identity + observe.txt + backlog context)
-      │   ├─ Run selected agent backend in read-only mode
-      │   ├─ Save output to .noory/evonest/plan.txt
+      │   ├─ Assemble prompt (plan.md + identity + observe.md + backlog context)
+      │   ├─ Run selected agent backend (Codex: read-only sandbox)
+      │   ├─ Save output to .noory/evonest/plan.md
       │   └─ Check for "no improvements" → stop loop
       │
-      ├─ [cautious mode: pause here, await confirmation]
+      ├─ [cautious mode: save pending.json and end the run; resume executes the plan]
       │
       ├─ Phase 3: EXECUTE
       │   ├─ Git stash checkpoint
-      │   ├─ Assemble prompt (execute.md + identity + plan.txt + decisions)
+      │   ├─ Assemble prompt (execute.md + identity + plan.md + decisions)
       │   ├─ Run selected agent backend in write-capable mode
-      │   ├─ Proposal items → .noory/evonest/proposals/proposal-{cycle}-{ts}.md (no commit)
-      │   └─ Code items → .noory/evonest/execute.txt
+      │   └─ Save output to .noory/evonest/execute.md
       │
       ├─ Phase 4: VERIFY
       │   ├─ Run build command (if configured)
@@ -161,7 +163,7 @@ evonest evolve
 All `.noory/evonest/` file I/O goes through `core/state.py:ProjectState`. No other module constructs `.noory/evonest/` paths. This makes testing easy (mock the state) and prevents path bugs.
 
 ### Static/Dynamic mutation separation
-Built-in mutations live in the `mutations/` package directory (read-only). Dynamic mutations from meta-observe go to `.noory/evonest/dynamic-{personas,adversarials}.json`. They merge at runtime via `load_personas()` / `load_adversarials()`.
+Built-in mutations live in the `src/evonest/mutations/` package directory (read-only). Dynamic mutations from meta-observe go to `.noory/evonest/dynamic-{personas,adversarials}.json`. They merge at runtime via `load_personas()` / `load_adversarials()`.
 
 ### Tool/Core separation
 `tools/` modules are thin wrappers that import `core/` functions. All business logic lives in `core/`. This means CLI and MCP server share the same logic.
@@ -179,15 +181,16 @@ weight = 1.0 + (success_rate * 0.5) - (failure_rate * 0.3) + recency_bonus
 ```
 - `success_rate` = successes / uses
 - `failure_rate` = failures / uses
-- `recency_bonus` = 0.3 if unused for 3+ cycles (encourages exploration)
-- Clamped to [0.2, 3.0]
+- `recency_bonus` = 0.3 if used before, but not in the last 3 cycles (encourages exploration)
+- A persona that has never run has weight 1.0
+- Clamped to [0.2, 3.0]. The formula itself stays within 0.7 and 1.8, so the clamp is a safeguard
 
 **Why [0.2, 3.0]?**
 - Floor 0.2: prevents any persona from being permanently silenced. Even a poorly performing persona may become relevant again as the codebase evolves.
 - Cap 3.0: prevents a single successful persona from monopolizing every cycle. Diversity is structurally enforced even when one persona dominates.
 
 **Convergence threshold: why 3?**
-1–2 touches of the same directory are normal iteration. At 3+ touches without a clean pass, the pattern suggests the improvement is blocked — either the approach is wrong, or the area requires a prerequisite fix elsewhere. The warning nudges the next cycle to look elsewhere or try a different persona.
+Only successful cycles that changed files count, by top-level directory. 1–2 touches of the same directory are normal iteration. From the 3rd on, further changes there tend to bring less, so the prompt of later cycles asks to focus elsewhere. The flag stays set.
 
 ### Backlog lifecycle
 ```
@@ -197,13 +200,17 @@ pending → in_progress → completed
 completed/stale → pruned (after 20 cycles)
 ```
 
+`core/backlog.py:update_status` implements the transitions, but no phase calls it yet: an item stays
+`pending`, and is offered to the Plan phase, until you remove it with
+`evonest_backlog(action="remove")`.
+
 ## Phase Summary
 
-| Phase | Claude? | Tools | Max Turns | Output |
+| Phase | Agent? | Tools | Max Turns (`standard`) | Output |
 |-------|---------|-------|-----------|--------|
 | Meta-Observe | Yes | Read, Glob, Grep, Bash | 10 | Dynamic mutations + auto-stimuli + advice |
 | Scout | Yes | Read, WebFetch, Bash | 15 | `.noory/evonest/scout.txt` (raw output) + `.noory/evonest/scout.json` (dedup cache) + stimuli |
-| Observe | Yes | Read, Glob, Grep, Bash | 25 | `.noory/evonest/observe.txt` + backlog |
-| Plan | Yes | Read, Glob, Grep, Bash | 15 | `.noory/evonest/plan.txt` |
-| Execute | Yes | Read, Glob, Grep, Edit, Write, Bash | 25 | `.noory/evonest/execute.txt` + proposals |
+| Observe | Yes | Read, Glob, Grep, Bash | [computed](configuration.md#observe-depth-scaling-advanced) | `.noory/evonest/observe.md` + backlog + proposals |
+| Plan | Yes | Read, Glob, Grep, Bash | 15 | `.noory/evonest/plan.md` |
+| Execute | Yes | Read, Glob, Grep, Edit, Write, Bash | 25 | `.noory/evonest/execute.md` |
 | Verify | No | subprocess (build/test), git | — | commit / PR / revert |

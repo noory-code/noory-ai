@@ -17,9 +17,9 @@ metadata:
 
 ## Overview
 
-Evonest is an MCP-native code quality engine that runs improvement cycles on your project. It rotates through 20 specialist personas (security auditor, performance engineer, etc.) to find and fix issues across different dimensions. All changes are proposed first — you review before anything executes.
+Evonest is an MCP-native code quality engine that runs improvement cycles on your project. It rotates through 20 specialist personas (security auditor, performance engineer, etc.) to find and fix issues across different dimensions. With `analyze` and `improve` you review every proposal before it executes; `evolve` runs whole cycles without asking, unless you use cautious mode.
 
-Each tool takes `project` (absolute path) as its first argument.
+Each tool takes `project` (absolute path) as its first argument, except `evonest_init`, which takes `path`.
 
 ## Available MCP Tools
 
@@ -30,7 +30,7 @@ Each tool takes `project` (absolute path) as its first argument.
 | `evonest_improve` | Execute one proposal (`proposal_id=...`) or all (`all=True`) |
 | `evonest_evolve` | Full cycle: Observe → Plan → Execute → Verify → commit/PR |
 | `evonest_status` | Show project status summary |
-| `evonest_proposals` | List pending proposals |
+| `evonest_proposals` | List pending proposals, or mark one as done |
 | `evonest_history` | Show cycle history |
 | `evonest_config` | Read or update `.noory/evonest/config.json` |
 | `evonest_identity` | Read or write `.noory/evonest/identity.md` |
@@ -49,7 +49,7 @@ Each tool takes `project` (absolute path) as its first argument.
 
 > Initialize evonest for this project, then analyze it for improvements.
 
-Evonest will run `evonest_init`, set up `.noory/evonest/`, then `evonest_analyze` to generate the first batch of proposals.
+Evonest will run `evonest_init`, set up `.noory/evonest/`, then `evonest_analyze` to generate the first batch of proposals. The analysis runs in the background; a desktop notification appears when it is done.
 
 **Review and apply proposals:**
 

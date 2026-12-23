@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from evonest.server import mcp
 
 
@@ -36,7 +38,7 @@ async def evonest_identity_refresh(project: str) -> str:
     state = ProjectState(project)
     current = state.read_identity()
 
-    draft = _draft_identity_via_claude(Path(project))
+    draft = await asyncio.to_thread(_draft_identity_via_claude, Path(project))
     if not draft:
         return json.dumps(
             {"error": "Could not generate draft — claude CLI unavailable or failed"},

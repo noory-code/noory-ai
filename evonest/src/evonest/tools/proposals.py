@@ -2,9 +2,41 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from evonest.server import mcp
+
+_PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+def _parse_meta(path: Path) -> tuple[str, str, str]:
+    """Return (title, priority, persona) from a proposal file."""
+    title = priority = persona = ""
+    try:
+        text = path.read_text(encoding="utf-8")
+        for line in text.splitlines()[:15]:
+            if not title and line.startswith("# "):
+                title = re.sub(r"^#\s*Proposal:\s*", "", line[2:]).strip()
+            elif not priority:
+                m = re.search(r"\*\*[Pp]riority\*\*[:\s]+(\w+)", line)
+                if m:
+                    priority = m.group(1).lower()
+            elif not persona:
+                m = re.search(r"\*\*(?:Author\s+)?[Pp]ersona\*\*[:\s]+([^\s*]+)", line)
+                if m:
+                    persona = m.group(1)
+    except OSError:
+        pass
+    return title or path.name, priority or "?", persona or "?"
+
+
+def sort_by_priority(proposals: list[Path]) -> list[Path]:
+    """High priority first, then by filename."""
+    return sorted(
+        proposals,
+        key=lambda p: (_PRIORITY_ORDER.get(_parse_meta(p)[1], 9), p.name),
+    )
 
 
 @mcp.tool()
@@ -20,7 +52,7 @@ async def evonest_proposals(
         action:  "list" (default) — show pending proposals.
                  "done" — mark a proposal as completed and move it to done/.
         filename: Required when action="done". Bare filename of the proposal
-                  (e.g. 'proposal-0004-20260218-195413-167247.md').
+                  (e.g. 'security-auditor-shell-injection-risk-103000.md').
     """
     from evonest.core.state import ProjectState
 
@@ -40,33 +72,7 @@ async def evonest_proposals(
     if not proposals:
         return "No pending proposals."
 
-    def _parse_meta(path: Path) -> tuple[str, str, str]:
-        """Return (title, priority, persona) from a proposal file."""
-        import re
-
-        title = priority = persona = ""
-        try:
-            text = path.read_text(encoding="utf-8")
-            for line in text.splitlines()[:15]:
-                if not title and line.startswith("# "):
-                    title = re.sub(r"^#\s*Proposal:\s*", "", line[2:]).strip()
-                elif not priority:
-                    m = re.search(r"\*\*[Pp]riority\*\*[:\s]+(\w+)", line)
-                    if m:
-                        priority = m.group(1).lower()
-                elif not persona:
-                    m = re.search(r"\*\*(?:Author\s+)?[Pp]ersona\*\*[:\s]+([^\s*]+)", line)
-                    if m:
-                        persona = m.group(1)
-        except OSError:
-            pass
-        return title or path.name, priority or "?", persona or "?"
-
-    _priority_order = {"high": 0, "medium": 1, "low": 2}
-    sorted_proposals = sorted(
-        proposals,
-        key=lambda p: (_priority_order.get(_parse_meta(p)[1], 9), p.name),
-    )
+    sorted_proposals = sort_by_priority(proposals)
 
     lines = [f"Pending proposals ({len(proposals)}):"]
     for i, p in enumerate(sorted_proposals, 1):
