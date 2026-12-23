@@ -10,13 +10,13 @@ acceptance:
   - "python3 stage/scripts/audit_stage.py --project-root ."
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
+retrospective: completed
+retrospective_ref: R-00000473
+promotion: deferred
 review: pending
 scope: stage/skills/stage-work/SKILL.md,stage/skills/stage-decision/SKILL.md,.stage/research/claude-fit
 promotes:
-decision_refs:
+decision_refs: DE-00000125
 ---
 
 # W-00000473 영향 자리를 세는 표(A4, B7)를 남길지 뺄지 빼 본 결과로 정한다
@@ -54,6 +54,8 @@ decision_refs:
 
 ## Next action
 
+끝남. 사용자가 두 표를 남기기로 골랐다(DE-00000125). 아래는 계획 카드이던 때의 글이다.
+
 2026-12-22 사용자가 Stage 를 매듭짓자고 해서("스테이지 그럼 매듭짓자") 지금 만들지 않고 계획 카드로 남긴다. 목적과 성공 기준은 사용자의 말이 아니라 아래 기록에서 이 세션이 옮겨 적었다. 시작하기 전에 사용자에게 확인한다.
 
 - W-00000471 의 결과를 본 뒤에 꺼낸다.
@@ -67,6 +69,12 @@ decision_refs:
 
 ## Progress
 
+- 2026-12-23 사용자가 두 표를 남기기로 골랐다. DE-00000125 에 적었다. 표를 빼 본 시험은 하지 않았다. 스킬 문서는 바꾸지 않았다.
+
 - 2026-12-23 클라우드 세션이 카드를 시작하고, 저장소에 커밋된 기록만으로 첫 성공 기준의 수를 셌다(`.stage/research/claude-fit/a4-b7-load.md`). 까닭이 남은 반려 51건 가운데 '빠뜨린 자리'는 A4 가 없던 때 23건 중 11건, 있던 때 27건 중 4건이다. 두 묶음은 표 말고도 시기·리뷰어·일의 종류가 달라서 이 차이를 표의 효과로 읽을 수 없고, 표를 일부러 빼 본 시험은 하지 않았다. 분류는 세션 하나가 한 번 했다. 남길지 뺄지는 사용자가 고른다(두 번째 성공 기준).
 
 ## Verification
+
+- User verdict 2026-12-23: 그 결과를 보고 사용자가 남길지 뺄지 골랐고 그 결정이 결정 기록에 있다 — held; "병합하고 셋 다 둬"; rests on 세션이 보여 준 센 수와 물음: "195번을 병합하고 장치 셋을 다 둘까요, 게이트만 뺄까요?"
+
+- 2026-12-23 닫기 리뷰는 같은 모델 리뷰다. 이 클라우드 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않아, 이 세션이 띄운 Claude 서브에이전트가 `review.reviewers.claude` 의 지시문으로 판정했다. `settings.json` 은 커밋하지 않았다.

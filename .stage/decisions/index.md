@@ -42,3 +42,6 @@
 | DE-00000119 | Windows 프로세스 트리 종료 시험은 실패 메시지에 시간 내역을 남기고, 확인 기준을 코드 상수로 정한 고정값으로 바꾼다 | decided | [W-00000468](../official/work/archive/items/W-00000468/_story.md) | archived | [pending/DE-00000119.md](pending/DE-00000119.md) |
 | DE-00000120 | B1 은 범위를 넘을 때 붙는 목적 줄만 덜어낸다 | decided | [W-00000470](../official/work/archive/items/W-00000470/_story.md) | archived | [pending/DE-00000120.md](pending/DE-00000120.md) |
 | DE-00000122 | 대기 중 결정 목록은 union 으로 합친 뒤 명령으로 다시 만들고, 어긋난 목록은 감사가 잡는다 | decided | [W-00000474](../official/work/archive/items/W-00000474/_story.md) | archived | [pending/DE-00000122.md](pending/DE-00000122.md) |
+| DE-00000123 | 닫기 리뷰는 지금 그대로 둔다 | decided | [W-00000471](../work/current/W-00000471/_story.md) | active | [pending/DE-00000123.md](pending/DE-00000123.md) |
+| DE-00000124 | 질문 게이트(B3)를 남긴다 | decided | [W-00000472](../work/current/W-00000472/_story.md) | active | [pending/DE-00000124.md](pending/DE-00000124.md) |
+| DE-00000125 | 영향 자리를 세는 표(A4, B7)를 남긴다 | decided | [W-00000473](../work/current/W-00000473/_story.md) | active | [pending/DE-00000125.md](pending/DE-00000125.md) |
