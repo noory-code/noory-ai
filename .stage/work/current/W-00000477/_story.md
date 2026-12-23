@@ -79,6 +79,8 @@ decision_refs:
 - 2026-12-24 열다섯째 닫기 리뷰는 열다섯째 시도가 새로 만든 추측을 짚었다. `(S=/tmp/o/); echo x > "${S}lib/a.py"` 에서 main 이 알리던 것을 놓쳤고, 앞에 함수나 정규식이 있으면 밖에 쓰는 `$P.log` 를 새로 알렸다. 열여섯째 시도(31e7721a)는 main 의 규칙(명령 첫머리의 읽을 수 있는 대입)을 바닥에 두고 그 위에서 좁히기만 한다. 갈래를 잘못 읽어도 알림이 늘 수는 있고 main 이 알리던 것이 빠지지는 않는다. 리뷰가 쓴 모양들을 생성기에 넣어 20,000개를 더 견줬다. main 은 알리고 새 판은 알리지 않는 144개를 모두 bash 로 돌렸고 프로젝트에 쓴 것은 없었다.
 - 2026-12-24 열여섯째 닫기 리뷰는 한 모양을 짚었다. 프로젝트 밖으로 나갔다가 `cd "$ROOT"` 나 `cd "$OLDPWD"` 로 돌아와 `"$PWD/lib/a.py"` 에 쓰면 알리지 않았다. main 은 `$PWD` 를 훅의 환경에서 읽어 알렸다. 견주는 도구가 훅에 프로젝트 밖의 `$PWD` 를 주고 있어서 보이지 않던 것이다. 열일곱째 시도(6b105b6f)는 돌아오는 `cd` 를 따라가고, 두 번째 `cd` 뒤의 `$PWD` 는 적힌 그대로 남긴다. 도구를 고치고 36,000개를 다시 견줬다. main 은 알리고 새 판은 알리지 않는 632개를 모두 bash 로 돌렸고, main 이 짚은 파일에 쓴 것은 없었다. 3개는 다른 프로젝트 파일에 썼는데 main 도 그 파일은 짚지 못한다. 쓰기 비교 1,200개에서는 프로젝트에 쓴 421개 가운데 main 116개, 새 판 0개를 알리지 않았다.
 - 2026-12-24 열일곱째 시도를 리뷰하기 전에 Windows CI 가 실패했다. 그쪽 낱말 나누기는 따옴표를 남기므로 `cd "$R"` 로 돌아오는 것, `C:/x/$f.txt` 안의 변수, `for f in "$S"/*.py` 를 읽지 못했다. 고쳐서 71315041 로 올렸다. 훅 테스트와 비교 도구를 이제 Windows 방식으로도 이 기기에서 돌린다. 두 방식 모두 8,000개를 견줬고, main 이 짚은 파일에 실제로 썼는데 새 판이 알리지 않은 것은 없었다.
+- 2026-12-24 열일곱째 시도는 닫기 리뷰를 두 번 받았고 둘 다 반려했다. 첫 리뷰는 `( cd /tmp/o && rm -rf build )` 를 `.stage` 전체 삭제로 잘못 막는 것과, `S=/tmp/o; S=lib export S; echo x > "$S/a.py"` 에서 main 이 알리던 것을 놓치는 것을 짚었다. 고친 판을 올리기 전에 같은 커밋을 한 번 더 리뷰하게 됐고, 그 리뷰는 이름이 `~` 인 프로젝트 폴더에 쓰는 것(`"$PWD/~/a.txt"`)을 놓친다고 짚었다. 둘째 리뷰의 판정은 닫기 도구에 넣지 않고 여기에 적는다. 열여덟째 시도(02952cf9)가 셋을 모두 고쳤다. 삭제 관문이 막지 말아야 할 명령을 견주는 도구가 없어서 만들었다. 지어낸 삭제 명령 10,000개를 실행하지 않고 두 판의 답만 견줬고, main 이 막던 것 가운데 풀린 것은 0개다. 새로 막는 것은 1,291개다. 그 가운데 글에 `.stage` 가 없는 12개는 프로젝트 폴더를 변수에 넣고 그 변수를 지우는 명령인데, 대부분은 순서를 모르니 막는 것이고 실제로는 지워지지 않는다. 나머지 1,279개는 하나씩 읽지 않았다.
+- 2026-12-24 바로잡음: 위의 열일곱째 줄에 적은 36,000개와 632개는 마지막 고침 전에 돌린 것까지 센 수다. 마지막 코드로 돌린 것은 20,000개이고 알리지 않게 된 것은 435개다.
 
 
 ## Verification
@@ -108,6 +110,8 @@ decision_refs:
 
 - Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
 - Reviewer traces at close 2026-12-23: ignored files written 17 (stage/hooks/__pycache__/stage_agent_tier.cpython-313.pyc, stage/hooks/__pycache__/stage_context.cpython-313.pyc, stage/hooks/__pycache__/stage_git.cpython-313.pyc, stage/hooks/__pycache__/stage_guard.cpython-313.pyc, stage/hooks/__pycache__/stage_memory_index.cpython-313.pyc, stage/hooks/__pycache__/stage_model_tiers.cpython-313.pyc, stage/hooks/__pycache__/stage_paths.cpython-313.pyc, stage/hooks/__pycache__/stage_record_paths.cpython-313.pyc, stage/hooks/__pycache__/stage_roadmap.cpython-313.pyc, stage/hooks/__pycache__/stage_roadmap_closure.cpython-313.pyc, +7 more)
+
+- Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
 
 - Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
 
