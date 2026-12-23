@@ -21,6 +21,7 @@ Local push notifications with support for scheduling, repeating, and action butt
 ```bash
 flutter pub add flutter_local_notifications
 flutter pub add timezone  # for scheduled notifications
+flutter pub add flutter_timezone  # for the device's time zone
 ```
 
 ## Platform Setup
@@ -114,12 +115,15 @@ Future<void> showNotification({
 ```dart
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
+import 'package:flutter_timezone/flutter_timezone.dart';
 
-// initialize timezone data at startup
-tz.initializeTimeZones();
-// tz.local is UTC until it is set: "9:00 every day" would fire at 9:00 UTC
-// (get the device's zone name with the flutter_timezone package)
-tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
+// call once at startup, before scheduling
+Future<void> initializeTimeZone() async {
+  tz.initializeTimeZones();
+  // tz.local is UTC until it is set: "9:00 every day" would fire at 9:00 UTC
+  final deviceZone = await FlutterTimezone.getLocalTimezone();  // flutter_timezone 5
+  tz.setLocalLocation(tz.getLocation(deviceZone.identifier));
+}
 
 Future<void> scheduleNotification({
   required int id,

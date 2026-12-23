@@ -44,6 +44,8 @@
   package, which are unrelated numbers. It now looks for samples that use APIs the package's changelog
   lists as removed or renamed, and says to run it in a clone of the repository.
 - `help`: say that samples can be behind the current packages, and how to name a guide directly.
+- `flutter-local-notifications`: the scheduling sample set the time zone to Seoul, so a copied 9:00
+  notification fired at 9:00 in Seoul wherever the user was. It now reads the zone from the device.
 
 ## [1.3.0] — 2026-07-12
 
