@@ -40,11 +40,11 @@ All tools take `project` (absolute path) as their first argument, except `evones
 | `evonest_identity` | Read or write `.noory/evonest/identity.md` |
 | `evonest_identity_refresh` | Re-draft identity.md by having Claude explore the project (returns current + draft for review) |
 | `evonest_backlog` | Manage the improvement backlog |
-| `evonest_stimuli` | Add a stimulus (external input for the next observe cycle) |
-| `evonest_decide` | Record a human decision (constrains LLM proposals) |
+| `evonest_stimuli` | Add a stimulus: a note the next cycle takes into account, such as "users report slow startup" |
+| `evonest_decide` | Record a user's decision that the next cycle must follow, such as "keep the CLI flags as they are" |
 | `evonest_progress` | Show progress report |
-| `evonest_scout` | Run the scout phase immediately — search for ecosystem changes and inject as stimuli |
-| `evonest_personas` | List, enable, or disable personas and adversarials |
+| `evonest_scout` | Look on the web now for changes in the technologies the project uses, and add them as stimuli |
+| `evonest_personas` | List, enable, or disable personas (review perspectives) and adversarials (what-if challenges) |
 | `evonest_update_docs` | Sync skills/commands/agents/rules/CLAUDE.md with current code (dry_run=True by default) |
 
 ## Typical Workflows
@@ -55,14 +55,17 @@ until then the proposals are incomplete, and `evonest_improve` refuses to run.
 
 ### First time on a new project
 1. `evonest_init(path)` — initialize `.noory/evonest/`
-2. `evonest_identity(project)` — show the identity template, ask the user to fill it in
-3. `evonest_analyze(project)` — run first analysis
+2. `evonest_identity(project)` — show the drafted description, ask the user to correct it and to name
+   files Evonest must not touch
+3. Ask for the build and test commands, then `evonest_config(project, settings={"verify": {"build": ..., "test": ...}})`.
+   Without them every change is committed unchecked
+4. `evonest_analyze(project)` — run first analysis
 
 ### Analyze → review → improve loop
 1. `evonest_analyze(project)` — generates proposals
 2. `evonest_proposals(project)` — show proposals to user
 3. User picks one → `evonest_improve(project, proposal_id=...)` — execute it
-4. After tool returns, hook fires — if proposals remain, ask user whether to continue
+4. If proposals remain, ask the user whether to continue
 
 ### Batch improve (process all proposals)
 1. `evonest_analyze(project)` — generates proposals

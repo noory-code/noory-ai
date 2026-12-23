@@ -1,35 +1,33 @@
 # Evonest
 
-**MCP-native autonomous code evolution engine for Claude Code and Codex.**
-Evonest connects to the active host's tool ecosystem and launches isolated Claude Code or Codex agent subprocesses for each evolution phase.
+**A code reviewer that can also make the change, for Claude Code and Codex.**
+Evonest starts an agent that reads your project from one specialist's point of view, such as a
+security auditor, an API designer, or a first-time user, and writes down what it would improve. You
+read those proposals and pick one. Evonest makes the change, runs your build and tests, and commits
+it, or reverts it if they fail.
 
-## Why Evonest?
+It calls each point of view a **persona**; there are 20.
 
-Most AI coding tools give you a single perspective. Evonest rotates through 20 specialist personas — picking one per cycle, weighted by past success, so perspectives that actually improve your project run more often over time.
+| Mode | What it does |
+|------|--------------|
+| **analyze** | One persona reads the code and saves its ideas as proposals. |
+| **improve** | Carries out one proposal, checks it, and commits. |
+| **evolve** | Does all of it without asking you: find, plan, change, check, commit. Repeats 5 times (**cycles**) by default. |
 
-| | Aider / Cursor | GitHub Copilot Workspace | **Evonest** |
-|--|--|--|--|
-| Integration | Standalone CLI / editor | Web UI | **MCP-native — lives inside Claude Code or Codex** |
-| Perspectives | Single AI | Predefined workflow | **20 rotating personas, weighted by success** |
-| Context Continuity | Session-local | Isolated web session | **Uses the active host's project context + tools** |
-| Safety | Manual recovery | Manual recovery | **Auto-revert on failed build/test** |
-| Learning | None | None | **Adaptive weights — successful personas run more often** |
-| Output | Local commits | PR (web) | **Commit or PR — your choice** |
+## Before You Install
 
-Each cycle, Evonest picks **one specialist persona**, runs it as a fully independent agent process with no shared context from prior cycles, and lets natural selection determine which perspectives deserve more weight. Aider launches a single AI per conversation; Evonest launches a fresh process per cycle.
-
-## Proven on Evonest itself
-
-Evonest evolves its own codebase through the same cycle. Real findings from 164 executed proposals:
-
-| Finding | Persona | Outcome |
-|---------|---------|---------|
-| `subprocess.run(shell=True)` with user config values — shell injection | security-auditor | Fixed: `shlex.split()` + `shell=False` |
-| `TimeoutExpired` handler missing `process.kill()` — zombie processes | chaos-engineer | Fixed: `process.kill()` + `process.wait()` in timeout handler |
-| Bare `except Exception: pass` in 19 locations — silent failures | observability-advocate | Fixed: module-level logger with `exc_info=True` throughout |
-| Path slugification allows `../../../etc/passwd` traversal | security-auditor | Fixed: validate resolved path stays within the data root |
-
-0 regressions — auto-revert caught everything.
+- **You need** [uv](https://docs.astral.sh/uv/), `git`, a signed-in `claude` or `codex` CLI, and a
+  project in Git with at least one commit.
+- **Your files:** `improve` and `evolve` edit files and commit to your current branch. They never
+  push, unless you turn on [pull requests](#pull-requests). Commit your own work first.
+- **No permission prompts:** the agents run commands without asking you, Claude with
+  `--dangerously-skip-permissions`, Codex with full access while it edits. In `analyze` the agent is
+  told to only read, and Codex enforces that with a read-only sandbox; Claude does not. Use Evonest
+  on code you would let an agent work on alone.
+- **Your code** goes to the model provider of that CLI, as in any other session, and nowhere else.
+  See [PRIVACY.md](PRIVACY.md).
+- **Cost:** every step is a separate agent run on that CLI's account, an estimated $0.05–0.15 for
+  one `analyze`. See [Cost](#cost).
 
 ## Install
 
@@ -40,8 +38,8 @@ Evonest evolves its own codebase through the same cycle. Real findings from 164 
 /plugin install evonest@noory-ai
 ```
 
-Slash commands (`/evonest:analyze`, `/evonest:improve`, `/evonest:evolve`, `/evonest:identity`)
-become available immediately.
+This adds `/evonest:analyze`, `/evonest:improve`, `/evonest:evolve`, `/evonest:identity`, and
+`/evonest:help`. If they do not appear, run `/reload-plugins`.
 
 ### Codex Plugin
 
@@ -50,36 +48,16 @@ codex plugin marketplace add noory-code/noory-ai
 codex plugin add evonest@noory-ai
 ```
 
-Invoke the installed `evonest` skill by name or through a natural-language request such as
-"Analyze this project with Evonest." The Codex manifest selects `codex exec` as the isolated agent
-backend automatically.
+There are no slash commands in Codex: ask in words, for example "Analyze this project with Evonest."
+The agents then run through `codex exec`.
 
 ### Manual
 
-Evonest is not on PyPI; `uvx` runs it from this repository
-([uv](https://docs.astral.sh/uv/) and `git` must be installed):
+Evonest is not on PyPI; `uvx` runs it from this repository:
 
 ```bash
 claude mcp add --scope user evonest -- \
   uvx --from "git+https://github.com/noory-code/noory-ai#subdirectory=evonest" evonest
-```
-
-To write the entry by hand, use `.mcp.json` in the project (one project) or `~/.claude.json` (all
-projects):
-
-```json
-{
-  "mcpServers": {
-    "evonest": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/noory-code/noory-ai#subdirectory=evonest",
-        "evonest"
-      ]
-    }
-  }
-}
 ```
 
 For a manual Codex MCP setup, use the same server command and set
@@ -92,42 +70,38 @@ For the `evonest` command in a terminal:
 uv tool install "git+https://github.com/noory-code/noory-ai#subdirectory=evonest"
 ```
 
-See [docs/mcp-tools.md](docs/mcp-tools.md) for the full MCP tool reference.
-
 ## Quick Start
 
+Open Claude Code or Codex in your project.
+
+1. **Set up.** Say *"Initialize Evonest in this project."* It creates `.noory/evonest/`, adds that
+   folder to `.gitignore`, and has an agent draft `identity.md`, a description of your project.
+2. **Check two files** in `.noory/evonest/`, then commit the `.gitignore` change:
+   - `identity.md`: correct the draft, and list what must not be touched under Boundaries.
+   - `config.json`: set your build and test commands ([example](#safety)). **Without them nothing is
+     checked, so every change is committed.**
+3. **Analyze.** Run `/evonest:analyze`. It works in the background for a few minutes and shows a
+   desktop notification at the end. No code is changed.
+4. **Read the proposals.** Say *"Show me the Evonest proposals."* Each one is a Markdown file in
+   `.noory/evonest/proposals/`; delete those you do not want.
+5. **Improve.** Run `/evonest:improve <file name>`. Without a name, it takes the one with the highest
+   priority.
+6. **Look at the commit** with `git show`. To undo it: `git revert HEAD`.
+
+The same in a terminal, with the [`evonest` command](#manual):
+
+```bash
+evonest init .
+evonest analyze .
+ls .noory/evonest/proposals
+evonest improve . --proposal-id <filename>
 ```
-1. evonest_init(path="/path/to/project")
-   → creates .noory/evonest/ (identity.md, config.json, proposals/, history/, ...)
-   → edit identity.md: mission, values, boundaries
 
-2. evonest_analyze(project="...")
-   → scans codebase, saves all improvements as proposals — no code changes
-   → runs in the background; a desktop notification tells you when it is done
+### Uninstall
 
-3. evonest_proposals(project="...")
-   → review pending proposals, then:
-   evonest_improve(project="...", proposal_id="<filename>")
-   → execute one proposal → verify → commit/PR
-```
-
-**First time? Start with `analyze`.** No code is changed — you review proposals before anything executes.
-
-### .noory/evonest/ layout
-
-```
-.noory/evonest/
-├── identity.md        ← describe your project (edit this!)
-├── config.json        ← verify commands, model, turn limits
-├── progress.json      ← persona weights and area touch counts
-├── backlog.json       ← tracked improvements across cycles
-├── proposals/         ← pending improvement proposals
-├── history/           ← cycle logs
-├── stimuli/           ← injected external context
-├── decisions/         ← human decisions for next cycle
-├── logs/              ← current.log (latest background run), orchestrator.log
-└── (generated)        ← observe.md, plan.md, execute.md, advice.json per cycle
-```
+Run `/plugin uninstall evonest@noory-ai` in Claude Code, or remove it with `codex plugin` in Codex.
+After a manual install: `claude mcp remove --scope user evonest` and `uv tool uninstall evonest`. Then
+delete `.noory/evonest/` and its line in `.gitignore` from each project. Commits stay.
 
 ## Safety
 
@@ -151,7 +125,7 @@ Configure verify commands in `.noory/evonest/config.json`:
 
 ## Cost
 
-On the Claude backend, Evonest runs Claude subprocesses. Estimated cost per cycle with `claude-sonnet` (default):
+Each phase is one agent run. Estimated cost per cycle on the Claude backend with `sonnet` (default):
 
 | Phase | Max turns | Typical cost |
 |-------|-----------|--------------|
@@ -160,38 +134,38 @@ On the Claude backend, Evonest runs Claude subprocesses. Estimated cost per cycl
 | Execute | 25 | ~$0.05–0.15 |
 | **Per cycle** | | **~$0.15–0.40** |
 
-With `max_cycles_per_run: 5` (default), one run costs roughly **$0.75–2.00**. Actual cost depends on codebase size and complexity; phases typically use 5–15 of the configured maximum turns.
+- `analyze` is one Observe phase, and `improve` is one Execute phase.
+- `evolve` runs 5 cycles (`max_cycles_per_run`), roughly **$0.75–2.00**, plus a review run
+  every 5 cycles and a web lookup every 10.
+- `--all-personas` runs all 20 personas, so 20 times the cost of one.
 
-Codex usage follows the model and account configured in Codex; Evonest does not estimate or alter
-that pricing. Set `EVONEST_CODEX_MODEL` to opt into a specific Codex model.
+Actual cost depends on codebase size and complexity; phases typically use 5–15 of the configured
+maximum turns. Codex runs follow the model and account configured in Codex; Evonest does not estimate
+them.
 
 **To reduce cost:**
 - Use the `quick` level (`haiku`) — 5–7× cheaper
 - Use `observe_mode: "quick"` — shorter observe phase
-- Use `--cautious` — cancel if the plan doesn't look worth executing
-- Use `analyze` mode first — read-only, lets you review before spending on execution
+- Use `evolve --cautious` — cancel if the plan doesn't look worth executing
 
-## Modes
+## Commands
 
-| Mode | What it does |
-|------|--------------|
-| **analyze** | Observe codebase → save all improvements as proposals. No code changes. |
-| **improve** | Execute one proposal → verify → commit/PR. |
-| **evolve** | Full cycle: Observe → Plan → Execute → Verify → commit/PR. |
+The slash commands take the same options as the `evonest` command in a terminal, except `--level`:
 
 ```bash
-/evonest:analyze
-/evonest:improve
-/evonest:evolve
-
 evonest analyze . [--all-personas] [--observe-mode auto|quick|deep] [--level quick|standard|deep]
 evonest improve . [--proposal-id <filename>]
 evonest evolve  . [--cycles N] [--cautious] [--level quick|standard|deep]
 ```
 
-## How Mutations Work
+`/evonest:improve --all` carries out every pending proposal. For status, history, notes for the next
+cycle, and the rest, ask in words: the agent has a tool for each ([list](docs/mcp-tools.md)).
 
-Every cycle, Evonest picks a **persona** and optionally pairs it with an **adversarial challenge**.
+## How a Cycle Works
+
+A cycle has four phases: **Observe** (a persona reads the code), **Plan** (pick one improvement),
+**Execute** (change the code), and **Verify** (run your build and tests). Each of the first three is a
+fresh agent. It sees your `identity.md`, recent results, and the phase before it, not your chat.
 
 ### Personas (20 built-in)
 
@@ -201,44 +175,85 @@ Every cycle, Evonest picks a **persona** and optionally pairs it with an **adver
 | **biz** (8) | product-thinker, product-strategist, spec-reviewer, growth-hacker, monetization-analyst, ux-critic, competitor-analyst, cto-reviewer |
 | **quality** (4) | security-auditor, chaos-engineer, refactoring-expert, observability-advocate |
 
-Selection is weighted by past success. You can enable/disable any persona or group in `.noory/evonest/config.json`.
+Each cycle picks one at random, weighted by past success: a persona whose changes pass comes up more
+often, and one that has not run for 3 cycles gets a bonus. Turn personas on or off in `config.json`.
 
 ### Adversarial Challenges (8 built-in)
 
-With 20% probability per cycle, a challenge layers on top of the persona:
+One cycle in five also gets a challenge, a what-if to test the code against:
 `break-interfaces`, `corrupt-state`, `scale-100x`, `dependency-apocalypse`, and more.
+Set `adversarial_probability` to `0.0` to turn them off.
 
-Set `adversarial_probability: 0.0` to disable, or force one with `adversarial_id`.
+### Adapting to your project
 
-### Dynamic Mutations
+`evolve` also adjusts itself as it runs:
 
-Evonest generates project-specific personas and adversarials via meta-observe — stored in `.noory/evonest/dynamic-personas.json` and `.noory/evonest/dynamic-adversarials.json`, each removed after 15 cycles (`dynamic_mutation_ttl_cycles`).
+- Every 5 cycles an agent reviews the results so far (**meta-observe**) and can add personas and
+  challenges made for your project. Each is dropped after 15 cycles.
+- Every 10 cycles an agent looks on the web for news about the technologies you use (**scout**). Set
+  `scout_enabled` to `false` to turn it off.
+- After 3 successful cycles in the same top-level directory, later cycles are told to look elsewhere.
 
-## Adaptive Intelligence
-
-Persona weights update after every cycle (floor: 0.2, cap: 3.0). Successful personas run more often; underperforming ones are deprioritized but never silenced. A recency bonus brings back a persona that has not run for 3 cycles.
-
-When successful cycles have changed the same top-level directory 3 times, it's flagged as a convergence zone — later cycles receive a warning to look elsewhere.
-
-See [docs/architecture.md](docs/architecture.md) for weight formula and convergence details.
+See [docs/architecture.md](docs/architecture.md) for the details.
 
 ## identity.md
 
-The most important file. Lives at `.noory/evonest/identity.md` — created by `evonest_init`.
+The file that shapes the results most. It holds your project's mission, values, current phase, quality
+standards, and boundaries, and every cycle reads it. Boundaries are an instruction to the agent, not a
+technical lock, so check the commit.
 
-Describe your project's mission, core values, current phase, quality standards, and boundaries (files Evonest must not touch). Evonest reads this at the start of every cycle — the richer it is, the better the proposals.
-
-Run `evonest_identity_refresh` to have Claude re-draft the identity by exploring your project.
+`/evonest:identity` drafts it again from the current state of the project and asks before replacing it.
 
 ## Configuration
 
-Settings in `.noory/evonest/config.json`. Engine defaults < project config < runtime args.
+Settings are in `.noory/evonest/config.json`; command-line options win over them. See
+[docs/configuration.md](docs/configuration.md) for all of them.
 
-See [docs/configuration.md](docs/configuration.md) for all options.
+### Pull requests
 
-### Team Workflow (Pull Request Mode)
+Set `"code_output": "pr"` to push each change to a new branch and open a pull request instead of
+committing to the current branch. This needs the [GitHub CLI](https://cli.github.com/) (`gh`), signed
+in, and a remote named `origin`.
 
-Set `code_output: "pr"` to have Evonest open pull requests instead of direct commits — designed for teams where changes go through code review.
+### Files in .noory/evonest/
+
+```
+.noory/evonest/
+├── identity.md        ← your project's description (edit this)
+├── config.json        ← build and test commands, model, limits
+├── proposals/         ← improvements waiting for you
+├── logs/              ← current.log is the latest background run
+├── history/           ← one file per cycle
+├── progress.json      ← persona weights and results
+├── backlog.json       ← ideas evolve found but has not used
+├── stimuli/           ← notes for the next cycle, from you or the web lookup
+├── decisions/         ← your decisions the next cycle must follow
+└── (generated)        ← the last output of each phase, and caches
+```
+
+## Proven on Evonest itself
+
+Evonest evolves its own codebase through the same cycle. Real findings from 164 executed proposals:
+
+| Finding | Persona | Outcome |
+|---------|---------|---------|
+| `subprocess.run(shell=True)` with user config values — shell injection | security-auditor | Fixed: `shlex.split()` + `shell=False` |
+| `TimeoutExpired` handler missing `process.kill()` — zombie processes | chaos-engineer | Fixed: `process.kill()` + `process.wait()` in timeout handler |
+| Bare `except Exception: pass` in 19 locations — silent failures | observability-advocate | Fixed: module-level logger with `exc_info=True` throughout |
+| Path slugification allows `../../../etc/passwd` traversal | security-auditor | Fixed: validate resolved path stays within the data root |
+
+0 regressions — auto-revert caught everything.
+
+## How It Compares
+
+| | Aider / Cursor | GitHub Copilot Workspace | **Evonest** |
+|--|--|--|--|
+| Integration | Standalone CLI / editor | Web UI | **MCP-native — lives inside Claude Code or Codex** |
+| Perspectives | Single AI | Predefined workflow | **20 rotating personas, weighted by success** |
+| Context Continuity | Session-local | Isolated web session | **A fresh agent per phase, given your project description and recent results** |
+| Safety | Manual recovery | Manual recovery | **Auto-revert when your build or test command fails** |
+| Learning | None | None | **Adaptive weights — successful personas run more often** |
+| Output | Local commits | PR (web) | **Commit or PR — your choice** |
 
 ## Self-Evolution
 
