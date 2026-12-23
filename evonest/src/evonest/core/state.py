@@ -293,7 +293,7 @@ class ProjectState:
         successes = prog.get("total_successes", 0)
         failures = prog.get("total_failures", 0)
         rate = round(successes / total * 100) if total > 0 else 0
-        last_run = prog.get("last_run", "never")
+        last_run = prog.get("last_run") or "never"
         locked = self.paths.lock_path.exists()
         convergence = prog.get("convergence_flags", {})
 

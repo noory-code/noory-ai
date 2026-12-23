@@ -90,10 +90,8 @@ def update_progress(
     if success and changed_files:
         area_counts = progress.setdefault("area_touch_counts", {})
         convergence = progress.setdefault("convergence_flags", {})
-        for file_path in changed_files:
-            if not file_path:
-                continue
-            area = file_path.split("/")[0]
+        # One touch per cycle, however many files of the area the cycle changed
+        for area in sorted({f.split("/")[0] for f in changed_files if f}):
             area_counts[area] = area_counts.get(area, 0) + 1
             if area_counts[area] >= CONVERGENCE_THRESHOLD:
                 convergence[area] = True
@@ -157,8 +155,8 @@ def get_progress_report(project: str | Path) -> str:
     lines = [
         f"Total cycles: {total}",
         f"Success rate: {rate}% ({successes}/{total})",
-        f"Last run: {progress.get('last_run', 'never')}",
-        f"Last improvement: {progress.get('last_improvement', 'never')}",
+        f"Last run: {progress.get('last_run') or 'never'}",
+        f"Last improvement: {progress.get('last_improvement') or 'never'}",
         "",
     ]
 
