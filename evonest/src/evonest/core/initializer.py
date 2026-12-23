@@ -28,17 +28,19 @@ def _clean_identity_draft(raw: str) -> str:
 
     # If the document is wrapped in a code fence, extract the content inside. A fence after
     # the first heading belongs to the document (a command example), and so do the ones
-    # between the wrapping fence and the last one.
-    heading_match = re.search(r"^(#\s+.+)$", text, re.MULTILINE)
-    fence_match = re.search(r"^```(?:markdown|md)?[ \t]*\n", text, re.MULTILINE)
+    # between the wrapping fence and the last one. A heading of any level counts: in a draft
+    # without a title, the first "# " may be a comment in a shell example.
+    heading_match = re.search(r"^#{1,6}\s+.+$", text, re.MULTILINE)
+    fence_match = re.search(r"^(`{3,}|~{3,})(?:markdown|md)?[ \t]*\n", text, re.MULTILINE)
     if fence_match and (not heading_match or fence_match.start() < heading_match.start()):
         text = text[fence_match.end() :]
-        closing = [m.start() for m in re.finditer(r"^```[ \t]*$", text, re.MULTILINE)]
+        fence = re.escape(fence_match.group(1))
+        closing = [m.start() for m in re.finditer(rf"^{fence}[ \t]*$", text, re.MULTILINE)]
         if closing:
             text = text[: closing[-1]]
 
     # Strip any preamble before the first markdown heading
-    heading_match = re.search(r"^(#\s+.+)$", text, re.MULTILINE)
+    heading_match = re.search(r"^#{1,6}\s+.+$", text, re.MULTILINE)
     if heading_match:
         text = text[heading_match.start() :]
 
