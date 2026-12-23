@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
+import shutil
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -183,6 +187,70 @@ def test_cli_backlog_prune(tmp_project: Path) -> None:
     assert "Pruned" in result.stdout
 
 
+def test_cli_unknown_command_is_an_error() -> None:
+    """A typo used to start the MCP server, which waits for input without a word."""
+    result = subprocess.run(
+        [sys.executable, "-m", "evonest", "anaylze"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+    assert result.returncode == 2
+    assert "invalid choice: 'anaylze'" in result.stderr
+
+
+def test_cli_backlog_action_without_a_project(tmp_project: Path) -> None:
+    """`evonest backlog add` uses the project of the working directory."""
+    for args, expected in (
+        (["add", "--title", "From cwd"], "Added"),
+        (["list"], "From cwd"),
+    ):
+        result = subprocess.run(
+            [sys.executable, "-m", "evonest", "backlog", *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=30,
+            cwd=str(tmp_project),
+        )
+        assert result.returncode == 0, result.stderr
+        assert expected in result.stdout
+
+
+def test_cli_log_level_from_the_environment(tmp_project: Path) -> None:
+    """EVONEST_LOG_LEVEL wins over the INFO level of the config."""
+    no_agent = {**os.environ, "PATH": "", "EVONEST_LOG_LEVEL": "CRITICAL"}
+    result = subprocess.run(
+        [sys.executable, "-m", "evonest", "analyze", str(tmp_project)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+        env=no_agent,
+    )
+    assert result.returncode == 1
+    assert result.stderr.startswith("Error: Observe failed")  # the reason, and no log line
+
+
+def test_server_never_logs_to_stdout(tmp_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import evonest
+
+    (tmp_project / ".noory" / "evonest" / "config.json").write_text(
+        '{"logging": {"output": "stdout"}}', encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_project)
+    monkeypatch.setattr(sys, "argv", ["evonest"])
+    with (
+        patch("evonest.server.serve") as serve,
+        patch("evonest.configure_logging") as configure,
+    ):
+        evonest.main()
+    serve.assert_called_once()
+    assert configure.call_args[1]["output"] == "stderr"
+
+
 def test_resolve_project_explicit() -> None:
     """_resolve_project returns the explicit path unchanged."""
     from evonest.cli import _resolve_project
@@ -248,3 +316,60 @@ def test_cli_status_cwd(tmp_project: Path) -> None:
     )
     assert result.returncode == 0
     assert "Cycles:" in result.stdout
+
+
+@pytest.mark.parametrize("name", ["SIGINT", "SIGHUP"])
+def test_first_ctrl_c_or_a_closed_terminal_stops_the_run_and_its_agent(
+    tmp_project: Path, tmp_path: Path, name: str
+) -> None:
+    if sys.platform == "win32":
+        pytest.skip("the stand-in agent is a POSIX script")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    pid_file = tmp_path / "agent.pid"
+    agent = bin_dir / "claude"
+    agent.write_text(
+        f"#!{sys.executable}\nimport os, time\n"
+        f"open({str(pid_file)!r}, 'w').write(str(os.getpid())); time.sleep(30)\n",
+        encoding="utf-8",
+    )
+    agent.chmod(0o755)
+    run = subprocess.Popen(
+        [sys.executable, "-m", "evonest", "analyze", str(tmp_project)],
+        env={**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+    )
+    deadline = time.time() + 20
+    while not (pid_file.exists() and pid_file.read_text(encoding="utf-8")):
+        assert time.time() < deadline
+        time.sleep(0.1)
+    agent_pid = int(pid_file.read_text(encoding="utf-8"))
+
+    run.send_signal(getattr(signal, name))
+    try:
+        stderr = run.communicate(timeout=10)[1]
+        with pytest.raises(ProcessLookupError):
+            os.kill(agent_pid, 0)
+    finally:
+        run.kill()
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(agent_pid, signal.SIGKILL)
+    assert "Traceback" not in stderr
+    if name == "SIGINT":
+        assert "changes you had before the run were put back" in stderr
+    assert not (tmp_project / ".noory" / "evonest" / "lock").exists()
+
+
+def test_an_unknown_group_exits_with_an_error(git_project: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "evonest", "evolve", str(git_project), "--group", "nope"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PATH": str(Path(shutil.which("git") or ".").parent)},
+    )
+    assert result.returncode == 1
+    assert "Error: unknown group 'nope'. Valid: biz, quality, tech" in result.stderr

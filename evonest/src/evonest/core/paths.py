@@ -86,6 +86,10 @@ class EvonestPaths:
         return self.root / "decisions"
 
     @property
+    def processed_decisions_dir(self) -> Path:
+        return self.root / "decisions" / ".processed"
+
+    @property
     def proposals_dir(self) -> Path:
         return self.root / "proposals"
 

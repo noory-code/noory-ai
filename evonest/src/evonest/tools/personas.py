@@ -81,7 +81,7 @@ async def evonest_personas(
         group: Filter by group (biz, tech, quality) — only for list action.
     """
     from evonest.core.config import EvonestConfig
-    from evonest.core.mutations import list_all_adversarials, list_all_personas
+    from evonest.core.mutations import list_all_adversarials, list_all_personas, unknown_name
     from evonest.core.state import ProjectState
 
     state = ProjectState(project)
@@ -96,6 +96,8 @@ async def evonest_personas(
     all_ids = all_persona_ids | all_adversarial_ids
 
     if action == "list":
+        if problem := unknown_name(state, group=group):
+            return f"Error: {problem}"
         return _format_list(
             personas,
             adversarials,

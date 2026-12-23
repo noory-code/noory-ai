@@ -77,3 +77,25 @@ def test_get_recent_history_limits(tmp_project: Path) -> None:
 
     result = get_recent_history(tmp_project, count=5)
     assert "5 of 20" in result
+
+
+def test_unreadable_history_file_is_skipped(tmp_project: Path) -> None:
+    """One truncated file used to stop the observe phase of every cycle."""
+    state = ProjectState(tmp_project)
+    state.save_cycle_history(1, {"timestamp": "T1", "success": True})
+    (state.history_dir / "cycle-0002.json").write_text('{"cycle": 2, "su', encoding="utf-8")
+
+    assert "T1" in build_history_summary(state)
+    assert "T1" in get_recent_history(tmp_project)
+
+
+def test_history_of_a_cycle_without_adversarial_or_change(tmp_project: Path) -> None:
+    """The orchestrator stores null for both; a user must not read 'Adversarial: None'."""
+    state = ProjectState(tmp_project)
+    mutation = {"persona": "Architect", "adversarial": None}
+    state.save_cycle_history(1, {"mutation": mutation, "improvement_title": None})
+
+    report = get_recent_history(tmp_project)
+    assert "None" not in report
+    assert "Adversarial" not in report
+    assert "adversarial=none" in build_history_summary(state)

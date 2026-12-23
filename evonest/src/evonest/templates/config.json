@@ -45,13 +45,5 @@
     "wrong-abstraction": true,
     "dependency-apocalypse": true
   },
-  "max_cycles_per_run": 5,
-  "max_turns": {
-    "observe": 25,
-    "observe_deep": 100,
-    "plan": 15,
-    "execute": 25,
-    "meta": 10,
-    "scout": 15
-  }
+  "max_cycles_per_run": 5
 }

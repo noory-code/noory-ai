@@ -12,7 +12,9 @@ This module is the ONE place that knows the location. Everything else
 
 from __future__ import annotations
 
+import re
 import shutil
+import subprocess
 from pathlib import Path
 
 LEGACY_DIRNAME = ".evonest"
@@ -20,6 +22,8 @@ LEGACY_DIRNAME = ".evonest"
 # are source-of-truth data (e.g. plot canvases) — a blanket `.noory/` ignore
 # would silently untrack them.
 GITIGNORE_ENTRY = ".noory/evonest/"
+# The ways a .gitignore line ignores the legacy dir: .evonest, .evonest/, /.evonest/, **/.evonest/*
+_LEGACY_IGNORE = re.compile(r"^(?:\*\*)?/?\.evonest(?:/\*{0,2})?[ \t]*$", re.MULTILINE)
 
 
 def evonest_data_root(project: Path, *, create: bool = False) -> Path:
@@ -45,15 +49,57 @@ def _carry_gitignore_intent(project: Path) -> None:
     gitignore = project / ".gitignore"
     if not gitignore.is_file():
         return
-    content = gitignore.read_text(encoding="utf-8")
-    if LEGACY_DIRNAME + "/" in content and GITIGNORE_ENTRY not in content:
+    # The check needs ASCII only, and the comments may be in any encoding
+    content = gitignore.read_text(encoding="utf-8", errors="replace")
+    if _LEGACY_IGNORE.search(content) and GITIGNORE_ENTRY not in content:
         with open(gitignore, "a", encoding="utf-8") as f:
             f.write(f"\n# Evonest evolution data (R9 location)\n{GITIGNORE_ENTRY}\n")
+
+
+# What Evonest writes in place, or moves files out of. Other files are replaced as a whole.
+_WRITTEN_IN_PLACE = (
+    "lock",
+    ".update-lock",
+    "config.json.bak",
+    "progress.json.bak",
+    "logs",
+    "logs/current.log",
+    "logs/orchestrator.log",
+    "history",
+    "stimuli",
+    "decisions",
+    "proposals",
+)
+
+
+def refuse_foreign_links(project: Path, root: Path) -> None:
+    """Raise ValueError when the data root holds a symbolic link that came with the repository.
+
+    A cloned project can ship `logs/current.log` as a link to a file in the user's home
+    directory, and the next run would overwrite that file. A link the user made is not in Git.
+    """
+    for name in _WRITTEN_IN_PLACE:
+        path = root / name
+        if not path.is_symlink():
+            continue
+        try:
+            tracked = subprocess.run(
+                ["git", "ls-files", "-z", "--", str(path)],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                cwd=project,
+                timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError(f"{path} is a symbolic link, and Git cannot say whose: {exc}") from exc
+        if tracked.returncode != 0 or tracked.stdout:
+            raise ValueError(
+                f"{path} is a symbolic link that came with the project. Evonest writes there, so "
+                "the file or directory it points to would be changed. Delete the link first."
+            )
 
 
 def has_data_root(directory: Path) -> bool:
     """True if the directory hosts an evonest data root — new layout first,
     legacy `.evonest/` accepted (it will migrate on first real access)."""
-    return (directory / ".noory" / "evonest").is_dir() or (
-        directory / LEGACY_DIRNAME
-    ).is_dir()
+    return (directory / ".noory" / "evonest").is_dir() or (directory / LEGACY_DIRNAME).is_dir()

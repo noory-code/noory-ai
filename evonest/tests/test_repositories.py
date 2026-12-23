@@ -1,9 +1,17 @@
 """Tests for domain repositories."""
 
+import os
+import subprocess
+import sys
+import threading
+from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
+from evonest.core import repositories
+from evonest.core.config import EvonestConfig
 from evonest.core.paths import EvonestPaths
 from evonest.core.repositories import (
     AdviceRepository,
@@ -18,7 +26,9 @@ from evonest.core.repositories import (
     ProposalRepository,
     ScoutRepository,
     StimulusRepository,
+    _slugify,
 )
+from evonest.core.state import ProjectState
 
 
 @pytest.fixture
@@ -338,16 +348,17 @@ def test_decision_consume_empty(paths: EvonestPaths) -> None:
     assert repo.consume() == []
 
 
-def test_decision_consume_deletes_files(paths: EvonestPaths) -> None:
+def test_decision_consume_archives_files(paths: EvonestPaths) -> None:
     repo = DecisionRepository(paths)
     repo.add("decide A")
     repo.add("decide B")
     results = repo.consume()
     assert len(results) == 2
     assert set(results) == {"decide A", "decide B"}
-    # Files deleted
-    remaining = list(paths.decisions_dir.glob("*.md"))
-    assert remaining == []
+    # Gone from the inbox, but kept: the cycle that took them may fail before using them
+    assert list(paths.decisions_dir.glob("*.md")) == []
+    kept = [f.read_text(encoding="utf-8") for f in paths.processed_decisions_dir.glob("*.md")]
+    assert sorted(kept) == ["decide A", "decide B"]
 
 
 # ---------------------------------------------------------------------------
@@ -375,3 +386,247 @@ def test_history_list_sorted(paths: EvonestPaths) -> None:
     files = repo.list_files()
     names = [f.name for f in files]
     assert names == ["cycle-0001.json", "cycle-0002.json", "cycle-0003.json"]
+
+
+# ---------------------------------------------------------------------------
+# Data loss on unreadable or concurrently written files
+# ---------------------------------------------------------------------------
+
+
+def test_corrupt_progress_is_restored_from_backup(paths: EvonestPaths) -> None:
+    """A half-written progress.json must not restart the counters at zero."""
+    repo = ProgressRepository(paths)
+    repo.write({"total_cycles": 29})
+    repo.write({"total_cycles": 30})
+    paths.progress_path.write_text('{"total_cyc', encoding="utf-8")
+
+    assert repo.read() == {"total_cycles": 29}
+
+
+def test_write_over_corrupt_json_keeps_the_old_content(paths: EvonestPaths) -> None:
+    progress = ProgressRepository(paths)
+    progress.write({"total_cycles": 29})
+    progress.write({"total_cycles": 30})
+    paths.progress_path.write_text('{"total_cyc', encoding="utf-8")
+    progress.write({"total_cycles": 31})
+    backup = paths.root / "progress.json.bak"
+    assert '"total_cycles": 29' in backup.read_text(encoding="utf-8")
+
+    backlog = BacklogRepository(paths)
+    paths.backlog_path.write_text('{"items": [{"title": "mine"', encoding="utf-8")
+    backlog.write({"items": []})
+    kept = list(paths.root.glob("backlog.json.corrupt-*"))
+    assert len(kept) == 1
+    assert "mine" in kept[0].read_text(encoding="utf-8")
+
+
+def test_read_json_that_is_not_utf8(paths: EvonestPaths) -> None:
+    paths.backlog_path.write_bytes('{"items": ["한글"]}'.encode("cp949"))
+    assert BacklogRepository(paths).read() == {}
+
+
+def test_concurrent_writes_do_not_share_a_temp_file(paths: EvonestPaths) -> None:
+    repo = ScoutRepository(paths)
+    errors: list[Exception] = []
+
+    def write(n: int) -> None:
+        for _ in range(100):
+            try:
+                repo.write({"findings": ["x" * n * 1000]})
+            except Exception as e:
+                errors.append(e)
+
+    threads = [threading.Thread(target=write, args=(n,)) for n in (1, 2, 3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    # Windows may refuse a replace while another thread holds the file open
+    assert [e for e in errors if not isinstance(e, PermissionError)] == []
+    assert repo.read()["findings"]
+    assert list(paths.root.glob("*.tmp")) + list(paths.root.glob(".*.tmp")) == []
+
+
+def test_history_never_overwrites_an_old_cycle(paths: EvonestPaths) -> None:
+    repo = HistoryRepository(paths)
+    for i in range(1, 4):
+        repo.save_cycle(i, {"run": "old"})
+
+    saved = [repo.save_cycle(i, {"run": "new"}).name for i in (1, 2)]
+
+    assert saved == ["cycle-0004.json", "cycle-0005.json"]
+    assert len(repo.list_files()) == 5
+    assert "old" in (paths.history_dir / "cycle-0001.json").read_text(encoding="utf-8")
+
+
+def test_stimulus_in_another_encoding_does_not_block_consumption(
+    paths: EvonestPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stimulus saved by a Korean Windows editor used to stop every later cycle."""
+    monkeypatch.setattr("locale.getpreferredencoding", lambda *_: "cp949")
+    paths.stimuli_dir.mkdir()
+    (paths.stimuli_dir / "a.md").write_text("first", encoding="utf-8")
+    (paths.stimuli_dir / "b.md").write_bytes("한글".encode("cp949"))
+
+    assert StimulusRepository(paths).consume() == ["first", "한글"]
+
+
+def test_archived_files_with_the_same_name_are_all_kept(
+    paths: EvonestPaths, proposal_repo: ProposalRepository
+) -> None:
+    paths.stimuli_dir.mkdir()
+    paths.proposals_dir.mkdir()
+    for text in ("one", "two"):
+        (paths.stimuli_dir / "note.md").write_text(text, encoding="utf-8")
+        StimulusRepository(paths).consume()
+        (paths.proposals_dir / "fix-101010.md").write_text(text, encoding="utf-8")
+        proposal_repo.mark_done("fix-101010.md")
+
+    for directory in (paths.processed_stimuli_dir, paths.proposals_done_dir):
+        texts = sorted(f.read_text(encoding="utf-8") for f in directory.glob("*.md"))
+        assert texts == ["one", "two"]
+
+
+def test_proposal_filename_keeps_a_korean_title(
+    paths: EvonestPaths, proposal_repo: ProposalRepository
+) -> None:
+    name = Path(proposal_repo.add("x", title="파서 테스트 추가", persona_id="architect")).name
+    assert name.startswith("architect-파서-테스트-추가-")
+
+    long_name = Path(proposal_repo.add("x", title="가" * 300, persona_id="architect")).name
+    assert len(long_name.encode("utf-8")) < 200
+
+
+def test_two_files_of_the_same_moment_are_both_kept(tmp_project: Path) -> None:
+    """The Windows clock can stand still between two calls."""
+    state = ProjectState(tmp_project)
+    with patch("evonest.core.repositories.datetime") as clock:
+        clock.now.return_value = datetime(2026, 1, 1, tzinfo=UTC)
+        for add in (state.add_decision, state.add_stimulus):
+            assert add("first") != add("second")
+    assert sorted(state.consume_decisions()) == ["first", "second"]
+    assert sorted(state.consume_stimuli()) == ["first", "second"]
+
+
+@pytest.mark.parametrize(
+    ("title", "slug"),
+    [
+        ("सुरक्षा समीक्षा", "सुरक्षा-समीक्षा"),
+        ("แก้ไขข้อผิดพลาด", "แก้ไขข้อผิดพลาด"),
+        ("Re\u0301sume\u0301 parser", "résumé-parser"),
+        ("Shell injection in verify.build", "shell-injection-in-verify-build"),
+    ],
+)
+def test_slug_keeps_the_vowel_signs_of_a_word(title: str, slug: str) -> None:
+    assert _slugify(title) == slug
+
+
+def test_stimulus_written_by_windows_powershell(paths: EvonestPaths) -> None:
+    """PowerShell 5 writes UTF-16, which arrived in the prompt as "F\\0o\\0c\\0u\\0s"."""
+    paths.stimuli_dir.mkdir()
+    (paths.stimuli_dir / "a.md").write_bytes("Focus on the café menu\r\n".encode("utf-16"))
+
+    assert StimulusRepository(paths).consume() == ["Focus on the café menu\n"]
+
+
+@pytest.mark.parametrize("repository", [StimulusRepository, DecisionRepository])
+def test_a_file_that_cannot_be_taken_does_not_lose_the_others(
+    paths: EvonestPaths, repository: type[StimulusRepository | DecisionRepository]
+) -> None:
+    repo = repository(paths)
+    first, second, third = (Path(repo.add(text)) for text in ("one", "two", "three"))
+    second.unlink()
+    second.mkdir()  # reading it raises OSError, as for a file locked by an editor on Windows
+
+    assert repo.consume() == ["one", "three"]
+    assert repo.consume() == []
+    second.rmdir()
+    second.write_text("two", encoding="utf-8")
+    assert repo.consume() == ["two"]
+
+
+def test_files_in_use_on_windows_are_tried_again(
+    paths: EvonestPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows denies os.replace while a reader has the file open, and open() during it."""
+    repo = ProgressRepository(paths)
+    repo.write({"total_cycles": 1})
+    denied = {"replace": 2, "read": 2}
+    real_replace, real_read = os.replace, Path.read_text
+
+    def replace(*args: str) -> None:
+        if denied["replace"]:
+            denied["replace"] -= 1
+            raise PermissionError(13, "Access is denied")
+        real_replace(*args)
+
+    def read_text(path: Path, *args: object, **kwargs: object) -> str:
+        if denied["read"]:
+            denied["read"] -= 1
+            raise PermissionError(13, "Permission denied")
+        return real_read(path, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(os, "replace", replace)
+    monkeypatch.setattr(Path, "read_text", read_text)
+
+    assert repo.read() == {"total_cycles": 1}
+    repo.write({"total_cycles": 2})
+
+    assert repo.read() == {"total_cycles": 2}
+    assert denied == {"replace": 0, "read": 0}
+
+
+def test_history_order_after_cycle_9999(paths: EvonestPaths) -> None:
+    repo = HistoryRepository(paths)
+    for cycle in (9998, 9999, 10000):
+        repo.save_cycle(cycle, {"cycle": cycle})
+
+    assert repo.list_files()[-1].name == "cycle-10000.json"
+
+
+_WRITER = """
+import sys
+from evonest.core.backlog import manage_backlog
+from evonest.core.config import EvonestConfig
+
+project, name = sys.argv[1:]
+for i in range(20):
+    manage_backlog(project, "add", {"title": f"{name}-{i}"})
+    config = EvonestConfig.load(project)
+    config.set(f"personas.{name}-{i}", False)
+    config.save()
+"""
+
+
+def test_two_processes_do_not_undo_each_others_changes(tmp_project: Path) -> None:
+    """Both read the file, both wrote it back: the change of the first one was gone."""
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+    writers = [
+        subprocess.Popen([sys.executable, "-c", _WRITER, str(tmp_project), name], env=env)
+        for name in ("a", "b")
+    ]
+    assert [w.wait(timeout=60) for w in writers] == [0, 0]
+
+    state = ProjectState(tmp_project)
+    assert len(state.read_backlog()["items"]) == 40
+    assert len(EvonestConfig.load(tmp_project).disabled_persona_ids) == 40
+
+
+def test_update_without_a_lock_still_happens(
+    paths: EvonestPaths, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A lock another process never gives back delays an update, it does not stop it."""
+    monkeypatch.setattr(repositories, "_UPDATE_LOCK_TIMEOUT", 0.05)
+    done = []
+    with repositories._update_lock(paths.root):
+        thread = threading.Thread(target=lambda: _locked_append(paths.root, done))
+        thread.start()
+        thread.join(timeout=10)
+    assert done == ["done"]
+    assert "without the lock" in caplog.text
+
+
+def _locked_append(root: Path, done: list[str]) -> None:
+    with repositories._update_lock(root):
+        done.append("done")

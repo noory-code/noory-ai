@@ -21,14 +21,16 @@
 - `src/evonest/core/` — Engine logic (MCP-agnostic, all business logic here)
 - `src/evonest/prompts/` — Phase prompt templates (observe, plan, execute, verify, meta)
 - `src/evonest/templates/` — Init templates copied to the project's data root (`.noory/evonest/`)
-- `mutations/` — Built-in personas and adversarial challenges (read-only at runtime)
+- `src/evonest/mutations/` — Built-in personas and adversarial challenges (read-only at runtime)
 
 ## Key Patterns
 
 - **ProjectState**: All file access goes through `core/state.py`. Never construct `.noory/evonest/` paths manually.
-- **Static/Dynamic separation**: `mutations/` is read-only. Dynamic mutations go to `.noory/evonest/dynamic-*.json`.
+- **Updates**: Wrap every read, change, write of a data file in `with state.transaction():` (or decorate the function with `@in_transaction`), and never an agent run. Another process may be updating the same file.
+- **Static/Dynamic separation**: `src/evonest/mutations/` is read-only. Dynamic mutations go to `.noory/evonest/dynamic-*.json`.
 - **Config 3-tier**: Engine defaults < `.noory/evonest/config.json` < runtime parameters.
 - **Tool/Core separation**: `tools/` are thin wrappers. Logic lives in `core/`.
+- **User's working tree**: Only `core/worktree.py` runs Git commands that change it, and only `core/delivery.py` calls them. The user's uncommitted work must survive every way a run can end.
 - **Agent runner**: All `claude -p` and `codex exec` subprocess calls go through the backwards-compatible `core/claude_runner.py` module.
 
 ## Version Management
@@ -73,4 +75,4 @@ Do not manually edit either host's installed plugin cache; reinstall through tha
 ## Boundaries (DO NOT modify)
 
 - `.noory/evonest/` in target projects — user data, never auto-delete (legacy `.evonest/` migrates automatically)
-- `mutations/` — built-in data, never modified at runtime
+- `src/evonest/mutations/` — built-in data, never modified at runtime

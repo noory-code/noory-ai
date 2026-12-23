@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from evonest.server import mcp
 
 
@@ -39,7 +41,8 @@ async def evonest_run(
     )
     from evonest.core.orchestrator import run_cycles
 
-    return await run_cycles(
+    # The engine blocks while an agent runs, so it gets a loop of its own in a thread.
+    cycle_run = run_cycles(
         project=project,
         cycles=cycles,
         dry_run=dry_run,
@@ -51,3 +54,4 @@ async def evonest_run(
         group=group,
         all_personas=all_personas,
     )
+    return await asyncio.to_thread(asyncio.run, cycle_run)

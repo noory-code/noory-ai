@@ -27,7 +27,7 @@ Analysis depth preset. Each level sets `model`, `observe_mode`, and `max_turns`.
 | `standard` | sonnet | auto | Everyday use (default) |
 | `deep` | opus | deep | Thorough analysis, before releases |
 
-Select at init: `evonest init .` (interactive prompt)
+Select at init: `evonest init .` (interactive prompt) or `evonest init . --level deep`
 Override per-run: `evonest analyze . --level deep`
 
 ---
@@ -46,14 +46,19 @@ Examples: `"english"`, `"korean"`, `"japanese"`
 
 How evolved changes are delivered:
 - `"commit"` — commit directly to current branch
-- `"pr"` — create a new branch and open a pull request
+- `"pr"` — create a new branch `evonest/…`, push it to `origin`, open a pull request with `gh`, and return to the current branch
+
+Only the files the Execute phase changed are committed. The project must be in a Git repository with at least one commit.
 
 ---
 
 ### `verify`
 **Default:** `{ "build": null, "test": null }`
 
-Shell commands to run after each Execute phase. `null` = skip.
+Commands to run after each Execute phase. `null` = skip. Each one fails after 5 minutes.
+
+The command is split into words and started directly, not through a shell: `&&`, pipes, `cd`, and
+`$VARIABLES` have no effect. Put several steps in a script or a task runner and name that here.
 
 ```json
 "verify": {
@@ -92,7 +97,7 @@ Each level also supports `max_turns` overrides:
   "deep": {
     "model": "opus",
     "observe_mode": "deep",
-    "max_turns": { "observe": 60, "plan": 25, "execute": 40 }
+    "max_turns": { "plan": 25, "execute": 40 }
   }
 }
 ```
@@ -103,7 +108,7 @@ Each level also supports `max_turns` overrides:
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| `scout_enabled` | `true` | Enable external ecosystem search (npm, PyPI, GitHub trends) |
+| `scout_enabled` | `true` | Let an agent look up releases, changelogs, and docs of the project's dependencies on the web |
 | `scout_cycle_interval` | `10` | Run scout every N cycles |
 | `scout_min_relevance_score` | `6` | Min relevance score (1–10) to accept scout results |
 | `adversarial_probability` | `0.2` | Probability (0.0–1.0) of adversarial challenge per cycle |
@@ -112,7 +117,8 @@ Each level also supports `max_turns` overrides:
 
 ## Max Turns (Advanced)
 
-Controls LLM tool calls per phase. Set via top-level `max_turns` or inside level presets.
+Limits the agentic turns of one phase on the Claude backend. Set via top-level `max_turns` or inside level presets.
+On both backends a phase also stops after 10 minutes; that limit is fixed.
 
 ```jsonc
 "max_turns": {
@@ -125,13 +131,15 @@ Controls LLM tool calls per phase. Set via top-level `max_turns` or inside level
 }
 ```
 
-> **Note:** Top-level `max_turns` are overridden by the active level's preset. To customize per level, set `max_turns` inside the level entry.
+> **Note:** A top-level `model`, `observe_mode`, or `max_turns` entry in `config.json` overrides the active level's preset. The `level` runtime parameter overrides both. To customize per level, set the value inside the level entry.
+
+> **Note:** `observe` and `observe_deep` are replaced in every `analyze` and `evolve` run by the values computed under [Observe Depth Scaling](#observe-depth-scaling-advanced). Change the fields there instead.
 
 ---
 
 ## Observe Depth Scaling (Advanced)
 
-Dynamically scales `max_turns.observe` based on project file count.
+Sets `max_turns.observe` and `max_turns.observe_deep` for each run from the number of `.py` files in the project (files Git ignores are not counted). A project without Python files gets the minimum.
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -154,6 +162,37 @@ Dynamically scales `max_turns.observe` based on project file count.
 
 ---
 
+## Selection & Logging (Advanced)
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `model` | from the level | Claude model for every phase; overrides the level preset |
+| `observe_mode` | from the level | `"auto"`, `"quick"`, or `"deep"`; overrides the level preset |
+| `active_groups` | `[]` | Persona groups to draw from: `"biz"`, `"tech"`, `"quality"`. Empty = all |
+| `personas` | all `true` | Map of persona ID to `true`/`false`. Change it with `evonest personas` or `evonest_personas` |
+| `adversarials` | all `true` | The same for adversarial challenges |
+| `dry_run` | `false` | Deprecated. `true` makes `evolve` run `analyze` instead, so it changes no code |
+| `logging.level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL` |
+| `logging.format` | `"text"` | `"text"` or `"json"` |
+| `logging.output` | `"stderr"` | `"stderr"`, `"stdout"`, or a file path in an existing directory. The MCP server uses `"stderr"` for `"stdout"` |
+
+`logging` is read from the directory the `evonest` command or server is started in. Background runs
+always write to `.noory/evonest/logs/current.log`.
+
+---
+
+## Environment Variables
+
+| Variable | Effect |
+|----------|--------|
+| `EVONEST_AGENT_BACKEND` | `claude` (default) or `codex`: the CLI that runs each phase |
+| `EVONEST_CODEX_MODEL` | Model for `codex exec`; without it, Codex uses its own default |
+| `EVONEST_PROJECT` | Project path for CLI commands that get none |
+| `EVONEST_LOG_LEVEL` | Log level for CLI commands; overrides `logging.level` |
+| `EVONEST_SKIP_IDENTITY_DRAFT` | `1` = `init` writes the blank `identity.md` template and starts no agent |
+
+---
+
 ## Viewing & Updating Config
 
 ```bash
@@ -163,7 +202,7 @@ evonest config .
 # Set a value (dot notation supported)
 evonest config . --set active_level deep
 evonest config . --set verify.test "uv run pytest -q"
-evonest config . --set max_turns.observe 40
+evonest config . --set max_turns.execute 40
 evonest config . --set code_output pr
 ```
 

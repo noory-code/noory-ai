@@ -310,3 +310,74 @@ async def test_tool_identity_write_with_null_bytes(tmp_project: Path) -> None:
     await evonest_identity(str(tmp_project), content=content_with_null)
     result = await evonest_identity(str(tmp_project))
     assert isinstance(result, str)
+
+
+# ── long tools leave the server responsive ────────
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tool", ["scout", "identity_refresh", "update_docs", "init", "run"])
+async def test_server_answers_while_an_agent_runs(
+    tmp_project: Path, tmp_path_factory: pytest.TempPathFactory, tool: str
+) -> None:
+    import asyncio
+    import threading
+    from unittest.mock import patch
+
+    from evonest.core.claude_runner import ClaudeResult
+    from evonest.tools import identity, init, run, scout, status, update_docs
+
+    (tmp_project / "CLAUDE.md").write_text("# Project", encoding="utf-8")
+    project = str(tmp_project)
+    calls = {
+        "scout": lambda: scout.evonest_scout(project),
+        "identity_refresh": lambda: identity.evonest_identity_refresh(project),
+        "update_docs": lambda: update_docs.evonest_update_docs(project),
+        "init": lambda: init.evonest_init(str(tmp_path_factory.mktemp("new"))),
+        "run": lambda: run.evonest_run(project, cycles=1, dry_run=True),
+    }
+    started, answered = threading.Event(), threading.Event()
+    in_time: list[bool] = []
+
+    def agent(*args: object, **kwargs: object) -> ClaudeResult:
+        started.set()
+        in_time.append(answered.wait(timeout=5))
+        return ClaudeResult(output='{"files": []}', exit_code=0, success=True)
+
+    with patch("evonest.core.claude_runner.run", side_effect=agent):
+        task = asyncio.ensure_future(calls[tool]())
+        while not started.is_set() and not task.done():
+            await asyncio.sleep(0.01)
+        assert "Cycles:" in await status.evonest_status(project)
+        answered.set()
+        await task
+
+    assert in_time and all(in_time)
+
+
+@pytest.mark.asyncio
+async def test_proposals_list_survives_a_file_that_is_not_utf8(tmp_project: Path) -> None:
+    from evonest.tools.proposals import evonest_proposals
+
+    proposals = tmp_project / ".noory" / "evonest" / "proposals"
+    (proposals / "a.md").write_bytes("# Proposal: 한글\n**Priority**: high\n".encode("cp949"))
+    (proposals / "b.md").write_text("# Proposal: Readable\n", encoding="utf-8")
+    result = await evonest_proposals(str(tmp_project))
+    assert "a.md" in result
+    assert "Readable" in result
+
+
+@pytest.mark.asyncio
+async def test_proposals_rejects_an_unknown_action(tmp_project: Path) -> None:
+    from evonest.tools.proposals import evonest_proposals
+
+    result = await evonest_proposals(str(tmp_project), action="delete", filename="a.md")
+    assert result.startswith("Error: unknown action 'delete'")
+
+
+@pytest.mark.asyncio
+async def test_scout_says_why_it_failed(tmp_project: Path) -> None:
+    from evonest.tools.scout import evonest_scout
+
+    result = await evonest_scout(str(tmp_project))  # conftest: no agent CLI is installed
+    assert result == "Error: scout failed: command not found: claude"
