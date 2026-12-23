@@ -287,7 +287,116 @@ def _leading_operator(token: str) -> str:
     return token
 
 
+class _UnreadShell(Exception):
+    """The text holds something this module does not follow, such as a heredoc."""
+
+
+SUBSHELL_LIMIT = 20
+SUBSHELL_OPENERS = {"then", "do", "else", "elif", "if", "while", "until", "!", "time", "{"}
+
+
+def _skip_quoted(text: str, position: int) -> int:
+    """The position after the quoted string, escape, or substitution that starts at one."""
+
+    char = text[position]
+    if char == "\\":
+        return position + 2
+    if char in "'`":
+        end = text.find(char, position + 1)
+        if end < 0 or (char == "`" and "\\" in text[position:end]):
+            raise _UnreadShell
+        return end + 1
+    if char == '"':
+        position += 1
+        while position < len(text) and text[position] != '"':
+            nested = text[position] in "\\`" or text.startswith(("$(", "${"), position)
+            position = _skip_quoted(text, position) if nested else position + 1
+        if position >= len(text):
+            raise _UnreadShell
+        return position + 1
+    if text.startswith("${", position):
+        end = text.find("}", position)
+        if end < 0 or set(text[position + 2 : end]) & set("{('\"`\\"):
+            raise _UnreadShell
+        return end + 1
+    return _skip_parentheses(text, position + 1)  # `$(`
+
+
+def _skip_parentheses(text: str, position: int) -> int:
+    """The position after the parenthesis that closes the one at a position."""
+
+    position += 1
+    while position < len(text):
+        if text[position] == ")":
+            return position + 1
+        position = _skip_word(text, position)
+    raise _UnreadShell
+
+
+def _skip_word(text: str, position: int) -> int:
+    """The position after the next piece of shell text: a comment, a quoted part, or a character."""
+
+    char = text[position]
+    if text.startswith("<<", position) or text.startswith("((", position):
+        raise _UnreadShell
+    if char == "#" and (position == 0 or text[position - 1] in " \t\n;&|("):
+        end = text.find("\n", position)
+        return len(text) if end < 0 else end
+    if char in "\\'`\"" or text.startswith(("$(", "${"), position):
+        return _skip_quoted(text, position)
+    return _skip_parentheses(text, position) if char == "(" else position + 1
+
+
+def _first_subshell(command: str) -> tuple[int, int] | None:
+    """Where the first `( … )` that runs commands starts and ends, outside quotes."""
+
+    position = 0
+    while position < len(command):
+        if command[position] == "(" and not command.startswith("((", position):
+            before = command[:position].rstrip(" \t")
+            last = re.split(r"[\s;&|]", before)[-1]
+            if not before or before[-1] in ";&|\n" or last in SUBSHELL_OPENERS:
+                return position, _skip_parentheses(command, position)
+        position = _skip_word(command, position)
+    return None
+
+
+def _without_subshells(command: str) -> list[str]:
+    """A command as texts that hold no subshell: `a; (b; c) > d` is `a; : > d` and `a; b; c`.
+
+    A `cd` or an assignment in a subshell changes nothing outside it, so its commands are judged in
+    a text of their own, behind what ran before it. Where the text's order is not the order things
+    run in, what follows the subshell counts behind it too. A command this cannot take apart for
+    certain stays as it is.
+    """
+
+    texts: list[str] = []
+    todo = [command]
+    try:
+        while todo:
+            text = todo.pop()
+            span = _first_subshell(text)
+            if span is None:
+                texts.append(text)
+                continue
+            if len(texts) + len(todo) >= SUBSHELL_LIMIT:
+                return [command]
+            before, inside, after = text[: span[0]], text[span[0] + 1 : span[1] - 1], text[span[1] :]
+            loops = re.search(r"\b(?:do|done)\b|[{}]", before + after) is not None
+            todo += [f"{before}: {after}", f"{before}{inside}" + (f"\n{after}" if loops else "")]
+    except _UnreadShell:
+        return [command]
+    return texts
+
+
 def shell_readings(command: str) -> list[str]:
+    """Every reading of a command that the gates judge (see _comment_readings)."""
+
+    texts = _without_subshells(command)
+    return list(dict.fromkeys(reading for text in texts for reading in _comment_readings(text)))
+
+
+def _comment_readings(command: str) -> list[str]:
     """The command as written, without its comments, and with PowerShell's escapes.
 
     A quote in a comment (`# it's here`) can swallow the lines up to the next one, and dropping
@@ -563,7 +672,7 @@ class _CwdTracker:
             rebased = old
         # OLDPWD advances only on a successful cd/pushd that is not a phantom.
         if succeeded and (name != "pushd" or pushed or not operands):
-            self.oldpwd = old
+            self.oldpwd = _dedup_dirs(old + self.oldpwd) if conditional else old
         self.anchors = _dedup_dirs(old + rebased if conditional else rebased)
 
     def apply_any(self, name: str, forms: list[str], conditional: bool) -> None:
@@ -571,11 +680,13 @@ class _CwdTracker:
 
         anchors, oldpwd, stack = self.anchors, self.oldpwd, list(self.stack)
         reached: list[Path] = []
+        left: list[Path] = []
         for form in forms:
             self.anchors, self.oldpwd, self.stack = list(anchors), oldpwd, list(stack)
             self.apply(name, [form], False, conditional)
             reached += self.anchors
-        self.anchors = _dedup_dirs(reached)
+            left += self.oldpwd
+        self.anchors, self.oldpwd = _dedup_dirs(reached), _dedup_dirs(left)
 
 
 def _targets_stage_root(
@@ -1254,13 +1365,6 @@ def _command_entries(command: str) -> list[tuple[str, list[str]]]:
     return entries
 
 
-def _closed_subshells(group: list[str]) -> int:
-    """How many subshells the words of a group close."""
-
-    words = [_restore_sentinels(word) for word in group]
-    return sum(max(0, word.count(")") - word.count("(")) for word in words)
-
-
 def _command_groups(
     command: str,
     workspace_root: Path | None = None,
@@ -1300,12 +1404,8 @@ def _command_groups(
     groups: list[tuple[list[Path], str, list[str]]] = []
     held: list[Path] = []  # anchors from before a cd taken inside the current && chain
     start_names = _names_of_start_folder(entries)
-    outer: list[list[Path]] = []  # the anchors each open subshell started with
     for index, (separator, raw_group) in enumerate(entries):
         values = timeline[index] if expand_variables else {}
-        for _ in range(_closed_subshells(entries[index - 1][1]) if index else 0):
-            if outer:  # a cd inside a subshell moves nothing after it
-                tracker.anchors = _dedup_dirs(outer.pop() + tracker.anchors)
         if held and separator != "&&":
             # The chain ended or branched, and it may have stopped before the cd.
             tracker.anchors = _dedup_dirs(held + tracker.anchors)
@@ -1323,11 +1423,6 @@ def _command_groups(
         group = group[head:]
         head_name = Path(_restore_sentinels(group[0])).name.lower()
         name = POWERSHELL_CWD.get(head_name, head_name)
-        opening = _restore_sentinels(raw_group[0])
-        if opening.startswith("("):
-            outer += [list(tracker.anchors)] * max(1, opening.count("(") - opening.count(")"))
-        inside = [word for word in [opening.lstrip("("), *raw_group[1:]] if word]
-        enters = opening.startswith("(") and inside[:1] == ["cd"]
         # cwd-changing groups are consumed into the tracker but still yielded
         # (with their PRE-change anchors): a redirect on the cd itself
         # (`cd build > log`) writes where the shell was.
@@ -1359,12 +1454,8 @@ def _command_groups(
                             continue
                         cursor = cursor.parent if segment == ".." else cursor / segment
                         tracker.created.add(cursor)
-        if (name in {"cd", "pushd", "popd"} or enters) and workspace_root is not None:
+        if name in {"cd", "pushd", "popd"} and workspace_root is not None:
             groups.append((list(tracker.anchors), name, group))
-            if enters:
-                if _closed_subshells(raw_group):
-                    continue  # `(cd a)` moves nothing
-                name, group, separator = "cd", inside, ""  # the first command of its subshell
             positional = [_restore_sentinels(t) for t in _strip_redirections(list(group[1:]))]
             if name == "cd" and _cd_has_unknown_option(positional):
                 continue  # bash rejects the option → cwd unchanged

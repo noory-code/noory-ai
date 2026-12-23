@@ -876,6 +876,8 @@ class StageGuardTest(unittest.TestCase):
                 f'R=$PWD; cd {root.parent}; cd "$R"; rm -rf .stage',
                 f"(cd {root.parent} && ls) && rm -rf .stage",
                 f"( ls; cd {root.parent} ); rm -rf .stage",
+                f"(cd {root.parent} && (ls)); rm -rf .stage",
+                f'(cd {root.parent} && grep "print(" a); rm -rf .stage',
             ):
                 with self.subTest(command=command):
                     payload = {
@@ -3170,6 +3172,26 @@ class StageGuardTest(unittest.TestCase):
                     f'(cd {scratch} && ls) && echo x > lib/a.py',
                     "Scope boundary crossed: lib/a.py.",
                 ),
+                "a redirect behind a subshell that changed the folder": (
+                    f'S=lib; (cd {scratch} && ls) > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a write after a subshell in a subshell": (
+                    f'(cd {scratch} && (ls)); echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a write after a subshell with a quoted parenthesis": (
+                    f'(cd {scratch} && grep "print(" a); echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a value a loop sets after the subshell that uses it": (
+                    f'S={scratch}; for i in 1 2; do (echo x > "$S/a.py"); S=lib; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd back after one that may not have run": (
+                    f'cd {scratch} || cd -; cd -; echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
                 "a cd back in a subshell": (
                     f'cd {scratch}; (cd "$OLDPWD" && echo x > lib/a.py)',
                     "Scope boundary crossed: lib/a.py.",
@@ -3180,7 +3202,7 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a variable only a subshell sets may be empty": (
                     f'(S={scratch}/); echo x > "${{S}}lib/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "Scope boundary crossed: ${S}lib/a.py.",
                 ),
                 "a quoted mark in a branch opens no block": (
                     f"if false; then S={scratch}/; sed 's/$(X/y/' a; fi; "
@@ -3368,7 +3390,7 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "the shell's own folder after a cd in a subshell": (
                     f'(\n  cd {scratch}\n  ls\n)\necho x > "$PWD/lib/a.py"',
-                    "Scope boundary crossed: lib/a.py, $PWD/lib/a.py.",
+                    "Scope boundary crossed: lib/a.py.",
                 ),
                 "a copy over lines that PowerShell continues": (
                     "cp a.py `\n -Force `\n lib/b.py",
