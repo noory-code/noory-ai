@@ -1,7 +1,7 @@
 {
   "script": "b3_question_gate_scan.py",
-  "version": "1.0.0",
-  "generated_at_utc": "2026-12-23T09:47:55Z",
+  "version": "1.1.0",
+  "generated_at_utc": "2026-12-23T10:26:41Z",
   "since": null,
   "read": {
     "transcript_files": 8955,
@@ -30,6 +30,11 @@
     "not_asked_span_ended_by": {
       "person_message": 17,
       "end_of_file": 0
+    },
+    "not_asked_last_assistant_text": {
+      "has_question_mark": 5,
+      "no_question_mark": 12,
+      "no_text": 0
     },
     "asked_same_with_changed_options": 0
   },
@@ -336,6 +341,7 @@
     "asked_changed": "next question call in the span has different question texts",
     "asked_reworded": "part of asked_changed with similarity ratio >= 0.9",
     "not_asked": "no further question call in the span",
+    "not_asked_last_assistant_text": "for not_asked: whether the last text the assistant wrote in the span holds a question mark (a question put in prose instead of through the tool would show here), holds none, or no text was written",
     "asked_unreadable": "a next call exists but one of the two has no question text",
     "passed_without_denial": "question call with a result that is not a gate denial; the question asked again after a denial is one of these",
     "no_result_recorded": "question call with no tool_result in the transcript",
