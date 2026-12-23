@@ -36,6 +36,10 @@ All notable changes to Evonest are documented here.
 - A notification whose text holds a quote now appears on macOS and Windows. The text was pasted into
   AppleScript or PowerShell source, so a quote broke the notification, and a commit message written
   by the model could run a command on the machine.
+- The notice about remaining proposals after `evonest_improve` appears. The hook was registered for
+  a tool named `evonest_improve`, and the host calls the tool
+  `mcp__plugin_evonest_evonest__evonest_improve`, so the hook never ran. On Windows it now also
+  finds a project whose path has non-English characters.
 
 ## [1.2.1] — 2026-11-20
 

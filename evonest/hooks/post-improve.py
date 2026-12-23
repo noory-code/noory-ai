@@ -16,7 +16,8 @@ from pathlib import Path
 
 def main() -> None:
     try:
-        data = json.loads(sys.stdin.read())
+        # Bytes: the host sends UTF-8, and text stdin on Windows decodes with the locale.
+        data = json.loads(sys.stdin.buffer.read())
     except (json.JSONDecodeError, ValueError):
         return
 
