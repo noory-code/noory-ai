@@ -95,6 +95,9 @@ All notable changes to Evonest are documented here.
 - A verify command that does not exist fails the cycle instead of ending the run with a traceback. An agent
   CLI that cannot start fails the phase. On Windows, `npm`, `claude`, `codex`, and other `.cmd` programs
   are found.
+- `improve` names the proposal that failed and is still pending, `evolve` says how many cycles changed no
+  files, and commands that Evonest prints work for a project path with a space. In a terminal,
+  `evolve --cautious` no longer names the MCP call that continues it next to its own question.
 - `--cycles 0` or a negative number is refused instead of reporting "0/-3 cycles succeeded".
 - The MCP server answers other calls while `evonest_scout`, `evonest_identity_refresh`,
   `evonest_update_docs`, `evonest_init`, or `evonest_run` waits for its agent. All of them hung.
@@ -179,6 +182,9 @@ All notable changes to Evonest are documented here.
 
 ### Changed
 
+- Plugin description: it said every proposal is reviewed before it runs, which is not true of
+  `evolve`. The Claude Code and Codex descriptions now say the same thing: review proposals, or let
+  it run full cycles.
 - The README and `/evonest:help` start with what Evonest does, what it needs, what it may do to your files,
   that agents run without permission prompts, and what a run costs. The first use is a list of things to
   say or type, up to undoing a commit and uninstalling.
@@ -188,9 +194,6 @@ All notable changes to Evonest are documented here.
   the Product Direction section; they always run.
 - Running the test suite no longer starts the installed `claude` CLI, at the developer's expense, and a test
   compares the names in the documents with the code.
-- Plugin description: it said every proposal is reviewed before it runs, which is not true of
-  `evolve`. The Claude Code and Codex descriptions now say the same thing: review proposals, or let
-  it run full cycles.
 - Start the release check at 1.1.3: the 0.3.0, 1.0.0, 1.0.4, and 1.1.2 sections gained lines
   after their release, before `release_plugin.py --check-released` existed, so the check the
   repository `CLAUDE.md` gives for a release branch failed on this plugin (`W-00000462`,

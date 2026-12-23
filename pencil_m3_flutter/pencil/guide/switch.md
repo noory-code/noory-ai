@@ -169,12 +169,12 @@ Reference: https://m3.material.io/components/switch/overview
   · Track: 52×32dp, corner 16dp, Primary
   · Thumb: 24×24dp, On-Primary color, on the right
 
-  Switch/Off/WithIcon — off + icon:
-  · Component name: "Switch/Off/WithIcon"
+  Switch/Off/Icon — off + icon:
+  · Component name: "Switch/Off/Icon"
   · Off structure + 16dp icon inside the Thumb, Surface-Variant
 
-  Switch/On/WithIcon — on + icon:
-  · Component name: "Switch/On/WithIcon"
+  Switch/On/Icon — on + icon:
+  · Component name: "Switch/On/Icon"
   · On structure + 16dp check icon inside the Thumb, On-Primary-Container
 
 

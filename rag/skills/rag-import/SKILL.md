@@ -14,7 +14,7 @@ metadata:
 
 ## Steps
 
-1. **Input path**: extract the tarball path from the user's utterance. If absent, the host question tool. Confirm it exists.
+1. **Input path**: extract the tarball path from the user's utterance. If absent, the host question tool. A relative path is taken from the project root. Confirm it exists.
 
 2. **Pre-backup notice**: if the current `.noory/rag/` is not empty, confirm "The existing index and settings.json will be backed up to `.noory/rag.bak-<ts>/` then replaced. raw/, probes and feedback stay as they are. Proceed?".
 
@@ -32,6 +32,7 @@ metadata:
       restored stats: files M, chunks N, entities P, ...
       backup:      .noory/rag.bak-<ts>/ (deletable if not needed)
    ```
+   The response does not name the backup: show the newest `.noory/rag.bak-*` folder. If there was no index and no settings.json before the import, no backup was made, so leave that line out.
 
 5. **gitignore**: if the project is a git repository and `.noory/rag/` is not ignored (a project where `/rag:init-rag` never ran), offer to add it to `.gitignore`. The index holds the text of the documents.
 
@@ -43,4 +44,3 @@ metadata:
 
 - v0.1 supports only `mode="replace"`. merge is under review for v0.1.1 — if the user requests merge, guide them with a refusal message.
 - Backup is automatic. Always back up unless the user explicitly says "without backup".
-</content>

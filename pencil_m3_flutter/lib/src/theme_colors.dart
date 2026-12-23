@@ -46,7 +46,13 @@ final class _ThemeColorSet {
   final Color onErrorContainer;
   final Color surface;
   final Color onSurface;
-  final Color surfaceVariant;
+  final Color surfaceDim;
+  final Color surfaceBright;
+  final Color surfaceContainerLowest;
+  final Color surfaceContainerLow;
+  final Color surfaceContainer;
+  final Color surfaceContainerHigh;
+  final Color surfaceContainerHighest;
   final Color onSurfaceVariant;
   final Color outline;
   final Color outlineVariant;
@@ -55,6 +61,7 @@ final class _ThemeColorSet {
   final Color inverseSurface;
   final Color onInverseSurface;
   final Color inversePrimary;
+  final Color surfaceTint;
 
   const _ThemeColorSet({
     required this.brightness,
@@ -76,7 +83,13 @@ final class _ThemeColorSet {
     required this.onErrorContainer,
     required this.surface,
     required this.onSurface,
-    required this.surfaceVariant,
+    required this.surfaceDim,
+    required this.surfaceBright,
+    required this.surfaceContainerLowest,
+    required this.surfaceContainerLow,
+    required this.surfaceContainer,
+    required this.surfaceContainerHigh,
+    required this.surfaceContainerHighest,
     required this.onSurfaceVariant,
     required this.outline,
     required this.outlineVariant,
@@ -85,6 +98,7 @@ final class _ThemeColorSet {
     required this.inverseSurface,
     required this.onInverseSurface,
     required this.inversePrimary,
+    required this.surfaceTint,
   });
 
   ColorScheme toColorScheme() => ColorScheme(
@@ -107,7 +121,13 @@ final class _ThemeColorSet {
         onErrorContainer: onErrorContainer,
         surface: surface,
         onSurface: onSurface,
-        surfaceContainerHighest: surfaceVariant,
+        surfaceDim: surfaceDim,
+        surfaceBright: surfaceBright,
+        surfaceContainerLowest: surfaceContainerLowest,
+        surfaceContainerLow: surfaceContainerLow,
+        surfaceContainer: surfaceContainer,
+        surfaceContainerHigh: surfaceContainerHigh,
+        surfaceContainerHighest: surfaceContainerHighest,
         onSurfaceVariant: onSurfaceVariant,
         outline: outline,
         outlineVariant: outlineVariant,
@@ -116,6 +136,20 @@ final class _ThemeColorSet {
         inverseSurface: inverseSurface,
         onInverseSurface: onInverseSurface,
         inversePrimary: inversePrimary,
+        surfaceTint: surfaceTint,
+        // The Fixed roles are the same in every scheme.
+        primaryFixed: SemanticColorPalette.primary90,
+        primaryFixedDim: SemanticColorPalette.primary80,
+        onPrimaryFixed: SemanticColorPalette.primary10,
+        onPrimaryFixedVariant: SemanticColorPalette.primary30,
+        secondaryFixed: SemanticColorPalette.secondary90,
+        secondaryFixedDim: SemanticColorPalette.secondary80,
+        onSecondaryFixed: SemanticColorPalette.secondary10,
+        onSecondaryFixedVariant: SemanticColorPalette.secondary30,
+        tertiaryFixed: SemanticColorPalette.tertiary90,
+        tertiaryFixedDim: SemanticColorPalette.tertiary80,
+        onTertiaryFixed: SemanticColorPalette.tertiary10,
+        onTertiaryFixedVariant: SemanticColorPalette.tertiary30,
       );
 
   // --- light ---
@@ -139,7 +173,13 @@ final class _ThemeColorSet {
     onErrorContainer: SemanticColorPalette.error10,
     surface: SemanticColorPalette.neutral99,
     onSurface: SemanticColorPalette.neutral10,
-    surfaceVariant: SemanticColorPalette.neutralVariant90,
+    surfaceDim: SemanticColorPalette.neutral87,
+    surfaceBright: SemanticColorPalette.neutral98,
+    surfaceContainerLowest: SemanticColorPalette.neutral100,
+    surfaceContainerLow: SemanticColorPalette.neutral96,
+    surfaceContainer: SemanticColorPalette.neutral94,
+    surfaceContainerHigh: SemanticColorPalette.neutral92,
+    surfaceContainerHighest: SemanticColorPalette.neutral90,
     onSurfaceVariant: SemanticColorPalette.neutralVariant30,
     outline: SemanticColorPalette.neutralVariant50,
     outlineVariant: SemanticColorPalette.neutralVariant80,
@@ -148,6 +188,7 @@ final class _ThemeColorSet {
     inverseSurface: SemanticColorPalette.neutral20,
     onInverseSurface: SemanticColorPalette.neutral95,
     inversePrimary: SemanticColorPalette.primary80,
+    surfaceTint: SemanticColorPalette.primary40,
   );
 
   // --- dark ---
@@ -171,7 +212,13 @@ final class _ThemeColorSet {
     onErrorContainer: SemanticColorPalette.error90,
     surface: SemanticColorPalette.neutral10,
     onSurface: SemanticColorPalette.neutral90,
-    surfaceVariant: SemanticColorPalette.neutralVariant30,
+    surfaceDim: SemanticColorPalette.neutral6,
+    surfaceBright: SemanticColorPalette.neutral24,
+    surfaceContainerLowest: SemanticColorPalette.neutral4,
+    surfaceContainerLow: SemanticColorPalette.neutral10,
+    surfaceContainer: SemanticColorPalette.neutral12,
+    surfaceContainerHigh: SemanticColorPalette.neutral17,
+    surfaceContainerHighest: SemanticColorPalette.neutral22,
     onSurfaceVariant: SemanticColorPalette.neutralVariant80,
     outline: SemanticColorPalette.neutralVariant60,
     outlineVariant: SemanticColorPalette.neutralVariant30,
@@ -180,6 +227,7 @@ final class _ThemeColorSet {
     inverseSurface: SemanticColorPalette.neutral90,
     onInverseSurface: SemanticColorPalette.neutral20,
     inversePrimary: SemanticColorPalette.primary40,
+    surfaceTint: SemanticColorPalette.primary80,
   );
 
   // --- light-mc (Medium Contrast) ---
@@ -203,7 +251,13 @@ final class _ThemeColorSet {
     onErrorContainer: SemanticColorPalette.error10,
     surface: SemanticColorPalette.neutral99,
     onSurface: SemanticColorPalette.neutral10,
-    surfaceVariant: SemanticColorPalette.neutralVariant90,
+    surfaceDim: SemanticColorPalette.neutral87,
+    surfaceBright: SemanticColorPalette.neutral98,
+    surfaceContainerLowest: SemanticColorPalette.neutral100,
+    surfaceContainerLow: SemanticColorPalette.neutral96,
+    surfaceContainer: SemanticColorPalette.neutral94,
+    surfaceContainerHigh: SemanticColorPalette.neutral92,
+    surfaceContainerHighest: SemanticColorPalette.neutral90,
     onSurfaceVariant: SemanticColorPalette.neutralVariant20,
     outline: SemanticColorPalette.neutralVariant40,
     outlineVariant: SemanticColorPalette.neutralVariant70,
@@ -212,6 +266,7 @@ final class _ThemeColorSet {
     inverseSurface: SemanticColorPalette.neutral20,
     onInverseSurface: SemanticColorPalette.neutral95,
     inversePrimary: SemanticColorPalette.primary80,
+    surfaceTint: SemanticColorPalette.primary40,
   );
 
   // --- dark-mc (Medium Contrast) ---
@@ -235,7 +290,13 @@ final class _ThemeColorSet {
     onErrorContainer: SemanticColorPalette.error90,
     surface: SemanticColorPalette.neutral10,
     onSurface: SemanticColorPalette.neutral90,
-    surfaceVariant: SemanticColorPalette.neutralVariant30,
+    surfaceDim: SemanticColorPalette.neutral6,
+    surfaceBright: SemanticColorPalette.neutral24,
+    surfaceContainerLowest: SemanticColorPalette.neutral4,
+    surfaceContainerLow: SemanticColorPalette.neutral10,
+    surfaceContainer: SemanticColorPalette.neutral12,
+    surfaceContainerHigh: SemanticColorPalette.neutral17,
+    surfaceContainerHighest: SemanticColorPalette.neutral22,
     onSurfaceVariant: SemanticColorPalette.neutralVariant90,
     outline: SemanticColorPalette.neutralVariant70,
     outlineVariant: SemanticColorPalette.neutralVariant40,
@@ -244,6 +305,7 @@ final class _ThemeColorSet {
     inverseSurface: SemanticColorPalette.neutral90,
     onInverseSurface: SemanticColorPalette.neutral20,
     inversePrimary: SemanticColorPalette.primary40,
+    surfaceTint: SemanticColorPalette.primary80,
   );
 
   // --- light-hc (High Contrast) ---
@@ -267,7 +329,13 @@ final class _ThemeColorSet {
     onErrorContainer: SemanticColorPalette.error0,
     surface: SemanticColorPalette.neutral100,
     onSurface: SemanticColorPalette.neutral0,
-    surfaceVariant: SemanticColorPalette.neutralVariant95,
+    surfaceDim: SemanticColorPalette.neutral87,
+    surfaceBright: SemanticColorPalette.neutral98,
+    surfaceContainerLowest: SemanticColorPalette.neutral100,
+    surfaceContainerLow: SemanticColorPalette.neutral96,
+    surfaceContainer: SemanticColorPalette.neutral94,
+    surfaceContainerHigh: SemanticColorPalette.neutral92,
+    surfaceContainerHighest: SemanticColorPalette.neutral90,
     onSurfaceVariant: SemanticColorPalette.neutralVariant10,
     outline: SemanticColorPalette.neutralVariant10,
     outlineVariant: SemanticColorPalette.neutralVariant50,
@@ -276,6 +344,7 @@ final class _ThemeColorSet {
     inverseSurface: SemanticColorPalette.neutral10,
     onInverseSurface: SemanticColorPalette.neutral100,
     inversePrimary: SemanticColorPalette.primary90,
+    surfaceTint: SemanticColorPalette.primary40,
   );
 
   // --- dark-hc (High Contrast) ---
@@ -299,7 +368,13 @@ final class _ThemeColorSet {
     onErrorContainer: SemanticColorPalette.error100,
     surface: SemanticColorPalette.neutral0,
     onSurface: SemanticColorPalette.neutral100,
-    surfaceVariant: SemanticColorPalette.neutralVariant20,
+    surfaceDim: SemanticColorPalette.neutral6,
+    surfaceBright: SemanticColorPalette.neutral24,
+    surfaceContainerLowest: SemanticColorPalette.neutral4,
+    surfaceContainerLow: SemanticColorPalette.neutral10,
+    surfaceContainer: SemanticColorPalette.neutral12,
+    surfaceContainerHigh: SemanticColorPalette.neutral17,
+    surfaceContainerHighest: SemanticColorPalette.neutral22,
     onSurfaceVariant: SemanticColorPalette.neutralVariant95,
     outline: SemanticColorPalette.neutralVariant95,
     outlineVariant: SemanticColorPalette.neutralVariant50,
@@ -308,5 +383,6 @@ final class _ThemeColorSet {
     inverseSurface: SemanticColorPalette.neutral95,
     onInverseSurface: SemanticColorPalette.neutral0,
     inversePrimary: SemanticColorPalette.primary30,
+    surfaceTint: SemanticColorPalette.primary80,
   );
 }

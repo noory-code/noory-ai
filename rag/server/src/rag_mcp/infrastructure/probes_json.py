@@ -3,8 +3,8 @@
 Probes are intentionally kept in a separate file from `settings.json`:
 - `settings.json` is a sharable indexing policy (`/rag:rag-share-guide`).
 - `probes.json` is personal evaluation material that should not be pushed
-  onto teammates. Both files live inside `.noory/rag/`, which is gitignored
-  by default — but the SoC keeps intent explicit.
+  onto teammates. Both files live inside `.noory/rag/`, which init-rag offers
+  to add to `.gitignore` — but the SoC keeps intent explicit.
 
 JSON schema:
     {

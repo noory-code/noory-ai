@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 from evonest.core.background import FAILURE_PREFIXES, STOPPED, runner_log
-from evonest.core.data_root import has_data_root
+from evonest.core.data_root import has_data_root, shell_path
 from evonest.core.lock import LockHeldError, process_lock
 from evonest.core.process_manager import stop_on_signals
 from evonest.core.state import ProjectState
@@ -129,7 +129,7 @@ def main() -> None:
     project = Path(args.project)
     if not has_data_root(project):
         # Opening the log below would create the data root and make the directory look initialized.
-        print(f"Project not initialized. Run: evonest init {project}", file=sys.stderr)
+        print(f"Project not initialized. Run: evonest init {shell_path(project)}", file=sys.stderr)
         sys.exit(1)
     stop_on_signals()
     state = ProjectState(project)

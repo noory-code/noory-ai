@@ -23,7 +23,9 @@ metadata:
 
 4. **Expansion-depth negotiation**: if there are too many nodes (50+), re-call with depth=1. If too few (2 or fewer), try depth=3.
 
-5. **Output**:
+5. **Communities**: `rag_search_graph` returns only `id`, `name` and `type`. Call `rag_list_entities()` and take `community_id` and `summary` of the nodes found. If all of them have `summary` empty, leave the community part out of the output.
+
+6. **Output**:
    ```
    🔎 rag-explore: Riverpod (depth=2)
 
@@ -45,11 +47,10 @@ metadata:
      #7: ...
    ```
 
-6. **Next-action suggestion**: 1 line
+7. **Next-action suggestion**: 1 line
    - deeper: `rag-explore <entity> depth=N`
    - to see the body: `/rag:rag-search <entity>`
 
 ## Error handling
 
 - If the seed entity does not exist, present 5 candidates to the user as a table → selection.
-</content>

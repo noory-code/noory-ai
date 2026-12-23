@@ -22,7 +22,7 @@ Replace the logo component in the design guide.
 
 ## Logo Specifications
 
-- **Shape**: Square (recommended 192x192)
+- **Shape**: Square. The component is 1024x1024; keep that size
 - **Background**: Transparent or app Primary color
 - **Placement**: Reusable component named `logo` -- all instances update simultaneously
 
@@ -49,20 +49,29 @@ Ask the user:
 mcp__pencil__batch_get(patterns=["logo"])
 ```
 
-Find the node ID of the reusable component named `logo` (lowercase in `material-design-guide.lib.pen`;
-its image node is named `logoImage`). Every logo in the library is an instance of it, so a second
-component would leave them all unchanged.
+Find two nodes. The IDs are the ones in `material-design-guide.lib.pen`, which every app library is a copy of:
 
-- If node does not exist: Create a new 192x192 reusable frame `logo` using `mcp__pencil__batch_design`
-- If node exists but has no inner image node: Add a 192x192 Rectangle + image fill node inside the existing `logo` frame using `batch_design`
-- If node exists and inner image node also exists: Use the inner image node's ID
+- `<logoFrameId>`: the reusable frame named `logo`, lowercase (`tF7NK`). Every logo in the library is an
+  instance of it, so a second component would leave them all unchanged.
+- `<logoImageId>`: the rectangle inside it that holds the picture, named `logoImage` (`yQbUR`)
+
+- If the frame does not exist: create a 1024x1024 reusable frame `logo` with `justifyContent` and
+  `alignItems` set to `center`, using `mcp__pencil__batch_design`
+- If the frame has no `logoImage` (an earlier run replaced it with initials) and the new logo is a picture
+  (Case A or B): delete what is inside the frame and insert the rectangle again with
+  `mcp__pencil__batch_design`. Its new ID is `<logoImageId>`:
+
+  ```
+  D(<oldChildId>)
+  logoImage=I(<logoFrameId>, { type: "rectangle", name: "logoImage", width: "fill_container", height: "fill_container" })
+  ```
 
 ## Step 4 -- Replace Logo
 
 ### Case A: AI Generation
 
 ```
-G(<logoNodeId>, "ai", "<appname> app logo square minimal")
+G(<logoImageId>, "ai", "<appname> app logo square minimal")
 ```
 
 ### Case B: Image File
@@ -77,22 +86,31 @@ G(<logoNodeId>, "ai", "<appname> app logo square minimal")
 
 ```
 mcp__pencil__batch_design
-U(<logoNodeId>, { fill: { type: "image", url: "<file_path>" } })
+U(<logoImageId>, { fill: { type: "image", url: "<file_path>" } })
 ```
 
 ### Case C: Text Initials
 
+Delete what is inside the frame (`<logoImageId>`, or the `logoInitials` of an earlier run), then insert a
+colored square into the frame and the text into the square:
+
 ```
 mcp__pencil__batch_design
-bg=I(<logoNodeId>, { type: "frame", width: "fill_container", height: "fill_container", fill: "$primary" })
-label=I(<logoNodeId>, { type: "text", content: "<initials>", fontSize: 72, fill: "$onPrimary", textAlign: "center" })
+D(<logoImageId>)
+bg=I(<logoFrameId>, { type: "frame", name: "logoInitials", width: "fill_container", height: "fill_container", fill: "$primary", justifyContent: "center", alignItems: "center" })
+label=I(bg, { type: "text", content: "<initials>", fontSize: 400, fill: "$onPrimary", textAlign: "center" })
 ```
+
+`fontSize: 400` is for one or two letters. For three letters use 280.
 
 ## Step 5 -- Verify Result
 
 ```
-mcp__pencil__get_screenshot(<logoNodeId>)
+mcp__pencil__get_screenshot(<logoFrameId>)
 ```
+
+After Case C, also take a screenshot of a small instance, such as `NwfKo` (120x120). If the letters do not
+shrink with it and are cut off, tell the user, and offer Case B with a picture of the initials.
 
 Verify the result via screenshot and show it to the user.
 If unsatisfactory, return to Step 4 and retry.

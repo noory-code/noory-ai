@@ -99,6 +99,11 @@ def refuse_foreign_links(project: Path, root: Path) -> None:
             )
 
 
+def shell_path(path: str | Path) -> str:
+    """The path as one argument of a command that the user copies into a terminal."""
+    return f'"{path}"' if " " in str(path) else str(path)
+
+
 def has_data_root(directory: Path) -> bool:
     """True if the directory hosts an evonest data root — new layout first,
     legacy `.evonest/` accepted (it will migrate on first real access)."""

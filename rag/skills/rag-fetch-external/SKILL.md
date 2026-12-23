@@ -33,7 +33,7 @@ When the user names a target service (Confluence/Drive/Notion, etc.), confirm **
      ```
      <!-- source: <original URL or identifier> | fetched: <YYYY-MM-DD> -->
      ```
-   - This way, the `rel_path` (`external/confluence/…`) in search results identifies the external origin and the front matter finds the original.
+   - This way, the `rel_path` (`.noory/rag/raw/external/confluence/…`) in search results identifies the external origin and the front matter finds the original.
 4. **Index**: call the `/rag:rag-reindex` flow to index the saved content.
 5. **Output summary**.
 
@@ -49,5 +49,5 @@ When the user names a target service (Confluence/Drive/Notion, etc.), confirm **
 ## Cautions
 
 - rag **does not install/authenticate connectors** — the user does that with the official plugin. This skill only **uses** an already-connected connector.
-- Since documents may be personal/sensitive, remind that `.noory/rag/` is gitignored by default (excluded from sharing).
+- Since documents may be personal/sensitive, remind the user that git ignores `.noory/rag/` only if they accepted that offer in `/rag:init-rag`.
 - If bulky, follow the `rag-reindex` batch guide.
