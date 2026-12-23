@@ -11,12 +11,12 @@
 
 | Token | Value | M3 level | Main components |
 |------|-----|---------|--------------|
-| $elevation/0 | 0 dp | Level 0 | Default Surface (background) |
-| $elevation/1 | 1 dp | Level 1 | Card, NavigationDrawer |
-| $elevation/2 | 3 dp | Level 2 | FAB, Chip (selected), DropdownMenu |
-| $elevation/3 | 6 dp | Level 3 | FAB (pressed), NavigationBar |
-| $elevation/4 | 8 dp | Level 4 | Scrim behind a Dialog |
-| $elevation/5 | 12 dp | Level 5 | Dialog, BottomSheet, ModalSheet |
+| $elevation/level0 | 0 dp | Level 0 | Default Surface (background) |
+| $elevation/level1 | 1 dp | Level 1 | Card, NavigationDrawer |
+| $elevation/level2 | 3 dp | Level 2 | FAB, Chip (selected), DropdownMenu |
+| $elevation/level3 | 6 dp | Level 3 | FAB (pressed), NavigationBar |
+| $elevation/level4 | 8 dp | Level 4 | Scrim behind a Dialog |
+| $elevation/level5 | 12 dp | Level 5 | Dialog, BottomSheet, ModalSheet |
 
 > M3 elevation uses a shadow and a tonal surface overlay (the Primary color at some opacity) together.
 

@@ -44,15 +44,15 @@ class Indexer:
         self.manifest = manifest
         self.sources = sources
         self.project_root = project_root
+        self.unreadable: list[str] = []  # found by the last diff
 
     # ------------------------------------------------------------ diff source
 
     def diff(self, sources: list[SourceSpec]) -> FileDiff:
-        current = {
-            self.sources.rel_to_project(p): self.sources.hash_file(p)
-            for p in self.sources.walk(sources)
-        }
-        return self.manifest.diff(current)
+        diff = self.manifest.diff(self.current_hashes(sources))
+        # An unreadable file is still there, so its index entry must stay.
+        removed = tuple(p for p in diff.removed if p not in self.unreadable)
+        return FileDiff(added=diff.added, changed=diff.changed, removed=removed)
 
     def diff_sources(
         self, selected: list[SourceSpec], configured: list[SourceSpec]
@@ -81,10 +81,15 @@ class Indexer:
         return FileDiff(added=diff.added, changed=diff.changed, removed=removed)
 
     def current_hashes(self, sources: list[SourceSpec]) -> dict[str, str]:
-        return {
-            self.sources.rel_to_project(p): self.sources.hash_file(p)
-            for p in self.sources.walk(sources)
-        }
+        self.unreadable = []
+        hashes: dict[str, str] = {}
+        for path in self.sources.walk(sources):
+            rel = self.sources.rel_to_project(path)
+            try:
+                hashes[rel] = self.sources.hash_file(path)
+            except OSError:
+                self.unreadable.append(rel)
+        return hashes
 
     # ------------------------------------------------------------------ writes
 

@@ -7,12 +7,19 @@ Usage:
     python3 hct_palette.py "#6750A4"
 """
 import json
+import re
 import sys
 
 from materialyoucolor.hct import Hct
 from materialyoucolor.palettes.core_palette import CorePalette
 
 TONES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100]
+# The surface container roles need these too, in the neutral palette only.
+SURFACE_TONES = [4, 6, 12, 17, 22, 24, 87, 92, 94, 96, 98]
+
+
+def tones_of(palette_name: str) -> list[int]:
+    return sorted(TONES + SURFACE_TONES) if palette_name == "neutral" else TONES
 
 
 def argb_to_hex(argb: int) -> str:
@@ -22,19 +29,26 @@ def argb_to_hex(argb: int) -> str:
     return f"#{r:02X}{g:02X}{b:02X}"
 
 
+def normalize_hex(hex_str: str) -> str:
+    """'6750a4', '#6750A4' or '#RGB' -> '#RRGGBB'. Anything else stops the run."""
+    h = hex_str.strip().lstrip("#").upper()
+    if re.fullmatch(r"[0-9A-F]{3}", h):
+        h = "".join(c * 2 for c in h)
+    if not re.fullmatch(r"[0-9A-F]{6}", h):
+        sys.exit(f"Error: not a #RRGGBB color: {hex_str!r}")
+    return f"#{h}"
+
+
 def hex_to_argb(hex_str: str) -> int:
-    hex_str = hex_str.lstrip("#")
-    r = int(hex_str[0:2], 16)
-    g = int(hex_str[2:4], 16)
-    b = int(hex_str[4:6], 16)
-    return (0xFF << 24) | (r << 16) | (g << 8) | b
+    return 0xFF000000 | int(normalize_hex(hex_str)[1:], 16)
 
 
-def palette_tones(tonal_palette) -> dict[str, str]:
-    return {str(t): argb_to_hex(tonal_palette.tone(t)) for t in TONES}
+def palette_tones(name: str, tonal_palette) -> dict[str, str]:
+    return {str(t): argb_to_hex(tonal_palette.tone(t)) for t in tones_of(name)}
 
 
 def generate(seed_hex: str) -> dict:
+    seed_hex = normalize_hex(seed_hex)
     seed_argb = hex_to_argb(seed_hex)
     palette = CorePalette.of(seed_argb)
     seed_hct = Hct.from_int(seed_argb)
@@ -47,12 +61,12 @@ def generate(seed_hex: str) -> dict:
             "tone": round(seed_hct.tone, 2),
         },
         "palettes": {
-            "primary": palette_tones(palette.a1),
-            "secondary": palette_tones(palette.a2),
-            "tertiary": palette_tones(palette.a3),
-            "neutral": palette_tones(palette.n1),
-            "neutralVariant": palette_tones(palette.n2),
-            "error": palette_tones(palette.error),
+            "primary": palette_tones("primary", palette.a1),
+            "secondary": palette_tones("secondary", palette.a2),
+            "tertiary": palette_tones("tertiary", palette.a3),
+            "neutral": palette_tones("neutral", palette.n1),
+            "neutralVariant": palette_tones("neutralVariant", palette.n2),
+            "error": palette_tones("error", palette.error),
         },
     }
 

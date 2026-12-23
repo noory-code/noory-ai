@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from evonest.core.data_root import evonest_data_root, has_data_root
 from evonest.core.initializer import init_project
 from evonest.core.state import ProjectState
@@ -84,3 +86,23 @@ def test_migration_leaves_gitignore_alone_when_user_never_ignored(tmp_path: Path
     (tmp_path / ".evonest").mkdir()
     evonest_data_root(tmp_path)
     assert not (tmp_path / ".gitignore").exists()
+
+
+@pytest.mark.parametrize(
+    "entry", [".evonest", "/.evonest", "/.evonest/", "**/.evonest/", ".evonest/*"]
+)
+def test_migration_carries_every_form_of_the_ignore_entry(tmp_path: Path, entry: str) -> None:
+    """`.evonest` without a slash ignored the data before the move, but not after it."""
+    (tmp_path / ".evonest").mkdir()
+    (tmp_path / ".gitignore").write_bytes(f"# 데이터\n{entry}\ndist/\n".encode("cp949"))
+
+    evonest_data_root(tmp_path)
+
+    assert b".noory/evonest/" in (tmp_path / ".gitignore").read_bytes()
+
+
+def test_migration_does_not_take_a_comment_for_an_entry(tmp_path: Path) -> None:
+    (tmp_path / ".evonest").mkdir()
+    (tmp_path / ".gitignore").write_text("# keep .evonest/ tracked\n", encoding="utf-8")
+    evonest_data_root(tmp_path)
+    assert ".noory" not in (tmp_path / ".gitignore").read_text(encoding="utf-8")

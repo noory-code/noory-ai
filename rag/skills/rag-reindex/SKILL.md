@@ -25,7 +25,12 @@ After walking `sources` in `.noory/rag/settings.json`, it processes only the fil
    - If all three are empty, print "No changes. Index is up to date." and exit.
 
 3. **Handle deletions**: call `rag_delete_file(path)` for each item in `removed`.
-   - If `removed` has 10 or more files, or as many files as `files` in `rag_stats()`, confirm first with the host question tool: "N indexed files are not in this project. Delete them from the index?" This is the normal state after `/rag:rag-import`, because a snapshot does not contain the source files. On no, skip this step.
+   - Confirm first with the host question tool, "N indexed files are not in this project. Delete them from the index?", if one of these is true:
+     - `removed` has 10 or more files
+     - `removed` has at least half as many files as `files` in `rag_stats()`
+     - a `.noory/rag.bak-*` folder exists: `/rag:rag-import` made it, and a snapshot does not contain the source files, so missing files are normal there
+     - the user said no to this question before
+   - On no, skip this step.
 
 4. **Handle additions/changes**: iterate the `added + changed` list. For each file:
 
@@ -49,7 +54,7 @@ After walking `sources` in `.noory/rag/settings.json`, it processes only the fil
 
    d2. **Contradiction handling (conflict = user's judgment)**: if you find **contradicting facts** (conflicting values / definitions / states) across chunks for the same entity, **do not automatically pick one**. Present both bits of evidence to the user and ask "which is the truth", and reflect only the confirmed fact in the index (exclude the rest or mark it as 'dissent'). This is a point where human judgment intervenes — do not silently overwrite.
 
-   e. **Store**: `rag_upsert_chunks(file=<rel_path>, chunks=[…], entities=[…], relations=[…])`.
+   e. **Store**: `rag_upsert_chunks(file=<path as in the diff>, chunks=[{text, meta}], entities=[{id, name, type, chunk_indices}], relations=[{src_id, dst_id, type, weight}])`.
 
 5. **Progress log**: report progress in one line every 5–10 files ("12/45 indexed, …").
 
@@ -69,4 +74,4 @@ If it exceeds 100 files, confirm with the user "Split into batches (recommended)
 ## Error handling
 
 - If one file fails during processing, continue with the rest. Report the failure list at the end.
-- If `rag_upsert_chunks` returns a schema error → expose exactly which field is the problem, then skip that file.
+- If `rag_upsert_chunks` answers `missing field …` → correct the field names as in step 4e and call it again. On any other error, show it and skip that file.

@@ -10,7 +10,12 @@ import os
 import sys
 from pathlib import Path
 
+from evonest.core.background import FAILURE_PREFIXES, STOPPED
 from evonest.core.data_root import has_data_root
+from evonest.core.lock import LockHeldError
+from evonest.core.process_manager import stop_on_signals
+
+_BACKLOG_ACTIONS = ["list", "add", "remove", "prune"]
 
 
 def cli_main() -> None:
@@ -22,12 +27,16 @@ def cli_main() -> None:
             stream.reconfigure(errors="replace")
 
     # Logging setup — EVONEST_LOG_LEVEL=DEBUG to enable debug output
-    log_level = os.environ.get("EVONEST_LOG_LEVEL", "WARNING").upper()
+    log_level = os.environ.get("EVONEST_LOG_LEVEL", "").upper()
     logging.basicConfig(
         level=getattr(logging, log_level, logging.WARNING),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         datefmt="%H:%M:%S",
     )
+    if log_level:
+        # The evonest logger has its own level and handler, from the project's config.
+        evonest_logger = logging.getLogger("evonest")
+        evonest_logger.setLevel(getattr(logging, log_level, evonest_logger.level))
 
     parser = argparse.ArgumentParser(
         prog="evonest",
@@ -195,7 +204,7 @@ def cli_main() -> None:
         "action",
         nargs="?",
         default="list",
-        choices=["list", "add", "remove", "prune"],
+        choices=_BACKLOG_ACTIONS,
         help="Action to perform",
     )
     bl_p.add_argument("--title", help="Title for add action")
@@ -208,9 +217,16 @@ def cli_main() -> None:
         parser.print_help()
         sys.exit(1)
 
+    stop_on_signals()
     try:
         _dispatch(args)
-    except (FileNotFoundError, PermissionError) as e:
+    except KeyboardInterrupt:
+        print(
+            f"\n{STOPPED}",
+            file=sys.stderr,
+        )
+        sys.exit(130)
+    except (FileNotFoundError, PermissionError, LockHeldError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
     except Exception as e:
@@ -238,6 +254,14 @@ def cli_main() -> None:
         print("\nstack trace:", file=sys.stderr)
         traceback.print_exc(file=sys.stderr)
         sys.exit(1)
+
+
+def _print_result(result: str) -> None:
+    """Print what a command answered, and exit with 1 when that is a failure."""
+    if result.startswith(FAILURE_PREFIXES):
+        print(result, file=sys.stderr)
+        sys.exit(1)
+    print(result)
 
 
 def _resolve_project(project: str | None) -> str:
@@ -314,7 +338,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                 level=getattr(args, "level", None),
             )
         )
-        print(result)
+        _print_result(result)
 
     elif args.command == "improve":
         from evonest.core.improve import run_improve
@@ -325,7 +349,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                 proposal_id=args.proposal_id,
             )
         )
-        print(result)
+        _print_result(result)
 
     elif args.command == "evolve":
         from evonest.core.orchestrator import run_cycles
@@ -350,7 +374,8 @@ def _dispatch(args: argparse.Namespace) -> None:
                     level=_level,
                 )
             )
-            print(plan_result)
+            # The question below replaces the last lines, which are for an MCP host.
+            _print_result(plan_result.partition("\n\nTo proceed: call evonest_evolve(")[0])
             if "CAUTIOUS MODE" in plan_result:
                 try:
                     answer = input("\nProceed with Execute? [y/N]: ").strip().lower()
@@ -358,7 +383,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                     answer = "n"
                 if answer == "y":
                     resume_result = asyncio.run(run_cycles(project=_project, resume=True))
-                    print(resume_result)
+                    _print_result(resume_result)
                 else:
                     state = ProjectState(_project)
                     state.clear_pending()
@@ -379,7 +404,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                     level=_level,
                 )
             )
-            print(result)
+            _print_result(result)
 
     elif args.command == "run":
         print(
@@ -402,7 +427,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                 all_personas=args.all_personas,
             )
         )
-        print(result)
+        _print_result(result)
 
     elif args.command == "personas":
         import asyncio as _asyncio
@@ -411,11 +436,17 @@ def _dispatch(args: argparse.Namespace) -> None:
 
         project_path = _resolve_project(args.project)
         if args.disable:
-            print(_asyncio.run(evonest_personas(project_path, action="disable", ids=args.disable)))
+            _print_result(
+                _asyncio.run(evonest_personas(project_path, action="disable", ids=args.disable))
+            )
         elif args.enable:
-            print(_asyncio.run(evonest_personas(project_path, action="enable", ids=args.enable)))
+            _print_result(
+                _asyncio.run(evonest_personas(project_path, action="enable", ids=args.enable))
+            )
         else:
-            print(_asyncio.run(evonest_personas(project_path, action="list", group=args.group)))
+            _print_result(
+                _asyncio.run(evonest_personas(project_path, action="list", group=args.group))
+            )
 
     elif args.command == "status":
         from evonest.core.state import ProjectState
@@ -460,7 +491,8 @@ def _dispatch(args: argparse.Namespace) -> None:
             draft = _draft_identity_via_claude(Path(project_path))
             if not draft:
                 print(
-                    "Error: Could not generate draft (claude unavailable?)",
+                    "Error: Could not generate a draft. Is the claude or codex CLI installed and "
+                    "signed in?",
                     file=sys.stderr,
                 )
                 sys.exit(1)
@@ -488,6 +520,11 @@ def _dispatch(args: argparse.Namespace) -> None:
     elif args.command == "backlog":
         from evonest.core.backlog import manage_backlog
 
+        # Both positionals are optional, so argparse reads the action in `evonest backlog add` as
+        # the project. A directory of that name still counts as the project.
+        if args.project in _BACKLOG_ACTIONS and not Path(args.project).is_dir():
+            args.action, args.project = args.project, None
+
         # Infer 'add' when --title is provided but action defaults to 'list'
         if args.title and args.action == "list":
             args.action = "add"
@@ -497,4 +534,4 @@ def _dispatch(args: argparse.Namespace) -> None:
             item = {"title": args.title, "priority": args.priority}
         elif args.action == "remove" and args.item_id:
             item = {"id": args.item_id}
-        print(manage_backlog(_resolve_project(args.project), args.action, item))
+        _print_result(manage_backlog(_resolve_project(args.project), args.action, item))

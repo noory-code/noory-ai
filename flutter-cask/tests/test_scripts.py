@@ -9,11 +9,13 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from types import ModuleType
 from unittest import mock
@@ -31,28 +33,53 @@ def load_checker() -> ModuleType:
 
 
 class NewSkillTest(unittest.TestCase):
-    def test_creates_skill_from_the_scaffold_template(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            plugin = Path(tmp) / "flutter-cask"
-            plugin.mkdir()
+    def new_skill(self, tmp: str, *arguments: str) -> tuple[Path, subprocess.CompletedProcess[str]]:
+        plugin = Path(tmp) / "repository" / "flutter-cask"
+        if not plugin.exists():
+            (plugin / "skills").mkdir(parents=True)
             shutil.copy(PLUGIN_ROOT / "new-skill.py", plugin)
             shutil.copytree(PLUGIN_ROOT / "scaffold", plugin / "scaffold")
-            (plugin / "skills").mkdir()
+        result = subprocess.run(
+            [sys.executable, str(plugin / "new-skill.py"), *arguments],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        return plugin, result
 
-            result = subprocess.run(
-                [sys.executable, str(plugin / "new-skill.py"), "flutter-dio", "dio"],
-                cwd=tmp,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                check=False,
-            )
+    def test_creates_skill_from_the_scaffold_template(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            first_day = date.today()
+            plugin, result = self.new_skill(tmp, "flutter-dio", "dio")
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             skill = (plugin / "skills" / "flutter-dio" / "SKILL.md").read_text(encoding="utf-8")
             self.assertIn("name: flutter-dio", skill)
             self.assertIn("flutter pub add dio", skill)
             self.assertNotIn("{{", skill)
+            written = re.findall(r"\[1\.1\.0\] - (\S+)", skill)
+            self.assertIn(written, [[first_day.isoformat()], [date.today().isoformat()]])
+
+    def test_unusable_names_write_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for arguments in (
+                ("../../evil", "dio"),
+                (str(Path(tmp, "evil")), "dio"),
+                ("--help", "dio"),
+                ("My Skill", "dio"),
+                ("", "dio"),
+                ("flutter-dio", "My Pkg"),
+                ("flutter-dio", ""),
+                ("flutter-dio", "dio", "extra"),
+            ):
+                with self.subTest(arguments=arguments):
+                    plugin, result = self.new_skill(tmp, *arguments)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertEqual(list(plugin.joinpath("skills").iterdir()), [])
+                    self.assertEqual([p.name for p in Path(tmp).iterdir()], ["repository"])
+                    self.assertEqual([p.name for p in plugin.parent.iterdir()], ["flutter-cask"])
 
 
 class CheckSkillVersionsTest(unittest.TestCase):

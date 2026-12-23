@@ -2,7 +2,7 @@
   {
     "id": "break-interfaces",
     "name": "Break Public Interfaces",
-    "challenge": "Try to break the project's public interfaces with adversarial inputs. Test: empty strings, null-like values, extremely long strings (10K+ chars), injection attempts in parameters, special characters (unicode, null bytes, newlines in single-line fields), and parameters that are valid types but semantically wrong. Write tests for any crashes you find.",
+    "challenge": "Try to break the project's public interfaces with adversarial inputs. Test: empty strings, null-like values, extremely long strings (10K+ chars), injection attempts in parameters, text the author may not have thought of (non-Latin scripts, right-to-left text, combining characters, emoji, null bytes, newlines in single-line fields), and parameters that are valid types but semantically wrong. Write tests for any crashes you find.",
     "target": "public API and exported functions"
   },
   {

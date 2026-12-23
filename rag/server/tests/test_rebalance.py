@@ -151,3 +151,25 @@ def test_commit_summary_propagates_to_members(tmp_state) -> None:
     rows = g.list_entities(community_id=7)
     assert all(r.summary == "topic about A and B" for r in rows)
     g.close()
+
+
+def test_prep_asks_for_a_label_when_joined_communities_have_two(tmp_state) -> None:
+    g = _open_graph(tmp_state)
+    for eid, name in (("a1", "Auth"), ("a2", "Login"), ("b1", "auth"), ("b2", "Token")):
+        g.upsert_entity(eid, name, "concept")
+    g.relate("a1", "a2")
+    g.relate("b1", "b2")
+    rb = Rebalancer(graph=g, community=LeidenCommunityDetector())
+
+    prep = rb.prep()
+    assert len(prep.communities) == 2
+    rb.commit(
+        [MergeDecision(keep_id="a1", drop_id="b1")],
+        [SummaryDecision(c.community_id, f"topic {c.community_id}") for c in prep.communities],
+    )
+
+    (joined,) = rb.prep().communities
+    assert joined.needs_summary
+    rb.commit([], [SummaryDecision(joined.community_id, "sign-in")])
+    assert not rb.prep().communities[0].needs_summary
+    g.close()

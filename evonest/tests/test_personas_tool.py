@@ -80,3 +80,9 @@ async def test_missing_ids_returns_error(tmp_project: Path) -> None:
 async def test_unknown_action_returns_error(tmp_project: Path) -> None:
     result = await evonest_personas(str(tmp_project), action="foobar")
     assert "Error: unknown action" in result
+
+
+@pytest.mark.asyncio
+async def test_list_with_an_unknown_group_is_an_error(tmp_project: Path) -> None:
+    result = await evonest_personas(str(tmp_project), group="nope")
+    assert result == "Error: unknown group 'nope'. Valid: biz, quality, tech"

@@ -416,3 +416,131 @@ def test_set_settings_still_repairs_a_settings_file_it_cannot_read(project: Path
     _configure(project)
     (project / ".noory" / "rag" / "settings.json").write_bytes(b"\xb0\xa1")
     assert srv.tool_set_settings(_settings_payload()) == {"ok": True}
+
+
+# ---------------------------------------- relative snapshot paths
+
+
+def test_relative_snapshot_paths_are_taken_from_the_project(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Claude Code starts the server in the plugin's own folder."""
+    _configure(project)
+    elsewhere = tmp_path_factory.mktemp("plugin")
+    monkeypatch.chdir(elsewhere)
+
+    r = srv.tool_export("backup.tar.gz")
+    assert r["ok"], r
+    assert (project / "backup.tar.gz").is_file()
+    assert list(elsewhere.iterdir()) == []
+
+    assert srv.tool_import("backup.tar.gz")["ok"]
+
+
+# --------------------------------------------- paths given to rag_upsert_chunks
+
+
+def test_upsert_refuses_a_file_that_is_not_in_the_project(project: Path) -> None:
+    _configure(project)
+    _inject_fake_embedder()
+    (project / ".noory" / "rag" / "raw" / "a.md").write_text("# A", encoding="utf-8")
+
+    for bad in ("a.md", "../a.md"):
+        r = srv.tool_upsert_chunks(file=bad, chunks=[{"text": "alpha"}])
+        assert r["ok"] is False, r
+        assert bad in r["error"] and "rag_diff_files" in r["error"]
+    assert srv.tool_stats()["chunks"] == 0
+
+
+def test_upsert_stores_other_spellings_of_a_path_as_the_diff_reports_it(project: Path) -> None:
+    _configure(project)
+    _inject_fake_embedder()
+    rel = ".noory/rag/raw/a.md"
+    (project / rel).write_text("# A", encoding="utf-8")
+
+    for spelling in (rel, f"./{rel}", str(project / rel)):
+        assert srv.tool_upsert_chunks(file=spelling, chunks=[{"text": "alpha"}])["ok"]
+    stats = srv.tool_stats()
+    assert (stats["files"], stats["chunks"]) == (1, 1)
+    r = srv.tool_diff_files()
+    assert (r["added"], r["changed"], r["removed"]) == ([], [], [])
+
+
+def test_missing_fields_are_named_together_with_the_expected_ones(project: Path) -> None:
+    _configure(project)
+    _inject_fake_embedder()
+    rel = ".noory/rag/raw/a.md"
+    (project / rel).write_text("# A", encoding="utf-8")
+
+    r = srv.tool_upsert_chunks(file=rel, chunks=[{"content": "alpha"}])
+    assert r["ok"] is False
+    assert "missing field 'text'" in r["error"] and "chunk_indices" in r["error"]
+    r = srv.tool_rebalance_commit(merges=[{"keep": "a", "drop_id": "b"}])
+    assert r["ok"] is False
+    assert "missing field 'keep_id'" in r["error"]
+
+
+# ------------------------------------------------------ search before the setup
+
+
+def test_search_before_the_setup_names_the_next_step(project: Path) -> None:
+    assert "/rag:init-rag" in srv.tool_search("anything")["error"]
+
+
+# --------------------------------------------------------- damaged feedback file
+
+
+@pytest.mark.parametrize("content", [b"{bad", b"\xb0\xa1", b'{"feedback": [{}]}'])
+def test_damaged_feedback_file_does_not_stop_search(project: Path, content: bytes) -> None:
+    _configure(project)
+    rank = srv._State.get().searcher.feedback_boosts
+    _inject_fake_embedder()
+    srv._State.get().searcher.feedback_boosts = rank
+    rel = ".noory/rag/raw/a.md"
+    (project / rel).write_text("# A", encoding="utf-8")
+    assert srv.tool_upsert_chunks(file=rel, chunks=[{"text": "alpha"}])["ok"]
+    assert srv.tool_set_probes([{"id": "p", "query": "alpha"}])["ok"]
+    assert "warning" not in srv.tool_search("alpha")
+    assert "warning" not in srv.tool_evaluate()
+
+    feedback = project / ".noory" / "rag" / "feedback.json"
+    feedback.write_bytes(content)
+    for r in (srv.tool_search("alpha"), srv.tool_evaluate()):
+        assert r["ok"] is True, r
+        assert "feedback.json" in r["warning"]
+    assert srv.tool_search("alpha")["chunks"][0]["rel_path"] == rel
+    # A new vote must not replace the old ones the user may still repair.
+    assert srv.tool_record_feedback("alpha", rel, "good")["ok"] is False
+    assert feedback.read_bytes() == content
+
+
+# ------------------------------------------------------- files that cannot be read
+
+
+def test_unreadable_file_is_skipped_and_stays_in_the_index(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _configure(project)
+    raw = project / ".noory" / "rag" / "raw"
+    for name in ("a.md", "locked-new.md", "locked-old.md"):
+        (raw / name).write_text(name, encoding="utf-8")
+    manifest = project / ".noory" / "rag" / "manifest.json"
+    manifest.write_text(
+        json.dumps({"hashes": {".noory/rag/raw/locked-old.md": "h"}}), encoding="utf-8"
+    )
+    sources = srv._State.get().sources
+    real_hash = sources.hash_file
+
+    def hash_file(path: Path) -> str:
+        if path.name.startswith("locked"):
+            raise PermissionError(13, "Permission denied", str(path))
+        return real_hash(path)
+
+    monkeypatch.setattr(sources, "hash_file", hash_file)
+    for r in (srv.tool_diff_files(), srv.tool_diff_files(source_path=".noory/rag/raw/")):
+        assert r["added"] == [".noory/rag/raw/a.md"]
+        assert (r["changed"], r["removed"]) == ([], [])
+        assert "locked-new.md" in r["warning"] and "locked-old.md" in r["warning"]
+
+    monkeypatch.setattr(sources, "hash_file", real_hash)
+    assert "warning" not in srv.tool_diff_files()

@@ -14,7 +14,7 @@ metadata:
 
 ## What
 
-Records via `rag_record_feedback` whether the most recent `rag-search` result was good or not. Feedback accumulates in `.noory/rag/feedback.json` (personal — not shared) and, from the next search on, is **reflected in ranking at the material (file) level** — material that was good rises, material that was not sinks. (Not embedding retraining — it is a per-`rel_path` bonus/penalty, so it survives reindexing.)
+Records via `rag_record_feedback` whether the most recent `rag-search` result was good or not. Feedback accumulates in `.noory/rag/feedback.json` (personal — not shared) and, from the next search on, is **reflected in ranking at the material (file) level** — material that was good rises, material that was not sinks. Only the nearest passages are re-ordered, three times as many as the search shows, so a good vote cannot bring in a file that is far from the question. (Not embedding retraining — it is a per-`rel_path` bonus/penalty, so it survives reindexing.)
 
 ## Steps
 
@@ -33,4 +33,5 @@ Records via `rag_record_feedback` whether the most recent `rag-search` result wa
 
 ## Notes
 - If there is no recent-search context, confirm which query/material the feedback is about before proceeding.
-- Feedback is personal material (`.noory/rag/`, gitignored by default) — it is not shared.
+- Feedback is personal material — `/rag:rag-export` leaves it out. Git ignores it if the user accepted the `.gitignore` offer in `/rag:init-rag`.
+- If `rag_record_feedback` answers that it cannot read `feedback.json` or that its schema is invalid, the file is damaged. Offer to rename it to `feedback.json.bak`, then record again. The old votes no longer count.

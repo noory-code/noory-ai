@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-import subprocess
-import sys
-from pathlib import Path
-
-from evonest.core.data_root import evonest_data_root
+from evonest.core.background import check_startable, runner_command, runner_log, start
 from evonest.server import mcp
 
 
@@ -35,7 +31,15 @@ async def evonest_analyze(
         level: Analysis depth preset — "quick" (haiku), "standard" (sonnet), "deep" (opus).
                Overrides active_level from config.
     """
-    cmd = [sys.executable, "-m", "evonest._runner", "analyze", project]
+    state = check_startable(
+        project,
+        level=level,
+        observe_mode=observe_mode,
+        persona_id=persona_id,
+        adversarial_id=adversarial_id,
+        group=group,
+    )
+    cmd = runner_command("analyze", project)
     if persona_id:
         cmd += ["--persona-id", persona_id]
     if adversarial_id:
@@ -49,23 +53,9 @@ async def evonest_analyze(
     if level:
         cmd += ["--level", level]
 
-    log_path = evonest_data_root(Path(project)) / "logs" / "current.log"
-    if sys.platform == "win32":
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
-        )
-    else:
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+    pid = start(cmd, state)
     return (
-        f"Analyze started (PID {proc.pid}).\n"
-        f"Progress log: {log_path}\n"
-        f"A macOS notification will fire when complete."
+        f"Analyze started (PID {pid}).\n"
+        f"Progress log: {runner_log(state)}\n"
+        f"A desktop notification will fire when complete."
     )

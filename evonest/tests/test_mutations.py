@@ -5,6 +5,10 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
+import pytest
+
+from evonest.core import mutations
+from evonest.core.config import EvonestConfig
 from evonest.core.mutations import (
     list_all_adversarials,
     list_all_personas,
@@ -259,3 +263,52 @@ def test_forced_persona_ignores_disabled(tmp_project: Path) -> None:
         persona_id="security-auditor",
     )
     assert mutation["persona_id"] == "security-auditor"
+
+
+def test_forced_adversarial_ignores_disabled(tmp_project: Path) -> None:
+    """A forced adversarial_id overrides the toggle map, as a forced persona_id does."""
+    state = ProjectState(tmp_project)
+    config = EvonestConfig.load(tmp_project)
+    config.adversarials["corrupt-state"] = False
+
+    result = select_mutation(state, 0.0, config, adversarial_id="corrupt-state")
+    assert result["adversarial_id"] == "corrupt-state"
+
+
+def test_unknown_forced_ids_are_logged(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    select_mutation(state, 0.0, persona_id="no-such", adversarial_id="neither")
+
+    log = state.log_path.read_text(encoding="utf-8")
+    assert "Unknown persona 'no-such'" in log
+    assert "Unknown adversarial 'neither'" in log
+
+
+def test_dynamic_mutation_without_a_string_id_is_ignored(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    state.write_dynamic_personas([{"name": "No id"}, {"id": 5}, {"id": "ok", "name": "Ok"}])
+    dynamic = [p["id"] for p in load_personas(state) if p["id"] == "ok" or "group" not in p]
+    assert dynamic == ["ok"]
+
+
+@pytest.mark.parametrize(
+    ("adversarial_id", "target"),
+    [
+        ("corrupt-state", "Target: storage and persistence layer"),
+        ("requirements-shift", "Target: the whole project"),
+    ],
+)
+def test_adversarial_target_is_not_called_a_directory(
+    tmp_project: Path, adversarial_id: str, target: str
+) -> None:
+    """The prompt said "Target directory: storage and persistence layer", which no project has."""
+    result = select_mutation(ProjectState(tmp_project), 0.0, adversarial_id=adversarial_id)
+    assert result["adversarial_section"].endswith(target)
+
+
+def test_shipped_texts_do_not_describe_this_repository() -> None:
+    """The scout prompt's example was about FastMCP, whatever project it searched for."""
+    package = Path(mutations.__file__).parents[1]
+    for path in [*package.glob("mutations/*.json"), *package.glob("prompts/*.md")]:
+        text = path.read_text(encoding="utf-8").lower()
+        assert not [word for word in ("fastmcp", "mcp.tool") if word in text], path.name

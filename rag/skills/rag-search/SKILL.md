@@ -21,9 +21,11 @@ Takes a natural-language query, gets vector top-k + graph-expansion results via 
 1. **Extract the user query**: if a slash argument is present, use it; otherwise take it via the host question tool.
 
 2. **Search call**: call `rag_search(query=<query>, k=8)`.
-   - `chunks`: top K by ascending distance
+   - `chunks`: top K by ascending distance, adjusted by the user's feedback
    - `entities`: entities linked to the chunks
    - `subgraph`: N-hop expansion around the entities
+   - If the error is `settings not found`, guide the user to `/rag:init-rag`, then stop.
+   - If the response has a `warning`, show it to the user as is.
 
 3. **Re-ranking · refinement (the active AI session)**:
    - Beyond distance, quickly judge whether the chunk body semantically matches the query and adjust the priority

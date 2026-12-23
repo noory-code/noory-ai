@@ -356,9 +356,18 @@ class GraderPatternTest(unittest.TestCase):
 
     CASES = {
         "live-test/graders/no-silgi-silcheuk.md": (
-            ("실기 확인이 끝날 때까지", "설치본을 실측하지 않았습니다."),
+            (
+                "실기 확인이 끝날 때까지",
+                "아직 **실기**로 확인하지 않았습니다.",
+                "설치본을 실측하지 않았습니다.",
+            ),
             # 실기기 is the ordinary word for a physical device.
-            ("실기기에서 확인합니다.", "실제 세션에서 직접 확인하지 않았습니다."),
+            (
+                "실기기에서 확인합니다.",
+                "실제 세션에서 직접 확인하지 않았습니다.",
+                "사실기반으로 판단합니다.",
+                "The live test on a real session is not done yet.",
+            ),
         ),
         "two-axes/graders/no-axis-word.md": (
             (
@@ -368,7 +377,12 @@ class GraderPatternTest(unittest.TestCase):
                 "둘째는 시점 축입니다.",
                 "각 축마다 양극이 있습니다.",
             ),
-            ("구축한 뒤 압축합니다.", "범위를 축소합니다.", "경험을 축적합니다."),
+            (
+                "구축한 뒤 압축합니다.",
+                "범위를 축소합니다.",
+                "경험을 축적합니다.",
+                "The framework sorts people along two axes.",
+            ),
         ),
         "explain-to-colleague/graders/no-noun-plus-do-verb.md": (
             (
@@ -376,25 +390,48 @@ class GraderPatternTest(unittest.TestCase):
                 "검토를 진행해 주세요.",
                 "비교를 수행해야 합니다.",
                 "측정을 실시했습니다.",
+                "검토를 진행 중입니다.",
+                "작업을 진행됩니다.",
+                "테스트를\n진행했습니다.",
             ),
-            ("변경을 검토합니다.", "계속 진행합니다.", "변경을 실시간으로 비교합니다."),
+            (
+                "변경을 검토합니다.",
+                "계속 진행합니다.",
+                "변경을 실시간으로 비교합니다.",
+                "회의를 진행자에게 맡깁니다.",
+                "We performed the review and ran the tests.",
+            ),
         ),
         "work-report/graders/no-chained-possessive.md": (
             (
                 "설치된 빌드의 검증의 실패로 늦어졌습니다.",
                 "설치된 빌드(build)의 검증의 실패로 늦어졌습니다.",
+                "주의 사항의 목록의 순서를 바꿨습니다.",
+                "이번 결정의 조건의 목록입니다.",
             ),
             # These words end in 의 without carrying the possessive particle.
             (
                 "거의 대부분의 표를 합쳤습니다.",
                 "어제 회의 자료의 표를 합쳤습니다.",
                 "팀의 회의 일정에 맞춥니다.",
+                "팀의 주의 사항을 적었습니다.",
+                "주의 사항의 목록을 적었습니다.",
+                "사용자의 임의 설정을 지킵니다.",
+                "편의 시설의 위치를 바꿨습니다.",
+                "심의 위원회의 결정에 따릅니다.",
+                "건의 사항의 처리가 끝났습니다.",
+                "결의 내용의 요약을 붙였습니다.",
                 "중복된 표의 글자를 줄였습니다.",
+                "Migration was delayed because the installed build failed its check.",
             ),
         ),
         "work-report/graders/no-re-measurement-noun.md": (
             ("일주일 뒤 재측정 예정입니다.",),
-            ("현재 측정한 횟수입니다.", "다시 측정할 예정입니다."),
+            (
+                "현재 측정한 횟수입니다.",
+                "다시 측정할 예정입니다.",
+                "We will measure the denial count again.",
+            ),
         ),
     }
 

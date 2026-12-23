@@ -46,7 +46,7 @@
 
 ---
 
-## v1.2.0 — Persona Community
+## Planned — Persona Community
 
 ### Goals
 Build a GitHub-based persona sharing ecosystem to achieve network effects. Surpass GitHub Copilot's Microsoft lock-in and Aider's individual customization limitations by creating a community-driven persona library that forms a competitive moat.
@@ -92,9 +92,9 @@ noory-code/evonest-personas
 - **License**: MIT (same as the Evonest core)
 
 ### Roadmap
-1. **Phase 1** (v1.2.0-alpha): Implement `evonest_import` tool + 3 domain packs (startup, security, data-science) with 3 personas each
-2. **Phase 2** (v1.2.0-beta): Publish GitHub repository + contribution guidelines documentation + CI validation
-3. **Phase 3** (v1.2.0): Community persona collection campaign + official blog/documentation promotion
+1. **Phase 1** (alpha): Implement `evonest_import` tool + 3 domain packs (startup, security, data-science) with 3 personas each
+2. **Phase 2** (beta): Publish GitHub repository + contribution guidelines documentation + CI validation
+3. **Phase 3** (release): Community persona collection campaign + official blog/documentation promotion
 
 ### Competitive Advantages
 - **Copilot**: Locked into Microsoft ecosystem, no customization possible
@@ -107,6 +107,21 @@ noory-code/evonest-personas
 
 - Parallel analysis (run multiple personas concurrently)
 - Proposals list UX improvements (filter, sort, search)
+
+### To refine
+
+Found while testing for the next release; none of these stops Evonest from working.
+
+- **Try it with real agents before a release.** The tests use stand-ins for `claude -p` and
+  `codex exec`, and the prompt now goes in through stdin.
+- **Run Execute in a separate Git worktree or a sandbox**, so that editing the project during a run is
+  safe, and pass the agent only the environment variables it needs.
+- **Backlog items stay `pending`** after the improvement was made.
+- **`max_turns.observe` and `observe_deep` have no effect**: every run replaces them with a number
+  computed from the size of the project.
+- **`--all-personas` also runs disabled personas.**
+- **Back the numbers in the README with a measurement, or drop them**: 164 executed proposals,
+  0 regressions, the cost estimates, and the comparison table.
 
 ---
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from evonest.core.config import EvonestConfig
 from evonest.core.scout import (
     _make_finding_id,
@@ -364,3 +366,51 @@ def test_parse_scout_json_invalid_unicode() -> None:
 ```"""
     result = parse_scout_json(output)
     assert result is None or isinstance(result, dict)
+
+
+def test_apply_scout_results_ignores_placeholder_ids(tmp_project: Path) -> None:
+    """A model that copies the example's id must not have all but one finding dropped."""
+    state = ProjectState(tmp_project)
+    base = {"id": "auto-generated-or-leave-empty", "relevance_score": 8, "summary": "s"}
+    output = _scout_output({**base, "title": "A"}, {**base, "title": "B"})
+
+    assert apply_scout_results(state, output, EvonestConfig(), 5)["findings_injected"] == 2
+    assert (
+        apply_scout_results(state, output, EvonestConfig(), 15)["findings_skipped_duplicate"] == 2
+    )
+
+
+def test_apply_scout_results_id_reused_in_a_later_run(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    for cycle, title in ((5, "A"), (15, "B")):
+        output = _scout_output({"id": "finding-1", "title": title, "relevance_score": 8})
+        assert apply_scout_results(state, output, EvonestConfig(), cycle)["findings_injected"] == 1
+
+
+def test_apply_scout_results_reported_id_is_a_duplicate(tmp_project: Path) -> None:
+    """The prompt lists generated ids; a finding sent back with one is a repeat."""
+    state = ProjectState(tmp_project)
+    apply_scout_results(
+        state, _scout_output({"title": "A", "relevance_score": 8}), EvonestConfig(), 5
+    )
+    fid = state.read_scout()["findings"][0]["id"]
+    assert f"{fid}: A" in build_scout_prompt(state)
+
+    output = _scout_output({"id": fid, "title": "A, reworded", "relevance_score": 8})
+    assert apply_scout_results(state, output, EvonestConfig(), 15)["findings_injected"] == 0
+
+
+@pytest.mark.parametrize(
+    "score,injected", [("8", 1), ("8/10", 1), (7.5, 1), (None, 0), ("high", 0), ("3", 0)]
+)
+def test_apply_scout_results_score_types(tmp_project: Path, score: object, injected: int) -> None:
+    state = ProjectState(tmp_project)
+    output = _scout_output({"title": "A", "relevance_score": score, "summary": None})
+    assert apply_scout_results(state, output, EvonestConfig(), 5)["findings_injected"] == injected
+
+
+@pytest.mark.parametrize("findings", ["null", '["text"]', '"none"'])
+def test_apply_scout_results_malformed_findings(tmp_project: Path, findings: str) -> None:
+    state = ProjectState(tmp_project)
+    output = f'```json\n{{"findings": {findings}}}\n```'
+    assert apply_scout_results(state, output, EvonestConfig(), 5)["findings_found"] == 0
