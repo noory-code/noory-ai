@@ -62,7 +62,6 @@ def _run_claude(
     cmd = [
         "claude",
         "-p",
-        prompt,
         "--model",
         model,
         "--output-format",
@@ -76,7 +75,7 @@ def _run_claude(
         "--setting-sources",
         "user",
     ]
-    return _execute(cmd, backend="claude", cwd=cwd, retry=retry)
+    return _execute(cmd, prompt, backend="claude", cwd=cwd, retry=retry)
 
 
 def _run_codex(
@@ -109,9 +108,9 @@ def _run_codex(
         codex_model = os.environ.get(CODEX_MODEL_ENV, "").strip()
         if codex_model:
             cmd.extend(["--model", codex_model])
-        cmd.append(prompt)
+        cmd.append("-")  # read the prompt from stdin
 
-        result = _execute(cmd, backend="codex", cwd=cwd, retry=retry)
+        result = _execute(cmd, prompt, backend="codex", cwd=cwd, retry=retry)
         if output_path.is_file():
             output = output_path.read_text(encoding="utf-8").strip()
             if output:
@@ -125,17 +124,22 @@ def _run_codex(
 
 
 def _execute(
-    cmd: list[str], *, backend: str, cwd: str | None, retry: bool
+    cmd: list[str], prompt: str, *, backend: str, cwd: str | None, retry: bool
 ) -> AgentResult:
+    """Run the agent with the prompt on stdin.
+
+    A prompt carries project files and the previous phase's output. As an argument it is limited to
+    128 KiB on Linux and to 32,767 characters for the whole command line on Windows.
+    """
     logger.info("%s agent starting (cwd=%s)", backend, cwd)
     process_manager = ProcessManager(
         timeout=600.0, retry_on_rate_limit=True, rate_limit_wait=30.0, max_retries=3
     )
-    result = process_manager.run(cmd, cwd=cwd, _retry_attempt=0 if retry else 999)
-
-    max_turns_hit = backend == "claude" and result.output.startswith(
-        "Error: Reached max turns"
+    result = process_manager.run(
+        cmd, cwd=cwd, input_text=prompt, _retry_attempt=0 if retry else 999
     )
+
+    max_turns_hit = backend == "claude" and result.output.startswith("Error: Reached max turns")
     if max_turns_hit:
         logger.warning(
             "claude -p reached max turns limit after %.1fs: %s",

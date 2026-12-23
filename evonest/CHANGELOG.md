@@ -21,6 +21,18 @@ All notable changes to Evonest are documented here.
   tree. It is now an operating system lock, which the system also drops when a run dies: a crashed
   run whose PID went to another program used to block every later run until the lock file was
   deleted by hand, and on Windows the check itself sent Ctrl+C to the process with that PID.
+- A phase with a long prompt no longer stops the run with `Argument list too long`. The prompt went
+  to `claude -p` and `codex exec` as one argument, limited to 128 KiB on Linux and about 32,000
+  characters on Windows; both now read it from stdin. The log no longer repeats the whole prompt.
+- A phase that succeeded is no longer run again, up to three more times, because its stderr mentions
+  `429`, `rate limit`, or `overloaded`. `codex exec` writes its progress there, so reading a file
+  with "429" in it was enough, also for the phase that edits code. Only a failed run whose last
+  lines name a rate limit is repeated.
+- A phase that reaches the 10-minute limit no longer leaves the commands the agent started running
+  on the project. The whole process tree is stopped, not only `claude` or `codex`.
+- An agent CLI that is present but cannot start is reported as a failed phase. It raised an error
+  after the working tree had been stashed. On Windows, the `.cmd` files npm installs for `claude`
+  and `codex` are found.
 
 ## [1.2.1] — 2026-11-20
 
