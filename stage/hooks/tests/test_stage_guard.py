@@ -3198,10 +3198,35 @@ class StageGuardTest(unittest.TestCase):
                 f'for d in {above}/pro*; do echo x > "$d/a.md"; done',
                 f'for d in {above}/{{other,project}}; do echo x > "$d/a.md"; done',
                 f"cp a.md {above}/*/a.md",
+                f'D="{above}/$(basename "$PWD")"; echo x > "$D/a.md"',
+                'R=../$(basename "$PWD"); echo x > "$R/lib/a.md"',
+                'R=$PWD/../../x/project/lib; echo x > "$R/a.md"',
+                f'D={above}; echo x > "$D/$NAME/a.md"',
             ):
                 with self.subTest(command=command):
                     payload = {"tool_name": "Bash", "tool_input": {"command": command}}
                     self.assertIn("Scope boundary crossed: ", self.scope_message(root, payload))
+
+    def test_registration_gate_keeps_a_pattern_that_may_name_the_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            root.mkdir()
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            above = Path(tmp).as_posix()
+            for command, expected in (
+                ('for d in ../*; do echo x > "$d/a.py"; done', "deny"),
+                (f'D={above}/$(basename "$PWD"); rm -rf "$D/.stage"', "deny"),
+                (f'D={above}/$(basename "$PWD"); rm -rf "$D/build"', "deny"),
+                (f'D={above}/other; echo x > "$D/$NAME.py"', None),
+                (f'cd {above} && N=$(date +%s).txt && ls > "$N"', None),
+                (f"for f in lib/*.py; do cp $f {above}/out/$(basename $f); done", None),
+            ):
+                with self.subTest(command=command):
+                    payload = {
+                        "tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}
+                    }
+                    result = stage_guard.handle_event("pre-tool-use", payload)
+                    self.assertEqual(expected, decision(result) if result else None)
 
     @unittest.skipIf(os.name == "nt", "the Windows tokenizer splits a quote inside a word")
     def test_a_redirect_inside_a_value_before_a_command_is_reported(self):

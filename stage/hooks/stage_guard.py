@@ -678,16 +678,9 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
     if not path.is_absolute():
         # Relative targets name workspace paths, whatever the hook process's cwd is.
         path = workspace_root / path
-    fixed = _folder_before_a_pattern(path)
-    if fixed is not None:
-        # `../*/x` may name the project itself. Windows cannot resolve a path that holds a `*`.
-        if ".." in path.parts[len(fixed.parts) :]:
-            return False
-        try:
-            root, fixed = workspace_root.resolve(), fixed.resolve()
-        except (OSError, RuntimeError):
-            return False
-        return not is_relative_to(root, fixed) and not is_relative_to(fixed, root)
+    named = _pattern_names_project(path, workspace_root)
+    if named is not None:
+        return not named
     try:
         resolved = path.resolve()
     except (OSError, RuntimeError):
@@ -700,13 +693,58 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
         return False
 
 
-def _folder_before_a_pattern(path: Path) -> Path | None:
-    """The folder above the first part that holds a glob or a brace expansion, if one does."""
+# The parts of a path the hook cannot read: a glob, a brace expansion, a variable, a substitution.
+PATTERN_RE = re.compile(
+    r"\$\([^)]*\)|`[^`]*`|\$\{[^}]*\}|\$\w+|\{[^}]*\}|\[[^\]]*\]|[*?]|[$`{\[].*"
+)
 
-    for index, part in enumerate(path.parts):
-        if set(part) & set("*?[{"):
-            return Path(*path.parts[:index]) if index else Path(".")
-    return None
+
+def _pattern_names_project(path: Path, workspace_root: Path) -> bool | None:
+    """Whether a path that holds a pattern may name something in the project; None without one.
+
+    `../*/x` may, and so may `../$name/x`, because the pattern can stand for the project's folder.
+    `/tmp/x/*` may not. The path is never resolved as a whole: Windows cannot resolve a `*`.
+    """
+
+    first = next((i for i, part in enumerate(path.parts) if PATTERN_RE.search(part)), None)
+    if first is None:
+        return None
+    rest = path.parts[first:]
+    if ".." in rest or any(part.count("(") != part.count(")") for part in rest):
+        return True
+    try:
+        root, fixed = workspace_root.resolve(), Path(*path.parts[:first]).resolve()
+    except (OSError, RuntimeError):
+        return True
+    if not is_relative_to(root, fixed):
+        return is_relative_to(fixed, root)
+    below = root.parts[len(fixed.parts) :]
+    return len(rest) >= len(below) and all(
+        re.fullmatch(
+            ".*".join(re.escape(text) for text in PATTERN_RE.split(part)), name, re.IGNORECASE
+        )
+        for part, name in zip(rest, below)
+    )
+
+
+def _project_form(value: str, written: str, workspace_root: Path) -> str:
+    """A target that may name the project only through a pattern, as the command wrote it.
+
+    The registration gate judges the paths it is given, and `/home/*/a.py` is none of the
+    project's by its text; the operand `$d/a.py` it came from is.
+    """
+
+    path = Path(value)
+    if (
+        not path.is_absolute()
+        or not _pattern_names_project(path, workspace_root)
+        or any(is_relative_to(path, root) for root in (workspace_root, workspace_root.resolve()))
+        and ".." not in path.parts
+    ):
+        return value
+    parts = Path(written).parts
+    start = next((i for i, part in enumerate(parts) if part.startswith("$")), None)
+    return value if start is None else "/".join(parts[start:])
 
 
 def is_relative_to(path: Path, base: Path) -> bool:
@@ -1043,7 +1081,11 @@ def mutation_targets(
         start = shell_start_folder(payload, workspace_root)
         shell_write_targets, expansions = shell_mutation_targets(command, start)
         expanded_targets = list(
-            dict.fromkeys(value for path in shell_write_targets for value in expansions[path])
+            dict.fromkeys(
+                _project_form(value, path, workspace_root)
+                for path in shell_write_targets
+                for value in expansions[path]
+            )
         )
         for path in shell_write_targets:
             if path and path not in explicit_paths:

@@ -797,12 +797,8 @@ def _with_shell_folder(words: list[str]) -> list[str]:
     ]
 
 
-def _with_known_outputs(words: list[str]) -> list[str]:
-    """The words of a group with the substitutions whose output is known in kind read as that.
-
-    `$(mktemp)` gives a path in the temporary folder, and `$(date …)` or `$(basename …)` a name
-    without a folder. A substitution that the tokenizer split is joined first.
-    """
+def _with_whole_substitutions(words: list[str]) -> list[str]:
+    """The words with each `$(…)` that the tokenizer split joined again."""
 
     result: list[str] = []
     index = 0
@@ -812,15 +808,26 @@ def _with_known_outputs(words: list[str]) -> list[str]:
             while word.count("(") > word.count(")") and index + taken < len(words):
                 word = f"{word} {words[index + taken]}"
                 taken += 1
-            read = NAME_OUTPUT_RE.sub(lambda m: f"{UNREAD_NAME}{m.group(1)}", word)
-            if ".." not in read:
-                read = MKTEMP_RE.sub(lambda _m: f"{tempfile.gettempdir()}/mktemp", read)
-            if read == word:
-                word, taken = words[index], 1
-            else:
-                word = read
+            if word.count("(") > word.count(")"):
+                word, taken = words[index], 1  # it ends in another group
         result.append(word)
         index += taken
+    return result
+
+
+def _with_known_outputs(words: list[str]) -> list[str]:
+    """The words of a group with the substitutions whose output is known in kind read as that.
+
+    `$(mktemp)` gives a path in the temporary folder, and `$(date …)` or `$(basename …)` a name
+    without a folder.
+    """
+
+    result: list[str] = []
+    for word in _with_whole_substitutions(words):
+        read = NAME_OUTPUT_RE.sub(lambda m: f"{UNREAD_NAME}{m.group(1)}", word)
+        if ".." not in read:
+            read = MKTEMP_RE.sub(lambda _m: f"{tempfile.gettempdir()}/mktemp", read)
+        result.append(read)
     return result
 
 
@@ -1471,7 +1478,7 @@ def _write_targets(command: str, workspace_root: Path) -> _TargetList:
     for (anchors, name, raw_group), values in zip(groups, timeline):
         for target in _output_redirect_targets(raw_group):
             targets.add(target, anchors, values)
-        name, raw_group = _inner_command(name, raw_group)
+        name, raw_group = _inner_command(name, _with_whole_substitutions(raw_group))
         positional = [_restore_sentinels(t) for t in _strip_redirections(list(raw_group[1:]))]
         operands = _positional_operands(positional)
         if name in {"cp", "mv"} and len(operands) >= 2:

@@ -115,8 +115,9 @@ and is left out only when all of them land outside the workspace:
   `&&` chain.
 - With a loop, a condition, a function, a group, a substitution, or a job in the background, the
   order of the text is not the order things run in, so every value the command assigns anywhere
-  counts. A loop variable takes the listed words, and a pattern such as `../*` counts as a project
-  path when the project lies under the folder before the pattern.
+  counts. A loop variable takes the listed words.
+- A part of the path that the hook cannot read, such as `*`, `{a,b}`, or a second variable, may
+  stand for any name: `../*/a.md` counts as a project path, and `/tmp/x/*` does not.
 - A command with a comment is read twice, with the comment's words and without them, and the
   targets of both readings count. The `.stage` delete gate judges both readings too.
 - `NAME=value command` sets the variable for that command's environment alone and does not count.
