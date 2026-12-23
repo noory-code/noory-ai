@@ -44,9 +44,7 @@ decision_refs: DE-00000122
 
 ## Next action
 
-2026-12-22 사용자가 Stage 를 매듭짓자고 해서("스테이지 그럼 매듭짓자") 지금 만들지 않고 계획 카드로 남긴다. 목적과 성공 기준은 사용자의 말이 아니라 아래 기록에서 이 세션이 옮겨 적었다. 시작하기 전에 사용자에게 확인한다.
-
-- 두 세션이 함께 일하며 결정을 적게 되면 꺼낸다. 그 전에 부딪히면 `git checkout --ours .stage/decisions/index.md` 뒤에 `python3 stage/scripts/refresh_decision_index.py --project-root .` 를 실행하면 두 결정이 모두 실린다. 충돌 표시를 둔 채 다시 만들면 표시가 남는다.
+닫기 리뷰를 받고, 사용자가 바뀐 경로와 기준별 판정을 확인한 뒤에 닫는다(DE-00000087: 이 카드는 `stage/operations/` 와 `.stage/operations/` 를 고쳤다).
 
 ## Related truth
 
@@ -58,4 +56,18 @@ decision_refs: DE-00000122
 
 ## Progress
 
+- 2026-12-23 사용자가 남은 일을 다 하라고 해서("다 해라 할 수 있는 건 다해라", "싹다 해라", "할 수 있는거 병렬로 다 처리해뿌라") 꺼냈다. 사용자는 이 카드를 지목하지 않았다. 메인 채팅이 남은 일로 이 카드를 골랐고, 목적과 성공 기준은 여전히 사용자의 말이 아니다.
+- 먼저 문제가 지금도 있는지 봤다. 실제 머지 `b144f5f3` 의 두 부모를 다시 합치면 지금도 `.stage/decisions/index.md` 에서 충돌한다. 충돌 표시를 둔 채 `refresh_decision_index.py` 를 실행하면 표시가 표 아래에 남고 감사는 오류를 내지 않았다.
+- 고치는 방법은 DE-00000122 로 정했다. 사용자가 고른 것이 아니라 이 세션이 골랐다. DE-00000091 의 글자(파일을 없앤다)와 다르다.
+- 카드의 scope 밖을 고쳤다: `stage/scripts/init_stage.py`(다른 프로젝트의 `.gitattributes`), `stage/scripts/close_pm_card.py`(기준 브랜치를 합치고 바로 push 하는 길), `stage/skills/stage-drive/SKILL.md`, `stage/operations/artifacts.md`, `stage/CHANGELOG.md`, 시험 파일 셋.
+- 문서만 받은 서브에이전트가 "Merge a pull request" 를 처음 따라 했을 때(`a016347f`) 손으로 고친 줄 없이 끝났고, 헷갈린 곳 둘을 알려 줬다: 목록 충돌 항목과 일반 충돌 항목 가운데 어느 것을 따르는지, 명령의 둘째 출력 줄이 바뀌었다고 하면 무엇을 커밋하는지. 그 둘을 고친 것이 `5a2583dd` 이고, 아래 확인은 그 커밋에서 새 서브에이전트 둘이 다시 했다.
+- 두 번째 확인에서 서브에이전트가 알린 것 가운데 고치지 않은 것: "writes the table again with the conflict markers inside it" 가 표시가 남는다는 뜻으로도 읽힌다. 실제로는 표시가 0줄 남았다.
+- Follow-up candidates: registered 0, discarded 0
+
 ## Verification
+
+- 환경은 `cloud` 다. 이 컨테이너에는 agy 도 Codex 도 없고 `claude` CLI 도 로그인되어 있지 않다(2026-12-23 에 실행해 확인).
+- 2026-12-23 이 컨테이너에서 `5a2583dd` 로 실행: `python3 -m unittest discover -s stage/hooks/tests -q` 506 tests OK, `python3 -m unittest discover -s stage/scripts/tests -q` 는 `a016347f` 에서 1142 tests OK(그 뒤 바뀐 것은 `stage/operations/cloud-execution.md` 한 파일이고 그 문서를 읽는 `test_orchestra_skill.py` 는 다시 통과), `python3 stage/scripts/audit_stage.py --project-root .` errors=0.
+- 새 시험이 고치기 전에는 실패하는지 봤다: `.gitattributes` 와 `refresh_decision_index.py` 를 되돌리면 `test_decision_index_merge.py` 7개 중 4개가 실패하고, `close_pm_card.py` 의 다시 만들기 호출을 빼면 `test_close_pm_card.py` 의 새 시험이 실패한다.
+- Checked 2026-12-23 on 클라우드 세션 컨테이너(Linux, git 2.43, Python 3.13, 이 저장소를 복제한 임시 저장소 `/tmp/w474-proc2`) at 5a2583dd: 1 — held; 세션 a 와 b 가 실제 `register_work.py` 와 `stage_record_ids.py` 로 카드와 결정 기록(DE-00000123, DE-00000124)을 하나씩 더하고 `refresh_decision_index.py` 를 실행해 올린 뒤, a 를 머지 버튼처럼(text 병합) main 에 합치고, 문서 `stage/operations/cloud-execution.md` 의 "Merge a pull request" 만 받은 서브에이전트가 b 에서 `git fetch origin`, `git merge origin/main`, `python3 stage/scripts/refresh_decision_index.py --project-root .`, `git status --short`, 커밋, `git push origin b` 를 실행 — 머지는 멈추지 않았고, union 이 남긴 순서(124, 123)를 명령이 고쳐 커밋 하나(`0cf3152f`)가 생겼고, 손으로 고친 줄은 없고, 목록에 두 결정이 모두 있고, `audit_stage.py` 가 errors=0 이고, 그 뒤 text 병합으로 b 를 main 에 합치는 것도 멈추지 않았다
+- Checked 2026-12-23 on 클라우드 세션 컨테이너(Linux, git 2.43, Python 3.13, 같은 임시 저장소에서 `.git/info/attributes` 로 목록의 union 을 끈 체크아웃 c) at 5a2583dd: 1 — held; 세션 c 가 결정 기록 DE-00000125 를 더한 뒤, 같은 문서 절만 받은 다른 서브에이전트가 c 에서 `git merge origin/main`(목록에서 충돌로 멈춤), `python3 stage/scripts/refresh_decision_index.py --project-root .`, `git add .stage/decisions/index.md`, `git commit --no-edit`, `git push origin c` 를 실행 — 명령 뒤 충돌 표시가 0줄이고, 손으로 고친 줄은 없고, 목록에 두 결정(123, 125)이 모두 있고, `audit_stage.py` 가 errors=0 이다
