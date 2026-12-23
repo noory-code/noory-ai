@@ -14,6 +14,10 @@
   latest kuzu release on PyPI, ships no Python 3.14 wheel for Windows or macOS, so uv on a machine
   with only Python 3.14 tried to build kuzu from source and failed; uv now selects or downloads
   Python 3.13 and installs the wheel.
+- Fix removing or adding one source: `rag_diff_files(source_path=...)` listed every indexed file of
+  all other sources as `removed`, so `/rag:rag-remove-source` deleted the rest of the index and left
+  the source it was asked to remove. `removed` now holds only files under that source, and the skill
+  counts files from the manifest and deletes only those no remaining source covers.
 
 All notable changes to this plugin are documented here.
 

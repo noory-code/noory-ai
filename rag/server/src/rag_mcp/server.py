@@ -173,7 +173,9 @@ def tool_diff_files(source_path: str | None = None) -> dict[str, Any]:
         sources = [s for s in sources if s.path == source_path]
         if not sources:
             return _err(f"source not found in settings: {source_path}")
-    diff = container.indexer.diff(sources)
+        diff = container.indexer.diff_sources(sources, list(container.settings.sources))
+    else:
+        diff = container.indexer.diff(sources)
     resp: dict[str, Any] = {"ok": True, **diff.to_dict()}
     if container.manifest.corrupt_detected:
         resp["warning"] = _CORRUPT_MANIFEST_WARNING

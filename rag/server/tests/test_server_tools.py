@@ -271,3 +271,24 @@ def test_untouched_settings_keep_container_cached(project: Path) -> None:
     c1 = srv._State.get()
     c2 = srv._State.get()
     assert c1 is c2
+
+
+# ------------------------------------------------ partial diff of one source
+
+
+def test_diff_of_one_source_does_not_report_other_sources_as_removed(project: Path) -> None:
+    payload = _settings_payload()
+    payload["sources"] = [{"path": "docs/"}, {"path": "docs/api/"}, {"path": "notes/"}]
+    r = srv.tool_set_settings(payload)
+    assert r["ok"], r
+    for rel in ("docs/api/a.md", "notes/b.md"):
+        (project / rel).parent.mkdir(parents=True, exist_ok=True)
+        (project / rel).write_text("text", encoding="utf-8")
+    manifest = project / ".noory" / "rag" / "manifest.json"
+    indexed = ("docs/api/a.md", "docs/gone.md", "docs-old/c.md", "notes/b.md")
+    manifest.write_text(json.dumps({"hashes": {p: "h" for p in indexed}}), encoding="utf-8")
+
+    r = srv.tool_diff_files(source_path="docs/")
+    assert r["ok"] is True, r
+    assert r["changed"] == ["docs/api/a.md"]
+    assert r["removed"] == ["docs/gone.md"]
