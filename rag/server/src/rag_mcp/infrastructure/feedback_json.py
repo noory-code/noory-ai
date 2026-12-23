@@ -2,7 +2,7 @@
 
 Feedback is the signal that lets the index self-improve: a good/bad verdict on
 a search result, recorded against the (query, rel_path) that produced it. Kept
-separate from `settings.json` — personal, gitignored by default, never shared
+separate from `settings.json` — personal, left out of exports, never shared
 (like `probes.json`).
 
 JSON schema:
@@ -61,12 +61,12 @@ def load(feedback_file: Path) -> list[dict[str, Any]]:
         return []
     try:
         raw = json.loads(feedback_file.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        raise FeedbackError(f"invalid JSON in {feedback_file}: {e}") from e
+    except (OSError, ValueError) as e:
+        raise FeedbackError(f"cannot read {feedback_file}: {e}") from e
     try:
         parsed = _FeedbackFile.model_validate(raw)
     except ValidationError as e:
-        raise FeedbackError(f"feedback schema invalid: {e}") from e
+        raise FeedbackError(f"feedback schema invalid in {feedback_file}: {e}") from e
     return [e.model_dump() for e in parsed.feedback]
 
 

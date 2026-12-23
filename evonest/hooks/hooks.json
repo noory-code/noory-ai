@@ -3,7 +3,7 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "evonest_improve",
+        "matcher": "mcp__.*__evonest_improve$",
         "hooks": [
           {
             "type": "command",

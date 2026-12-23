@@ -48,7 +48,7 @@ skills/flutter-example/
 
 **Fields:**
 - `name`: skill name in kebab-case, the same as its directory
-- `description`: one line, 50 characters or fewer
+- `description`: one line, 70 characters or fewer
 - `metadata.version`: version of the skill itself, not of the package (for example "1.1.0")
 - `metadata.category`: `flutter-lib` for a package, `flutter-firebase` for a Firebase package,
   `flutter-tool` for a command-line tool, `flutter-test` for testing
@@ -137,6 +137,12 @@ Add the skill to the tables in [README.md](README.md) and [skills/help/SKILL.md]
 and to `PACKAGE_MAP` in [scripts/check-skill-versions.py](scripts/check-skill-versions.py) if it covers a
 package on pub.dev.
 
+Then raise the number of guides, now 32, and of skills, now 34, everywhere they are written:
+
+- `README.md`, `METRICS.md`, `CONTRIBUTING.md` and `skills/help/SKILL.md` (its `description` too)
+- the `description` in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`
+- in the repository root, `README.md` and `.claude-plugin/marketplace.json`
+
 ## Writing guidelines
 
 ### 1. Code samples
@@ -156,8 +162,9 @@ package on pub.dev.
 
 ### 4. Metadata
 - Put relevant keywords in `triggers`
-- Keep `description` to 50 characters or fewer
-- Leave `version` at "1.1.0"
+- Keep `description` to 70 characters or fewer
+- Leave `version` as the generator writes it. Later changes to a skill are recorded in
+  [CHANGELOG.md](CHANGELOG.md), not in its version
 
 ## Improving an existing skill
 
@@ -172,10 +179,13 @@ package on pub.dev.
 After adding or changing a skill:
 1. Check the syntax of SKILL.md
 2. Check that the code samples work
-3. Run the tests from the repository root, which also check that links to local files resolve:
+3. Run both sets of tests from the repository root. The first also checks that links to local files
+   resolve; the second also checks the number of guides in the manifests, the marketplace and the root
+   `README.md`:
 
    ```bash
    python3 -m unittest discover -s flutter-cask/tests -q
+   python3 -m unittest discover -s tests -q
    ```
 
 4. Add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md)

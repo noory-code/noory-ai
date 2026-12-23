@@ -7,6 +7,7 @@ You are helping initialize a new Evonest project. Your task is to read the proje
    - `pyproject.toml` — name, description, version, dependencies, tool config (mypy, ruff, pytest)
    - `package.json` — name, description, version, dependencies, scripts
    - `Cargo.toml` — name, description, dependencies
+   - The manifest of any other language: `go.mod`, `pom.xml`, `build.gradle`, `Gemfile`, `composer.json`, `*.csproj`, `pubspec.yaml`, `Package.swift`, `CMakeLists.txt`
    - `CONTRIBUTING.md` — development principles, scope, non-goals
    - `CHANGELOG.md` or `CHANGELOG` — latest version, what shipped
    - `ROADMAP.md` — current focus, upcoming work
@@ -32,7 +33,7 @@ The template below is shown inside code fences for formatting only. Your output 
 
 ## Mission
 <!-- What does this project do? One sentence. -->
-[Fill from README description or pyproject.toml/package.json description field]
+[Fill from README description or the description field of the package manifest]
 
 ## Core Values
 <!-- 3-5 principles that guide every development decision. -->
@@ -46,8 +47,8 @@ The template below is shown inside code fences for formatting only. Your output 
 
 ## Quality Standards
 <!-- Hard requirements that must hold at all times. -->
-- [Fill from Makefile test target, pyproject.toml [tool.pytest], CI workflow test step]
-- [Fill from pyproject.toml [tool.mypy] or [tool.ruff]]
+- [Fill from the test command: Makefile target, package manifest script, or CI workflow step]
+- [Fill from the linter, formatter, or type checker the project configures]
 
 ## Product Direction (optional)
 <!-- Where is this heading? What trade-offs matter? -->
@@ -55,7 +56,7 @@ The template below is shown inside code fences for formatting only. Your output 
 
 ## Ecosystem (optional)
 <!-- Tech stack and key dependencies. -->
-[Fill from pyproject.toml dependencies, package.json dependencies, or README requirements]
+[Fill from the dependencies in the package manifest, or README requirements]
 
 Key dependencies:
 [List key dependencies with their roles]

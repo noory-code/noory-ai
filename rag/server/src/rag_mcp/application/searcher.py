@@ -17,6 +17,9 @@ class SearchResult:
 
 
 BOOST_FACTOR = 0.05
+# With feedback, this many times k passages are ranked, so that a liked file
+# just below the top k can still move into it.
+FEEDBACK_POOL = 3
 
 
 def apply_feedback_boost(
@@ -46,11 +49,11 @@ class Searcher:
 
     def search(self, query: str, k: int = 8, expand_depth: int = 2) -> SearchResult:
         q_vec = self.embedder.encode_query(query)
-        hits = self.vector.search(q_vec, k=k)
+        boosts = self.feedback_boosts() if self.feedback_boosts is not None else {}
+        hits = self.vector.search(q_vec, k=k * FEEDBACK_POOL if boosts else k)
         if not hits:
             return SearchResult(chunks=[], entities=[], subgraph=Subgraph())
-        if self.feedback_boosts is not None:
-            hits = apply_feedback_boost(hits, self.feedback_boosts())
+        hits = apply_feedback_boost(hits, boosts)[:k]
 
         chunk_graph_ids = [str(h.chunk_id) for h in hits]
         entities = self.graph.entities_mentioned_by_chunks(chunk_graph_ids)

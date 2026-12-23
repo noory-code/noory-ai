@@ -13,6 +13,11 @@
   input error, and it did not say to run from the repository root. The evals section said every
   Korean case checks every shape and every case runs three times; it now lists what each case
   checks and that a run starts 26 sessions.
+- Evals: the graders failed correct Korean such as "팀의 주의 사항", "편의 시설의 위치", and "사실기반으로",
+  and passed "검토를 진행 중입니다", "작업을 진행됩니다", and the same shape split over two lines. They now
+  accept the first group and catch the second.
+- README: it said how to turn the style off but not how to turn it on again, and its test command fails
+  in the installed copy. It gives the `enable` command and says to run the tests in a clone.
 
 ## 0.8.0 — 2026-11-16
 

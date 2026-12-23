@@ -8,6 +8,7 @@ returns clear errors instead of crashing at startup.
 from __future__ import annotations
 
 import tarfile
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -115,10 +116,26 @@ def _bounds_err(name: str, value: int, lo: int, hi: int) -> dict[str, Any] | Non
     return _err(f"{name} out of range [{lo}, {hi}]: {value}")
 
 
+def _missing_field_err(e: KeyError, expected: str) -> dict[str, Any]:
+    return _err(f"missing field {e}; expected {expected}")
+
+
 _CORRUPT_MANIFEST_WARNING = (
     "manifest.json was corrupt and has been ignored — all files are treated "
     "as new (full reindex)"
 )
+
+
+def _feedback_warning(paths: RagPaths) -> dict[str, str]:
+    """A ``warning`` entry for search responses when the votes cannot be read."""
+    try:
+        feedback_io.load(paths.feedback_file)
+    except feedback_io.FeedbackError as e:
+        return {
+            "warning": f"feedback was ignored: {e}. Repair this file, or rename it to start "
+            "without votes."
+        }
+    return {}
 
 
 # ---------------------------------------------------------------- Tool impls
@@ -211,6 +228,10 @@ def tool_diff_files(source_path: str | None = None) -> dict[str, Any]:
             "skipped links that lead outside the project: "
             + ", ".join(container.sources.skipped_links)
         )
+    if container.indexer.unreadable:
+        warnings.append(
+            "skipped files that cannot be read: " + ", ".join(container.indexer.unreadable)
+        )
     if warnings:
         resp["warning"] = "; ".join(warnings)
     return resp
@@ -233,29 +254,44 @@ def tool_upsert_chunks(
     relations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     container = _State.get()
-    chunk_models = [
-        ChunkData(text=str(c["text"]), meta=dict(c.get("meta") or {})) for c in chunks
-    ]
-    entity_models = [
-        EntityData(
-            id=str(e["id"]),
-            name=str(e.get("name", e["id"])),
-            type=str(e.get("type", "concept")),
-            chunk_indices=list(e.get("chunk_indices") or []),
+    file_abs = container.paths.project_root / file
+    try:
+        rel_path = container.sources.rel_to_project(file_abs)
+    except ValueError:
+        rel_path = None  # outside the project
+    if rel_path is None or not file_abs.is_file():
+        # Stored anyway, it would be cited in answers and no diff would list it.
+        return _err(f"no such file in the project: {file}. Use the path from rag_diff_files")
+    try:
+        chunk_models = [
+            ChunkData(text=str(c["text"]), meta=dict(c.get("meta") or {})) for c in chunks
+        ]
+        entity_models = [
+            EntityData(
+                id=str(e["id"]),
+                name=str(e.get("name", e["id"])),
+                type=str(e.get("type", "concept")),
+                chunk_indices=list(e.get("chunk_indices") or []),
+            )
+            for e in (entities or [])
+        ]
+        relation_models = [
+            RelationData(
+                src_id=str(r["src_id"]),
+                dst_id=str(r["dst_id"]),
+                type=str(r.get("type", "RELATED_TO")),
+                weight=float(r.get("weight", 1.0)),
+            )
+            for r in (relations or [])
+        ]
+    except KeyError as e:
+        return _missing_field_err(
+            e,
+            "chunks=[{text, meta}], entities=[{id, name, type, chunk_indices}], "
+            "relations=[{src_id, dst_id, type, weight}]",
         )
-        for e in (entities or [])
-    ]
-    relation_models = [
-        RelationData(
-            src_id=str(r["src_id"]),
-            dst_id=str(r["dst_id"]),
-            type=str(r.get("type", "RELATED_TO")),
-            weight=float(r.get("weight", 1.0)),
-        )
-        for r in (relations or [])
-    ]
     result = container.indexer.upsert_file(
-        file, chunk_models, entity_models, relation_models
+        rel_path, chunk_models, entity_models, relation_models
     )
     resp: dict[str, Any] = {
         "ok": True,
@@ -264,13 +300,11 @@ def tool_upsert_chunks(
     }
 
     # Update manifest for this file (incremental).
-    file_abs = (container.paths.project_root / file).resolve()
-    if file_abs.exists():
-        hashes = container.manifest.load()
-        if container.manifest.corrupt_detected:
-            resp["warning"] = _CORRUPT_MANIFEST_WARNING
-        hashes[file] = container.sources.hash_file(file_abs)
-        container.manifest.save(hashes)
+    hashes = container.manifest.load()
+    if container.manifest.corrupt_detected:
+        resp["warning"] = _CORRUPT_MANIFEST_WARNING
+    hashes[rel_path] = container.sources.hash_file(file_abs)
+    container.manifest.save(hashes)
 
     return resp
 
@@ -364,6 +398,7 @@ def tool_search(query: str, k: int = 8, expand_depth: int | None = None) -> dict
                 for s, d, t, w in result.subgraph.edges
             ],
         },
+        **_feedback_warning(container.paths),
     }
 
 
@@ -475,18 +510,23 @@ def tool_rebalance_commit(
     summaries: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     container = _State.get()
-    merge_decisions = [
-        MergeDecision(keep_id=str(m["keep_id"]), drop_id=str(m["drop_id"]))
-        for m in (merges or [])
-    ]
-    summary_decisions = [
-        SummaryDecision(
-            community_id=int(s["community_id"]),
-            summary=str(s.get("summary", "")),
-            member_summary=dict(s.get("member_summary") or {}),
+    try:
+        merge_decisions = [
+            MergeDecision(keep_id=str(m["keep_id"]), drop_id=str(m["drop_id"]))
+            for m in (merges or [])
+        ]
+        summary_decisions = [
+            SummaryDecision(
+                community_id=int(s["community_id"]),
+                summary=str(s.get("summary", "")),
+                member_summary=dict(s.get("member_summary") or {}),
+            )
+            for s in (summaries or [])
+        ]
+    except KeyError as e:
+        return _missing_field_err(
+            e, "merges=[{keep_id, drop_id}], summaries=[{community_id, summary}]"
         )
-        for s in (summaries or [])
-    ]
     result = container.rebalancer.commit(merge_decisions, summary_decisions)
     return {
         "ok": True,
@@ -539,7 +579,8 @@ def tool_export(out_path: str) -> dict[str, Any]:
     # after close would silently reopen the connections close just flushed.
     stats = tool_stats()
     container.close()  # flush DB handles
-    out = Path(out_path).expanduser().resolve()
+    # Joined with the project: on Claude Code the server runs in the plugin's folder.
+    out = (container.paths.project_root / Path(out_path).expanduser()).resolve()
     header = snap.export_snapshot(
         container.paths.state_dir,
         out,
@@ -566,7 +607,7 @@ def tool_import(in_path: str, mode: str = "replace") -> dict[str, Any]:
     assert paths is not None
     if mode not in {"replace", "merge"}:
         return _err(f"unsupported import mode: {mode}")
-    src = Path(in_path).expanduser().resolve()
+    src = (paths.project_root / Path(in_path).expanduser()).resolve()
     try:
         # Read snapshot header first to check compat against current settings (if any).
         if paths.settings_file.exists():
@@ -767,7 +808,13 @@ def tool_evaluate(
             }
         )
 
-    return {"ok": True, "k": int(k), "expand_depth": int(depth), "results": results}
+    return {
+        "ok": True,
+        "k": int(k),
+        "expand_depth": int(depth),
+        "results": results,
+        **_feedback_warning(container.paths),
+    }
 
 
 REGISTRY.add(
@@ -788,7 +835,7 @@ REGISTRY.add(
 # --------------------------------------------------------------- Feedback API
 #
 # Feedback is the self-improvement signal: a good/bad verdict on a search
-# result, stored in `.noory/rag/feedback.json` (personal, gitignored). The
+# result, stored in `.noory/rag/feedback.json` (personal, never exported). The
 # searcher re-ranks by per-rel_path net verdict (see application.searcher).
 
 
@@ -799,7 +846,8 @@ def tool_record_feedback(query: str, rel_path: str, verdict: str) -> dict[str, A
         return err
     assert paths is not None
     try:
-        entry = feedback_io.append(paths.feedback_file, query, rel_path, verdict)
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        entry = feedback_io.append(paths.feedback_file, query, rel_path, verdict, ts=now)
     except feedback_io.FeedbackError as e:
         return _err(f"invalid feedback: {e}")
     return {"ok": True, "recorded": entry}
@@ -880,7 +928,12 @@ def build_fastmcp() -> FastMCP:
         entities: list[dict[str, Any]] | None = None,
         relations: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Upsert pre-chunked text + extracted entities/relations for one file."""
+        """Upsert pre-chunked text + extracted entities/relations for one file.
+
+        file: the path as rag_diff_files gave it.
+        chunks: [{text, meta}], meta optional.
+        entities: [{id, name, type, chunk_indices}].
+        relations: [{src_id, dst_id, type, weight}], where the ids are entity ids."""
         return tool_upsert_chunks(file, chunks, entities, relations)
 
     @app.tool()
@@ -917,7 +970,9 @@ def build_fastmcp() -> FastMCP:
         merges: list[dict[str, Any]] | None = None,
         summaries: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Apply rebalance judgments back to the graph."""
+        """Apply rebalance judgments back to the graph.
+
+        merges: [{keep_id, drop_id}]. summaries: [{community_id, summary}]."""
         return tool_rebalance_commit(merges, summaries)
 
     @app.tool()

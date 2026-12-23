@@ -37,12 +37,12 @@ Ask the user for the new seed color hex value. Example: `#6750A4`
 Use `<plugin-root>/pencil/md3calc/hct_palette.py` to calculate the palette.
 
 ```bash
-cd <plugin-root>/pencil/md3calc
-python3 hct_palette.py "<seed_hex>"
+python3 "<plugin-root>/pencil/md3calc/hct_palette.py" "<seed_hex>"
 ```
 
 > Keep the quotes. Without them the shell reads `#6750A4` as a comment, and the script silently
 > calculates its built-in default `#E91E63` instead. Check that `seedColor` in the output is the seed.
+> If the script prints `Error: not a #RRGGBB color`, ask the user for the seed again.
 
 Output format:
 ```json
@@ -53,7 +53,7 @@ Output format:
     "primary": { "0": "#000000", "10": "...", "20": "...", "30": "...", "40": "...", "50": "...", "60": "...", "70": "...", "80": "...", "90": "...", "95": "...", "99": "...", "100": "#FFFFFF" },
     "secondary": { ... },
     "tertiary": { ... },
-    "neutral": { ... },
+    "neutral": { "0": "#000000", "4": "...", "6": "...", "10": "...", "12": "...", "17": "...", "20": "...", "22": "...", "24": "...", "30": "...", "40": "...", "50": "...", "60": "...", "70": "...", "80": "...", "87": "...", "90": "...", "92": "...", "94": "...", "95": "...", "96": "...", "98": "...", "99": "...", "100": "#FFFFFF" },
     "neutralVariant": { ... },
     "error": { "0": "#000000", "10": "#410002", "20": "#690005", "30": "#93000A", "40": "#BA1A1A", "50": "#DE3730", "60": "#FF5449", "70": "#FF897D", "80": "#FFB4AB", "90": "#FFDAD6", "95": "#FFEDEA", "99": "#FFFBFF", "100": "#FFFFFF" }
   }
@@ -86,13 +86,19 @@ Update the following variables using `mcp__pencil__set_variables`.
 | `primary/100` | `Semantic Colors Palette/Default` | #FFFFFF |
 | `secondary/0` ~ `secondary/100` | `Semantic Colors Palette/Default` | secondary[*] |
 | `tertiary/0` ~ `tertiary/100` | `Semantic Colors Palette/Default` | tertiary[*] |
-| `neutral/0` ~ `neutral/100` | `Semantic Colors Palette/Default` | neutral[*] |
+| `neutral/0` ~ `neutral/100`, the 13 tones that `primary` has | `Semantic Colors Palette/Default` | neutral[*] |
+| `neutral/4`, `neutral/6`, `neutral/12`, `neutral/17`, `neutral/22`, `neutral/24` | `Material Color Palette/Default` | neutral[*] |
+| `neutral/87`, `neutral/92`, `neutral/94`, `neutral/96`, `neutral/98` | `Material Color Palette/Default` | neutral[*] |
 | `neutralVariant/0` ~ `neutralVariant/100` | `Semantic Colors Palette/Default` | neutralVariant[*] |
 | `error/0` ~ `error/100` | `Semantic Colors Palette/Default` | M3 standard error values |
 
+> The last 11 `neutral` tones color the surface container roles. The library defines them under
+> `Material Color Palette/Default` only. If you skip them, those roles keep the color of the old seed.
+
 ### Step 4 -- Update Material Color Scheme
 
-Map M3 Color Scheme tokens based on palette values according to the rules below.
+Map M3 Color Scheme tokens based on palette values according to the rules below. Write each value as a
+reference to the palette variable, for example `$primary/40` for primary/40, never as a hex color.
 
 **Light theme:**
 
@@ -129,12 +135,12 @@ Map M3 Color Scheme tokens based on palette values according to the rules below.
 | `surface` | neutral/99 |
 | `onSurface` | neutral/10 |
 | `onSurfaceVariant` | neutralVariant/30 |
-| `surfaceDim` | neutral/87 -- approximated to neutral/90 |
-| `surfaceBright` | neutral/98 -- approximated to neutral/99 |
+| `surfaceDim` | neutral/87 |
+| `surfaceBright` | neutral/98 |
 | `surfaceContainerLowest` | neutral/100 |
-| `surfaceContainerLow` | neutral/96 -- approximated to neutral/95 |
-| `surfaceContainer` | neutral/94 -- approximated to neutral/95 |
-| `surfaceContainerHigh` | neutral/92 -- approximated to neutral/90 |
+| `surfaceContainerLow` | neutral/96 |
+| `surfaceContainer` | neutral/94 |
+| `surfaceContainerHigh` | neutral/92 |
 | `surfaceContainerHighest` | neutral/90 |
 | `outline` | neutralVariant/50 |
 | `outlineVariant` | neutralVariant/80 |
@@ -180,13 +186,13 @@ Map M3 Color Scheme tokens based on palette values according to the rules below.
 | `surface` | neutral/10 |
 | `onSurface` | neutral/90 |
 | `onSurfaceVariant` | neutralVariant/80 |
-| `surfaceDim` | neutral/6 -- approximated to neutral/10 |
-| `surfaceBright` | neutral/24 -- approximated to neutral/20 |
-| `surfaceContainerLowest` | neutral/4 -- approximated to neutral/0 |
+| `surfaceDim` | neutral/6 |
+| `surfaceBright` | neutral/24 |
+| `surfaceContainerLowest` | neutral/4 |
 | `surfaceContainerLow` | neutral/10 |
-| `surfaceContainer` | neutral/12 -- approximated to neutral/10 |
-| `surfaceContainerHigh` | neutral/17 -- approximated to neutral/20 |
-| `surfaceContainerHighest` | neutral/22 -- approximated to neutral/20 |
+| `surfaceContainer` | neutral/12 |
+| `surfaceContainerHigh` | neutral/17 |
+| `surfaceContainerHighest` | neutral/22 |
 | `outline` | neutralVariant/60 |
 | `outlineVariant` | neutralVariant/30 |
 | `inverseSurface` | neutral/90 |
@@ -196,8 +202,8 @@ Map M3 Color Scheme tokens based on palette values according to the rules below.
 | `scrim` | neutral/0 |
 | `surfaceTint` | primary/80 |
 
-> The light-mc, dark-mc, light-hc, and dark-hc themes are medium/high contrast variants.
-> This skill only updates light/dark. If mc/hc is needed, inform the user.
+> The light-mc, dark-mc, light-hc, and dark-hc themes are medium/high contrast variants. Leave them as
+> they are: their values are references too, so they follow the palette updated in Step 3.
 
 ### Step 5 -- Regenerate Dart Code
 
@@ -206,9 +212,9 @@ The `.pen` file is the SSOT for colors, so Dart code must be generated based on 
 
 ```
 1. Run mcp__pencil__get_variables() -- save results to a temp file via tempfile.gettempdir()
-2. python3 <plugin-root>/pencil/md3calc/gen_dart.py \
-     --from-json <temp_dir>/pen_vars.json \
-     --out <flutter_lib_path> \
+2. python3 "<plugin-root>/pencil/md3calc/gen_dart.py" \
+     --from-json "<temp_dir>/pen_vars.json" \
+     --out "<flutter_lib_path>" \
      --barrel <appname>_ui
 ```
 
@@ -222,6 +228,8 @@ Generated files:
 
 > If `flutter_lib_path` is provided via context, use it as-is. Otherwise, ask the user.
 > Flutter convention default path: `lib/src/design/`
+> `<appname>` may hold only lowercase letters, digits and underscores. If it is not given via context,
+> use `name` from the project's `pubspec.yaml`.
 
 ### Step 6 -- Verify Results
 

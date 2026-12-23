@@ -54,7 +54,7 @@ python3 -c "import materialyoucolor; print('ok')"
 Resolve `<plugin-root>` from the shared host contract, then run:
 
 ```bash
-python3 -c "import pathlib; root=pathlib.Path('<plugin-root>'); [exit(1) for p in ['pencil/md3calc/hct_palette.py','pencil/md3calc/gen_dart.py'] if not (root/p).exists()]"
+python3 -c "import pathlib,sys; root=pathlib.Path(sys.argv[1]); sys.exit(any(not (root/p).exists() for p in ['pencil/md3calc/hct_palette.py','pencil/md3calc/gen_dart.py']))" "<plugin-root>"
 ```
 
 - Both files exist → **Group A passed**
@@ -80,9 +80,9 @@ Ask the user to confirm three items with selectable options. Provide a recommend
    - `apps/<appname>/pencil/`
    - Manual input
 
-2. **App name** — used in the filename (default extracted from project directory name):
-   - `<project directory name>` (recommended)
-   - Manual input
+2. **App name** — used in file names, so only lowercase letters, digits and underscores:
+   - `name` from the project's `pubspec.yaml` (recommended)
+   - Manual input; if it holds any other character, ask again
 
 3. **Flutter lib path** — location to generate Dart code:
    - `lib/src/design/` (recommended)
@@ -101,8 +101,11 @@ Creating an empty file would lack M3 components/variables, so the copy method mu
 
 ```bash
 mkdir -p "<save_path>"
-cp <plugin-root>/pencil/material-design-guide.lib.pen "<save_path>/<appname>-design-guide.lib.pen"
+cp "<plugin-root>/pencil/material-design-guide.lib.pen" "<save_path>/<appname>-design-guide.lib.pen"
+cp "<plugin-root>/pencil/icon_flutter.png" "<save_path>/"
 ```
+
+> `icon_flutter.png` is the picture in the library's logo. The library looks for it in its own folder.
 
 > Using the copy method ensures all 166 M3 components and Color Scheme variables from material-design-guide.lib.pen are included.
 
@@ -168,7 +171,7 @@ After completion, report: `✓ Logo setup complete. Next: project design skill c
 Check whether the root `pubspec.yaml` contains a `workspace:` section:
 
 ```bash
-python3 -c "import pathlib; print('workspace project' if 'workspace:' in pathlib.Path('pubspec.yaml').read_text(encoding='utf-8') else 'standalone')"
+python3 -c "import pathlib,re; print('workspace project' if re.search('(?m)^workspace:', pathlib.Path('pubspec.yaml').read_text(encoding='utf-8')) else 'standalone')"
 ```
 
 - If workspace project → instruct user to add app path to the `workspace:` list in root `pubspec.yaml`:

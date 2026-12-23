@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
+import pytest
 
 from evonest.core.config import EvonestConfig
 from evonest.core.meta_observe import (
@@ -424,3 +427,71 @@ def test_parse_meta_json_invalid_unicode() -> None:
 ```"""
     result = parse_meta_json(output)
     assert result is None or isinstance(result, dict)
+
+
+# ── malformed model output ────────────────────────────────
+
+
+def _apply(state: ProjectState, data: object) -> dict:
+    output = f"```json\n{json.dumps(data)}\n```"
+    return apply_meta_results(state, output, EvonestConfig(), 5)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        [1],
+        {"new_personas": None, "new_adversarials": None, "auto_stimuli": None, "advice": None},
+        {"new_personas": ["text"], "new_adversarials": "text"},
+        {"new_personas": [{"name": "No id"}], "new_adversarials": [{"id": "no-challenge"}]},
+        {"new_personas": [{"id": None, "perspective": "x"}]},
+    ],
+)
+def test_apply_meta_results_malformed(tmp_project: Path, data: object) -> None:
+    """Raising here ended the run, and the next run met the same meta phase again."""
+    state = ProjectState(tmp_project)
+    result = _apply(state, data)
+    assert result["added_personas"] == result["added_adversarials"] == 0
+    assert result["auto_stimuli"] == 0
+
+
+def test_apply_meta_results_makes_ids_safe(tmp_project: Path) -> None:
+    """The persona id becomes part of the branch name evonest/cycle-N-<id>."""
+    state = ProjectState(tmp_project)
+    _apply(state, {"new_personas": [{"id": "../API Expert: v2", "perspective": "You are"}]})
+    persona = state.read_dynamic_personas()[0]
+    assert persona["id"] == persona["name"] == "API-Expert-v2"
+
+
+def test_apply_meta_results_single_stimulus_string(tmp_project: Path) -> None:
+    """A string where a list belongs used to become one stimulus per letter."""
+    state = ProjectState(tmp_project)
+    assert _apply(state, {"auto_stimuli": "Focus on tests"})["auto_stimuli"] == 1
+    assert "Focus on tests" in state.consume_stimuli()[0]
+
+
+@pytest.mark.parametrize(
+    "areas,expected",
+    [("src/api", ["src/api"]), ([{"area": "docs"}, "cli"], ["docs", "cli"]), (None, [])],
+)
+def test_advice_areas_are_a_list_of_strings(
+    tmp_project: Path, areas: object, expected: list[str]
+) -> None:
+    """The observe prompt joins the areas; objects raised there in every later cycle."""
+    state = ProjectState(tmp_project)
+    _apply(state, {"advice": {"strategic_direction": "x", "untapped_areas": areas}})
+    assert state.read_advice()["untapped_areas"] == expected
+
+
+def test_build_meta_prompt_reads_items_saved_with_null_category(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    items = [{"category": None, "status": "pending"}, {"category": "tests", "status": "pending"}]
+    state.write_backlog({"items": items})
+    assert '"tests"' in build_meta_prompt(state, EvonestConfig())
+
+
+def test_build_meta_prompt_has_the_area_touch_counts(tmp_project: Path) -> None:
+    """The prompt tells the model to look at area_touch_counts."""
+    state = ProjectState(tmp_project)
+    state.write_progress({"total_cycles": 1, "area_touch_counts": {"docs-dir": 1}})
+    assert '"docs-dir": 1' in build_meta_prompt(state, EvonestConfig())
