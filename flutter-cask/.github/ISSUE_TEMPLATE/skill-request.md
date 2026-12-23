@@ -1,30 +1,30 @@
 ---
-name: 스킬 요청
-about: 추가되었으면 하는 Flutter 패키지 스킬을 제안해주세요
-title: '[요청] '
+name: Skill request
+about: Suggest a Flutter package you would like a skill for
+title: '[Request] '
 labels: 'enhancement, skill-request'
 assignees: ''
 ---
 
-## 요청하는 패키지
+## Package
 
-패키지 이름:
+Package name:
 
-pub.dev 링크:
+pub.dev link:
 
-## 사용 빈도
+## How often you use it
 
-이 패키지를 얼마나 자주 사용하시나요?
+How often do you use this package?
 
-- [ ] 거의 모든 프로젝트에서
-- [ ] 자주 (월 1회 이상)
-- [ ] 가끔 (월 1회 미만)
-- [ ] 사용 예정
+- [ ] In almost every project
+- [ ] Often (once a month or more)
+- [ ] Occasionally (less than once a month)
+- [ ] I plan to use it
 
-## 어떤 점이 도움이 될까요?
+## What would help
 
-이 패키지의 스킬이 있다면 어떤 부분이 가장 유용할까요?
+If there were a skill for this package, which part would be most useful to you?
 
-## 추가 정보 (선택)
+## Anything else (optional)
 
-카테고리 제안, 참고할 만한 자료 등이 있다면 공유해주세요.
+Share a suggested category, useful links, or other details.

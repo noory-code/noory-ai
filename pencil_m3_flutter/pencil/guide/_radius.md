@@ -1,44 +1,44 @@
 # Border Radius
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Shape | https://m3.material.io/styles/shape/overview |
 | Shape Scale | https://m3.material.io/styles/shape/shape-scale-tokens |
 
-## 토큰 정의 (M3 Shape Scale)
+## Token definitions (M3 Shape Scale)
 
-| 토큰 | 값 | M3 Shape 역할 |
+| Token | Value | M3 Shape role |
 |------|-----|--------------|
-| $radius/none | 0 dp | shape/none — 직각 (DataTable 등) |
-| $radius/xs | 8 dp | shape/extra-small — 작은 칩, 입력 필드 |
-| $radius/sm | 12 dp | shape/small — 카드 소형, 메뉴 |
-| $radius/md | 16 dp | shape/medium — 카드, Dialog |
+| $radius/none | 0 dp | shape/none — square corners (DataTable, etc.) |
+| $radius/xs | 8 dp | shape/extra-small — small chips, input fields |
+| $radius/sm | 12 dp | shape/small — small cards, menus |
+| $radius/md | 16 dp | shape/medium — cards, Dialog |
 | $radius/lg | 20 dp | shape/large — BottomSheet, Drawer |
-| $radius/xl | 28 dp | shape/extra-large — FAB, 대형 카드 |
-| $radius/full | 9999 dp | shape/full — pill 형태 (버튼, Chip, FAB extended) |
+| $radius/xl | 28 dp | shape/extra-large — FAB, large cards |
+| $radius/full | 9999 dp | shape/full — pill shape (buttons, Chip, extended FAB) |
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 Design Token 변수를 등록하고 "Border Radius Guide" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/styles/shape/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 변수 등록 (Variables)
+Follow the instructions below to register the Design Token variables in Pencil and create the "Border Radius Guide" frame.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
 
-먼저 material-design-guide.lib.pen 의 Variables 패널에서 "Design Tokens" 테마 > Default에 다음 변수를 number 타입으로 등록한다. 이미 등록되어 있다면 값을 확인하고 아래와 다르면 수정한다:
+Reference: https://m3.material.io/styles/shape/overview
 
-| 변수명 | 값 |
+---
+
+## Register variables (Variables)
+
+First, register the variables below as type number under the "Design Tokens" theme > Default in the Variables panel of material-design-guide.lib.pen. If they are already registered, check their values and correct any that differ from the table:
+
+| Variable | Value |
 |--------|-----|
 | $radius/none | 0 |
 | $radius/xs | 8 |
@@ -50,38 +50,38 @@
 
 ---
 
-## 프레임 설정
-- 이름: "Border Radius Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+## Frame settings
+- Name: "Border Radius Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Border Radius"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · Shape Scale"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/styles/shape/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Section 1 — Header
+- Title: "Border Radius"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · Shape Scale"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/styles/shape/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · none (0dp) — DataTable, 이미지 썸네일 직각
-  · xs (8dp) — 작은 칩, 툴팁, 입력 필드
-  · sm (12dp) — 소형 카드, 메뉴, 스낵바
-  · md (16dp) — 카드, Dialog, 알림
-  · lg (20dp) — BottomSheet, 사이드 Drawer
-  · xl (28dp) — FAB, 대형 카드
-  · full (pill) — 버튼, Chip, Extended FAB
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · none (0dp) — DataTable, square-cornered image thumbnails
+  · xs (8dp) — small chips, tooltips, input fields
+  · sm (12dp) — small cards, menus, snackbars
+  · md (16dp) — cards, Dialog, notifications
+  · lg (20dp) — BottomSheet, side Drawer
+  · xl (28dp) — FAB, large cards
+  · full (pill) — buttons, Chip, Extended FAB
 
 ---
 
-## 섹션 3 — Shape Scale
-- 소제목: "Shape Scale"  (20px, 600)
-- 7개 사각형 가로 나열, gap 16px:
-  각 사각형 크기 80×80dp
+## Section 3 — Shape Scale
+- Subheading: "Shape Scale"  (20px, 600)
+- 7 rectangles in a horizontal row, gap 16px:
+  Each rectangle is 80×80dp
 
   ┌─ none ──┐   ┌─ xs ────┐   ┌─ sm ────┐   ┌─ md ────┐
   │ 0dp     │   │ r=8dp   │   │ r=12dp  │   │ r=16dp  │
@@ -97,19 +97,19 @@
   │ Container│  │ Container│
   └─────────┘   └─────────┘
 
-  full은 80×32dp 가로 pill 형태로 표현 (radius=9999)
-  각 사각형 아래: 토큰명 (12px, On-Surface-Variant) + 값 (12px, Primary)
+  Draw full as an 80×32dp horizontal pill (radius=9999)
+  Below each rectangle: token name (12px, On-Surface-Variant) + value (12px, Primary)
 
 ---
 
-## 섹션 4 — Component Mapping
-- 소제목: "Component Mapping"  (20px, 600)
-- 테이블:
-  | Shape | 값 | 컴포넌트 |
+## Section 4 — Component Mapping
+- Subheading: "Component Mapping"  (20px, 600)
+- Table:
+  | Shape | Value | Component |
   |-------|-----|---------|
   | none | 0 dp | DataTable, ImageTile |
-  | extra-small | 8 dp | Chip (소형), Tooltip |
-  | small | 12 dp | Card (소형), Menu, Snackbar |
+  | extra-small | 8 dp | Chip (small), Tooltip |
+  | small | 12 dp | Card (small), Menu, Snackbar |
   | medium | 16 dp | Card, Dialog, Alert |
   | large | 20 dp | BottomSheet, NavigationDrawer |
   | extra-large | 28 dp | FAB, LargeCard |
@@ -117,10 +117,10 @@
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 토큰 | 값 | M3 Shape Token |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Token | Value | M3 Shape Token |
   |------|-----|----------------|
   | $radius/none | 0 dp | shape.none |
   | $radius/xs | 8 dp | shape.extra-small |
@@ -132,11 +132,11 @@
 
 ---
 
-## 섹션 6 — Flutter Usage
-- 소제목: "Flutter Usage"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
-  // AppRadius 토큰 사용 (lib/src/tokens.dart)
-  import 'package:flutter_design/flutter_design.dart';
+## Section 6 — Flutter Usage
+- Subheading: "Flutter Usage"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
+  // AppRadius tokens (lib/src/tokens.dart)
+  import 'package:<app>/src/design/<appname>_ui.dart';
 
   // BorderRadius
   BorderRadius.circular(AppRadius.none)  // 0dp
@@ -153,7 +153,7 @@
     color: Theme.of(context).colorScheme.primaryContainer,
   )
 
-  // RoundedRectangleBorder (버튼, FAB)
+  // RoundedRectangleBorder (buttons, FAB)
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(AppRadius.full), // Button — pill
   )

@@ -1,5 +1,5 @@
 name: pencil_m3_flutter
-description: "Material Design 3 디자인 시스템 패키지. SemanticColorPalette → ThemeColors → AppTheme 3-레이어 컬러 아키텍처 + Design Tokens + Pencil 가이드."
+description: "Material Design 3 design system package. Three-layer color architecture (SemanticColorPalette → ThemeColors → AppTheme), design tokens, and Pencil guides."
 version: 0.0.1
 homepage: https://github.com/noory-code/noory-ai/tree/main/pencil_m3_flutter
 

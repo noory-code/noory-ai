@@ -55,5 +55,5 @@ Claude: rag_get_probes → confirms empty
 ## Error handling
 
 - `rag_set_probes` returns invalid → output exactly which field (id format / empty query / duplicate) is the problem, then re-request.
-- `RAG_PROJECT_ROOT not set` error → guide to restart Claude Code + `/rag:rag-help`.
+- `project root unresolved` error → restart the active host; if it persists, `/rag:rag-help`.
 - probes.json is corrupted so `rag_get_probes` returns invalid → get the user's consent to back up and reset, then call `rag_set_probes` with an empty list.

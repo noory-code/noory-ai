@@ -21,14 +21,14 @@ metadata:
    - If several, pick the closest one, then confirm with the user.
 
 3. **Assess the impact scope**:
-   - Confirm the currently matched file list via `rag_diff_files(source_path=<the one>)` (or prefix-match from the manifest).
-   - Confirm with the host question tool: "N files are indexed from this source. Delete them all?"
+   - Read `.noory/rag/manifest.json`. The keys of `hashes` are the indexed files, relative to the project root. Write the source path relative to the project root with `/` separators and no leading `./` or trailing `/`, then count the keys that equal it or start with it plus `/`. The source `.` covers every key. Do not use `rag_diff_files` for this count: it lists only files that differ from the index.
+   - Confirm with the host question tool: "N files are indexed from this source. Delete them all?" On no, stop here.
 
-4. **Delete loop**: call `rag_delete_file(path)` for each matched file.
+4. **Update settings**: `rag_set_settings` with the settings minus that sources entry.
 
-5. **Update settings**: `rag_set_settings` with the settings minus that sources entry.
+5. **Delete loop**: call `rag_diff_files()` without `source_path`, then `rag_delete_file(path)` for each file that is both in `removed` and counted in step 3. After step 4 a counted file that is missing from `removed` is still covered by another source: keep it.
 
-6. **Orphan-entity cleanup (optional)**: use `rag_list_entities()` to check whether any entity now has 0 mentions. If so, show it to the user and, if the user agrees, lightly run the `rag_rebalance_prep`/`commit` flow or just leave it.
+6. **Leftover entities**: `rag_delete_file` removes a file's chunks and mentions, but the entities and relations extracted from it stay in the graph, and no tool deletes a single entity. If the user wants them gone, guide to `/rag:rag-clear` followed by `/rag:rag-reindex`.
 
 7. **Result summary**:
    ```

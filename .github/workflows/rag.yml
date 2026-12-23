@@ -1,0 +1,51 @@
+name: rag
+
+on:
+  # A pull request branch runs through pull_request alone; push covers main after a merge.
+  push:
+    branches: [main]
+    paths:
+      - "rag/**"
+      - ".github/workflows/rag.yml"
+  pull_request:
+    paths:
+      - "rag/**"
+      - ".github/workflows/rag.yml"
+
+permissions:
+  contents: read
+
+# A newer push to a pull request makes the older run useless, and macOS runners are few.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: rag/server
+    env:
+      # The version the plugin gets on a machine whose own Python is newer than the lock allows.
+      UV_PYTHON: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install uv
+        run: python -m pip install uv
+      - name: Install the locked dependencies
+        run: uv sync --locked --extra dev
+      # Tests marked slow download the embedding model.
+      - name: Test
+        run: uv run --no-sync pytest -q -m "not slow"
+      - name: Lint and type check
+        run: |
+          uv run --no-sync ruff check .
+          uv run --no-sync mypy src/rag_mcp

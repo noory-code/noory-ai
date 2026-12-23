@@ -1,45 +1,45 @@
 # Elevation
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Elevation | https://m3.material.io/styles/elevation/overview |
 | Tonal Color | https://m3.material.io/styles/elevation/applying-elevation |
 
-## 토큰 정의 (M3 Elevation 5단계)
+## Token definitions (M3 Elevation, 5 levels)
 
-| 토큰 | 값 | M3 레벨 | 주요 컴포넌트 |
+| Token | Value | M3 level | Main components |
 |------|-----|---------|--------------|
-| $elevation/0 | 0 dp | Level 0 | 기본 Surface (배경) |
+| $elevation/0 | 0 dp | Level 0 | Default Surface (background) |
 | $elevation/1 | 1 dp | Level 1 | Card, NavigationDrawer |
-| $elevation/2 | 3 dp | Level 2 | FAB, Chip (선택), DropdownMenu |
+| $elevation/2 | 3 dp | Level 2 | FAB, Chip (selected), DropdownMenu |
 | $elevation/3 | 6 dp | Level 3 | FAB (pressed), NavigationBar |
-| $elevation/4 | 8 dp | Level 4 | Dialog 뒤 Scrim |
+| $elevation/4 | 8 dp | Level 4 | Scrim behind a Dialog |
 | $elevation/5 | 12 dp | Level 5 | Dialog, BottomSheet, ModalSheet |
 
-> M3 Elevation은 Shadow + Tonal Surface Overlay (Primary 색상을 불투명도로 표현)를 동시에 사용.
+> M3 elevation uses a shadow and a tonal surface overlay (the Primary color at some opacity) together.
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 Design Token 변수를 등록하고 "Elevation Guide" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/styles/elevation/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 변수 등록 (Variables)
+Follow the instructions below to register the Design Token variables in Pencil and create the "Elevation Guide" frame.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
 
-먼저 material-design-guide.lib.pen 의 Variables 패널에서 "Design Tokens" 테마 > Default에 다음 변수를 number 타입으로 등록한다:
+Reference: https://m3.material.io/styles/elevation/overview
 
-| 변수명 | 값 |
+---
+
+## Register variables (Variables)
+
+First, register the variables below as type number under the "Design Tokens" theme > Default in the Variables panel of material-design-guide.lib.pen:
+
+| Variable | Value |
 |--------|-----|
 | $elevation/level0 | 0 |
 | $elevation/level1 | 1 |
@@ -50,45 +50,45 @@
 
 ---
 
-## 프레임 설정
-- 이름: "Elevation Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+## Frame settings
+- Name: "Elevation Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Elevation"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · Shadow + Tonal Overlay"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/styles/elevation/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Section 1 — Header
+- Title: "Elevation"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · Shadow + Tonal Overlay"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/styles/elevation/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · Level 0 — 배경 Surface (Scaffold 배경)
-  · Level 1 — 카드, NavigationDrawer (살짝 떠오른 느낌)
-  · Level 2 — FAB, 드롭다운 메뉴, 선택된 칩
-  · Level 3 — NavigationBar, 누른 FAB
-  · Level 4 — Dialog 뒤 스크림 처리 영역
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · Level 0 — background Surface (Scaffold background)
+  · Level 1 — cards, NavigationDrawer (slightly raised)
+  · Level 2 — FAB, dropdown menus, selected chips
+  · Level 3 — NavigationBar, pressed FAB
+  · Level 4 — scrim area behind a Dialog
   · Level 5 — Dialog, BottomSheet, Modal
 
 ---
 
-## 섹션 3 — Level Scale
-- 소제목: "Level Scale"  (20px, 600)
-- 설명: "M3 Elevation = Shadow dp + Primary Tonal Overlay"  (14px, On-Surface-Variant)
-- 6개 카드 가로 나열 (2열×3행), 카드 크기 120×120dp:
+## Section 3 — Level Scale
+- Subheading: "Level Scale"  (20px, 600)
+- Description: "M3 Elevation = Shadow dp + Primary Tonal Overlay"  (14px, On-Surface-Variant)
+- 6 cards in a grid (2 columns × 3 rows), card size 120×120dp:
 
-  각 카드:
-  - 배경: Surface Container (점점 밝아지는 Tonal Overlay 표현)
-  - 그림자: 레벨에 해당하는 dp shadow (Pencil shadow 기능 사용)
-  - 중앙 텍스트: "Level N"  (14px, bold, On-Surface)
-  - 하단 텍스트: "Ndp"  (12px, On-Surface-Variant)
+  Each card:
+  - Background: Surface Container (gets lighter to show the Tonal Overlay)
+  - Shadow: a dp shadow that matches the level (use Pencil's shadow feature)
+  - Center text: "Level N"  (14px, bold, On-Surface)
+  - Bottom text: "Ndp"  (12px, On-Surface-Variant)
 
-  · Level 0 — 0dp, 그림자 없음
+  · Level 0 — 0dp, no shadow
   · Level 1 — 1dp
   · Level 2 — 3dp
   · Level 3 — 6dp
@@ -97,35 +97,35 @@
 
 ---
 
-## 섹션 4 — Tonal Overlay 설명
-- 소제목: "Tonal Surface Overlay"  (20px, 600)
-- 설명 박스 (background: Surface Container, radius 12dp, padding 16dp):
-  "M3는 그림자만으로 Elevation을 표현하지 않습니다.
-  Primary 색상의 Overlay(투명도)를 Surface에 적용하여
-  더 높은 Elevation일수록 Primary가 더 많이 섞입니다.
+## Section 4 — Tonal Overlay explained
+- Subheading: "Tonal Surface Overlay"  (20px, 600)
+- Description box (background: Surface Container, radius 12dp, padding 16dp):
+  "M3 does not show elevation with shadows alone.
+  It also lays a translucent Primary overlay on Surface:
+  the higher the elevation, the more Primary is mixed in.
   → Surface + Primary Tonal Overlay = Elevated Surface"
 
 ---
 
-## 섹션 5 — Component Mapping
-- 소제목: "Component Mapping"  (20px, 600)
-- 테이블:
-  | 레벨 | Shadow | 컴포넌트 |
+## Section 5 — Component Mapping
+- Subheading: "Component Mapping"  (20px, 600)
+- Table:
+  | Level | Shadow | Component |
   |------|--------|---------|
   | Level 0 | 0 dp | Scaffold, Surface |
   | Level 1 | 1 dp | Card (default), NavigationDrawer |
-  | Level 2 | 3 dp | FAB (resting), DropdownMenu, Chip (선택) |
+  | Level 2 | 3 dp | FAB (resting), DropdownMenu, Chip (selected) |
   | Level 3 | 6 dp | FAB (hover), NavigationBar |
-  | Level 4 | 8 dp | — (Scrim 영역) |
+  | Level 4 | 8 dp | — (Scrim area) |
   | Level 5 | 12 dp | Dialog, BottomSheet, Modal |
 
 ---
 
-## 섹션 6 — Flutter Usage
-- 소제목: "Flutter Usage"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
-  // AppElevation 토큰 사용 (lib/src/tokens.dart)
-  import 'package:flutter_design/flutter_design.dart';
+## Section 6 — Flutter Usage
+- Subheading: "Flutter Usage"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
+  // AppElevation tokens (lib/src/tokens.dart)
+  import 'package:<app>/src/design/<appname>_ui.dart';
 
   // Card
   Card(
@@ -136,7 +136,7 @@
 
   // FAB
   FloatingActionButton(
-    elevation: AppElevation.level2,  // 3dp resting (pressed는 M3가 자동 처리)
+    elevation: AppElevation.level2,  // 3dp resting (M3 handles the pressed state)
     child: Icon(Icons.add),
   )
 

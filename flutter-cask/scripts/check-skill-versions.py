@@ -15,7 +15,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-SKILLS_DIR = Path("skills")
+SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
 OUTPUT_FILE = Path("version-report.md")
 
 PACKAGE_MAP: dict[str, str] = {
@@ -85,10 +85,13 @@ def main() -> int:
     ]
 
     exit_code = 0
+    unchecked = 0
 
     for skill_name, package_name in sorted(PACKAGE_MAP.items()):
         skill_dir = SKILLS_DIR / skill_name
         if not skill_dir.is_dir():
+            lines.append(f"| {skill_name} | {package_name} | - | - | skill not found |")
+            unchecked += 1
             continue
 
         print(f"Checking: {skill_name}")
@@ -96,6 +99,7 @@ def main() -> int:
 
         if latest is None:
             lines.append(f"| {skill_name} | {package_name} | - | API error | unknown |")
+            unchecked += 1
             continue
 
         doc_version = get_doc_version(skill_dir)
@@ -113,7 +117,10 @@ def main() -> int:
         time.sleep(0.5)  # API rate limiting
 
     lines.extend(["", "---", ""])
-    if exit_code == 0:
+    if unchecked:
+        exit_code = 1
+        lines.append(f"## Result: {unchecked} of {len(PACKAGE_MAP)} skills could not be checked")
+    elif exit_code == 0:
         lines.append("## Result: All skills are up to date")
     else:
         lines.append("## Result: Some skills need updates")

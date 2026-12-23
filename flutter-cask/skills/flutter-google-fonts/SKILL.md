@@ -100,7 +100,7 @@ void main() async {
 # pubspec.yaml
 flutter:
   assets:
-    - google_fonts/
+    - assets/google_fonts/
 ```
 
 ```
@@ -133,7 +133,7 @@ assets/
 |------|------|
 | English body | Lato, Roboto, Open Sans |
 | English heading | Montserrat, Poppins |
-| Korean | Noto Sans KR, Pretendard |
+| Korean | Noto Sans KR, Nanum Gothic |
 | Code | Fira Code, JetBrains Mono |
 
 ---

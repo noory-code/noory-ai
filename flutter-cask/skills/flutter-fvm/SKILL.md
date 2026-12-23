@@ -76,7 +76,7 @@ fvm dart --version
 
 **.gitignore:**
 ```
-.fvm/flutter_sdk
+.fvm/
 ```
 
 ---

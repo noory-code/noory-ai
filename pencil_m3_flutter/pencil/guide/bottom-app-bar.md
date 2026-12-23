@@ -1,177 +1,177 @@
 # Bottom App Bar
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/bottom-app-bar/overview |
 | Guidelines | https://m3.material.io/components/bottom-app-bar/guidelines |
 | Specs | https://m3.material.io/components/bottom-app-bar/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 |
+| M3 variant | Flutter widget |
 |-----------|-------------|
 | Standard | `BottomAppBar` |
 | With FAB | `BottomAppBar` + `FloatingActionButton` |
 
-## 언제 사용하나요?
+## When to use it
 
-- 화면 하단에 주요 액션과 보조 아이콘을 배치할 때
-- `FloatingActionButton`과 함께 핵심 액션을 강조할 때
-- 모바일(compact) 화면에서 최대 4개의 아이콘 액션을 제공할 때
-- `Scaffold.bottomNavigationBar`에 배치해 하단 고정 영역으로 사용할 때
+- To place main actions and supporting icons at the bottom of the screen
+- To emphasize a key action together with a `FloatingActionButton`
+- To offer up to 4 icon actions on mobile (compact) screens
+- To place a fixed bottom area with `Scaffold.bottomNavigationBar`
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | Bottom App Bar 사용 |
-| Tablet (medium) | 필요 시 유지, 또는 Top App Bar로 액션 이동 고려 |
-| Desktop/Web (expanded) | 사용 지양 — 액션을 Top App Bar 또는 사이드 패널로 이동 |
+| Mobile (compact) | Use a Bottom App Bar |
+| Tablet (medium) | Keep it if needed, or consider moving the actions to a Top App Bar |
+| Desktop/Web (expanded) | Avoid — move the actions to a Top App Bar or side panel |
 
 ## Variants
 
-- **Standard** — 아이콘 버튼만 나열
-- **With FAB** — FAB 포함, end-anchored 배치
+- **Standard** — icon buttons only
+- **With FAB** — includes a FAB, end-anchored
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Bottom App Bar Guide" 프레임을 만들어주세요.
-모든 내용은 이 "Bottom App Bar Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/components/bottom-app-bar/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Bottom App Bar Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Bottom App Bar Guide" frame in Pencil.
+Draw everything inside this single "Bottom App Bar Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+
+Reference: https://m3.material.io/components/bottom-app-bar/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Bottom App Bar"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · bottom-app-bar"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/bottom-app-bar/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Bottom App Bar Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · 화면 하단에 주요 액션과 보조 아이콘을 배치할 때
-  · FloatingActionButton과 함께 핵심 액션을 강조할 때
-  · 모바일에서 최대 4개의 아이콘 액션을 제공할 때
+## Section 1 — Header
+- Title: "Bottom App Bar"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · bottom-app-bar"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/bottom-app-bar/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- Variant 2개를 가로 나란히 배치, gap 24px
-
-  ┌─ Standard ─────────────────────────┐
-  │  너비: 360dp, 높이: 80dp            │
-  │  배경: Surface (Surface)            │
-  │  좌측에 아이콘 4개 가로 나열         │
-  │  각 아이콘: 24×24dp, On-Surface-Variant        │
-  │  아이콘 간격: 8dp, 좌패딩: 16dp      │
-  │  레이블: "Standard"                │
-  └────────────────────────────────────┘
-
-  ┌─ With FAB ─────────────────────────┐
-  │  너비: 360dp, 높이: 80dp            │
-  │  배경: Surface (Surface)            │
-  │  좌측에 아이콘 3개 나열             │
-  │  우측에 FAB: 56×56dp, Primary      │
-  │  FAB 아이콘: + (white, 24dp)        │
-  │  FAB corner radius: 16dp           │
-  │  레이블: "With FAB"               │
-  └────────────────────────────────────┘
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · To place main actions and supporting icons at the bottom of the screen
+  · To emphasize a key action together with a FloatingActionButton
+  · To offer up to 4 icon actions on mobile
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Standard Bottom App Bar를 크게 그리고 번호 레이블 연결:
-  1. Container — 전체 너비, height 80dp, surfaceContainer 배경
-  2. Action icon — 24×24dp, onSurfaceVariant 색상
-  3. FAB (선택) — 56×56dp, primaryContainer 배경, corner 16dp
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place 2 variants side by side, gap 24px
+
+  ┌─ Standard ──────────────────────────────┐
+  │  Width: 360dp, height: 80dp             │
+  │  Background: Surface (Surface)          │
+  │  4 icons in a row on the left           │
+  │  Each icon: 24×24dp, On-Surface-Variant │
+  │  Icon gap: 8dp, left padding: 16dp      │
+  │  Label: "Standard"                      │
+  └─────────────────────────────────────────┘
+
+  ┌─ With FAB ──────────────────────────┐
+  │  Width: 360dp, height: 80dp         │
+  │  Background: Surface (Surface)      │
+  │  3 icons in a row on the left       │
+  │  FAB on the right: 56×56dp, Primary │
+  │  FAB icon: + (white, 24dp)          │
+  │  FAB corner radius: 16dp            │
+  │  Label: "With FAB"                  │
+  └─────────────────────────────────────┘
+
+---
+
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Standard Bottom App Bar large and connect numbered labels:
+  1. Container — full width, height 80dp, surfaceContainer background
+  2. Action icon — 24×24dp, onSurfaceVariant color
+  3. FAB (optional) — 56×56dp, primaryContainer background, corner 16dp
   4. Top edge — 1dp divider, outlineVariant
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성             | 값                      | 토큰                              |
-  |-----------------|-------------------------|-----------------------------------|
-  | Height          | 80 dp                   | —                                 |
-  | Icon size       | 24 dp                   | AppIconSize.md                    |
-  | FAB size        | 56 × 56 dp              | —                                 |
-  | FAB corner      | 16 dp                   | —                                 |
-  | Horizontal pad  | 16 dp                   | AppSpacing.base                   |
-  | Icon spacing    | 8 dp                    | —                                 |
-  | Container bg    | surfaceContainer        | colorScheme.surfaceContainer      |
-  | Icon color      | onSurfaceVariant        | colorScheme.onSurfaceVariant      |
-  | FAB bg          | primaryContainer        | colorScheme.primaryContainer      |
-  | FAB icon color  | onPrimaryContainer      | colorScheme.onPrimaryContainer    |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property       | Value              | Token                          |
+  |----------------|--------------------|--------------------------------|
+  | Height         | 80 dp              | —                              |
+  | Icon size      | 24 dp              | AppIconSize.md                 |
+  | FAB size       | 56 × 56 dp         | —                              |
+  | FAB corner     | 16 dp              | —                              |
+  | Horizontal pad | 16 dp              | AppSpacing.lg                  |
+  | Icon spacing   | 8 dp               | —                              |
+  | Container bg   | surfaceContainer   | colorScheme.surfaceContainer   |
+  | Icon color     | onSurfaceVariant   | colorScheme.onSurfaceVariant   |
+  | FAB bg         | primaryContainer   | colorScheme.primaryContainer   |
+  | FAB icon color | onPrimaryContainer | colorScheme.onPrimaryContainer |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  Bottom App Bar 사용        │
-  │  → BottomAppBar            │
+  ┌─ Mobile / compact ──────────┐
+  │  Use a Bottom App Bar       │
+  │  → BottomAppBar             │
   └─────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  유지 또는 Top App Bar 이동  │
-  │  → BottomAppBar (선택)      │
-  └─────────────────────────────┘
+  ┌─ Tablet / medium ─────────────┐
+  │  Keep, or move to Top App Bar │
+  │  → BottomAppBar (optional)    │
+  └───────────────────────────────┘
 
-  ┌─ Desktop / expanded ───────┐
-  │  사용 지양, 사이드 패널로 이동│
-  │  → NavigationDrawer 사용   │
-  └─────────────────────────────┘
+  ┌─ Desktop / expanded ─────────┐
+  │  Avoid; move to a side panel │
+  │  → Use NavigationDrawer      │
+  └──────────────────────────────┘
 
 ---
 
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Bottom App Bar Guide" 프레임 안에 아래 컴포넌트들을 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 컴포넌트 2개를 가로 나란히 배치, gap 24px:
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the components below inside this "Bottom App Bar Guide" frame and register each one as a reusable component
+- Place 2 components side by side, gap 24px:
 
-  BottomAppBar/Default — FAB 없음:
-  · 컴포넌트 이름: "BottomAppBar/Default"
-  · 크기: 360×80dp
-  · 배경: Surface Container
-  · 아이콘 4개 (24dp, On-Surface-Variant) 좌측 나열, 수평 패딩 16dp, 간격 8dp
+  BottomAppBar/Default — FAB none:
+  · Component name: "BottomAppBar/Default"
+  · Size: 360×80dp
+  · Background: Surface Container
+  · 4 icons (24dp, On-Surface-Variant) in a row on the left, horizontal padding 16dp, gap 8dp
 
-  BottomAppBar/WithFAB — FAB 포함:
-  · 컴포넌트 이름: "BottomAppBar/WithFAB"
-  · 크기: 360×80dp
-  · 배경: Surface Container
-  · 아이콘 3개 좌측, FAB (56×56dp, Primary Container, corner 16dp) 우측 끝
+  BottomAppBar/WithFAB — includes a FAB:
+  · Component name: "BottomAppBar/WithFAB"
+  · Size: 360×80dp
+  · Background: Surface Container
+  · 3 icons on the left, FAB (56×56dp, Primary Container, corner 16dp) at the right end
 
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
   Scaffold(
     bottomNavigationBar: BottomAppBar(
       child: Row(children: [
@@ -192,7 +192,7 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
@@ -200,7 +200,7 @@ Scaffold(
   bottomNavigationBar: BottomAppBar(
     color: cs.surfaceContainer,
     elevation: AppElevation.level0,
-    padding: EdgeInsets.symmetric(horizontal: AppSpacing.base), // 16dp
+    padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg), // 16dp
     child: Row(
       children: [
         IconButton(
