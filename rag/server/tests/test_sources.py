@@ -64,3 +64,17 @@ def test_walk_rejects_escape(tmp_path: Path) -> None:
     fs = FilesystemSources(tmp_path)
     with pytest.raises(ValueError):
         fs.walk([src])
+
+
+def test_walk_matches_extensions_in_any_case(tmp_path: Path) -> None:
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    for name in ("SCAN.PDF", "IMG_1.JPG", "note.md", "draft.MD", "x.log"):
+        (raw / name).write_text("x", encoding="utf-8")
+    src = SourceSpec(
+        path="raw/", include=("**/*.pdf", "**/*.jpg", "**/*.md"), exclude=("**/draft.md",)
+    )
+    fs = FilesystemSources(tmp_path)
+    # A set: Windows sorts paths without regard to case, so the order differs there.
+    found = {fs.rel_to_project(p) for p in fs.walk([src])}
+    assert found == {"raw/IMG_1.JPG", "raw/SCAN.PDF", "raw/note.md"}

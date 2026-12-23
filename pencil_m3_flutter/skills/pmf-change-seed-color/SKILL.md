@@ -38,19 +38,25 @@ Use `<plugin-root>/pencil/md3calc/hct_palette.py` to calculate the palette.
 
 ```bash
 cd <plugin-root>/pencil/md3calc
-python3 hct_palette.py <seed_hex>
+python3 hct_palette.py "<seed_hex>"
 ```
+
+> Keep the quotes. Without them the shell reads `#6750A4` as a comment, and the script silently
+> calculates its built-in default `#E91E63` instead. Check that `seedColor` in the output is the seed.
 
 Output format:
 ```json
 {
-  "seed": "#6750A4",
-  "primary": { "0": "#000000", "10": "...", "20": "...", "30": "...", "40": "...", "50": "...", "60": "...", "70": "...", "80": "...", "90": "...", "95": "...", "99": "...", "100": "#FFFFFF" },
-  "secondary": { ... },
-  "tertiary": { ... },
-  "neutral": { ... },
-  "neutralVariant": { ... },
-  "error": { "0": "#000000", "10": "#410002", "20": "#690005", "30": "#93000A", "40": "#BA1A1A", "50": "#DE3730", "60": "#FF5449", "70": "#FF897D", "80": "#FFB4AB", "90": "#FFDAD6", "95": "#FFEDEA", "99": "#FFFBFF", "100": "#FFFFFF" }
+  "seedColor": "#6750A4",
+  "hct": { "hue": ..., "chroma": ..., "tone": ... },
+  "palettes": {
+    "primary": { "0": "#000000", "10": "...", "20": "...", "30": "...", "40": "...", "50": "...", "60": "...", "70": "...", "80": "...", "90": "...", "95": "...", "99": "...", "100": "#FFFFFF" },
+    "secondary": { ... },
+    "tertiary": { ... },
+    "neutral": { ... },
+    "neutralVariant": { ... },
+    "error": { "0": "#000000", "10": "#410002", "20": "#690005", "30": "#93000A", "40": "#BA1A1A", "50": "#DE3730", "60": "#FF5449", "70": "#FF897D", "80": "#FFB4AB", "90": "#FFDAD6", "95": "#FFEDEA", "99": "#FFFBFF", "100": "#FFFFFF" }
+  }
 }
 ```
 
@@ -122,7 +128,6 @@ Map M3 Color Scheme tokens based on palette values according to the rules below.
 | `onErrorContainer` | error/10 |
 | `surface` | neutral/99 |
 | `onSurface` | neutral/10 |
-| `surfaceVariant` | neutralVariant/90 |
 | `onSurfaceVariant` | neutralVariant/30 |
 | `surfaceDim` | neutral/87 -- approximated to neutral/90 |
 | `surfaceBright` | neutral/98 -- approximated to neutral/99 |
@@ -134,7 +139,7 @@ Map M3 Color Scheme tokens based on palette values according to the rules below.
 | `outline` | neutralVariant/50 |
 | `outlineVariant` | neutralVariant/80 |
 | `inverseSurface` | neutral/20 |
-| `onInverseSurface` | neutral/95 |
+| `inverseOnSurface` | neutral/95 |
 | `inversePrimary` | primary/80 |
 | `shadow` | neutral/0 |
 | `scrim` | neutral/0 |
@@ -174,7 +179,6 @@ Map M3 Color Scheme tokens based on palette values according to the rules below.
 | `onErrorContainer` | error/90 |
 | `surface` | neutral/10 |
 | `onSurface` | neutral/90 |
-| `surfaceVariant` | neutralVariant/30 |
 | `onSurfaceVariant` | neutralVariant/80 |
 | `surfaceDim` | neutral/6 -- approximated to neutral/10 |
 | `surfaceBright` | neutral/24 -- approximated to neutral/20 |
@@ -186,7 +190,7 @@ Map M3 Color Scheme tokens based on palette values according to the rules below.
 | `outline` | neutralVariant/60 |
 | `outlineVariant` | neutralVariant/30 |
 | `inverseSurface` | neutral/90 |
-| `onInverseSurface` | neutral/20 |
+| `inverseOnSurface` | neutral/20 |
 | `inversePrimary` | primary/40 |
 | `shadow` | neutral/0 |
 | `scrim` | neutral/0 |

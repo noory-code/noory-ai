@@ -100,6 +100,7 @@ Creating an empty file would lack M3 components/variables, so the copy method mu
 ### 2-1. Copy File (Pencil not required)
 
 ```bash
+mkdir -p "<save_path>"
 cp <plugin-root>/pencil/material-design-guide.lib.pen "<save_path>/<appname>-design-guide.lib.pen"
 ```
 
@@ -167,7 +168,7 @@ After completion, report: `✓ Logo setup complete. Next: project design skill c
 Check whether the root `pubspec.yaml` contains a `workspace:` section:
 
 ```bash
-python3 -c "import pathlib; print('workspace project' if 'workspace:' in pathlib.Path('pubspec.yaml').read_text() else 'standalone')"
+python3 -c "import pathlib; print('workspace project' if 'workspace:' in pathlib.Path('pubspec.yaml').read_text(encoding='utf-8') else 'standalone')"
 ```
 
 - If workspace project → instruct user to add app path to the `workspace:` list in root `pubspec.yaml`:

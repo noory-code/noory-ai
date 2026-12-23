@@ -1,7 +1,7 @@
 // Design Tokens — Spacing / Radius / Elevation / Icon Size / Opacity / Thickness
-// 펜슬 material-design-guide.lib.pen 의 Design Tokens 테마 토큰과 1:1 대응.
+// Matches the Design Tokens theme in Pencil's material-design-guide.lib.pen one to one.
 //
-// 사용법:
+// Usage:
 //   padding: EdgeInsets.all(AppSpacing.base)
 //   borderRadius: BorderRadius.circular(AppRadius.md)
 //   elevation: AppElevation.level1
@@ -9,45 +9,45 @@
 //   color.withValues(alpha: AppOpacity.hover)
 
 abstract final class AppSpacing {
-  /// 0 dp — 간격 없음
+  /// 0 dp — no spacing
   static const double zero = 0;
 
-  /// 2 dp — 아이콘 내부 패딩, 칩 내부 최소 간격
+  /// 2 dp — padding inside icons, minimum gap inside chips
   static const double xs = 2;
 
-  /// 4 dp — 아이콘 gap, 칩 내부
+  /// 4 dp — icon gap, inside chips
   static const double sm = 4;
 
-  /// 8 dp — 리스트 아이템 간격, 아이콘 gap
+  /// 8 dp — gap between list items, icon gap
   static const double md = 8;
 
-  /// 12 dp — 기본 패딩, 카드 내부 패딩
+  /// 12 dp — default padding, padding inside cards
   static const double base = 12;
 
-  /// 16 dp — 콘텐츠 여백, 섹션 내 간격
+  /// 16 dp — content margin, gap within a section
   static const double lg = 16;
 
-  /// 20 dp — 버튼 수평 패딩
+  /// 20 dp — horizontal button padding
   static const double xl = 20;
 
-  /// 24 dp — 카드 패딩, 섹션 간격
+  /// 24 dp — card padding, section gap
   static const double x2l = 24;
 
-  /// 32 dp — 섹션 간 간격
+  /// 32 dp — gap between sections
   static const double x3l = 32;
 
-  /// 40 dp — 페이지 좌우 패딩, 섹션 헤더 간격
+  /// 40 dp — horizontal page padding, section header gap
   static const double x4l = 40;
 }
 
 abstract final class AppRadius {
-  /// 0 dp — shape/none (DataTable, 직각 이미지)
+  /// 0 dp — shape/none (DataTable, square-cornered images)
   static const double none = 0;
 
-  /// 8 dp — shape/extra-small (Chip, Tooltip, 입력 필드)
+  /// 8 dp — shape/extra-small (Chip, Tooltip, input fields)
   static const double xs = 8;
 
-  /// 12 dp — shape/small (소형 Card, Menu, Snackbar)
+  /// 12 dp — shape/small (small Card, Menu, Snackbar)
   static const double sm = 12;
 
   /// 16 dp — shape/medium (Card, Dialog)
@@ -56,15 +56,15 @@ abstract final class AppRadius {
   /// 20 dp — shape/large (BottomSheet, Drawer)
   static const double lg = 20;
 
-  /// 28 dp — shape/extra-large (FAB, 대형 Card)
+  /// 28 dp — shape/extra-large (FAB, large Card)
   static const double xl = 28;
 
-  /// 9999 dp — shape/full — pill 형태 (Button, Chip, ExtendedFAB)
+  /// 9999 dp — shape/full — pill shape (Button, Chip, ExtendedFAB)
   static const double full = 9999;
 }
 
 abstract final class AppElevation {
-  /// Level 0 — 0 dp (Scaffold 배경)
+  /// Level 0 — 0 dp (Scaffold background)
   static const double level0 = 0;
 
   /// Level 1 — 1 dp (Card, NavigationDrawer)
@@ -76,7 +76,7 @@ abstract final class AppElevation {
   /// Level 3 — 6 dp (FAB hover, NavigationBar)
   static const double level3 = 6;
 
-  /// Level 4 — 8 dp (Scrim 영역)
+  /// Level 4 — 8 dp (Scrim area)
   static const double level4 = 8;
 
   /// Level 5 — 12 dp (Dialog, BottomSheet, Modal)
@@ -84,24 +84,24 @@ abstract final class AppElevation {
 }
 
 abstract final class AppIconSize {
-  /// 18 dp — 버튼 Leading/Trailing 아이콘, 인라인 텍스트 옆
+  /// 18 dp — leading/trailing icons in buttons, icons next to inline text
   static const double sm = 18;
 
-  /// 20 dp — 작은 IconButton, Chip 아이콘
+  /// 20 dp — small IconButton, Chip icons
   static const double base = 20;
 
-  /// 24 dp — 기본값 (NavigationBar, AppBar, ListTile)
+  /// 24 dp — default (NavigationBar, AppBar, ListTile)
   static const double md = 24;
 
-  /// 36 dp — 강조 아이콘, 빈 상태 화면 보조
+  /// 36 dp — emphasized icons, secondary icons on empty states
   static const double lg = 36;
 
-  /// 48 dp — 빈 상태 화면 메인, 온보딩
+  /// 48 dp — main icon on empty states, onboarding
   static const double xl = 48;
 }
 
 abstract final class AppOpacity {
-  /// 0.38 — Disabled 상태 콘텐츠 (텍스트, 아이콘)
+  /// 0.38 — Disabled content (text, icons)
   static const double disabled = 0.38;
 
   /// 0.08 — Hovered State Layer
@@ -118,23 +118,23 @@ abstract final class AppOpacity {
 }
 
 abstract final class AppButtonSize {
-  /// 32 dp — Small 버튼 높이
+  /// 32 dp — Small button height
   static const double sm = 32;
 
-  /// 40 dp — Medium 버튼 높이 (M3 기본)
+  /// 40 dp — Medium button height (M3 default)
   static const double md = 40;
 
-  /// 48 dp — Large 버튼 높이
+  /// 48 dp — Large button height
   static const double lg = 48;
 }
 
 abstract final class AppThickness {
-  /// 0.5 dp — 보조 Divider, 얇은 구분선
+  /// 0.5 dp — secondary Divider, hairline separators
   static const double thin = 0.5;
 
-  /// 1 dp — 기본 Divider, OutlinedButton, TextField outline
+  /// 1 dp — default Divider, OutlinedButton, TextField outline
   static const double md = 1;
 
-  /// 2 dp — Focused TextField, Focused OutlinedButton, 강조 border
+  /// 2 dp — Focused TextField, Focused OutlinedButton, emphasized border
   static const double thick = 2;
 }

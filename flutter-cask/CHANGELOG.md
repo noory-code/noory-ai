@@ -2,8 +2,58 @@
 
 ## Unreleased
 
+- Plugin description: Codex users did not see that development is paused. Both hosts now show it,
+  followed by what the plugin does in plain words.
 - Pause development. No new features or releases are planned; the plugin stays installable and
   its code stays in the repository.
+- `new-skill.py`: it stopped with "Template file not found" on every run, because the template moved
+  to `scaffold/template/` in 1.2.2. It now reads the template there and works from any directory.
+  `CONTRIBUTING.md` starts it with `python3`, since the file is not executable.
+- `scripts/check-skill-versions.py`: it reported "All skills are up to date" when pub.dev could not be
+  reached or when it was started outside `flutter-cask/` and checked nothing. It now finds the skills
+  from any directory, says how many it could not check, and exits with 1.
+- Fix code samples that could not compile, whatever the package version: the `flutter-freezed` switch,
+  the `flutter-riverpod` family (`update` clashed with the base class), stream (`ChatPage` had no
+  constructor) and testing (`_$TodoList` is private) references, the `flutter-svg` precache sample (an
+  API flutter_svg 2.0 removed while the other samples use 2.x), the `flutter-talker` observer setting
+  `printProviderCreated` (it is `printProviderAdded`), and the Firebase samples that used
+  `Firebase.initializeApp()` without adding or importing `firebase_core`.
+- Fix configuration samples: `flutter-melos` had a stray `user-invocable: true` in both `pubspec.yaml`
+  examples, and `flutter-google-fonts` registered `google_fonts/` for files placed in
+  `assets/google_fonts/`, which stops the build.
+- Fix samples that ran but did the wrong thing: `flutter-in-app-purchase` bought its own example
+  subscriptions as consumables; `flutter-local-notifications` left out the Android receivers, so
+  scheduled notifications never appeared, and never set the local time zone, so a daily 9:00 fired at
+  9:00 UTC; the `flutter-talker` observer sent no `Exception` to Crashlytics; the Crashlytics and
+  Performance debug-mode samples crashed before `runApp`; the `flutter-riverpod` fetch sample
+  returned a `List<dynamic>`.
+- Fix wrong advice: `flutter-admob` named a method that does not exist (`addTestDeviceIds()`), and
+  `flutter-package-info` said web is not supported.
+- `README.md`: the feedback links led to a missing page, and the text promised a weekly automatic
+  version check that has never run in this repository. The links work and the text says to run the
+  script by hand.
+- `README.md`: part of it was in Korean, and it did not say what happens after installing, how to use a
+  skill, or what paused development means for someone who has the plugin. It is all in English, answers
+  those, and says that some samples are behind the current packages.
+- `CONTRIBUTING.md`, `METRICS.md`, the skill template, the issue templates, the workflow, and
+  `update-flutter-skills` were wholly or partly in Korean, and are now in English. `CONTRIBUTING.md`
+  asked for skills to be written in Korean; it asks for English. It also said the `triggers` list starts
+  a skill, but Claude Code goes by the `description`.
+- `METRICS.md`: it called the issue templates "currently implemented", but GitHub does not read them from
+  this directory, and its thresholds use a pub.dev popularity score that is no longer shown. It now says
+  so.
+- `update-flutter-skills`: its `check` action compared the version of the skill with the version of the
+  package, which are unrelated numbers. It now looks for samples that use APIs the package's changelog
+  lists as removed or renamed, and says to run it in a clone of the repository.
+- `help`: say that samples can be behind the current packages, and how to name a guide directly.
+- `flutter-local-notifications`: the scheduling sample set the time zone to Seoul, so a copied 9:00
+  notification fired at 9:00 in Seoul wherever the user was. It now reads the zone from the device.
+- `flutter-melos`: the sample pinned melos 6, which stops with "Found no melos.yaml file" because it does
+  not read the `melos:` section of `pubspec.yaml` that the sample uses. It pins melos 7, and no longer
+  lists `melos.yaml`, which melos 7 dropped.
+- `flutter-google-fonts` listed Pretendard, which is not in Google Fonts; `flutter-fvm` ignored only
+  `.fvm/flutter_sdk` although it says to ignore all of `.fvm/`; `flutter-firebase-analytics` samples
+  logged revenue in Korean won.
 
 ## [1.3.0] — 2026-07-12
 
@@ -17,11 +67,11 @@
 
 ### Fixed
 - `.github/workflows/check-skill-versions.yml`: script call and PR-trigger path pointed at deleted `scripts/check-skill-versions.sh`; now call `python3 scripts/check-skill-versions.py` (the CI job was broken since the 1.2.1 Python migration)
-- `CONTRIBUTING.md`: stale "35개 스킬" count corrected to 34 (32 package skills + `help` + `update-flutter-skills`)
-- `CONTRIBUTING.md`: replaced two vague "필요시" ("if needed") phrases with explicit conditions
+- `CONTRIBUTING.md`: stale "35 skills" count corrected to 34 (32 package skills + `help` + `update-flutter-skills`)
+- `CONTRIBUTING.md`: replaced two vague "if needed" phrases with explicit conditions
 - `CONTRIBUTING.md`: SKILL.md structure section now links to `scaffold/template/SKILL.md` as the canonical template instead of duplicating it in prose
 - `README.md`: skills table now lists the `help` skill under Meta (previously undocumented)
-- `METRICS.md`: removed the "액션 아이템" checkbox list (status tracker embedded in doc body); action items now tracked in GitHub Issues
+- `METRICS.md`: removed the "Action items" checkbox list (status tracker embedded in doc body); action items now tracked in GitHub Issues
 
 ---
 
@@ -51,7 +101,7 @@
 ### Fixed
 - Move `skills/template/` to `scaffold/template/` so unfilled placeholder is not loaded as an active skill
 - Fix help skill description and body: "33 packages" → "32 packages"
-- Translate all 35 SKILL.md changelog entries from Korean to English (`초기 릴리스` → `Initial release`)
+- Translate all 35 SKILL.md changelog entries from Korean to English (now "Initial release")
 
 ---
 

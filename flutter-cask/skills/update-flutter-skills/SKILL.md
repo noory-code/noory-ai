@@ -15,6 +15,10 @@ metadata:
 
 > Keep Flutter skills in the `flutter-cask` plugin up to date.
 
+This skill is for maintaining the plugin. Run it in a clone of the
+[noory-ai repository](https://github.com/noory-code/noory-ai), not on the installed copy of the plugin,
+which the next plugin update replaces. All paths below start at the directory that contains the clone.
+
 ## Input
 
 ```yaml
@@ -54,16 +58,16 @@ actions:
     do: check if latest
     pseudo: |
       for each skill in target:
-        read SKILL.md version
-        search latest docs (context7, pub.dev)
-        compare major version changes
-        report outdated skills
+        read the code samples in SKILL.md and references/*.md
+        read the package changelog on pub.dev
+        report skills whose samples use an API the changelog lists as removed or renamed
+        # metadata.version is the version of the skill, not of the package: do not compare the two
 
   - action: update
     do: update skill
     pseudo: |
       for each skill in target:
-        fetch latest documentation (context7)
+        fetch latest documentation (the context7 MCP server if connected, otherwise pub.dev)
         update SKILL.md (installation, usage, common issues)
         update references/*.md (code examples, patterns)
         bump version if changed
@@ -73,7 +77,7 @@ actions:
     pseudo: |
       create noory-ai/flutter-cask/skills/{name}/
       create SKILL.md (frontmatter + guide)
-      create references/ (if needed)
+      create references/ (if references_criteria below is met)
 ```
 
 ## Skill Structure Rules
@@ -81,25 +85,27 @@ actions:
 ```yaml
 structure:
   required:
-    - SKILL.md: frontmatter(name, description, version, metadata) + guide
+    - SKILL.md: frontmatter(name, description, metadata) + guide
   optional:
     - references/: detailed code examples, pattern docs
 
 frontmatter:
   name: kebab-case
   metadata:
-    category: flutter | test | infra | ...
+    version: version of the skill, not of the package
+    category: flutter-lib | flutter-firebase | flutter-tool | flutter-test
     type: unit
     style: guide
     triggers: [keyword list]
 
 references_criteria:
-  # references/ 디렉토리는 다음 중 2개 이상 해당할 때만 생성
-  - major_use_cases: 3개 이상의 독립적인 주요 사용 사례
-  - advanced_patterns: 복잡한 아키텍처 또는 고급 패턴 필요
-  - code_generation: build_runner 기반 코드 생성 + 어노테이션
-  - platform_config: 플랫폼별 복잡한 네이티브 설정
-  - content_size: Quick Reference 섹션이 100줄 초과
+  # create references/ only if two or more of these are true
+  any_two_of:
+    - major_use_cases: three or more distinct main use cases
+    - advanced_patterns: needs complex architecture or advanced patterns
+    - code_generation: generates code with build_runner and uses annotations
+    - platform_config: complex native setup per platform
+    - content_size: Quick Reference section is longer than 100 lines
 
   examples:
     needs_references: [riverpod, go-router, freezed, firebase-messaging]
@@ -109,10 +115,10 @@ references_criteria:
 ## Completion Checklist
 
 - [ ] Target skill identified
-- [ ] Latest docs verified (context7, pub.dev)
+- [ ] Latest docs verified (context7 or pub.dev)
 - [ ] SKILL.md updated (installation, usage)
 - [ ] references/ updated (code examples)
-- [ ] version bumped
+- [ ] `metadata.version` bumped if the skill changed
 
 ---
 

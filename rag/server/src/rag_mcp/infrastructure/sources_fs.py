@@ -15,6 +15,8 @@ from .manifest_json import hash_file
 def _glob_to_regex(pattern: str) -> re.Pattern[str]:
     """Translate a forward-slash glob to a regex matching the whole path.
 
+    Case is ignored: scanners and cameras write ``SCAN.PDF`` and ``IMG_1.JPG``.
+
     Supports:
       ``*``   – any chars except ``/``
       ``**``  – zero or more path segments (with a trailing ``/`` consumed too)
@@ -41,12 +43,23 @@ def _glob_to_regex(pattern: str) -> re.Pattern[str]:
         else:
             out.append(re.escape(c))
             i += 1
-    return re.compile("^" + "".join(out) + "$")
+    return re.compile("^" + "".join(out) + "$", re.IGNORECASE)
 
 
 def _matches_any(rel: str, patterns: tuple[str, ...]) -> bool:
     normalised = rel.replace("\\", "/")
     return any(_glob_to_regex(p).match(normalised) for p in patterns)
+
+
+def _is_link_out(source: SourceSpec, project_root: Path) -> bool:
+    """True for a source written as a path inside the project that a symbolic link
+    leads out of it. ``../elsewhere`` is not one: `_walk_source` refuses that."""
+    path = project_root / source.path
+    return (
+        ".." not in path.parts
+        and path.is_relative_to(project_root)
+        and not path.resolve().is_relative_to(project_root)
+    )
 
 
 def _walk_source(source: SourceSpec, project_root: Path) -> Iterator[Path]:
@@ -75,11 +88,16 @@ class FilesystemSources:
 
     def __init__(self, project_root: Path):
         self.project_root = project_root.resolve()
+        self.skipped_links: list[str] = []
 
     def walk(self, sources: list[SourceSpec]) -> list[Path]:
+        self.skipped_links = []
         seen: set[Path] = set()
         out: list[Path] = []
         for source in sources:
+            if _is_link_out(source, self.project_root):
+                self.skipped_links.append(Path(source.path).as_posix())
+                continue
             base = (self.project_root / source.path).resolve()
             base_is_dir = base.is_dir()
             for path in _walk_source(source, self.project_root):
@@ -93,6 +111,9 @@ class FilesystemSources:
                 if path in seen:
                     continue
                 seen.add(path)
+                if not path.resolve().is_relative_to(self.project_root):
+                    self.skipped_links.append(path.relative_to(self.project_root).as_posix())
+                    continue
                 out.append(path)
         out.sort()
         return out

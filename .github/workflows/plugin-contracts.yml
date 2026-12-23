@@ -7,6 +7,7 @@ on:
     paths:
       - ".agents/**"
       - ".claude-plugin/**"
+      - "README.md"
       - "evonest/**"
       - "flutter-cask/**"
       - "pencil_m3_flutter/**"
@@ -19,6 +20,7 @@ on:
     paths:
       - ".agents/**"
       - ".claude-plugin/**"
+      - "README.md"
       - "evonest/**"
       - "flutter-cask/**"
       - "pencil_m3_flutter/**"
@@ -27,6 +29,11 @@ on:
       - "stage/**"
       - "tests/test_plugin_contracts.py"
       - ".github/workflows/plugin-contracts.yml"
+
+# A newer push to a pull request makes the older run useless, and macOS runners are few.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -43,3 +50,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Validate plugin contracts
         run: python -m unittest discover -s tests -q
+      - name: Test Flutter Cask scripts
+        run: python -m unittest discover -s flutter-cask/tests -q
+      - name: Test Pencil M3 Flutter scripts
+        run: python -m unittest discover -s pencil_m3_flutter/tests -q

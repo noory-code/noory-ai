@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import tomllib
 import unittest
 from collections.abc import Iterator
 from pathlib import Path
@@ -39,17 +40,22 @@ ANTIGRAVITY_ALLOWED_FIELDS = {
     "disabled",
 }
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
-
-# Every file in which a host looks for programs to start, relative to a plugin directory.
-LAUNCH_MANIFESTS = (
-    ".claude-plugin/plugin.json",
-    ".codex-plugin/plugin.json",
-    ".antigravity-plugin/plugin.json",
+HOST_MANIFEST_DIRECTORIES = (".claude-plugin", ".codex-plugin", ".antigravity-plugin")
+# Every file a host reads commands from. A plugin ships the ones it needs.
+COMMAND_FILES = (
+    *(f"{host}/plugin.json" for host in HOST_MANIFEST_DIRECTORIES),
     ".mcp.json",
     "mcp_config.json",
     "hooks.json",
     "hooks/hooks.json",
 )
+# `${CLAUDE_PLUGIN_ROOT}/x` and `${PLUGIN_ROOT}/x`, or a script named from the plugin root.
+PLUGIN_ROOT_PATH = re.compile(r"\$\{(?:CLAUDE_)?PLUGIN_ROOT\}/([^\"'\s]+)|(?<!\S)\./(\S+\.py)")
+# (package directory, distribution name) of the uv projects, whose version has three homes.
+UV_PROJECTS = {"evonest": ("evonest", "evonest"), "rag": ("rag/server", "rag-mcp")}
+# Skills of flutter-cask that are not a guide to one Flutter package.
+FLUTTER_CASK_META_SKILLS = {"help", "update-flutter-skills"}
+
 PLUGIN_ROOTS = ("${CLAUDE_PLUGIN_ROOT}/", "${PLUGIN_ROOT}/")
 PYTHON = re.compile(r"^(\$p|python[0-9.]*)$")
 SAFE_PATH_FLAGS = {"-P", "-I"}
@@ -117,11 +123,26 @@ def launch_problems(entry: dict[str, object], *, allow_relative_script: bool = F
     return problems
 
 
+def strings_in(value: object) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from strings_in(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from strings_in(item)
+
+
+def skill_names(skills_directory: Path) -> set[str]:
+    return {path.parent.name for path in skills_directory.glob("*/SKILL.md")}
+
+
 class PluginContractTest(unittest.TestCase):
     def test_launch_commands_load_code_from_the_plugin_only(self) -> None:
         checked = 0
         for directory in PLUGIN_DIRECTORIES.values():
-            for name in LAUNCH_MANIFESTS:
+            for name in COMMAND_FILES:
                 path = REPOSITORY_ROOT / directory / name
                 if not path.is_file():
                     continue
@@ -198,6 +219,82 @@ class PluginContractTest(unittest.TestCase):
             {entry["name"] for entry in codex["plugins"]}, set(CODEX_PLUGIN_DIRECTORIES)
         )
 
+    def test_every_plugin_on_disk_is_registered(self) -> None:
+        # The sets above compare the marketplaces with the table in this file, so a plugin that
+        # is in neither would go unseen.
+        on_disk = {
+            manifest.parents[1].name
+            for host in HOST_MANIFEST_DIRECTORIES
+            for manifest in REPOSITORY_ROOT.glob(f"*/{host}/plugin.json")
+        }
+        self.assertEqual(on_disk, set(PLUGIN_DIRECTORIES.values()))
+
+    def test_marketplace_entries_point_at_their_own_plugin_once(self) -> None:
+        claude = load_json(REPOSITORY_ROOT / ".claude-plugin" / "marketplace.json")
+        codex = load_json(REPOSITORY_ROOT / ".agents" / "plugins" / "marketplace.json")
+        claude_sources = [(entry["name"], entry["source"]) for entry in claude["plugins"]]
+        codex_sources = [(entry["name"], entry["source"]["path"]) for entry in codex["plugins"]]
+        self.assertCountEqual(
+            claude_sources, [(name, f"./{path}") for name, path in PLUGIN_DIRECTORIES.items()]
+        )
+        self.assertCountEqual(
+            codex_sources, [(name, f"./{path}") for name, path in CODEX_PLUGIN_DIRECTORIES.items()]
+        )
+
+    def test_component_paths_in_manifests_exist(self) -> None:
+        for directory in PLUGIN_DIRECTORIES.values():
+            for host in HOST_MANIFEST_DIRECTORIES:
+                manifest_path = REPOSITORY_ROOT / directory / host / "plugin.json"
+                if not manifest_path.is_file():
+                    continue
+                manifest = load_json(manifest_path)
+                for component in ("skills", "commands", "hooks"):
+                    declared = manifest.get(component)
+                    if not isinstance(declared, str):
+                        continue
+                    with self.subTest(plugin=directory, host=host, component=component):
+                        self.assertTrue(declared.startswith("./"))
+                        self.assertTrue((REPOSITORY_ROOT / directory / declared).exists())
+
+    def test_every_skill_directory_holds_a_skill(self) -> None:
+        for directory in PLUGIN_DIRECTORIES.values():
+            skills = REPOSITORY_ROOT / directory / "skills"
+            if not skills.is_dir():
+                continue
+            with self.subTest(plugin=directory):
+                directories = {
+                    path.name
+                    for path in skills.iterdir()
+                    if path.is_dir() and not path.name.startswith(("_", "."))
+                }
+                self.assertTrue(directories)
+                self.assertEqual(directories, skill_names(skills))
+
+    def test_commands_name_files_the_plugin_ships(self) -> None:
+        for directory in PLUGIN_DIRECTORIES.values():
+            plugin_root = REPOSITORY_ROOT / directory
+            for name in COMMAND_FILES:
+                path = plugin_root / name
+                if not path.is_file():
+                    continue
+                for text in strings_in(load_json(path)):
+                    for match in PLUGIN_ROOT_PATH.finditer(text):
+                        shipped = match.group(1) or match.group(2)
+                        with self.subTest(plugin=directory, file=name, path=shipped):
+                            self.assertTrue((plugin_root / shipped).exists())
+
+    def test_both_hosts_start_the_same_mcp_servers(self) -> None:
+        # Codex reads the servers from its manifest. Claude Code also reads `.mcp.json`.
+        for plugin_name, directory in CODEX_PLUGIN_DIRECTORIES.items():
+            with self.subTest(plugin=plugin_name):
+                plugin_root = REPOSITORY_ROOT / directory
+                claude = load_json(plugin_root / ".claude-plugin" / "plugin.json")
+                codex = load_json(plugin_root / ".codex-plugin" / "plugin.json")
+                servers = set(claude.get("mcpServers", {}))
+                if (plugin_root / ".mcp.json").is_file():
+                    servers |= set(load_json(plugin_root / ".mcp.json")["mcpServers"])
+                self.assertEqual(servers, set(codex.get("mcpServers", {})))
+
     def test_codex_marketplace_entries_resolve_and_include_policy(self) -> None:
         marketplace = load_json(
             REPOSITORY_ROOT / ".agents" / "plugins" / "marketplace.json"
@@ -226,16 +323,72 @@ class PluginContractTest(unittest.TestCase):
                 ).read_text(encoding="utf-8")
                 self.assertNotIn("CODEX_PROJECT_DIR", manifest)
 
-    def test_evonest_package_version_matches_both_manifests(self) -> None:
-        pyproject = (REPOSITORY_ROOT / "evonest" / "pyproject.toml").read_text(
-            encoding="utf-8"
+    def test_uv_project_versions_match_the_lock_and_both_manifests(self) -> None:
+        for plugin_name, (project, distribution) in UV_PROJECTS.items():
+            with self.subTest(plugin=plugin_name):
+                project_root = REPOSITORY_ROOT / project
+                pyproject = tomllib.loads(
+                    (project_root / "pyproject.toml").read_text(encoding="utf-8")
+                )
+                lock = tomllib.loads((project_root / "uv.lock").read_text(encoding="utf-8"))
+                self.assertEqual(pyproject["project"]["name"], distribution)
+                version = pyproject["project"]["version"]
+                locked = [
+                    package["version"]
+                    for package in lock["package"]
+                    if package["name"] == distribution
+                ]
+                self.assertEqual(locked, [version])
+                for host in (".claude-plugin", ".codex-plugin"):
+                    manifest = load_json(
+                        REPOSITORY_ROOT / PLUGIN_DIRECTORIES[plugin_name] / host / "plugin.json"
+                    )
+                    self.assertEqual(manifest["version"], version)
+
+    def test_readme_lists_the_plugins_each_marketplace_offers(self) -> None:
+        readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertCountEqual(
+            re.findall(r"^### \[[^\]]+\]\(([^)]+)/\)", readme, re.MULTILINE),
+            PLUGIN_DIRECTORIES.values(),
         )
-        match = re.search(r'^version = "([^"]+)"$', pyproject, re.MULTILINE)
-        self.assertIsNotNone(match)
-        version = match.group(1)
-        for host in (".claude-plugin", ".codex-plugin"):
-            manifest = load_json(REPOSITORY_ROOT / "evonest" / host / "plugin.json")
-            self.assertEqual(manifest["version"], version)
+        self.assertCountEqual(
+            re.findall(r"`/plugin install ([\w-]+)@noory-ai`", readme), PLUGIN_DIRECTORIES
+        )
+        self.assertCountEqual(
+            re.findall(r"`codex plugin add ([\w-]+)@noory-ai`", readme), CODEX_PLUGIN_DIRECTORIES
+        )
+
+    def test_descriptions_count_what_the_plugin_ships(self) -> None:
+        guides = skill_names(REPOSITORY_ROOT / "flutter-cask" / "skills")
+        self.assertTrue(FLUTTER_CASK_META_SKILLS <= guides)
+        personas = json.loads(
+            (
+                REPOSITORY_ROOT / "evonest" / "src" / "evonest" / "mutations" / "personas.json"
+            ).read_text(encoding="utf-8")
+        )
+        counts = {
+            "flutter-cask": str(len(guides - FLUTTER_CASK_META_SKILLS)),
+            "evonest": str(len(personas)),
+        }
+        marketplace = load_json(REPOSITORY_ROOT / ".claude-plugin" / "marketplace.json")
+        listed = {entry["name"]: entry["description"] for entry in marketplace["plugins"]}
+        readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
+        for plugin_name, count in counts.items():
+            directory = PLUGIN_DIRECTORIES[plugin_name]
+            section = readme.split(f"]({directory}/)", 1)[1].split("\n### ", 1)[0]
+            stated = {
+                "marketplace": listed[plugin_name],
+                "README": " ".join(
+                    re.findall(r"\d+ (?:specialist personas|package guide skills)", section)
+                ),
+            }
+            for host in (".claude-plugin", ".codex-plugin"):
+                manifest = load_json(REPOSITORY_ROOT / directory / host / "plugin.json")
+                stated[host] = str(manifest["description"])
+            self.assertTrue(stated["README"])
+            for place, text in stated.items():
+                with self.subTest(plugin=plugin_name, place=place):
+                    self.assertLessEqual(set(re.findall(r"\d+", text)), {count})
 
     def test_antigravity_plugins_keep_their_manifest_in_step(self) -> None:
         for plugin_name, directory in ANTIGRAVITY_PLUGIN_DIRECTORIES.items():

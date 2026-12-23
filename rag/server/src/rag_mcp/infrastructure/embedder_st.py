@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
 _MODEL_CACHE: dict[str, object] = {}
@@ -11,10 +13,27 @@ def _is_e5(model_name: str) -> bool:
     return "multilingual-e5" in model_name or "/e5-" in model_name
 
 
+def _refuse_model_from_project(model_name: str) -> None:
+    """A model folder can carry Python code, and the library runs it when it loads the folder.
+
+    The name comes from ``settings.json``, which a cloned repository can bring along, and the
+    library looks for a folder of that name first, from the project the server runs in.
+    """
+    path = Path(model_name).expanduser()
+    if path.exists() and (
+        not path.is_absolute() or path.resolve().is_relative_to(Path.cwd().resolve())
+    ):
+        raise ValueError(
+            f"embedding.model {model_name!r} is a path inside this project. Use a Hugging Face "
+            "model name, or an absolute path to a model outside the project."
+        )
+
+
 def _load_model(model_name: str) -> object:
     cached = _MODEL_CACHE.get(model_name)
     if cached is not None:
         return cached
+    _refuse_model_from_project(model_name)
     from sentence_transformers import SentenceTransformer
 
     model = SentenceTransformer(model_name, trust_remote_code=False)
