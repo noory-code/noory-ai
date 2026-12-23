@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 from unittest.mock import patch
+
+import pytest
 
 from evonest.core.claude_runner import ClaudeResult
 from evonest.core.config import EvonestConfig
@@ -12,6 +15,7 @@ from evonest.core.phases import (
     _extract_commit_message,
     _gather_static_context,
     _plan_says_no_improvements,
+    _save_all_as_proposals,
     _save_observations_from_output,
     run_execute,
     run_observe,
@@ -819,3 +823,51 @@ def test_save_observations_invalid_unicode(tmp_project: Path) -> None:
     _save_observations_from_output(state, output, "test-persona")
     backlog = state.read_backlog()
     assert len(backlog["items"]) >= 0
+
+
+# ── Answers that miss the format ─────────────────────────
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "```json\n[1]\n```",
+        '```json\n{"improvements": ["text", null]}\n```',
+        '```json\n{"improvements": null}\n```',
+        "no json",
+    ],
+)
+def test_malformed_improvements_are_skipped(tmp_project: Path, answer: str) -> None:
+    state = ProjectState(tmp_project)
+    _save_observations_from_output(state, answer, "p")
+    assert _save_all_as_proposals(state, answer, "p") == 0
+
+
+def test_a_code_fence_inside_an_improvement_does_not_drop_it(tmp_project: Path) -> None:
+    item = {"title": ["Two", "parts"], "description": "use ```json\\n{}\\n```", "files": "a.py"}
+    answer = f"```json\n{json.dumps({'improvements': [item]})}\n```"
+    state = ProjectState(tmp_project)
+    assert _save_all_as_proposals(state, answer, "p") == 1
+    text = state.list_proposals()[0].read_text(encoding="utf-8")
+    assert "# Proposal: Two, parts" in text
+    assert "- a.py" in text
+
+
+def test_ecosystem_items_are_told_apart_by_title(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    for title in ("Node 20 ends", "Python 3.10 ends", "Node 20 ends"):
+        item = {"id": "improve-001", "title": title, "category": "ecosystem"}
+        answer = f"```json\n{json.dumps({'improvements': [item]})}\n```"
+        _save_observations_from_output(state, answer, "p")
+    titles = [item["title"] for item in state.read_environment()["items"]]
+    assert titles == ["Node 20 ends", "Python 3.10 ends"]
+
+
+def test_a_plan_that_mentions_no_improvements_is_still_a_plan() -> None:
+    plan = {"selected_improvement": {"title": "x"}, "plan": {"description": "no improvements yet"}}
+    assert _plan_says_no_improvements(f"```json\n{json.dumps(plan)}\n```") is False
+
+
+def test_extract_commit_message_with_escapes() -> None:
+    plan = json.dumps({"commit_message": 'fix: say "hi"\n\nbody'})
+    assert _extract_commit_message(plan, 1) == 'fix: say "hi"\n\nbody'
