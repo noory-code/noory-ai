@@ -134,6 +134,17 @@ async def test_a_batch_stops_when_the_verify_commands_change(git_project: Path) 
     assert "Stopped: verify" in result
 
 
+async def test_logs_are_not_committed_with_the_data(git_project: Path) -> None:
+    (git_project / ".gitignore").write_text("", encoding="utf-8")
+    ProjectState(git_project).log("a password a test printed")
+    git(git_project, "add", ".gitignore", str(DATA / "config.json"))
+    git(git_project, "commit", "-q", "-m", "keep the data in Git")
+    assert "1/1" in await _evolve(git_project)
+    files = git(git_project, "show", "--name-only", "--format=").splitlines()
+    assert ".noory/evonest/progress.json" in files
+    assert not [f for f in files if "/logs/" in f or f.endswith("lock")]
+
+
 def _link(path: Path, target: Path) -> None:
     try:
         path.symlink_to(target)

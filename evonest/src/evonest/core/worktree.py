@@ -34,6 +34,8 @@ logger = logging.getLogger("evonest")
 _DATA_DIR = ".noory/evonest"
 # Evonest's own files change during every run. Stashing them would take the plan away from Execute.
 _PROJECT = ("--", ".", f":(exclude){_DATA_DIR}", ":(exclude).evonest")
+# Not committed with the data: logs hold the output of commands, which can print a password.
+_LOCAL_DATA = ("logs", "lock", ".update-lock")
 _DIFF = ("diff", "--relative", "--no-renames", "--ignore-submodules=dirty")
 _PATHS_FROM_STDIN = ("--pathspec-from-file=-", "--pathspec-file-nul")
 # A commit runs the project's hooks, and a stash of a large tree is slow on a network disk.
@@ -489,10 +491,9 @@ def commit(project: Path, message: str, files: list[str], *, with_data: bool = T
     """
     paths = list(files)
     if with_data and _git(project, "ls-tree", "HEAD", "--", f"{_DATA_DIR}/"):
-        _git(project, "add", "--all", "--", _DATA_DIR)
-        paths += _split(
-            _git(project, *_DIFF, "--cached", "--name-only", "-z", "HEAD", "--", _DATA_DIR)
-        )
+        data = ("--", _DATA_DIR, *(f":(exclude){_DATA_DIR}/{name}" for name in _LOCAL_DATA))
+        _git(project, "add", "--all", *data)
+        paths += _split(_git(project, *_DIFF, "--cached", "--name-only", "-z", "HEAD", *data))
     full = f"{message}\n\nCo-Authored-By: Evonest <noreply@evonest.dev>"
     with _index_of_head(project) as index:
         _add_from_disk(project, paths, index)
