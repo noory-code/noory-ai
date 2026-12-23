@@ -5,6 +5,22 @@
 
 ## Unreleased
 
+- Keep hooks inside the project's own runtime folders. Hooks now reach `.stage/.runtime/` only
+  through `hooks/stage_runtime_paths.py`, which uses a folder when it is a real folder and a file
+  when it is a regular file, never a symlink or a Windows junction. When a path is refused the hook
+  carries on without that feature: Stop says which path kept the session summary from being saved,
+  and the promotion gate names the path. A `.stage` that is itself a link still works when it stays
+  inside the project, or when it leaves the project and git does not track it; a tracked `.stage`
+  link out of the project no longer gets any runtime state.
+- Handle every click in the Stage Board through one listener. Buttons and cards name their action
+  and carry record values as data attributes, so text from a record is shown or looked up and is
+  never part of code.
+- Answer `ui/server.py --web` requests only when they name `localhost`, `127.0.0.1`, or `[::1]`,
+  and answer `/api/` only to the board page or a directly opened address. With `--host` set to
+  another address, open the board through one of those three names.
+- Say in `README.md` that closing, reviewing, and driving work run commands the project wrote down,
+  so they belong in projects you trust.
+- Give the GitHub workflows a read-only repository token.
 - Merge the pending-decision index without editing a row (`W-00000474`, DE-00000122). Two
   branches that each recorded a decision stopped `git merge` on `.stage/decisions/index.md`. The
   file now carries `merge=union`: `init_stage.py` adds

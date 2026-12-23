@@ -108,6 +108,15 @@ class CiWorkflowsTest(unittest.TestCase):
                 self.assertRegex(text, r"(?m)^  pull_request:\n    paths:\n")
                 self.assertRegex(text, r"(?m)^  push:\n    branches: \[main\]\n    paths:\n")
 
+    def test_every_workflow_token_can_only_read_the_repository(self):
+        workflows = sorted(WORKFLOWS.glob("*.yml"))
+        self.assertTrue(workflows)
+        for workflow in workflows:
+            with self.subTest(workflow=workflow.name):
+                text = workflow.read_text(encoding="utf-8")
+
+                self.assertRegex(text, r"(?m)^permissions:\n  contents: read\n(?!  )")
+                self.assertNotRegex(text, r"(?m)^ +permissions:")
 
     def test_stage_matrix_runs_every_shard_number_up_to_each_os_total(self):
         # A shard number the matrix drops never runs, and its tests vanish without a failure.

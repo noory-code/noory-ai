@@ -63,7 +63,11 @@ def main() -> None:
     for path_value in args.path:
         target = stage_guard.write_intent_file(stage_root, data, path_value)
         if target is None:
-            raise OSError(f"Could not write intent for path: {path_value}")
+            refusal = stage_guard.runtime_refusal(stage_root, stage_guard.INTENTS_DIR)
+            raise OSError(
+                f"Could not write intent for path: {path_value}"
+                + (f" ({refusal})" if refusal else "")
+            )
         print(f"Intent created: {target}")
 
 

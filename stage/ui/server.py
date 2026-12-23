@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +23,7 @@ import snapshot  # noqa: E402
 
 
 APP_RESOURCE_URI = "ui://stage/board.html"
+LOOPBACK_HOST_RE = re.compile(r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?", re.IGNORECASE)
 SUPPORTED_PROTOCOL_VERSION = "2025-03-26"
 
 
@@ -393,6 +395,25 @@ def dispatch_web_get(
     return HTTPStatus.NOT_FOUND, "application/json; charset=utf-8", json.dumps({"error": "Not found"}, ensure_ascii=False).encode("utf-8")
 
 
+def web_request_refusal(path: str, host: str | None, fetch_site: str | None) -> str:
+    """Why `--web` mode refuses this request, or "" when it is served.
+
+    The API answers for any project path the user types into the board, so it answers only
+    the board itself. The `Host` header must name this machine, which a page on another
+    domain cannot send, and a browser must not report the call as coming from another site.
+    The page at `/` holds no project data, so a link to it may be opened from anywhere.
+    """
+
+    if not LOOPBACK_HOST_RE.fullmatch((host or "").strip()):
+        return "Stage UI answers only on localhost, 127.0.0.1, or [::1]"
+    if urlparse(path).path.startswith("/api/") and (fetch_site or "none").strip().lower() not in {
+        "same-origin",
+        "none",
+    }:
+        return "Stage UI answers its API only to the board page"
+    return ""
+
+
 def create_web_server(
     host: str,
     port: int,
@@ -405,7 +426,15 @@ def create_web_server(
             return
 
         def do_GET(self) -> None:  # noqa: N802
-            status, content_type, body = dispatch_web_get(self.path, default_project_root)
+            refusal = web_request_refusal(
+                self.path, self.headers.get("Host"), self.headers.get("Sec-Fetch-Site")
+            )
+            if refusal:
+                status = HTTPStatus.FORBIDDEN
+                content_type = "application/json; charset=utf-8"
+                body = json.dumps({"error": refusal}, ensure_ascii=False).encode("utf-8")
+            else:
+                status, content_type, body = dispatch_web_get(self.path, default_project_root)
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
@@ -427,7 +456,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Run a local HTTP server instead of stdio MCP mode.",
     )
-    parser.add_argument("--host", default="127.0.0.1", help="Bind host in --web mode.")
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind host in --web mode. Requests are answered only when they name localhost, "
+        "127.0.0.1, or [::1].",
+    )
     parser.add_argument("--port", type=int, default=8765, help="Bind port in --web mode.")
     return parser.parse_args(argv)
 
