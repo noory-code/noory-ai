@@ -826,7 +826,10 @@ class StageGuardTest(unittest.TestCase):
             with self.subTest(command=command):
                 payload = {"tool_name": "Bash", "tool_input": {"command": command}}
                 targets = stage_guard.mutation_targets(payload, "Bash", Path("/ws"))[2]
-                self.assertIn("/ws/.stage/official/work", [Path(t).as_posix() for t in targets])
+                found = [Path(t).as_posix() for t in targets]
+                self.assertTrue(
+                    any(t.endswith("/ws/.stage/official/work") for t in found), found
+                )
 
     def test_a_mark_in_a_heredoc_message_does_not_hide_a_commit(self):
         with tempfile.TemporaryDirectory() as tmp:

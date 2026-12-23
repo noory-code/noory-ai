@@ -703,7 +703,7 @@ START_FOLDER_RE = re.compile(
     r"|\$\(git rev-parse --show-toplevel\))[\"']?$"
 )
 RETURN_FOLDER_RE = re.compile(
-    r"^[\"']?(?:~-|\$(?:\{(?P<braced>\w+)\}|(?P<bare>\w+)))(?P<rest>/.*)?$"
+    r"^[\"']?(?:~-|\$(?:\{(?P<braced>\w+)\}|(?P<bare>\w+)))[\"']?(?P<rest>/.*?)?[\"']?$"
 )
 MAX_VARIABLE_FORMS = 32
 
@@ -789,8 +789,12 @@ def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
             values = [os.path.expanduser(word) for word in listed]
             values.append(f"./${{{words[1]}}}")  # the braces mark a variable with listed words
             return [(words[1], value) for value in values]
-        if any("$" in word and "/" in word.rpartition(")")[2] for word in listed):
-            # `for f in "$S"/*.py` lists paths, which may lie in the project from any folder.
+        if any(
+            "$" in word and ("/" in word.rpartition(")")[2] or after.startswith("/"))
+            for word, after in zip(listed, [*listed[1:], ""])
+        ):
+            # `for f in "$S"/*.py` lists paths, which may lie in the project from any folder. The
+            # Windows tokenizer splits that word behind its quote.
             return [(words[1], None)] if SHELL_NAME_RE.match(words[1]) else []
         names = words[1:2]
     elif words[0] == "printf":
@@ -1146,7 +1150,7 @@ def expand_variable_operand(
     text = operand
     if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
         text = text[1:-1]  # non-POSIX shlex keeps the quotes
-    if not SHELL_VARIABLE_RE.match(text) and not text.startswith(("/", "~", "../")):
+    if not SHELL_VARIABLE_RE.match(text) and not re.match(r"/|~|\.\./|[A-Za-z]:[\\/]", text):
         return [operand]
     forms = [""]
     as_written = False
@@ -1644,7 +1648,7 @@ class _TargetList:
         self.expansions: dict[str, list[str]] = {}
 
     def add(self, raw: str, anchors: list[Path], values: VariableValues) -> None:
-        raw = _without_group_end(raw)  # a lone `)` ends a subshell and is no file
+        raw = _without_group_end(raw.strip("\"'"))  # a lone `)` ends a subshell and is no file
         # Keep `..` intact (see collect_explicit_paths) for symlink-safe resolve.
         text = clean_path_text(raw)
         if not text:
