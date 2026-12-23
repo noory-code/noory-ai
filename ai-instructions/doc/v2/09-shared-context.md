@@ -128,7 +128,7 @@ flowchart TD
 
 8장의 기록에는 무료배송이 3만 원부터인 이유가 "그 아래는 팔수록 손해라서"라고 적혀 있었습니다. 이유를 남긴 건 잘한 일이에요. 그런데 고객지원의 AI가 이 줄을 읽고 고객에게 친절하게 설명해 준다면 어떨까요? **이유는 결정보다 더 좁게 보여야 할 때가 있습니다.** 그래서 밖으로 나가는 일이 기대는 결정에는 "밖에 말해도 되는 이유"를 따로 적어 두는 게 좋아요.
 
-이미 있던 문서도 다시 봐야 합니다. 회사에는 권한이 넓게 열려 있지만 찾기 어려워서 아무도 보지 않던 문서가 많아요. 마이크로소프트는 회사 문서를 찾아 주는 코파일럿이 이미 있는 권한을 그대로 따른다고 설명합니다. 안심이 되는 말이지만, 바꿔 읽으면 권한이 잘못 열려 있을 때도 **열려 있는 그대로** 찾아 준다는 뜻이에요. 찾기 어려워서 지켜지던 비밀은 더는 지켜지지 않습니다.
+이미 있던 문서도 다시 봐야 합니다. 회사에는 권한이 넓게 열려 있지만 찾기 어려워서 아무도 보지 않던 문서가 많아요. 마이크로소프트는 회사 문서를 찾아 주는 코파일럿이 이미 있는 권한을 그대로 따른다고 설명합니다. 안심이 되는 말이지만, 바꿔 읽으면 권한이 잘못 열려 있을 때도 **열려 있는 그대로** 찾아 준다는 뜻이에요. 마이크로소프트도 같은 문서에서 뜻하지 않게 넓게 공유된 것부터 줄이라고 따로 한 단계를 두었습니다. 찾기 어려워서 지켜지던 비밀은 더는 지켜지지 않습니다.
 
 세 가지를 정하는 일은 모두 결정이고, 책임이 따르는 일입니다. 6장에서 본 것처럼 막을 수 있는 건 도구로 막되, **누가 책임지는가**는 도구가 정해 주지 않아요.
 
@@ -168,9 +168,9 @@ flowchart TD
 
 ### 겹치는 것만 나누면, 겹치지 않은 것이 묻힌다
 
-이 장에 대한 가장 센 반론입니다. 1985년의 한 실험에서 네 명씩 모인 학생들에게 후보 셋 가운데 한 명을 고르게 했습니다. 모두에게 모든 정보를 줬을 때는 83%의 모임이 가장 나은 후보를 골랐어요. 같은 정보를 조각내어 나눠 주자 18%로 떨어졌습니다. 서로 말할 시간이 있었는데도, 사람들은 자기만 아는 것보다 **모두가 이미 아는 것**을 이야기했거든요.
+이 장에 대한 가장 센 반론입니다. 1985년의 한 실험에서 네 명씩 모인 학생들에게 후보 셋 가운데 한 명을 고르게 했습니다. 모두에게 모든 정보를 줬을 때는 83%의 모임이 가장 나은 후보를 골랐어요. 같은 정보를 조각내어, 각자 받은 조각만 보면 다른 후보가 나아 보이게 나눠 주자 18%로 떨어졌습니다. 조각을 다 모으면 답이 보이는데도요. 토론은 처음의 쏠림을 바로잡지 못했고, 각자만 알던 정보는 토론 뒤에도 더 많이 기억되지 않았습니다. 연구진은 사람들이 자기만 아는 것보다 **모두가 이미 아는 것**을 더 이야기하기 때문이라고 풀이했어요.
 
-AI를 만드는 쪽에서도 비슷한 말이 나옵니다. 코딩 에이전트를 만드는 코그니션은 2025년에, 일을 나눠 맡긴 AI끼리는 메시지만이 아니라 **작업 과정 전체를 공유하라**고 했어요. 행동 하나하나에 적히지 않은 결정이 들어 있기 때문이라고요.
+AI를 만드는 쪽에서도 비슷한 말이 나옵니다. 코딩 에이전트를 만드는 코그니션은 2025년에 쓴 글에서, 여러 AI에게 일을 나눠 맡기는 구조부터 일단 피하라고 했어요. 맥락을 나눌 때는 메시지만이 아니라 **작업 과정 전체를 공유하라**고 했고요. 행동 하나하나에 적히지 않은 결정이 들어 있어서, 서로 보지 못한 결정이 부딪히면 결과가 나빠진다는 겁니다. 실험이 아니라 만들어 본 쪽의 의견이에요.
 
 둘 다 옳습니다. 그래서 이렇게 나눠 읽어 주세요. **하나의 결과물을 여럿이 함께 만드는 중이라면** 과정까지 나누는 게 맞습니다. 이 장이 "겹치는 것만"이라고 한 건, **서로 다른 결과물**을 만들면서 몇 가지 결정만 공유하는 일들이에요. 그리고 그때도 나누지 않은 것이 어디 있는지, 누가 아는지는 보이게 해 두세요. 모두가 다 알 필요는 없지만, **누가 아는지는** 모두가 알아야 합니다.
 
@@ -215,14 +215,14 @@ AI가 대화방과 회의를 다 읽고 알아서 컨텍스트를 쌓아 준다�
 
 ## 근거
 
-이 장에서 기댄 자료입니다. 2026년 12월 23일에 확인했어요. 반찬 회사 이야기는 지어낸 사례입니다. "함께 바뀌어야 하는 것만 함께 둔다"와 "선은 넓은 쪽, 방법은 가까운 쪽"은 이 책의 제안이고, 효과를 잰 연구를 찾은 건 아니에요.
+이 장에서 기댄 자료입니다. 2026년 12월 23일에 본문을 열어 해당 대목과 맞춰 봤어요. Wegner 외와 Bernstein의 논문은 본문을 직접 열지 못해 요약으로만 확인했습니다. 반찬 회사 이야기는 지어낸 사례입니다. "함께 바뀌어야 하는 것만 함께 둔다"와 "선은 넓은 쪽, 방법은 가까운 쪽"은 이 책의 제안이고, 효과를 잰 연구를 찾은 건 아니에요.
 
 - Stasser, Titus, Pooling of Unshared Information in Group Decision Making (1985): https://www.uni-muenster.de/imperia/md/content/psyifp/aeechterhoff/vorlesungkommunikation/stasser_titus_unsharedinfogroupdisc_jpsp1985.pdf
 - Cognition, Don't Build Multi-Agents (2025-06): https://cognition.com/blog/dont-build-multi-agents
-- Wegner, Erber, Raymond, Transactive Memory in Close Relationships (1991, 누가 무엇을 아는지 나눠 갖는 기억): https://scholar.harvard.edu/sites/scholar.harvard.edu/files/dwegner/files/wegnererberraymond1991.pdf
+- Wegner, Erber, Raymond, Transactive Memory in Close Relationships (1991, 누가 무엇을 아는지 나눠 갖는 기억이라는 개념. 연인 사이의 기억 실험이고, "누가 아는지는 모두가 알아야 한다"는 이 책의 제안): https://scholar.harvard.edu/sites/scholar.harvard.edu/files/dwegner/files/wegnererberraymond1991.pdf
 - Grudin, Why CSCW Applications Fail (1988): https://www.cs.uml.edu/~holly/teaching/91550/spring2012/p85-grudin.pdf
 - Bernstein, The Transparency Paradox (2012): https://dash.harvard.edu/bitstream/handle/1/33780569/bernstein_transparency-paradox.pdf?sequence=1
-- Microsoft, SharePoint와 Copilot 권장 방법 (AI가 기존 권한을 따른다는 설명, 주인 없는 사이트): https://learn.microsoft.com/en-us/sharepoint/sharepoint-copilot-best-practices
+- Microsoft, Get ready for Microsoft Copilot and agents with SharePoint Advanced Management (2026-11-20 갱신. AI가 기존 권한을 따른다는 설명, 지나친 공유 막기, 주인 없는 사이트): https://learn.microsoft.com/en-us/sharepoint/get-ready-copilot-sharepoint-advanced-management
 
 ---
 
