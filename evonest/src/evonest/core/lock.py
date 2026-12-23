@@ -58,6 +58,13 @@ class EvonestLock:
         os.ftruncate(fd, 0)
         os.lseek(fd, 0, os.SEEK_SET)
         os.write(fd, content.encode("utf-8"))
+        if not locked:
+            # Without a system lock, two runs can both have read "no holder". The last one to write
+            # its PID is the holder; the pause lets the other's write arrive.
+            time.sleep(0.1)
+            if _read_lock(self.lock_path)[0] != os.getpid():
+                os.close(fd)
+                return False
         self._fd = fd
         return True
 

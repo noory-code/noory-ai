@@ -146,6 +146,8 @@ All notable changes to Evonest are documented here.
 - Background runs work in a project that has a file named like a standard Python module, such as
   `logging.py` or `platform.py`, at its root. The runner imported and ran that file in place of the
   standard module, and the run died without a word after "started".
+- Two runs started at the same moment no longer both get the project lock on a file system that does
+  not support system locks (some network and FUSE mounts).
 
 ## [1.2.1] — 2026-11-20
 
