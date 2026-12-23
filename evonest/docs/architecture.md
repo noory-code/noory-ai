@@ -123,7 +123,7 @@ evonest evolve
       │   ├─ Assemble prompt (observe.md + identity + history + convergence
       │   │   + advisor guidance + environment cache
       │   │   + persona + adversarial + stimuli + decisions)
-      │   ├─ Run selected agent backend (Codex: read-only sandbox)
+      │   ├─ Run selected agent backend (Codex: read-only sandbox; Claude: no edit tools, but its shell can still write)
       │   ├─ Save output to .noory/evonest/observe.md
       │   ├─ Extract improvements → .noory/evonest/backlog.json
       │   ├─ Proposal items → .noory/evonest/proposals/{persona}-{title}-{HHMMSS}.md (no code change)
@@ -131,7 +131,7 @@ evonest evolve
       │
       ├─ Phase 2: PLAN
       │   ├─ Assemble prompt (plan.md + identity + observe.md + backlog context)
-      │   ├─ Run selected agent backend (Codex: read-only sandbox)
+      │   ├─ Run selected agent backend (Codex: read-only sandbox; Claude: no edit tools, but its shell can still write)
       │   ├─ Save output to .noory/evonest/plan.md
       │   └─ Check for "no improvements" → stop loop
       │

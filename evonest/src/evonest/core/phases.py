@@ -93,7 +93,8 @@ def _gather_static_context(project: str, config: EvonestConfig) -> str:
 
     # 3. Test list (pytest --collect-only, no execution)
     test_cmd = config.verify.test or ""
-    if test_cmd:
+    # Another runner ignores the options below and runs the tests, or the whole script it names.
+    if "pytest" in test_cmd:
         # Derive pytest invocation from verify.test (e.g. "uv run pytest" → add --collect-only -q)
         # We attempt collection only — never run tests here.
         collect_args = test_cmd.split() + ["--collect-only", "-q", "--no-header"]

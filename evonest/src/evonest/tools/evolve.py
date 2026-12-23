@@ -63,6 +63,8 @@ async def evonest_evolve(
         raise RuntimeError(problem)
 
     if cycles is not None:
+        if cycles < 1:
+            raise ValueError(f"cycles must be 1 or more, got {cycles}")
         cmd += ["--cycles", str(cycles)]
     if no_meta:
         cmd += ["--no-meta"]

@@ -19,6 +19,7 @@ from evonest.core.config import EvonestConfig
 from evonest.core.delivery import apply_plan
 from evonest.core.lock import EvonestLock
 from evonest.core.phases import plan_commit_message
+from evonest.core.repositories import _read_user_text
 from evonest.core.state import ProjectState
 from evonest.core.worktree import repository_problem
 
@@ -54,7 +55,7 @@ def select_proposal(state: ProjectState, proposal_id: str | None = None) -> Path
     def _priority(p: Path) -> int:
         # Read first 10 lines to find priority value (always English: high/medium/low)
         try:
-            text = p.read_text(encoding="utf-8")
+            text = _read_user_text(p)
             for line in text.splitlines()[:10]:
                 lower = line.lower()
                 if "priority" in lower:
@@ -112,7 +113,7 @@ async def run_improve(
         if proposal_path is None:
             return "No pending proposals. Run `evonest analyze` first."
 
-        proposal_content = proposal_path.read_text(encoding="utf-8")
+        proposal_content = _read_user_text(proposal_path)
 
         # Extract title and priority for logging
         _title = "(no title)"

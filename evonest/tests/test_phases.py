@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -871,3 +872,15 @@ def test_a_plan_that_mentions_no_improvements_is_still_a_plan() -> None:
 def test_extract_commit_message_with_escapes() -> None:
     plan = json.dumps({"commit_message": 'fix: say "hi"\n\nbody'})
     assert _extract_commit_message(plan, 1) == 'fix: say "hi"\n\nbody'
+
+
+def test_static_context_does_not_run_other_test_commands(tmp_project: Path) -> None:
+    """`npm test --collect-only` runs the tests: only pytest knows the option."""
+    marker = tmp_project / "ran.txt"
+    (tmp_project / "suite.py").write_text(
+        f"open({str(marker)!r}, 'w').close()", encoding="utf-8"
+    )
+    config = EvonestConfig()
+    config.verify.test = f"{Path(sys.executable).as_posix()} suite.py"
+    _gather_static_context(str(tmp_project), config)
+    assert not marker.exists()

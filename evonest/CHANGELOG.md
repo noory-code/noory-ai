@@ -57,6 +57,10 @@ All notable changes to Evonest are documented here.
   them.
 - Two decisions or stimuli added in the same moment are both kept. On Windows, whose clock moves in
   steps, the second one overwrote the first.
+- `analyze` and `evolve` no longer run the test script of a project that does not use pytest while they
+  gather context: `npm test --collect-only` runs the tests.
+- One proposal that is not UTF-8 no longer stops `improve` from choosing or running any.
+- `--cycles 0` or a negative number is refused instead of reporting "0/-3 cycles succeeded".
 - An `analyze` run whose agent failed says so. It ended with "Analyze complete: 0 proposals".
 - `evonest status` no longer says "Running: yes" after a crashed run.
 - An observe answer with wrong JSON types or a code fence inside a string no longer ends the run or

@@ -204,6 +204,8 @@ async def run_cycles(
         config.active_level = level
         config._apply_level(level)
     if cycles is not None:
+        if cycles < 1:
+            return f"Error: cycles must be 1 or more, got {cycles}"
         config.max_cycles_per_run = cycles
     if observe_mode is not None:
         config.observe_mode = observe_mode

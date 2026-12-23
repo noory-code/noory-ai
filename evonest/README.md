@@ -22,8 +22,8 @@ It calls each point of view a **persona**; there are 20.
   push, unless you turn on [pull requests](#pull-requests). Commit your own work first.
 - **No permission prompts:** the agents run commands without asking you, Claude with
   `--dangerously-skip-permissions`, Codex with full access while it edits. In `analyze` the agent is
-  told to only read, and Codex enforces that with a read-only sandbox; Claude does not. Use Evonest
-  on code you would let an agent work on alone.
+  told to only read. Codex enforces that with a read-only sandbox; Claude gets no file-editing tools,
+  but its shell could still write. Use Evonest on code you would let an agent work on alone.
 - **Your code** goes to the model provider of that CLI, as in any other session, and nowhere else.
   See [PRIVACY.md](PRIVACY.md).
 - **Cost:** every step is a separate agent run on that CLI's account, an estimated $0.05–0.15 for

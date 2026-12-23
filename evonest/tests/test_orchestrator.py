@@ -298,3 +298,8 @@ async def test_all_personas_runs_each_once(tmp_project: Path) -> None:
         await run_analyze(str(tmp_project), all_personas=True)
 
     assert called_persona_ids == all_ids
+
+
+@pytest.mark.asyncio
+async def test_a_cycle_count_below_one_is_refused(git_project: Path) -> None:
+    assert "cycles must be 1 or more" in await run_cycles(str(git_project), cycles=0)
