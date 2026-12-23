@@ -247,6 +247,53 @@ class FinishTest(RepositoryTest):
         self.assertIn("docs(stage): close and archive W-00000001", log)
         self.assertIn("Co-Authored-By: Test", log)
 
+    def decision(self, number: int, message: str) -> None:
+        """Commit one pending decision record with the index written for it."""
+
+        name = f"DE-{number:08d}"
+        record = self.root / ".stage" / "decisions" / "pending" / f"{name}.md"
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(
+            f"---\nid: {name}\nwork_item: {ITEM}\nstatus: decided\n---\n\n# {name} Topic\n",
+            encoding="utf-8",
+        )
+        close_pm_card.refresh_decision_index.refresh_index(self.root)
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", message)
+
+    def test_a_merge_that_brings_a_decision_leaves_the_index_refreshed_and_pushed(self) -> None:
+        index = self.root / ".stage" / "decisions" / "index.md"
+        index.parent.mkdir(parents=True, exist_ok=True)
+        index.write_text(
+            "# Pending\n\n| Decision | Title | Decision status | Owner record | Owner status "
+            "| Link |\n|---|---|---|---|---|---|\n",
+            encoding="utf-8",
+        )
+        (self.root / ".gitattributes").write_text(
+            ".stage/decisions/index.md merge=union\n", encoding="utf-8"
+        )
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "an empty pending-decision index")
+        git(self.root, "push", "-q", "origin", "HEAD:main")
+        # Another session's decision reaches main; this branch then records a later one.
+        self.decision(2, "main gains a decision")
+        git(self.root, "push", "-q", "origin", "HEAD:main")
+        git(self.root, "reset", "-q", "--hard", "HEAD~1")
+        self.decision(3, "this card's decision")
+        self.scripts.side_effect = self.close_that("- closed\n", 0)
+
+        self.assertEqual(self.finish(), 0)
+
+        pushed = git(self.root, "show", "origin/po:.stage/decisions/index.md")
+        rows = [line.split(" | ")[0] for line in pushed.splitlines() if line.startswith("| DE-")]
+        self.assertEqual(rows, ["| DE-00000002", "| DE-00000003"])
+        last = git(self.root, "log", "-1", "--format=%B")
+        self.assertIn("refresh the pending-decision index after merging main", last)
+        self.assertIn("Co-Authored-By: Test", last)
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+        head = git(self.root, "rev-parse", "HEAD")
+        self.assertEqual(git(self.root, "rev-parse", "origin/po"), head)
+
     def test_a_rejected_review_is_committed_and_nothing_is_pushed(self) -> None:
         self.scripts.side_effect = self.close_that("- Review at close rejected\n", 1)
         self.assertEqual(self.finish(), 1)

@@ -43,15 +43,22 @@
 | 진행 중 작업, 리뷰 후보, 계획된 작업 | 줄을 더하고 지운다 | 파일이 없다. 세션 시작 글과 스크립트가 카드의 `status` 에서 만든다. |
 | 플러그인 `CHANGELOG.md` | 카드 작업은 줄을 더하기만 한다 | 저장소 루트 `.gitattributes` 의 `merge=union` 이 양쪽 줄을 모두 남긴다. |
 | `official/**/archive/index.md` | 보관할 때 줄을 더하기만 한다 | 같은 `merge=union` 이다. |
+| 대기 중 결정 목록 `decisions/index.md` | 줄을 더하고, 고치고, 지운다 | 같은 `merge=union` 으로 합친 뒤 `python3 stage/scripts/refresh_decision_index.py --project-root .` 로 표를 다시 만든다(DE-00000122). |
 
 - 줄을 지우는 목록에는 `merge=union` 을 걸지 않는다. 한쪽이 지운 줄을 다른 쪽에서 되살린다. 이 저장소의 과거
   머지로 실행했을 때 18번 가운데 13번이 그랬다.
+- 대기 중 결정 목록만 예외다. 두 조건이 함께 있어서다: 명령이 표를 결정 기록에서 통째로 다시 만든다, 감사가 목록과
+  다시 만든 표를 비교한다(DECISION004). union 으로 합친 표에는 같은 결정이 두 줄로 남거나 순서가 어긋날 수 있다.
+  그래서 다른 브랜치를 합친 뒤에는 늘 위 명령을 실행하고, `Pending-decision index refreshed` 가 나오면 그 파일을
+  커밋한다. 줄을 손으로 고치지 않는다. 명령을 빠뜨리면 다음 감사가 DECISION004 오류로 알린다.
+- `.gitattributes` 에 이 줄이 없는 체크아웃에서는 이 목록에서 git 이 충돌로 멈춘다. 그때도 같은 명령을 실행한다.
+  명령이 표 안의 충돌 표시까지 지우고 표를 다시 만든다. 그 뒤 `git add .stage/decisions/index.md` 와 머지 커밋을 한다.
 - `.gitattributes` 는 합치는 쪽 체크아웃의 것을 쓴다. 양쪽 모두에 없으면 예전처럼 충돌한다.
 - union 으로 합친 줄의 순서는 두 브랜치가 더한 순서를 따르지 않을 수 있다.
 - GitHub 의 머지 버튼은 `merge=union` 을 따르지 않는다(W-00000377 에서 PR 두 개로 확인). 그래서 PO 세션은
   PR 을 합칠 때마다 머지 버튼을 누르기 전에 PR 브랜치에서 `git fetch origin` 과 `git merge origin/main` 을
-  실행하고 push 한다. 버튼이 충돌이라고 할 때만이 아니라 늘 그렇게 한다. git 이 union 으로 합치므로 줄을 손으로
-  고치지 않는다. push 하면 PR 의 head 가 바뀌어 CI 가 다시 실행되므로, 새 head 의 CI 를 읽은 뒤에 버튼을 누른다.
+  실행하고, 대기 중 결정 목록을 다시 만드는 명령을 실행한 뒤 push 한다. 버튼이 충돌이라고 할 때만이 아니라 늘
+  그렇게 한다. git 이 union 으로 합치므로 줄을 손으로 고치지 않는다. push 하면 PR 의 head 가 바뀌어 CI 가 다시 실행되므로, 새 head 의 CI 를 읽은 뒤에 버튼을 누른다.
   절차는 `stage/operations/cloud-execution.md` 의 "Merge a pull request" 가 소유한다.
 - 릴리스 PR 도 같다. `git merge origin/main` 이 `Already up to date.` 라고 하면 그대로 진행한다. main 에 새 커밋이
   있어 실제로 합쳐졌으면 push 하기 전에 릴리스 검사를 실행하고, 실패하면 저장소 `CLAUDE.md` 의 Plugin Changes

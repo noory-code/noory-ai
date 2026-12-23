@@ -5,6 +5,18 @@
 
 ## Unreleased
 
+- Merge the pending-decision index without editing a row (`W-00000474`, DE-00000122). Two
+  branches that each recorded a decision stopped `git merge` on `.stage/decisions/index.md`. The
+  file now carries `merge=union`: `init_stage.py` adds
+  `.stage/decisions/index.md merge=union` to the project's `.gitattributes` (run it again in an
+  existing project to gain the line). A union merge can keep a row twice or out of order, so
+  `operations/cloud-execution.md`, "Merge a pull request", runs `refresh_decision_index.py` after
+  the base branch is merged, `close_pm_card.py finish` does the same and commits the index
+  before it pushes, and `land_run.py` writes the index again inside its landing merge. In a checkout without the line git still stops; `refresh_decision_index.py`
+  then rewrites the conflict markers inside the table together with its rows. Before, it left
+  them below the table and the audit passed. A conflict marker outside the table now stops the
+  command and shows as DECISION004.
+
 ## 0.72.0 — 2026-12-22
 
 - Leave the purpose sentences out of an allowed scope crossing (`W-00000470`, DE-00000120). The

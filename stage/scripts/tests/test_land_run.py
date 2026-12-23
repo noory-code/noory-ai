@@ -434,6 +434,53 @@ class LandRunTest(unittest.TestCase):
         self.assertIn("project checkout is dirty", stderr)
         self.assert_main_unchanged(main, before)
 
+    def record_decision(self, root: Path, number: int) -> None:
+        """One pending decision record with the index written for it, uncommitted."""
+
+        name = f"DE-{number:08d}"
+        record = root / ".stage/decisions/pending" / f"{name}.md"
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(
+            f"---\nid: {name}\nwork_item: {self.target}\nstatus: decided\n---\n\n"
+            f"# {name} Topic\n",
+            encoding="utf-8",
+        )
+        load_module().refresh_decision_index.refresh_index(root)
+
+    def test_landing_writes_the_pending_decision_index_again_inside_the_merge(self):
+        main, run = self.make_repository()
+        index = main / ".stage/decisions/index.md"
+        index.parent.mkdir(parents=True)
+        index.write_text(
+            "# Pending\n\n| Decision | Title | Decision status | Owner record | Owner status "
+            "| Link |\n|---|---|---|---|---|---|\n",
+            encoding="utf-8",
+        )
+        (main / ".gitattributes").write_text(
+            ".stage/decisions/index.md merge=union\n", encoding="utf-8"
+        )
+        self.write_card(main, status="active", scope="src.txt,.stage/decisions")
+        git(main, "add", ".")
+        git(main, "commit", "-q", "-m", "an empty pending-decision index")
+        git(run, "merge", "-q", "--ff-only", git(main, "rev-parse", "HEAD"))
+        # The project checkout records decision 3 while the run records decision 2, so the
+        # union merge leaves the rows as 3, 2.
+        self.record_decision(main, 3)
+        git(main, "add", ".")
+        git(main, "commit", "-q", "-m", "decision 3")
+        self.finish_run(run)
+        self.write_card(run, status="completed", scope="src.txt,.stage/decisions")
+        self.record_decision(run, 2)
+
+        status, _, stderr = self.run_main(main, run)
+
+        self.assertEqual((status, stderr), (0, ""))
+        landed = git(main, "show", "HEAD:.stage/decisions/index.md")
+        rows = [line.split(" | ")[0] for line in landed.splitlines() if line.startswith("| DE-")]
+        self.assertEqual(rows, ["| DE-00000002", "| DE-00000003"])
+        self.assertEqual(git(main, "status", "--porcelain"), "")
+        self.assertEqual(len(git(main, "rev-list", "--parents", "-n", "1", "HEAD").split()), 3)
+
     def test_aborts_conflicting_merge_without_a_main_commit(self):
         main, run = self.make_repository()
         self.finish_run(run)

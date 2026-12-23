@@ -11,6 +11,8 @@ from pathlib import Path
 CLI = Path(__file__).resolve().parents[1] / "init_stage.py"
 RUNTIME_IGNORE_ENTRY = ".stage/.runtime/"
 UNION_MERGE_ENTRY = ".stage/official/**/archive/index.md merge=union"
+DECISION_INDEX_MERGE_ENTRY = ".stage/decisions/index.md merge=union"
+BOTH_ENTRIES = f"{UNION_MERGE_ENTRY}\n{DECISION_INDEX_MERGE_ENTRY}\n".encode()
 
 
 def run(root: Path, *args: str) -> subprocess.CompletedProcess:
@@ -171,14 +173,14 @@ class InitStageGitattributesTest(unittest.TestCase):
         (root / ".git").mkdir()
         return tmp, root
 
-    def test_creates_gitattributes_with_the_archive_union_entry(self):
+    def test_creates_gitattributes_with_both_union_entries(self):
         tmp, root = self.make()
         with tmp:
             result = run(root)
             self.assertEqual(0, result.returncode, result.stderr)
             content = (root / ".gitattributes").read_bytes()
 
-        self.assertEqual(f"{UNION_MERGE_ENTRY}\n".encode(), content)
+        self.assertEqual(BOTH_ENTRIES, content)
         self.assertIn("created .gitattributes", result.stdout)
 
     def test_appends_entry_and_preserves_existing_content(self):
@@ -190,7 +192,20 @@ class InitStageGitattributesTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             content = (root / ".gitattributes").read_bytes()
 
-        self.assertEqual(original + b"\n" + f"{UNION_MERGE_ENTRY}\n".encode(), content)
+        self.assertEqual(original + b"\n" + BOTH_ENTRIES, content)
+
+    def test_a_project_initialized_before_the_decision_entry_gains_only_that_entry(self):
+        tmp, root = self.make()
+        with tmp:
+            original = f"{UNION_MERGE_ENTRY}\n".encode()
+            (root / ".gitattributes").write_bytes(original)
+            result = run(root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            content = (root / ".gitattributes").read_bytes()
+
+        self.assertEqual(BOTH_ENTRIES, content)
+        self.assertIn("preserved existing .stage/official/**/archive/index.md entry", result.stdout)
+        self.assertIn(f"appended {DECISION_INDEX_MERGE_ENTRY} to .gitattributes", result.stdout)
 
     def test_rerun_keeps_one_entry(self):
         tmp, root = self.make()
@@ -200,8 +215,9 @@ class InitStageGitattributesTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             content = (root / ".gitattributes").read_bytes()
 
-        self.assertEqual(1, content.count(b".stage/official/**/archive/index.md"))
+        self.assertEqual(BOTH_ENTRIES, content)
         self.assertIn("preserved existing", result.stdout)
+        self.assertNotIn("appended", result.stdout)
 
     def test_non_git_directory_does_not_get_gitattributes(self):
         with tempfile.TemporaryDirectory() as name:
@@ -212,7 +228,7 @@ class InitStageGitattributesTest(unittest.TestCase):
 
         self.assertFalse(exists)
 
-    def test_git_applies_union_to_the_archive_indexes_only(self):
+    def test_git_applies_union_to_the_archive_indexes_and_the_pending_decision_index(self):
         tmp, root = self.make()
         with tmp:
             shutil.rmtree(root / ".git")
@@ -228,6 +244,7 @@ class InitStageGitattributesTest(unittest.TestCase):
                     ".stage/official/work/archive/index.md",
                     ".stage/official/decisions/archive/index.md",
                     ".stage/decisions/index.md",
+                    ".stage/official/decisions/index.md",
                 ],
                 cwd=root,
                 capture_output=True,
@@ -239,7 +256,9 @@ class InitStageGitattributesTest(unittest.TestCase):
 
         self.assertIn(".stage/official/work/archive/index.md: merge: union", checked)
         self.assertIn(".stage/official/decisions/archive/index.md: merge: union", checked)
-        self.assertIn(".stage/decisions/index.md: merge: unspecified", checked)
+        self.assertIn(".stage/decisions/index.md: merge: union", checked)
+        # The official decision index keeps hand-written rows that promotion changes.
+        self.assertIn(".stage/official/decisions/index.md: merge: unspecified", checked)
 
 
 if __name__ == "__main__":

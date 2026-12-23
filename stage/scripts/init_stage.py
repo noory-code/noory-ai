@@ -23,6 +23,11 @@ RUNTIME_IGNORE_ENTRY = ".stage/.runtime/"
 # two branches each archive a record (DE-00000091). Lists that delete rows must never
 # carry this attribute: a union merge resurrects rows the other side removed.
 UNION_MERGE_ENTRY = ".stage/official/**/archive/index.md merge=union"
+# The pending-decision index deletes rows and carries the attribute all the same
+# (DE-00000122): `refresh_decision_index.py` writes its table again from the records after
+# a merge, and audit rule DECISION004 reports an index that differs from them.
+DECISION_INDEX_MERGE_ENTRY = ".stage/decisions/index.md merge=union"
+UNION_MERGE_ENTRIES = (UNION_MERGE_ENTRY, DECISION_INDEX_MERGE_ENTRY)
 HOOK_ROOT = PLUGIN_ROOT / "hooks"
 if str(HOOK_ROOT) not in sys.path:
     sys.path.insert(0, str(HOOK_ROOT))
@@ -146,26 +151,30 @@ def ensure_runtime_ignore_entry(project_root: Path) -> str:
 
 
 def ensure_union_merge_entry(project_root: Path) -> str:
-    """Ensure a git project merges the append-only archive indexes with union."""
+    """Ensure a git project union-merges the archive indexes and the pending-decision index."""
     git_path = project_root / ".git"
     if not git_path.is_dir() and not git_path.is_file():
         return "skipped (not a git repository)"
 
     attributes_path = project_root / ".gitattributes"
-    if not attributes_path.exists():
-        attributes_path.write_bytes(f"{UNION_MERGE_ENTRY}\n".encode())
-        return f"created .gitattributes with {UNION_MERGE_ENTRY}"
-
-    content = attributes_path.read_bytes()
-    pattern = UNION_MERGE_ENTRY.split()[0].encode()
-    for line in content.splitlines():
-        fields = line.split()
-        if fields and fields[0] == pattern:
-            return f"preserved existing {pattern.decode()} entry"
-
-    separator = b"" if not content or content.endswith((b"\n", b"\r")) else b"\n"
-    attributes_path.write_bytes(content + separator + f"{UNION_MERGE_ENTRY}\n".encode())
-    return f"appended {UNION_MERGE_ENTRY} to .gitattributes"
+    existed = attributes_path.exists()
+    original = attributes_path.read_bytes() if existed else None
+    content = original or b""
+    present = {line.split()[0] for line in content.splitlines() if line.split()}
+    outcomes = []
+    for entry in UNION_MERGE_ENTRIES:
+        pattern = entry.split()[0]
+        if pattern.encode() in present:
+            outcomes.append(f"preserved existing {pattern} entry")
+            continue
+        separator = b"" if not content or content.endswith((b"\n", b"\r")) else b"\n"
+        content += separator + f"{entry}\n".encode()
+        verb = "appended" if existed else "created .gitattributes with"
+        outcomes.append(f"{verb} {entry}" + (" to .gitattributes" if existed else ""))
+        existed = True
+    if content != original:
+        attributes_path.write_bytes(content)
+    return "; ".join(outcomes)
 
 
 def main() -> None:
@@ -192,7 +201,7 @@ def main() -> None:
     print(f"Created or updated files: {len(created)}")
     print(f"Preserved existing files: {len(skipped)}")
     print(f"Runtime ignore entry: {ignore_outcome}")
-    print(f"Archive index merge entry: {merge_outcome}")
+    print(f"Union merge entries: {merge_outcome}")
     for path in created:
         print(f"  write {path.relative_to(project_root)}")
     for path in skipped:

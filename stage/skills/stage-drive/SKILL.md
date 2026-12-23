@@ -104,7 +104,11 @@ same card.
 Each worktree has its own ignored `.stage/.runtime/` evidence. No tracked work list restates card
 status, so independent cards do not conflict on a shared list after merge. Plugin `CHANGELOG.md`
 files and the official archive indexes only gain rows; the project's `.gitattributes` gives them
-`merge=union` so both sides' rows survive when git merges them (DE-00000091). GitHub's merge
+`merge=union` so both sides' rows survive when git merges them (DE-00000091). The pending-decision
+index carries the same attribute although its rows change. `land_run.py` writes it again inside
+the landing merge; after any other merge of a branch that recorded a decision, run
+`python3 stage/scripts/refresh_decision_index.py --project-root .` and commit the index when the
+command prints `refreshed` (DE-00000122). GitHub's merge
 button ignores `merge=union`, so before merging any pull request, merge the base branch into the
 pull request branch with git and push (`operations/cloud-execution.md`, "Merge a pull request").
 
