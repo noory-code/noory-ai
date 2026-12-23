@@ -647,17 +647,17 @@ def run_verify(
     state: ProjectState,
     config: EvonestConfig,
     cycle_num: int,
-    known_untracked: Iterable[str] = (),
+    known: Iterable[str] = (),
 ) -> VerifyResult:
     """Run build + test commands and check git status.
 
     Args:
-        known_untracked: Untracked files from before Execute, which are not its changes.
+        known: Files that are the user's, not changes of Execute.
     """
     # Taken before the commands run: what they leave behind (coverage data, build output) is not
     # part of the improvement.
     diff_stat = _git_diff_stat(state.project)
-    changed_files = _git_changed_files(state.project, known_untracked)
+    changed_files = _git_changed_files(state.project, known)
 
     notes_parts: list[str] = []
     build = test = "passed"
@@ -698,12 +698,8 @@ def _git_diff_stat(project: Path) -> str:
         return "no changes"
 
 
-def _git_changed_files(project: Path, known_untracked: Iterable[str] = ()) -> list[str]:
-    try:
-        return worktree.changed_files(project, known_untracked)
-    except worktree.GitError as exc:
-        logger.warning("Cannot list the changed files: %s", exc)
-        return []
+def _git_changed_files(project: Path, known: Iterable[str] = ()) -> list[str]:
+    return worktree.changed_files(project, known)
 
 
 def plan_commit_message(plan_text: str) -> str | None:

@@ -14,6 +14,7 @@ from evonest.core import worktree
 from evonest.core.config import EvonestConfig
 from evonest.core.notify import notify
 from evonest.core.phases import run_execute, run_verify
+from evonest.core.process_manager import hold_signals
 from evonest.core.state import ProjectState
 
 logger = logging.getLogger("evonest")
@@ -61,34 +62,43 @@ def apply_plan(
         branch: Branch name to start from in pull request mode.
         commit_message: Used instead of the one in the plan.
     """
-    project = state.project
-    try:
-        checkpoint = worktree.create_checkpoint(project)
-    except worktree.GitError as exc:
-        # Execute has not run, so nothing has to be put back.
-        return _logged(state, Delivery("failed", reason=f"cannot set your changes aside: {exc}"))
-
+    result = Delivery("failed", reason="stopped")
+    if note := worktree.leftovers(state.project):
+        result.notes.append(note)
+    checkpoint: worktree.Checkpoint | None = None
     finished = False
     try:
-        result = _execute_and_deliver(
-            state,
-            config,
-            checkpoint,
-            cycle_num=cycle_num,
-            branch=branch,
-            mutation=mutation,
-            decisions_section=decisions_section,
-            commit_message=commit_message,
-        )
+        try:
+            with hold_signals():  # a stop between setting aside and noting where would lose track
+                checkpoint = worktree.create_checkpoint(state.project)
+        except worktree.GitError as exc:
+            # Execute has not run, so nothing has to be put back.
+            result.reason = f"cannot set your changes aside: {exc}"
+        else:
+            delivery = _execute_and_deliver(
+                state,
+                config,
+                checkpoint,
+                cycle_num=cycle_num,
+                branch=branch,
+                mutation=mutation,
+                decisions_section=decisions_section,
+                commit_message=commit_message,
+            )
+            delivery.notes[:0] = result.notes
+            result = delivery
         finished = True
     finally:
         # Also when the run is stopped or crashes: its half-done edits are taken out first.
-        if not finished:
-            _take_back(state, checkpoint)
-        warning = _restore(state, checkpoint)
-    if warning:
-        result.notes.append(warning)
-    return _logged(state, result)
+        with hold_signals():
+            if checkpoint:
+                if not finished:
+                    result.notes += _take_back(state, checkpoint)
+                if warning := _restore(state, checkpoint):
+                    result.notes.append(warning)
+            for text in result.notes:
+                state.log(f"  NOTE: {text}")
+    return result
 
 
 def _execute_and_deliver(
@@ -106,20 +116,32 @@ def _execute_and_deliver(
     state.log(f"  Execute complete ({len(execute.output)} bytes)")
     if not execute.success:
         # Cut short or never started: what it left may pass the tests and still be half of a plan.
-        _take_back(state, checkpoint)
+        notes = _take_back(state, checkpoint)
         reason = execute.stderr.strip()[-300:] or execute.output.strip()[:300] or "no output"
-        return Delivery("failed", reason=f"execute: {reason}")
+        return Delivery("failed", reason=f"execute: {reason}", notes=notes)
 
     notify(f"Evonest [{state.project.name}] — Execute ✓", "→ Verify phase")
     state.log("  [4/4] Verify...")
-    verify = run_verify(state, config, cycle_num, checkpoint.untracked)
+    try:
+        verify = run_verify(state, config, cycle_num, checkpoint.known)
+        problem = worktree.disturbance(state.project, checkpoint)
+    except worktree.GitError as exc:
+        return Delivery("failed", reason=str(exc), notes=_take_back(state, checkpoint))
     message = commit_message or verify.commit_message
 
+    if problem:
+        return Delivery(
+            "failed",
+            message,
+            verify.changed_files,
+            reason="the agent, or something else, ran Git commands in this repository",
+            notes=[problem, *_take_back(state, checkpoint)],
+        )
     if not verify.changed_files:
         return Delivery("unchanged", commit_message=message)
     if not verify.overall:
-        _take_back(state, checkpoint)
-        return Delivery("failed", message, verify.changed_files, reason=verify.notes)
+        notes = _take_back(state, checkpoint)
+        return Delivery("failed", message, verify.changed_files, reason=verify.notes, notes=notes)
 
     delivery = Delivery("delivered", message, verify.changed_files)
     try:
@@ -132,37 +154,35 @@ def _execute_and_deliver(
         else:
             worktree.commit(state.project, message, verify.changed_files)
     except worktree.GitError as exc:
-        kept = worktree.revert(state.project, checkpoint, keep=True)
         delivery.status, delivery.reason = "failed", f"cannot commit: {exc}"
-        if kept:
-            delivery.notes.append(
-                f"the verified changes are in the stash. Get them with: git stash apply {kept[:12]}"
-            )
+        delivery.notes += _take_back(state, checkpoint, keep=True)
     return delivery
 
 
-def _take_back(state: ProjectState, checkpoint: worktree.Checkpoint) -> None:
+def _take_back(
+    state: ProjectState, checkpoint: worktree.Checkpoint, *, keep: bool = False
+) -> list[str]:
+    """Take Execute's changes out. Returns what the user has to know about it."""
     try:
-        reverted = worktree.revert(state.project, checkpoint)
+        reverted = worktree.revert(state.project, checkpoint, keep=keep)
     except worktree.GitError as exc:
-        state.log(f"  WARNING: Could not revert all changes: {exc}")
-        return
-    if reverted:
-        state.log(f"  Reverted. To see what was tried: git stash apply {reverted[:12]}")
+        return [f"what Execute changed could not be taken out, so look at `git status` ({exc})"]
+    if not reverted:
+        return []
+    if keep:
+        return [f"the verified changes are in the stash: git stash apply {reverted[:12]}"]
+    state.log(f"  Reverted. To see what was tried: git stash apply {reverted[:12]}")
+    return []
 
 
 def _restore(state: ProjectState, checkpoint: worktree.Checkpoint) -> str | None:
     try:
         return worktree.restore_checkpoint(state.project, checkpoint)
-    except worktree.GitError as exc:
+    except (worktree.GitError, OSError) as exc:
         logger.warning("Restoring the checkpoint failed: %s", exc)
-        return (
-            f"your uncommitted changes could not be put back ({exc}). "
-            f"Restore them with: git stash apply {(checkpoint.stash or '')[:12]}"
-        )
-
-
-def _logged(state: ProjectState, delivery: Delivery) -> Delivery:
-    for note in delivery.notes:
-        state.log(f"  NOTE: {note}")
-    return delivery
+        places = []
+        if checkpoint.stash:
+            places.append(f"Restore them with: git stash apply {checkpoint.stash[:12]}")
+        if checkpoint.copies:
+            places.append(f"Copies are in {checkpoint.copies}")
+        return f"your uncommitted changes could not be put back ({exc}). {'. '.join(places)}"

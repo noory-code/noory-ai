@@ -12,8 +12,11 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from types import FrameType
@@ -102,6 +105,33 @@ def stop_on_signals() -> None:
         signum = getattr(signal, name, None)
         if signum is not None and signal.getsignal(signum) is signal.SIG_DFL:
             signal.signal(signum, _raise_exit)
+
+
+@contextmanager
+def hold_signals() -> Iterator[None]:
+    """Let a Ctrl+C or a stop request wait until this block has ended."""
+    if threading.current_thread() is not threading.main_thread():
+        yield  # only the main thread gets them, and only it may set handlers
+        return
+    held: list[int] = []
+    names = ("SIGINT", "SIGTERM", "SIGHUP")  # Windows has no SIGHUP
+    handlers = {
+        signum: handler
+        for signum in (getattr(signal, name, None) for name in names)
+        # None: set by something other than Python, which cannot be put back.
+        if signum is not None
+        and (handler := signal.getsignal(signum)) is not None
+        and handler != signal.SIG_IGN
+    }
+    try:
+        for signum in handlers:
+            signal.signal(signum, lambda number, frame: held.append(number))
+        yield
+    finally:
+        for signum, handler in handlers.items():
+            signal.signal(signum, handler)
+        for signum in held[:1]:
+            signal.raise_signal(signum)
 
 
 def _raise_interrupt(signum: int, frame: FrameType | None) -> None:

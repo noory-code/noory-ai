@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
 
 from evonest import server  # noqa: F401  registers the tools, which import it in turn
+from evonest.core import process_manager, worktree
 from evonest.core.claude_runner import EXECUTE_TOOLS, ClaudeResult
 from evonest.core.improve import run_improve, select_proposal
 from evonest.core.lock import EvonestLock
@@ -162,6 +165,98 @@ async def test_overlapping_work_stays_in_the_stash_and_the_user_is_told(git_proj
     assert "git stash apply" in result
     assert git(git_project, "status", "--porcelain") == ""
     assert "evonest-checkpoint" in git(git_project, "stash", "list")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "command",
+    [
+        "stash pop",
+        "stash clear",
+        "commit -q -a -m agent",
+        "checkout -q -b other",
+        "checkout -q --detach",
+    ],
+)
+async def test_an_agent_that_runs_git_delivers_nothing(git_project: Path, command: str) -> None:
+    (git_project / "other.py").write_text("a\nb\nC\n", encoding="utf-8", newline="\n")
+
+    def edit(project: Path) -> None:
+        _edit_app(project)
+        git(project, *command.split())
+
+    result = await _evolve(git_project, edit)
+    assert "0/1 cycles succeeded" in result and "Note: " in result
+    assert (git_project / "other.py").read_text(encoding="utf-8") == "a\nb\nC\n"
+    assert git(git_project, "status", "--porcelain") == "M other.py"
+    assert git(git_project, "branch", "--show-current") == "main"
+    assert _subject(git_project) == ("agent" if "commit" in command else "start")
+
+
+@pytest.mark.asyncio
+async def test_changes_that_cannot_be_listed_fail_the_cycle(git_project: Path) -> None:
+    (git_project / "app.py").write_text(MINE, encoding="utf-8", newline="\n")
+
+    def edit(project: Path) -> None:
+        _edit_app(project)
+        (project / ".git" / "index").write_bytes(b"broken")
+
+    result = await _evolve(git_project, edit)
+    assert "0/1 cycles succeeded" in result
+    assert "could not be put back" in result and "git stash apply" in result
+    (git_project / ".git" / "index").unlink()
+    git(git_project, "reset", "-q")
+    assert git(git_project, "show", "stash@{0}:app.py") == MINE.strip()
+
+
+@pytest.mark.asyncio
+async def test_two_failures_and_a_success_after_an_overlap(git_project: Path) -> None:
+    """The first cycle's restore overlaps, and the next cycles leave its entry alone."""
+    (git_project / "app.py").write_text("uno\ntwo\nthree\n", encoding="utf-8")
+    numbers = iter(range(9))
+
+    def edit(project: Path) -> None:
+        _edit_app(project)
+        (project / f"new{next(numbers)}.py").write_text("x = 1\n", encoding="utf-8")
+
+    with _agent(git_project, edit):  # type: ignore[attr-defined]
+        await run_cycles(str(git_project), cycles=2, no_meta=True, no_scout=True)
+        _verify_with(git_project, "raise SystemExit(1)")
+        await run_cycles(str(git_project), cycles=2, no_meta=True, no_scout=True)
+    assert git(git_project, "status", "--porcelain") == ""
+    assert git(git_project, "ls-files", "new*") == "new0.py\nnew1.py"
+    assert git(git_project, "show", "stash@{0}:app.py") == "uno\ntwo\nthree"
+    assert len(git(git_project, "stash", "list").splitlines()) == 1
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no signal to stop a process with")
+@pytest.mark.parametrize("step", ["read-tree", "update-index", "store", "reset", "checkout"])
+def test_a_stop_while_git_works_gives_work_back(git_project: Path, step: str) -> None:
+    """The stop request arrives during one git command of the checkpoint."""
+    (git_project / "app.py").write_text(MINE, encoding="utf-8", newline="\n")
+    _propose(git_project)
+    real, sent = worktree._run, []
+
+    def run(project: Path, *cmd: str, **kwargs: Any) -> str:
+        if step in cmd and not sent:
+            sent.append(cmd)
+            os.kill(os.getpid(), signal.SIGTERM)
+        return real(project, *cmd, **kwargs)
+
+    before = signal.signal(signal.SIGTERM, process_manager._raise_exit)
+    try:
+        with (
+            _agent(git_project, _edit_app),  # type: ignore[attr-defined]
+            patch.object(worktree, "_run", run),
+            pytest.raises(SystemExit),
+        ):
+            run_improve(str(git_project)).send(None)
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert sent
+    assert (git_project / "app.py").read_text(encoding="utf-8") == MINE
+    assert git(git_project, "stash", "list") == ""
+    assert worktree.leftovers(git_project) is None
 
 
 # ── What counts as a change ──────────────────────────────

@@ -403,7 +403,7 @@ async def run_cycles(
                 mutation=mutation,
                 decisions_section=mutation.get("decisions_section", ""),
             )
-            notes += delivery.notes
+            notes += [note for note in delivery.notes if note not in notes]
             if _finish_cycle(state, cycle, cycle_start, mutation, delivery):
                 completed += 1
 
