@@ -40,10 +40,10 @@ environment:
   sdk: ^3.9.0  # melos 7 needs Dart 3.9 or later
 
 workspace:
-  - {project}_entities
-  - {project}_core
-  - {project}_app
-  - {project}_admin
+  - my_project_entities
+  - my_project_core
+  - my_project_app
+  - my_project_admin
 
 dev_dependencies:
   melos: ^7.0.0  # 6.x does not read the melos section below
@@ -74,7 +74,7 @@ melos:
 ### Package pubspec.yaml
 
 ```yaml
-name: {project}_entities
+name: my_project_entities
 description: Domain entities
 
 environment:
@@ -109,7 +109,7 @@ dev_dependencies:
 melos exec -c 1 -- dart run build_runner build
 
 # specific packages only
-melos exec --scope="{project}_entities" -- flutter test
+melos exec --scope="my_project_entities" -- flutter test
 
 # packages with a specific dependency
 melos exec --depends-on="freezed" -- dart run build_runner build
@@ -120,15 +120,15 @@ melos exec --depends-on="freezed" -- dart run build_runner build
 ## Folder Structure
 
 ```
-{project}/
+my_project/
 ├── pubspec.yaml              # root (workspace definition and melos section)
-├── {project}_entities/
+├── my_project_entities/
 │   └── pubspec.yaml          # resolution: workspace
-├── {project}_core/
+├── my_project_core/
 │   └── pubspec.yaml
-├── {project}_app/
+├── my_project_app/
 │   └── pubspec.yaml
-└── {project}_admin/
+└── my_project_admin/
     └── pubspec.yaml
 ```
 

@@ -70,7 +70,7 @@ actions:
         fetch latest documentation (the context7 MCP server if connected, otherwise pub.dev)
         update SKILL.md (installation, usage, common issues)
         update references/*.md (code examples, patterns)
-        bump version if changed
+        add a line under "## Unreleased" in noory-ai/flutter-cask/CHANGELOG.md
 
   - action: add
     do: add new skill
@@ -118,11 +118,14 @@ references_criteria:
 - [ ] Latest docs verified (context7 or pub.dev)
 - [ ] SKILL.md updated (installation, usage)
 - [ ] references/ updated (code examples)
-- [ ] `metadata.version` bumped if the skill changed
+- [ ] Line added under `## Unreleased` in `flutter-cask/CHANGELOG.md`; `metadata.version` left as it is
 
 ---
 
 ## Changelog
+
+### [1.2.0] - 2026-03-07
+- Standardize when a skill gets a references directory
 
 ### [1.1.0] - 2026-03-01
 - Initial release
