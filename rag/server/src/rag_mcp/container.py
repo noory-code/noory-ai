@@ -32,6 +32,15 @@ from .infrastructure.sources_fs import FilesystemSources
 from .infrastructure.vector_sqlitevec import SqliteVecIndex
 
 
+def _feedback_boosts(paths: RagPaths) -> dict[str, float]:
+    """No boosts for a damaged file: votes are optional, search is not. The tool
+    layer reports the damage."""
+    try:
+        return feedback_json.aggregate_boosts(feedback_json.load(paths.feedback_file))
+    except feedback_json.FeedbackError:
+        return {}
+
+
 @dataclass
 class Container:
     paths: RagPaths
@@ -67,9 +76,7 @@ class Container:
             embedder=embedder,
             vector=vector,
             graph=graph,
-            feedback_boosts=lambda: feedback_json.aggregate_boosts(
-                feedback_json.load(paths.feedback_file)
-            ),
+            feedback_boosts=lambda: _feedback_boosts(paths),
         )
         rebalancer = Rebalancer(graph=graph, community=community)
 

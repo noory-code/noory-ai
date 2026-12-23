@@ -87,6 +87,42 @@
   does not allow in file names.
 - The skills that told every user to restart Claude Code when the project root is not found now name
   the error the server really gives and work for Codex too.
+- Fix text stored under a path that does not exist: `rag_upsert_chunks` accepted any `file`, so a wrong
+  path was cited in answers and no later reindex removed it. It now refuses a file that is not in the
+  project, and stores another spelling of a path (`./docs/a.md`, an absolute path) in one form.
+- Name the fields that `rag_upsert_chunks` and `rag_rebalance_commit` expect. The assistant could see
+  them nowhere, and a wrong guess was answered with only `'text'`.
+- `/rag:rag-reindex` asks before a deletion in more cases: when at least half of the index would go, or
+  when an import left a backup folder. After an import, it could delete most of the imported index
+  without a question.
+- Fix a relative path for `/rag:rag-export` and `/rag:rag-import`. On Claude Code, `backup.tar.gz` was
+  written to and looked for in the plugin's own folder. It now means a file in your project.
+- `/rag:rag-search` and the other commands now name `/rag:init-rag` when rag is not set up in the
+  project. They showed only the path of a missing settings file.
+- `rag_set_settings` refuses a field it does not know and names it. A typing error such as `excludes`
+  was dropped without a word, and the exclusion with it. An existing `settings.json` with such a field
+  still loads.
+- Fix a damaged `feedback.json` stopping every search and evaluation. The votes are now ignored and a
+  `warning` says so; `/rag:rag-help` says how to repair it.
+- Fix good votes having no effect on a file just below the results shown. The search now ranks three
+  times as many passages when there are votes. Votes also get a time, which was always empty.
+- `/rag:rag-evaluate` shows the distance of the first passage as "Top1 dist". After votes, it could show
+  the distance of another one.
+- Fix `/rag:rag-rebalance` leaving a community with contradictory labels. After a merge joined two
+  communities, their members kept different labels and nothing asked for a new one.
+- Fix one unreadable file stopping `rag_diff_files`, and so every reindex. The file is skipped, named in
+  `warning`, and stays in the index if it was there.
+- Fix the first pattern in `/rag:rag-share-guide`. After the commands, going back to your own branch took
+  your documents out of the folder, and a colleague's file of the same name was replaced without a
+  question. The guide now brings the documents back, lets the colleague stay on their own branch, and
+  says when git replaces files.
+- Correct what the skills say about git: `.noory/rag/` is ignored only if you accepted that offer in
+  `/rag:init-rag`. `/rag:rag-probe-add` now checks the setup first, because it created a file that git
+  picked up.
+- `/rag:rag-clear` says that your saved questions and votes are kept, shows what was really deleted, and
+  can still delete `raw/` or the settings when the index is already empty.
+- Fix smaller skill errors: how `/rag:rag-explore` finds communities, where `/rag:rag-import` finds the
+  name of the backup, the path of fetched documents, and a stray tag at the end of two skills.
 
 All notable changes to this plugin are documented here.
 
