@@ -2,14 +2,21 @@
 id: W-00000473
 title: 영향 자리를 세는 표(A4, B7)를 남길지 뺄지 빼 본 결과로 정한다
 kind: development
-venue:
+venue: claude
+environment: cloud
 milestone: M-00000006
-status: captured
-priority:
 autonomous: false
-acceptance: []
+acceptance:
+  - "python3 stage/scripts/audit_stage.py --project-root ."
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
 review: pending
 scope: stage/skills/stage-work/SKILL.md,stage/skills/stage-decision/SKILL.md,.stage/research/claude-fit
+promotes:
+decision_refs:
 ---
 
 # W-00000473 영향 자리를 세는 표(A4, B7)를 남길지 뺄지 빼 본 결과로 정한다
@@ -55,3 +62,9 @@ scope: stage/skills/stage-work/SKILL.md,stage/skills/stage-decision/SKILL.md,.st
 
 - `.stage/research/claude-fit/mechanisms.md` 의 A4, B7 줄과 "처음 빼 볼 후보".
 - DE-00000098, DE-00000120. A4 와 B7 을 정한 결정은 없다.
+
+## Sessions
+
+## Progress
+
+## Verification
