@@ -3444,10 +3444,11 @@ class StageGuardTest(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
     def test_scope_report_follows_a_link_that_a_loop_lists(self):
-        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
             root = Path(tmp)
             self.write_purpose_reminder_fixture(root)
             (root / "lib").mkdir()
+            other = os.path.realpath(scratch)  # macOS keeps temporary folders behind a link
             (Path(other) / "link").symlink_to(root / "lib")
             for command, expected in (
                 (f'for d in {other}/*; do echo x > "$d/a.py"; done', "lib/a.py"),
