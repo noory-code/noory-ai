@@ -74,6 +74,7 @@ decision_refs:
 - 2026-12-24 열째 닫기 리뷰도 둘째 기준을 반려했다. 줄을 잇는 PowerShell 의 백틱 둘을 한 쌍으로 읽어 `.stage` 에 쓰는 것이 관문을 지났고, 서브셸 안의 `cd` 뒤에 `$PWD` 를 믿었고, `[[:lower:]]*` 를 중간에서 끊었고, 긴 스크립트를 읽는 시간이 열 배로 늘었다. 열한째 시도(a8d0b82a)가 넷을 고쳤다. 새 명령 1,800개에서 프로젝트에 쓴 595개 가운데 main 234개, 열한째 시도 0개를 알리지 않았다. 관문 비교 7,200개에서 새로 통과하는 4개는 모두 앞줄의 `cd` 로 폴더를 옮긴 뒤의 일이다. 400줄 스크립트를 읽는 시간은 main 0.8초, 지금 0.7초다.
 - 2026-12-24 열한째 닫기 리뷰도 둘째 기준을 반려했다. `( cp a "$S/a.py" )` 처럼 닫는 괄호 앞을 띄우면 괄호를 마지막 파일로 읽어 진짜 대상을 놓쳤고, `sed -i ... $(grep -rl a .stage/...)` 가 승격 관문을 지났다. 열두째 시도(964cf09c)가 둘을 고쳤다. 새 명령 1,800개에서 프로젝트에 쓴 613개 가운데 main 248개, 열두째 시도 1개를 알리지 않았고 그 1개는 main 도 알리지 않는다. 관문 비교에서 새로 통과하는 216개 가운데 215개는 main 이 `)` 를 파일로 읽어서 막던 것이고, 괄호 없이 쓰면 main 도 통과시킨다. 나머지 1개는 `cd` 로 프로젝트를 나간 뒤의 일이다.
 - 2026-12-24 열두째 닫기 리뷰도 둘째 기준을 반려했다. `( S=lib; cp a "$S/a.py" ) 2>/dev/null` 처럼 닫는 괄호 뒤에 출력 돌리기가 붙으면 대상을 놓쳤다. 열셋째 시도(915ee389)는 닫는 괄호에서 명령을 끝낸다. 새 명령 1,800개에서 프로젝트에 쓴 627개 가운데 main 257개, 열셋째 시도 1개를 알리지 않았고 그 1개는 main 도 알리지 않는다. 관문 비교 7,200개에서 새로 통과하는 것은 main 이 `)` 를 파일로 읽던 것과 프로젝트 밖의 일뿐이다.
+- 2026-12-24 열셋째 닫기 리뷰도 둘째 기준을 반려했다. 셋째 뒤의 반려는 모두 새 읽기가 main 의 읽기를 대신하면서 main 이 잡던 것을 놓친 탓이었다. 열넷째 시도(0189161d)는 원칙을 바꿨다. 새 읽기는 더하기만 하고, main 이 읽던 대로도 함께 판정한다. 지어낸 명령 12,000개를 두 판에 넣어 main 은 알리고 새 판은 알리지 않는 389개를 뽑아 모두 bash 로 돌렸고, 프로젝트에 쓴 것은 없었다. 쓰기 비교 1,800개에서는 프로젝트에 쓴 596개 가운데 main 238개, 열넷째 시도 3개를 알리지 않았고 그 3개는 main 도 알리지 않는다. 관문 비교 7,200개에서 새로 통과하는 242개는 모두 main 이 `)` 를 파일로 읽어서 막던 것이다.
 
 
 ## Verification
@@ -103,5 +104,7 @@ decision_refs:
 
 - Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
 - Reviewer traces at close 2026-12-23: ignored files written 17 (stage/hooks/__pycache__/stage_agent_tier.cpython-313.pyc, stage/hooks/__pycache__/stage_context.cpython-313.pyc, stage/hooks/__pycache__/stage_git.cpython-313.pyc, stage/hooks/__pycache__/stage_guard.cpython-313.pyc, stage/hooks/__pycache__/stage_memory_index.cpython-313.pyc, stage/hooks/__pycache__/stage_model_tiers.cpython-313.pyc, stage/hooks/__pycache__/stage_paths.cpython-313.pyc, stage/hooks/__pycache__/stage_record_paths.cpython-313.pyc, stage/hooks/__pycache__/stage_roadmap.cpython-313.pyc, stage/hooks/__pycache__/stage_roadmap_closure.cpython-313.pyc, +7 more)
+
+- Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
 
 - Review at close 2026-12-23 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran)
