@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from ..domain.models import EntityRow, Subgraph
+from .paths import file_identity
 
 
 class KuzuGraphIndex:
@@ -31,6 +32,7 @@ class KuzuGraphIndex:
         self.db_dir = db_dir
         self._db: Any | None = None
         self._conn: Any | None = None
+        self._opened: tuple[int, int] | None = None
 
     # -------------------------------------------------------------- lifecycle
 
@@ -41,9 +43,12 @@ class KuzuGraphIndex:
         self._db = kuzu.Database(str(self.db_dir))
         self._conn = kuzu.Connection(self._db)
         self._init_schema()
+        self._opened = file_identity(self.db_dir)
 
     @property
     def conn(self) -> Any:
+        if self._opened is not None and file_identity(self.db_dir) != self._opened:
+            self.close()  # deleted or replaced on disk: the open handle is a dead file
         if self._conn is None:
             self._open()
         return self._conn
@@ -51,6 +56,7 @@ class KuzuGraphIndex:
     def close(self) -> None:
         self._conn = None
         self._db = None
+        self._opened = None
 
     def _q(self, cypher: str, params: dict[str, Any] | None = None) -> Any:
         return self.conn.execute(cypher, parameters=params or {})

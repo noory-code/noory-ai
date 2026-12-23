@@ -28,6 +28,7 @@ When the user names a target service (Confluence/Drive/Notion, etc.), confirm **
 2. **Scrape (via connector)**: query documents and extract bodies with the installed connector's MCP tools. (The **current session**, not the rag server, calls the connector.)
 3. **Save locally**: save each document to `.noory/rag/raw/external/<source>/<slug>.md`.
    - `<source>` = the service identifier (e.g. `confluence`, `gdrive`, `notion`).
+   - `<slug>` = the document title in lower case, with spaces and `\ / : * ? " < > |` replaced by `-`. Windows cannot store those characters in a file name, and a `:` there writes the text to a place no index reads.
    - **Preserve the original source in the file front matter** (for tracing the original from search results):
      ```
      <!-- source: <original URL or identifier> | fetched: <YYYY-MM-DD> -->

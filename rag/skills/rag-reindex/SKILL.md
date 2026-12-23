@@ -21,13 +21,15 @@ After walking `sources` in `.noory/rag/settings.json`, it processes only the fil
 1. **Precondition check**: call `rag_get_settings`. On an error ("settings not found"), guide the user to `/rag:init-rag`, then stop.
 
 2. **Diff lookup**: call `rag_diff_files()` → `{ added, changed, removed }`.
+   - If the response has a `warning`, show it to the user as is.
    - If all three are empty, print "No changes. Index is up to date." and exit.
 
 3. **Handle deletions**: call `rag_delete_file(path)` for each item in `removed`.
+   - If `removed` has 10 or more files, or as many files as `files` in `rag_stats()`, confirm first with the host question tool: "N indexed files are not in this project. Delete them from the index?" This is the normal state after `/rag:rag-import`, because a snapshot does not contain the source files. On no, skip this step.
 
 4. **Handle additions/changes**: iterate the `added + changed` list. For each file:
 
-   a. Read the file content with the Read tool (for a PDF, the MCP extracts it). If it's too large, process it partially.
+   a. Read the file content with the Read tool, PDFs included. No rag tool extracts PDF text; if the host cannot open PDFs, use the `pypdf` package in the plugin's server environment (`uv run --project <plugin root>/server python`). If it's too large, process it partially.
       - If it's an **image file** (png/jpg/jpeg/gif/webp): open the image with Read and **generate descriptive text of what it contains** — the composition/relations of a diagram, the items/figures of a chart, the UI/text of a screenshot, the characters of a scanned document, etc. — writing out the **searchable content** as prose. Treat this description as that file's "body" and apply b·c·d below to it just like text. Mark the generated chunks with `meta.source_type = "image"` to indicate their image origin (used by the search output). (rag has zero external keys — description generation is done directly by the current session.)
 
    b. **Chunking (the active AI session)**: split by semantic units. Guidelines:
