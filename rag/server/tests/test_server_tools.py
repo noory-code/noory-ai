@@ -416,3 +416,46 @@ def test_set_settings_still_repairs_a_settings_file_it_cannot_read(project: Path
     _configure(project)
     (project / ".noory" / "rag" / "settings.json").write_bytes(b"\xb0\xa1")
     assert srv.tool_set_settings(_settings_payload()) == {"ok": True}
+
+
+# --------------------------------------------- paths given to rag_upsert_chunks
+
+
+def test_upsert_refuses_a_file_that_is_not_in_the_project(project: Path) -> None:
+    _configure(project)
+    _inject_fake_embedder()
+    (project / ".noory" / "rag" / "raw" / "a.md").write_text("# A", encoding="utf-8")
+
+    for bad in ("a.md", "../a.md"):
+        r = srv.tool_upsert_chunks(file=bad, chunks=[{"text": "alpha"}])
+        assert r["ok"] is False, r
+        assert bad in r["error"] and "rag_diff_files" in r["error"]
+    assert srv.tool_stats()["chunks"] == 0
+
+
+def test_upsert_stores_other_spellings_of_a_path_as_the_diff_reports_it(project: Path) -> None:
+    _configure(project)
+    _inject_fake_embedder()
+    rel = ".noory/rag/raw/a.md"
+    (project / rel).write_text("# A", encoding="utf-8")
+
+    for spelling in (rel, f"./{rel}", str(project / rel)):
+        assert srv.tool_upsert_chunks(file=spelling, chunks=[{"text": "alpha"}])["ok"]
+    stats = srv.tool_stats()
+    assert (stats["files"], stats["chunks"]) == (1, 1)
+    r = srv.tool_diff_files()
+    assert (r["added"], r["changed"], r["removed"]) == ([], [], [])
+
+
+def test_missing_fields_are_named_together_with_the_expected_ones(project: Path) -> None:
+    _configure(project)
+    _inject_fake_embedder()
+    rel = ".noory/rag/raw/a.md"
+    (project / rel).write_text("# A", encoding="utf-8")
+
+    r = srv.tool_upsert_chunks(file=rel, chunks=[{"content": "alpha"}])
+    assert r["ok"] is False
+    assert "missing field 'text'" in r["error"] and "chunk_indices" in r["error"]
+    r = srv.tool_rebalance_commit(merges=[{"keep": "a", "drop_id": "b"}])
+    assert r["ok"] is False
+    assert "missing field 'keep_id'" in r["error"]

@@ -87,6 +87,14 @@
   does not allow in file names.
 - The skills that told every user to restart Claude Code when the project root is not found now name
   the error the server really gives and work for Codex too.
+- Fix text stored under a path that does not exist: `rag_upsert_chunks` accepted any `file`, so a wrong
+  path was cited in answers and no later reindex removed it. It now refuses a file that is not in the
+  project, and stores another spelling of a path (`./docs/a.md`, an absolute path) in one form.
+- Name the fields that `rag_upsert_chunks` and `rag_rebalance_commit` expect. The assistant could see
+  them nowhere, and a wrong guess was answered with only `'text'`.
+- `/rag:rag-reindex` asks before a deletion in more cases: when at least half of the index would go, or
+  when an import left a backup folder. After an import, it could delete most of the imported index
+  without a question.
 
 All notable changes to this plugin are documented here.
 
