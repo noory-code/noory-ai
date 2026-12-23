@@ -46,6 +46,10 @@
 - `pencil/material-design-guide.lib.pen`: the text in the library was in Korean, so every new app started
   with Korean labels in 13 components (tabs, sheets, lists, search, the Extended FAB and others), and the
   note that tells Pencil's AI how to use the library was Korean too. All 633 strings are in English.
+- `pencil/material-design-guide.lib.pen`: the code samples in the guide frames imported
+  `package:flutter_design`, which does not exist, and the color frame named `AppColors`, which is not
+  generated. They show the barrel file `pmf-init` generates, `SemanticColorPalette` and `ThemeColors`.
+  Five samples and table rows paired a token with another token's size (`AppSpacing.base // 16dp` is 12dp).
 
 ## 1.1.0 — 2026-07-12
 

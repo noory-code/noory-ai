@@ -1,4 +1,4 @@
-# Overview — flutter_design Guide
+# Overview — Flutter Design Guide
 
 ## Files in this folder
 
@@ -115,7 +115,7 @@ Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primar
 ---
 
 ## Section 1 — Header
-- Title: "flutter_design Guide"  (32px, bold, On-Surface)
+- Title: "Flutter Design Guide"  (32px, bold, On-Surface)
 - Subtitle: "Material Design 3 · Design system + Pencil guides"  (14px, On-Surface-Variant)
 - Divider: full width, 1px, Outline Variant
 

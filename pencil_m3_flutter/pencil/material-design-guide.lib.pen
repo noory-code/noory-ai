@@ -14579,7 +14579,7 @@
                   "fill": "$onSurfaceVariant",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "// AppElevation tokens (lib/src/tokens.dart)\nimport 'package:flutter_design/flutter_design.dart';\n\n// Card\nCard(\n  elevation: AppElevation.level1,  // 1dp\n  color: Theme.of(context).colorScheme.surface,\n  child: ...,\n)\n\n// FAB\nFloatingActionButton(\n  elevation: AppElevation.level2,  // 3dp resting\n  child: Icon(Icons.add),\n)\n\n// Dialog\nshowDialog(\n  context: context,\n  builder: (_) => AlertDialog(\n    elevation: AppElevation.level5, // 12dp\n    backgroundColor: Theme.of(context).colorScheme.surface,\n  ),\n)\n\n// Material widget\nMaterial(\n  elevation: AppElevation.level3, // 6dp\n  color: Theme.of(context).colorScheme.surface,\n  child: ...,\n)",
+                  "content": "// AppElevation tokens (lib/src/tokens.dart)\nimport 'package:<app>/src/design/<appname>_ui.dart';\n\n// Card\nCard(\n  elevation: AppElevation.level1,  // 1dp\n  color: Theme.of(context).colorScheme.surface,\n  child: ...,\n)\n\n// FAB\nFloatingActionButton(\n  elevation: AppElevation.level2,  // 3dp resting\n  child: Icon(Icons.add),\n)\n\n// Dialog\nshowDialog(\n  context: context,\n  builder: (_) => AlertDialog(\n    elevation: AppElevation.level5, // 12dp\n    backgroundColor: Theme.of(context).colorScheme.surface,\n  ),\n)\n\n// Material widget\nMaterial(\n  elevation: AppElevation.level3, // 6dp\n  color: Theme.of(context).colorScheme.surface,\n  child: ...,\n)",
                   "lineHeight": 1.7,
                   "fontFamily": "Roboto Mono",
                   "fontSize": 12,
@@ -16026,7 +16026,7 @@
                   "fill": "$onSurface",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "import 'package:flutter_design/flutter_design.dart';",
+                  "content": "import 'package:<app>/src/design/<appname>_ui.dart';",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 11,
                   "fontWeight": "normal"
@@ -17698,7 +17698,7 @@
                   "fill": "$onSurfaceVariant",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "import 'package:flutter_design/flutter_design.dart';",
+                  "content": "import 'package:<app>/src/design/<appname>_ui.dart';",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 11,
                   "fontWeight": "normal"
@@ -18710,7 +18710,7 @@
                   "fill": "$onSurfaceVariant",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "import 'package:flutter_design/flutter_design.dart';",
+                  "content": "import 'package:<app>/src/design/<appname>_ui.dart';",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 11,
                   "fontWeight": "normal"
@@ -20223,7 +20223,7 @@
                   "fill": "$onSurfaceVariant",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "import 'package:flutter_design/flutter_design.dart';",
+                  "content": "import 'package:<app>/src/design/<appname>_ui.dart';",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 11,
                   "fontWeight": "normal"
@@ -21675,7 +21675,7 @@
                   "fill": "$onSurfaceVariant",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "import 'package:flutter_design/flutter_design.dart';",
+                  "content": "import 'package:<app>/src/design/<appname>_ui.dart';",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 11,
                   "fontWeight": "normal"
@@ -29247,7 +29247,7 @@
                   "fill": "$onSurface",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Scaffold(\n  bottomNavigationBar: BottomAppBar(\n    color: cs.surfaceContainer,\n    elevation: AppElevation.level0,\n    padding: EdgeInsets.symmetric(\n      horizontal: AppSpacing.base, // 16dp\n    ),\n    child: Row(\n      children: [\n        IconButton(\n          icon: Icon(Icons.menu, size: AppIconSize.md),\n          color: cs.onSurfaceVariant,\n          onPressed: () {},\n        ),\n        const Spacer(),\n      ],\n    ),\n  ),\n  floatingActionButton: FloatingActionButton(\n    onPressed: () {},\n    child: Icon(Icons.add, size: AppIconSize.md),\n  ),\n  floatingActionButtonLocation:\n    FloatingActionButtonLocation.endContained,\n)",
+                  "content": "Scaffold(\n  bottomNavigationBar: BottomAppBar(\n    color: cs.surfaceContainer,\n    elevation: AppElevation.level0,\n    padding: EdgeInsets.symmetric(\n      horizontal: AppSpacing.lg, // 16dp\n    ),\n    child: Row(\n      children: [\n        IconButton(\n          icon: Icon(Icons.menu, size: AppIconSize.md),\n          color: cs.onSurfaceVariant,\n          onPressed: () {},\n        ),\n        const Spacer(),\n      ],\n    ),\n  ),\n  floatingActionButton: FloatingActionButton(\n    onPressed: () {},\n    child: Icon(Icons.add, size: AppIconSize.md),\n  ),\n  floatingActionButtonLocation:\n    FloatingActionButtonLocation.endContained,\n)",
                   "lineHeight": 1.6,
                   "fontFamily": "Roboto Mono",
                   "fontSize": 12,
@@ -47450,7 +47450,7 @@
                   "id": "bfOEL",
                   "name": "l1badge",
                   "fill": "$onSurface",
-                  "content": "Layer 1 — Material Color Palette",
+                  "content": "Layer 1 — Semantic Color Palette",
                   "fontFamily": "Inter",
                   "fontSize": 13,
                   "fontWeight": "600"
@@ -47460,7 +47460,7 @@
                   "id": "u41Hs",
                   "name": "l1code",
                   "fill": "$onSurfaceVariant",
-                  "content": "AppColors.primary40, AppColors.neutral99 ...",
+                  "content": "SemanticColorPalette.primary40, SemanticColorPalette.neutral99 ...",
                   "fontFamily": "Inter",
                   "fontSize": 12,
                   "fontWeight": "normal"
@@ -47503,7 +47503,7 @@
                   "id": "rAm5y",
                   "name": "l2badge",
                   "fill": "$onSecondaryContainer",
-                  "content": "Layer 2 — Semantic Colors Palette",
+                  "content": "Layer 2 — Theme Colors",
                   "fontFamily": "Inter",
                   "fontSize": 13,
                   "fontWeight": "600"
@@ -47513,7 +47513,7 @@
                   "id": "4qEyC",
                   "name": "l2code",
                   "fill": "$onSecondaryContainer",
-                  "content": "SemanticColorPalette.primary40  =  primary/40  (#B3006A)",
+                  "content": "ThemeColors.light.primary  =  SemanticColorPalette.primary40  (#B3006A)",
                   "fontFamily": "Inter",
                   "fontSize": 12,
                   "fontWeight": "normal"
@@ -49366,7 +49366,7 @@
                   "fill": "$onSurface",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "// Set up MaterialApp\nMaterialApp(\n  theme: AppTheme.light,\n  darkTheme: AppTheme.dark,\n  themeMode: ThemeMode.system,\n)\n\n// Read colors in a widget\nfinal cs = Theme.of(context).colorScheme;\n\n// Primary\ncs.primary              // $primary\ncs.onPrimary            // $onPrimary\ncs.primaryContainer     // $primaryContainer\n\n// Surface\ncs.surface              // $surface (default)\ncs.surfaceDim           // $surfaceDim (darker surface)\ncs.surfaceBright        // $surfaceBright (brighter surface)\ncs.surfaceContainer     // $surfaceContainer\n\n// Usage Examples\nContainer(color: cs.primary)\nText(&apos;Hello&apos;, style: TextStyle(color: cs.onSurface))\nCard(color: cs.surfaceContainerHighest)\nDivider(color: cs.outlineVariant)",
+                  "content": "// Set up MaterialApp\nMaterialApp(\n  theme: AppTheme.light,\n  darkTheme: AppTheme.dark,\n  themeMode: ThemeMode.system,\n)\n\n// Read colors in a widget\nfinal cs = Theme.of(context).colorScheme;\n\n// Primary\ncs.primary              // $primary\ncs.onPrimary            // $onPrimary\ncs.primaryContainer     // $primaryContainer\n\n// Surface\ncs.surface              // $surface (default)\ncs.surfaceDim           // $surfaceDim (darker surface)\ncs.surfaceBright        // $surfaceBright (brighter surface)\ncs.surfaceContainer     // $surfaceContainer\n\n// Usage Examples\nContainer(color: cs.primary)\nText('Hello', style: TextStyle(color: cs.onSurface))\nCard(color: cs.surfaceContainerHighest)\nDivider(color: cs.outlineVariant)",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 12,
                   "fontWeight": "normal"
@@ -52053,7 +52053,7 @@
                           "id": "Se6iW",
                           "name": "s4kt",
                           "fill": "$onSurfaceVariant",
-                          "content": "AppSpacing.xl",
+                          "content": "AppSpacing.x2l",
                           "fontFamily": "Inter",
                           "fontSize": 12,
                           "fontWeight": "normal"
@@ -78057,7 +78057,7 @@
                           "id": "7UXRo",
                           "name": "r2tt",
                           "fill": "$onSurfaceVariant",
-                          "content": "AppRadius.lg",
+                          "content": "AppRadius.md",
                           "fontFamily": "Roboto Mono",
                           "fontSize": 13,
                           "fontWeight": "normal"
@@ -101207,7 +101207,7 @@
               "id": "qh9F4",
               "name": "title",
               "fill": "$onSurface",
-              "content": "flutter_design Guide",
+              "content": "Flutter Design Guide",
               "fontFamily": "Inter",
               "fontSize": 32,
               "fontWeight": "700"
@@ -101760,7 +101760,7 @@
                   "id": "POuZa",
                   "name": "line1",
                   "fill": "$onSurface",
-                  "content": "import 'package:flutter_design/flutter_design.dart';",
+                  "content": "import 'package:<app>/src/design/<appname>_ui.dart';",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 13,
                   "fontWeight": "normal"
@@ -101890,7 +101890,7 @@
                   "id": "xW3LX",
                   "name": "line14",
                   "fill": "$onSurface",
-                  "content": "AppSpacing.base      // 16dp",
+                  "content": "AppSpacing.base      // 12dp",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 13,
                   "fontWeight": "normal"
@@ -101900,7 +101900,7 @@
                   "id": "DFsOS",
                   "name": "line15",
                   "fill": "$onSurface",
-                  "content": "AppRadius.md         // 12dp",
+                  "content": "AppRadius.md         // 16dp",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 13,
                   "fontWeight": "normal"
