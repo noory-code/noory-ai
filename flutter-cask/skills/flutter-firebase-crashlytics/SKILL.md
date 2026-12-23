@@ -19,6 +19,7 @@ Automatic crash collection and reporting. Essential for tracking down the root c
 ## Installation
 
 ```bash
+flutter pub add firebase_core
 flutter pub add firebase_crashlytics
 ```
 
@@ -34,6 +35,7 @@ flutter pub add firebase_crashlytics
 ### Initialization
 
 ```dart
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
 void main() async {
@@ -93,6 +95,7 @@ FirebaseCrashlytics.instance.crash();
 
 ```dart
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
 
   // disable in debug mode

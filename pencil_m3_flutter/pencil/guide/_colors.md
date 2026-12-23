@@ -1,51 +1,51 @@
 # Colors
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Color System | https://m3.material.io/styles/color/overview |
 | Color Roles | https://m3.material.io/styles/color/roles |
 
 ---
 
-## 3-레이어 컬러 아키텍처
+## 3-layer color architecture
 
 ```
-Layer 1 — Material Color Palette     (AppColors)
+Layer 1 — Semantic Color Palette     (SemanticColorPalette)
   primary/0~100, secondary/0~100, ...
-  → 원시 hex 값. UI에 직접 쓰지 않는다.
+  → Raw hex values. Never used directly in UI.
 
-       ↓ 역할 부여
+       ↓ assign roles
 
-Layer 2 — Semantic Colors Palette    (AppSemanticColors)
-  brandPrimary = AppColors.primary40
-  brandError   = AppColors.error40
-  → "어떤 용도"인지 이름을 붙인다. ThemeData에 연결한다.
+Layer 2 — Theme Colors               (ThemeColors)
+  primary = SemanticColorPalette.primary40
+  error   = SemanticColorPalette.error40
+  → Names what each color is for. Feeds ThemeData.
 
-       ↓ 테마 적용
+       ↓ apply the theme
 
 Layer 3 — Material Color Scheme      (AppTheme → colorScheme)
   MaterialApp(theme: AppTheme.light, darkTheme: AppTheme.dark)
-  → 위젯에서는 Theme.of(context).colorScheme.primary 로 접근.
+  → Widgets read Theme.of(context).colorScheme.primary.
 ```
 
 ---
 
-## Layer 1 — Material Color Palette
+## Layer 1 — Semantic Color Palette
 
-**파일**: `lib/src/colors.dart` → `AppColors`
+**File**: `lib/src/semantic_color_palette.dart` → `SemanticColorPalette`
 
-팔레트 원시값. 6개 색조 × 13단계 = 78개 상수.
+Raw palette values. 6 hues × 13 tones = 78 constants.
 
 ```dart
-// 절대 UI 코드에서 직접 쓰지 않는다
-AppColors.primary40   // #B3006A
-AppColors.neutral99   // #FFFBFF
-AppColors.error80     // #FFB4AB
+// Never use these directly in UI code
+SemanticColorPalette.primary40   // #B3006A
+SemanticColorPalette.neutral99   // #FFFBFF
+SemanticColorPalette.error80     // #FFB4AB
 ```
 
-| 팔레트 | 범위 | 예시 |
+| Palette | Range | Example |
 |--------|------|------|
 | primary | 0~100 | #000000 → #FFFFFF |
 | secondary | 0~100 | #000000 → #FFFFFF |
@@ -56,28 +56,28 @@ AppColors.error80     // #FFB4AB
 
 ---
 
-## Layer 2 — Semantic Color Palette
+## Layer 2 — Theme Colors
 
-**파일**: `lib/src/semantic_color_palette.dart` → `SemanticColorPalette`
+**File**: `lib/src/theme_colors.dart` → `ThemeColors`
 
-Layer 1 팔레트의 원시값. `ThemeColors`/`_ThemeColorSet` 내부에서만 참조하며, UI 코드에서 직접 사용하지 않는다.
+Assigns the Layer 1 palette values to roles for each theme. `AppTheme` reads it; UI code does not use it directly.
 
 ```dart
-// Layer 2 (ThemeColors 내부에서 참조)
-SemanticColorPalette.primary40    // #B3006A
-SemanticColorPalette.neutral99    // #FFFBFF
-SemanticColorPalette.error80      // #FFB4AB
+// Layer 2 (read inside AppTheme)
+ThemeColors.light.primary    // SemanticColorPalette.primary40
+ThemeColors.light.surface    // SemanticColorPalette.neutral99
+ThemeColors.dark.error       // SemanticColorPalette.error80
 
-// UI 코드에서 직접 사용 금지 — colorScheme 으로 접근한다
+// Do not use in UI code — go through colorScheme
 ```
 
 ---
 
-## Layer 3 — Color Scheme (실제 사용)
+## Layer 3 — Color Scheme (what you use)
 
-**파일**: `lib/src/theme.dart` → `AppTheme`
+**File**: `lib/src/theme.dart` → `AppTheme`
 
-### MaterialApp 세팅
+### Set up MaterialApp
 
 ```dart
 MaterialApp(
@@ -88,7 +88,7 @@ MaterialApp(
 )
 ```
 
-### 위젯에서 색상 접근
+### Read colors in a widget
 
 ```dart
 final cs = Theme.of(context).colorScheme;
@@ -129,10 +129,10 @@ cs.onError                  // $onError
 cs.errorContainer           // $errorContainer
 cs.onErrorContainer         // $onErrorContainer
 
-// Surface — 계층별 선택
-cs.surface                  // $surface (기본)
-cs.surfaceDim               // $surfaceDim (어두운 surface)
-cs.surfaceBright            // $surfaceBright (밝은 surface)
+// Surface — pick by level
+cs.surface                  // $surface (default)
+cs.surfaceDim               // $surfaceDim (dimmer surface)
+cs.surfaceBright            // $surfaceBright (brighter surface)
 cs.surfaceContainerLowest   // $surfaceContainerLowest
 cs.surfaceContainerLow      // $surfaceContainerLow
 cs.surfaceContainer         // $surfaceContainer
@@ -156,13 +156,13 @@ cs.surfaceTint              // $surfaceTint
 
 ---
 
-## Pencil 토큰 → Flutter 코드 매핑
+## Pencil token → Flutter code
 
-> `material-design-guide.lib.pen` 에 실제 정의된 M3 ColorScheme 토큰 기준.
+> Based on the M3 ColorScheme tokens defined in `material-design-guide.lib.pen`.
 
 ### Primary
 
-| Pencil 토큰 | Flutter 접근법 |
+| Pencil token | Flutter access |
 |------------|--------------|
 | `$primary` | `colorScheme.primary` |
 | `$onPrimary` | `colorScheme.onPrimary` |
@@ -175,7 +175,7 @@ cs.surfaceTint              // $surfaceTint
 
 ### Secondary
 
-| Pencil 토큰 | Flutter 접근법 |
+| Pencil token | Flutter access |
 |------------|--------------|
 | `$secondary` | `colorScheme.secondary` |
 | `$onSecondary` | `colorScheme.onSecondary` |
@@ -188,7 +188,7 @@ cs.surfaceTint              // $surfaceTint
 
 ### Tertiary
 
-| Pencil 토큰 | Flutter 접근법 |
+| Pencil token | Flutter access |
 |------------|--------------|
 | `$tertiary` | `colorScheme.tertiary` |
 | `$onTertiary` | `colorScheme.onTertiary` |
@@ -201,7 +201,7 @@ cs.surfaceTint              // $surfaceTint
 
 ### Error
 
-| Pencil 토큰 | Flutter 접근법 |
+| Pencil token | Flutter access |
 |------------|--------------|
 | `$error` | `colorScheme.error` |
 | `$onError` | `colorScheme.onError` |
@@ -210,12 +210,12 @@ cs.surfaceTint              // $surfaceTint
 
 ### Surface
 
-| Pencil 토큰 | Flutter 접근법 | 비고 |
+| Pencil token | Flutter access | Notes |
 |------------|--------------|------|
 | `$surface` | `colorScheme.surface` | |
 | `$onSurface` | `colorScheme.onSurface` | |
-| `$surfaceDim` | `colorScheme.surfaceDim` | surface보다 어두움 |
-| `$surfaceBright` | `colorScheme.surfaceBright` | surface보다 밝음 |
+| `$surfaceDim` | `colorScheme.surfaceDim` | dimmer than surface |
+| `$surfaceBright` | `colorScheme.surfaceBright` | brighter than surface |
 | `$surfaceContainerLowest` | `colorScheme.surfaceContainerLowest` | |
 | `$surfaceContainerLow` | `colorScheme.surfaceContainerLow` | |
 | `$surfaceContainer` | `colorScheme.surfaceContainer` | |
@@ -225,14 +225,14 @@ cs.surfaceTint              // $surfaceTint
 
 ### Outline
 
-| Pencil 토큰 | Flutter 접근법 |
+| Pencil token | Flutter access |
 |------------|--------------|
 | `$outline` | `colorScheme.outline` |
 | `$outlineVariant` | `colorScheme.outlineVariant` |
 
 ### Inverse / Utility
 
-| Pencil 토큰 | Flutter 접근법 |
+| Pencil token | Flutter access |
 |------------|--------------|
 | `$inverseSurface` | `colorScheme.inverseSurface` |
 | `$inverseOnSurface` | `colorScheme.onInverseSurface` |
@@ -241,241 +241,241 @@ cs.surfaceTint              // $surfaceTint
 | `$scrim` | `colorScheme.scrim` |
 | `$surfaceTint` | `colorScheme.surfaceTint` |
 
-> `$primary/40` → `AppColors.primary40` (Layer 1, 직접 참조 금지)
+> `$primary/40` → `SemanticColorPalette.primary40` (Layer 1, do not reference directly)
 
 ---
 
-## Pencil 프롬프트 — Flutter Material Colors Palette
+## Pencil Prompt — Flutter Material Colors Palette
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Flutter Material Colors Palette" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 팔레트 토큰 참조 ($grey:50~$grey:900 등)
-
-참고: https://m3.material.io/styles/color/the-color-system/key-colors-tones
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Flutter Material Colors Palette"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 24px, 좌우 패딩 40px
+Follow the instructions below to create the "Flutter Material Colors Palette" frame in Pencil.
+Colors: use the palette tokens in material-design-guide.lib.pen ($grey:50~$grey:900, etc.)
+
+Reference: https://m3.material.io/styles/color/the-color-system/key-colors-tones
 
 ---
 
-## 색조 목록 (19개, 수직 나열)
+## Frame settings
+- Name: "Flutter Material Colors Palette"
+- Background: Surface
+- Layout: vertical, section gap 24px, horizontal padding 40px
 
-각 색조 행 구조:
-- 라벨 텍스트 (색조명, 14px, On-Surface)
-- 색상 칩 가로 나열 (10단계: 50, 100, 200, 300, 400, 500, 600, 700, 800, 900), 각 칩 48×48dp
-- Accent 칩 가로 나열 (있는 경우: 100, 200, 400, 700), 각 칩 48×48dp
+---
 
-색조 목록:
+## Hue list (19, stacked vertically)
+
+Each hue row:
+- Label text (hue name, 14px, On-Surface)
+- A horizontal row of color chips (10 shades: 50, 100, 200, 300, 400, 500, 600, 700, 800, 900), each chip 48×48dp
+- A horizontal row of accent chips (where they exist: 100, 200, 400, 700), each chip 48×48dp
+
+Hues:
 Red / Pink / Purple / Deep Purple / Indigo / Blue / Light Blue / Cyan / Teal / Green / Light Green / Lime / Yellow / Amber / Orange / Deep Orange / Brown / Grey / Blue Grey
 
-각 칩:
-- 배경: 해당 팔레트 색상
-- 텍스트: 단계 숫자 (11px, 어두운 칩은 흰색, 밝은 칩은 검정)
+Each chip:
+- Background: the palette color
+- Text: shade number (11px, white on dark chips, black on light chips)
 
 ---
 
-## Pencil 프롬프트 — Semantic Color Palette
+## Pencil Prompt — Semantic Color Palette
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Semantic Color Palette" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 팔레트 토큰 참조 ($primary/0~$primary/100 등)
-
-참고: https://m3.material.io/styles/color/the-color-system/key-colors-tones
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Semantic Color Palette"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 32px, 좌우 패딩 40px
+Follow the instructions below to create the "Semantic Color Palette" frame in Pencil.
+Colors: use the palette tokens in material-design-guide.lib.pen ($primary/0~$primary/100, etc.)
+
+Reference: https://m3.material.io/styles/color/the-color-system/key-colors-tones
 
 ---
 
-## 섹션 1 — Seed Color
-- 색상 칩 (48×48dp) + 라벨 "Seed Color" + hex값 텍스트
-- 칩 배경: $seed
+## Frame settings
+- Name: "Semantic Color Palette"
+- Background: Surface
+- Layout: vertical, section gap 32px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — 팔레트 그룹 (6개)
-
-그룹: Primary / Secondary / Tertiary / Error / Neutral / Neutral Variant
-
-각 그룹 구조:
-- 그룹 라벨 (16px, 600, On-Surface)
-- 색상 칩 가로 나열 (13단계: 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100), 각 칩 48×48dp
-- 칩 배경: 해당 팔레트 토큰 ($primary/0, $primary/10, ...)
-- 칩 텍스트: 단계 숫자 (11px, 어두운 칩은 흰색, 밝은 칩은 검정)
+## Section 1 — Seed Color
+- Color chip (48×48dp) + label "Seed Color" + hex value text
+- Chip background: $seed
 
 ---
 
-## Pencil 프롬프트 — Material Color Scheme
+## Section 2 — Palette groups (6)
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
+Groups: Primary / Secondary / Tertiary / Error / Neutral / Neutral Variant
 
----
-
-다음 지시에 따라 Pencil에 "Material Color Scheme" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface 등)
-
-참고: https://m3.material.io/styles/color/roles
-
----
-
-## 프레임 설정
-- 이름: "Material Color Scheme"
-- 배경: Surface
-- 레이아웃: 수직, 좌우 패딩 40px
+Each group:
+- Group label (16px, 600, On-Surface)
+- A horizontal row of color chips (13 tones: 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100), each chip 48×48dp
+- Chip background: the palette token ($primary/0, $primary/10, ...)
+- Chip text: tone number (11px, white on dark chips, black on light chips)
 
 ---
 
-## 헤더 행
-- 배경: Surface Container Highest
-- 7개 열: Token / light / dark / light-mc / dark-mc / light-hc / dark-hc
-- 텍스트: 12px, On-Surface
+## Pencil Prompt — Material Color Scheme
+
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 토큰 행 (46개 + 구분선 5개)
+Follow the instructions below to create the "Material Color Scheme" frame in Pencil.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, etc.)
 
-각 행: 토큰명 텍스트 + 6개 색상 칩 (테마별)
+Reference: https://m3.material.io/styles/color/roles
 
-**Primary 그룹 (8행)**
+---
+
+## Frame settings
+- Name: "Material Color Scheme"
+- Background: Surface
+- Layout: vertical, horizontal padding 40px
+
+---
+
+## Header row
+- Background: Surface Container Highest
+- 7 columns: Token / light / dark / light-mc / dark-mc / light-hc / dark-hc
+- Text: 12px, On-Surface
+
+---
+
+## Token rows (46 + 5 dividers)
+
+Each row: token name text + 6 color chips (one per theme)
+
+**Primary group (8 rows)**
 primary / onPrimary / primaryContainer / onPrimaryContainer /
 primaryFixed / primaryFixedDim / onPrimaryFixed / onPrimaryFixedVariant
 
-구분선 (8dp)
+Divider (8dp)
 
-**Secondary 그룹 (8행)**
+**Secondary group (8 rows)**
 secondary / onSecondary / secondaryContainer / onSecondaryContainer /
 secondaryFixed / secondaryFixedDim / onSecondaryFixed / onSecondaryFixedVariant
 
-구분선
+Divider
 
-**Tertiary 그룹 (8행)**
+**Tertiary group (8 rows)**
 tertiary / onTertiary / tertiaryContainer / onTertiaryContainer /
 tertiaryFixed / tertiaryFixedDim / onTertiaryFixed / onTertiaryFixedVariant
 
-구분선
+Divider
 
-**Error 그룹 (4행)**
+**Error group (4 rows)**
 error / onError / errorContainer / onErrorContainer
 
-구분선
+Divider
 
-**Surface 그룹 (11행)**
+**Surface group (11 rows)**
 surface / onSurface / onSurfaceVariant / outline / outlineVariant /
 inverseSurface / inverseOnSurface / inversePrimary / shadow / scrim / surfaceTint
 
-구분선
+Divider
 
-**Surface Container 그룹 (7행)**
+**Surface Container group (7 rows)**
 surfaceDim / surfaceBright / surfaceContainerLowest / surfaceContainerLow /
 surfaceContainer / surfaceContainerHigh / surfaceContainerHighest
 
-각 칩 (40×32dp):
-- 배경: 해당 테마의 토큰 색상
-- 텍스트 없음
+Each chip (40×32dp):
+- Background: the token color in that theme
+- No text
 
 ---
 
-## Pencil 프롬프트 — Color System Guide
+## Pencil Prompt — Color System Guide
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Color System Guide" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/styles/color/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Color System Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Color System Guide" frame in Pencil.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+
+Reference: https://m3.material.io/styles/color/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Color System"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · 3-Layer Color Architecture"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/styles/color/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Color System Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — 3-Layer Architecture
-- 소제목: "3-Layer Architecture"  (20px, 600)
-- 3개 박스 수직 연결 (화살표로 연결):
-
-  ┌─ Layer 1 — Material Color Palette ─────────────┐
-  │  AppColors.primary40, AppColors.neutral99 ...   │
-  │  원시 hex 값. UI에 직접 쓰지 않는다.             │
-  │  bg: Surface Container                           │
-  └──────────────────↓──────────────────────────────┘
-
-  ┌─ Layer 2 — Semantic Colors ─────────────────────┐
-  │  AppSemanticColors.brandPrimary = primary40     │
-  │  역할 이름 부여. ThemeData에 연결한다.            │
-  │  bg: Secondary Container                         │
-  └──────────────────↓──────────────────────────────┘
-
-  ┌─ Layer 3 — Color Scheme (실제 사용) ────────────┐
-  │  Theme.of(context).colorScheme.primary          │
-  │  위젯에서 항상 colorScheme으로 접근한다.          │
-  │  bg: Primary Container                           │
-  └─────────────────────────────────────────────────┘
+## Section 1 — Header
+- Title: "Color System"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · 3-Layer Color Architecture"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/styles/color/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Color Roles
-- 소제목: "Color Roles"  (20px, 600)
-- 색상 칩 그리드 (4열), 각 칩 80×48dp:
+## Section 2 — 3-Layer Architecture
+- Subheading: "3-Layer Architecture"  (20px, 600)
+- 3 boxes stacked vertically (connected by arrows):
 
-  행 1:  Primary / On-Primary / Primary Container / On-Primary Container
-  행 2:  Primary Fixed / Primary Fixed Dim / On-Primary Fixed / On-Primary Fixed Variant
-  행 3:  Secondary / On-Secondary / Secondary Container / On-Secondary Container
-  행 4:  Secondary Fixed / Secondary Fixed Dim / On-Secondary Fixed / On-Secondary Fixed Variant
-  행 5:  Tertiary / On-Tertiary / Tertiary Container / On-Tertiary Container
-  행 6:  Tertiary Fixed / Tertiary Fixed Dim / On-Tertiary Fixed / On-Tertiary Fixed Variant
-  행 7:  Error / On-Error / Error Container / On-Error Container
-  행 8:  Surface / On-Surface / Surface Dim / Surface Bright
-  행 9:  Surface Container Lowest / Surface Container Low / Surface Container / Surface Container High
-  행 10: Surface Container Highest / On-Surface-Variant / Outline / Outline Variant
-  행 11: Inverse Surface / On-Inverse Surface / Inverse Primary / Surface Tint
-  행 12: Shadow / Scrim / — / —
+  ┌─ Layer 1 — Semantic Color Palette ──────────────┐
+  │  SemanticColorPalette.primary40 ...             │
+  │  Raw hex values. Never used directly in UI.     │
+  │  bg: Surface Container                          │
+  └────────────────────────↓────────────────────────┘
 
-  각 칩:
-  - 배경: 해당 색상 토큰
-  - 텍스트: On 색상 토큰  (12px)
-  - 텍스트 내용: 토큰명
+  ┌─ Layer 2 — Theme Colors ────────────────────────┐
+  │  ThemeColors.light.primary = primary40          │
+  │  Assigns role names. Feeds ThemeData.           │
+  │  bg: Secondary Container                        │
+  └────────────────────────↓────────────────────────┘
+
+  ┌─ Layer 3 — Color Scheme (what you use) ─────┐
+  │  Theme.of(context).colorScheme.primary      │
+  │  Widgets always go through colorScheme.     │
+  │  bg: Primary Container                      │
+  └─────────────────────────────────────────────┘
 
 ---
 
-## 섹션 4 — Flutter 사용법
-- 소제목: "Flutter Usage"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
-  // MaterialApp 세팅
+## Section 3 — Color Roles
+- Subheading: "Color Roles"  (20px, 600)
+- Color chip grid (4 columns), each chip 80×48dp:
+
+  Row 1:  Primary / On-Primary / Primary Container / On-Primary Container
+  Row 2:  Primary Fixed / Primary Fixed Dim / On-Primary Fixed / On-Primary Fixed Variant
+  Row 3:  Secondary / On-Secondary / Secondary Container / On-Secondary Container
+  Row 4:  Secondary Fixed / Secondary Fixed Dim / On-Secondary Fixed / On-Secondary Fixed Variant
+  Row 5:  Tertiary / On-Tertiary / Tertiary Container / On-Tertiary Container
+  Row 6:  Tertiary Fixed / Tertiary Fixed Dim / On-Tertiary Fixed / On-Tertiary Fixed Variant
+  Row 7:  Error / On-Error / Error Container / On-Error Container
+  Row 8:  Surface / On-Surface / Surface Dim / Surface Bright
+  Row 9:  Surface Container Lowest / Surface Container Low / Surface Container / Surface Container High
+  Row 10: Surface Container Highest / On-Surface-Variant / Outline / Outline Variant
+  Row 11: Inverse Surface / On-Inverse Surface / Inverse Primary / Surface Tint
+  Row 12: Shadow / Scrim / — / —
+
+  Each chip:
+  - Background: the color token
+  - Text: the matching On color token  (12px)
+  - Text content: token name
+
+---
+
+## Section 4 — Flutter usage
+- Subheading: "Flutter Usage"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
+  // Set up MaterialApp
   MaterialApp(
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
     themeMode: ThemeMode.system,
   )
 
-  // 위젯에서 색상 접근
+  // Read colors in a widget
   final cs = Theme.of(context).colorScheme;
   Container(color: cs.primary)
   Text('Hello', style: TextStyle(color: cs.onSurface))

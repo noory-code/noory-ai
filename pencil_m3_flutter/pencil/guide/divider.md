@@ -1,183 +1,183 @@
 # Divider
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/divider/overview |
 | Guidelines | https://m3.material.io/components/divider/guidelines |
 | Specs | https://m3.material.io/components/divider/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 |
+| M3 variant | Flutter widget |
 |-----------|-------------|
 | Horizontal | `Divider` |
 | Vertical | `VerticalDivider` |
 
-## 언제 사용하나요?
+## When to use it
 
-- 목록이나 컨테이너 내에서 콘텐츠 그룹을 구분할 때
-- 공백만으로 그룹을 구분하기 어려울 때 시각적 선을 추가할 때
-- 개별 항목 분리가 아닌 섹션/그룹을 구분하는 용도로 사용할 때
-- ListTile 사이, 설정 메뉴 섹션 구분에 사용할 때
+- To separate groups of content in a list or container
+- To add a visible line when white space alone does not separate the groups
+- To separate sections or groups, not individual items
+- Between ListTiles, and between sections of a settings menu
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | 전체 너비 Divider 또는 inset Divider |
-| Tablet (medium) | 동일, 다중 열 레이아웃에서 VerticalDivider로 열 구분 |
-| Desktop/Web (expanded) | VerticalDivider로 사이드 패널 구분, 섹션 간 Divider |
+| Mobile (compact) | Full-width Divider or inset Divider |
+| Tablet (medium) | Same; separate columns with VerticalDivider in multi-column layouts |
+| Desktop/Web (expanded) | VerticalDivider next to a side panel, Divider between sections |
 
 ## Variants
 
-- **Horizontal** — 가로 구분선
-- **Vertical** — 세로 구분선
+- **Horizontal** — horizontal divider
+- **Vertical** — vertical divider
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Divider Guide" 프레임을 만들어주세요.
-모든 내용은 이 "Divider Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/components/divider/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Divider Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Divider Guide" frame in Pencil.
+Draw everything inside this single "Divider Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+
+Reference: https://m3.material.io/components/divider/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Divider"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · divider"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/divider/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Divider Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · 목록이나 컨테이너 내에서 콘텐츠 그룹을 구분할 때
-  · 공백만으로 그룹을 구분하기 어려울 때 시각적 선을 추가할 때
-  · 설정 메뉴 섹션 구분, ListTile 사이에 사용할 때
+## Section 1 — Header
+- Title: "Divider"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · divider"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/divider/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- Variant 3개를 가로 나란히 배치, gap 24px
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · To separate groups of content in a list or container
+  · To add a visible line when white space alone does not separate the groups
+  · Between sections of a settings menu, and between ListTiles
 
-  ┌─ Full-width Divider ───────────────┐
-  │  너비: 320dp                        │
-  │  높이: 1dp                          │
-  │  색상: Outline Variant (Outline Variant)   │
-  │  위아래에 텍스트 리스트 아이템 2개  │
-  └────────────────────────────────────┘
+---
 
-  ┌─ Inset Divider ────────────────────┐
-  │  너비: 320dp (왼쪽 72dp inset)      │
-  │  높이: 1dp                          │
-  │  색상: Outline Variant                     │
-  │  좌측 아이콘 공간(48dp) + inset     │
-  └────────────────────────────────────┘
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place 3 variants side by side, gap 24px
+
+  ┌─ Full-width Divider ──────────────────────┐
+  │  Width: 320dp                             │
+  │  Height: 1dp                              │
+  │  Color: Outline Variant (Outline Variant) │
+  │  2 text list items, above and below       │
+  └───────────────────────────────────────────┘
+
+  ┌─ Inset Divider ──────────────────────────┐
+  │  Width: 320dp (left 72dp inset)          │
+  │  Height: 1dp                             │
+  │  Color: Outline Variant                  │
+  │  Space for a leading icon (48dp) + inset │
+  └──────────────────────────────────────────┘
 
   ┌─ Vertical Divider ─────────────────┐
-  │  너비: 1dp, 높이: 120dp             │
-  │  색상: Outline Variant                     │
-  │  양쪽에 콘텐츠 배치               │
+  │  Width: 1dp, height: 120dp         │
+  │  Color: Outline Variant            │
+  │  Content on both sides             │
   └────────────────────────────────────┘
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Inset Divider를 크게 그리고 번호 레이블 연결:
-  1. Line — 1dp, Outline Variant 색상
-  2. Inset start — 왼쪽 여백 (72dp 기본)
-  3. Inset end — 오른쪽 여백 (0 기본)
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Inset Divider large and connect numbered labels:
+  1. Line — 1dp, Outline Variant color
+  2. Inset start — left margin (72dp by default)
+  3. Inset end — right margin (0 by default)
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성                        | Horizontal (Divider)      | Vertical (VerticalDivider) | 토큰                         |
-  |----------------------------|---------------------------|----------------------------|------------------------------|
-  | Thickness (실제 선 두께)    | 1 dp                      | 1 dp                       | —                            |
-  | height / width (박스 크기)  | height: 16 dp (기본)      | width: 16 dp (기본)        | —                            |
-  | Color                      | outlineVariant            | outlineVariant             | colorScheme.outlineVariant   |
-  | indent (시작 여백)          | 0 dp (full) / 72 dp (inset)| 0 dp                      | —                            |
-  | endIndent (끝 여백)         | 0 dp                      | 0 dp                       | —                            |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property                  | Horizontal (Divider)        | Vertical (VerticalDivider) | Token                      |
+  |---------------------------|-----------------------------|----------------------------|----------------------------|
+  | Thickness (visible line)  | 1 dp                        | 1 dp                       | —                          |
+  | height / width (box size) | height: 16 dp (default)     | width: 16 dp (default)     | —                          |
+  | Color                     | outlineVariant              | outlineVariant             | colorScheme.outlineVariant |
+  | indent (start margin)     | 0 dp (full) / 72 dp (inset) | 0 dp                       | —                          |
+  | endIndent (end margin)    | 0 dp                        | 0 dp                       | —                          |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  Full-width 또는 inset       │
-  │  → Divider                 │
+  ┌─ Mobile / compact ──────────┐
+  │  Full-width or inset        │
+  │  → Divider                  │
   └─────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  다중 열에서 VerticalDivider │
-  │  → VerticalDivider         │
-  └─────────────────────────────┘
+  ┌─ Tablet / medium ────────────────┐
+  │  VerticalDivider in multi-column │
+  │  → VerticalDivider               │
+  └──────────────────────────────────┘
 
-  ┌─ Desktop / expanded ───────┐
-  │  사이드 패널 구분            │
-  │  → VerticalDivider         │
+  ┌─ Desktop / expanded ────────┐
+  │  Sets the side panel apart  │
+  │  → VerticalDivider          │
   └─────────────────────────────┘
 
 ---
 
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Divider Guide" 프레임 안에 아래 컴포넌트들을 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 컴포넌트 3개를 가로 나란히 배치, gap 24px:
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the components below inside this "Divider Guide" frame and register each one as a reusable component
+- Place 3 components side by side, gap 24px:
 
-  Divider/Full — 전체 너비 구분선:
-  · 컴포넌트 이름: "Divider/Full"
-  · 너비: 360dp, 두께: 1dp
-  · 색상: Outline Variant
+  Divider/Full — full-width divider:
+  · Component name: "Divider/Full"
+  · Width: 360dp, thickness: 1dp
+  · Color: Outline Variant
 
-  Divider/Inset — 들여쓰기 구분선:
-  · 컴포넌트 이름: "Divider/Inset"
-  · 너비: 360dp (좌측 72dp 오프셋), 두께: 1dp
-  · 색상: Outline Variant
+  Divider/Inset — indented divider:
+  · Component name: "Divider/Inset"
+  · Width: 360dp (72dp offset on the left), thickness: 1dp
+  · Color: Outline Variant
 
-  Divider/Vertical — 세로 구분선:
-  · 컴포넌트 이름: "Divider/Vertical"
-  · 두께: 1dp, 높이: 컨텍스트에 따라
-  · 색상: Outline Variant
+  Divider/Vertical — vertical divider:
+  · Component name: "Divider/Vertical"
+  · Thickness: 1dp, height: depends on the context
+  · Color: Outline Variant
 
-  State 없음 — 단일 상태로만 표시
+  No states — shown in a single state only
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
   // Horizontal — full width
   Divider(thickness: 1)
 
-  // Horizontal — inset (ListTile 아이콘 기준)
+  // Horizontal — inset (aligned to ListTile icons)
   Divider(thickness: 1, indent: 72)
 
-  // Vertical — Row 내 열 구분 (width=총 가로 공간, thickness=선 두께)
+  // Vertical — separates columns in a Row (width=total horizontal space, thickness=line thickness)
   SizedBox(
     height: 24,
     child: VerticalDivider(width: 16, thickness: 1),
@@ -188,36 +188,36 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
-// [Divider 파라미터]
-// height   — 위젯이 차지하는 총 세로 공간 (기본 16dp). 선 위아래 여백 포함. 선 두께 아님.
-// thickness — 실제 보이는 선의 두께 (기본 0 → hairline)
-// indent    — 선 시작(왼쪽) 여백
-// endIndent — 선 끝(오른쪽) 여백
-// color     — 선 색상
+// [Divider parameters]
+// height   — total vertical space the widget takes (default 16dp). Includes the space above and below the line. Not the line thickness.
+// thickness — thickness of the visible line (default 0 → hairline)
+// indent    — margin before the line (left)
+// endIndent — margin after the line (right)
+// color     — line color
 
-// Full-width Divider — M3 기본 (테마 자동 적용)
+// Full-width Divider — M3 default (colors come from the theme)
 const Divider()
 
-// Full-width Divider — 명시적 토큰 사용
+// Full-width Divider — explicit tokens
 Divider(
-  height: 1,        // 여백 없이 선만 (tight layout)
+  height: 1,        // the line only, no margin (tight layout)
   thickness: 1,
   color: cs.outlineVariant,
 )
 
-// Inset Divider — ListTile 아이콘 영역 기준 72dp 들여쓰기
+// Inset Divider — indented 72dp to clear the ListTile icon area
 Divider(
   thickness: 1,
-  indent: 72.0,     // 왼쪽 여백 (아이콘 너비 + 패딩)
+  indent: 72.0,     // left margin (icon width + padding)
   endIndent: 0,
   color: cs.outlineVariant,
 )
 
-// Middle Inset Divider — 양쪽 패딩 적용
+// Middle Inset Divider — padding on both sides
 Divider(
   thickness: 1,
   indent: AppSpacing.base,
@@ -225,24 +225,24 @@ Divider(
   color: cs.outlineVariant,
 )
 
-// [VerticalDivider 파라미터]
-// width     — 위젯이 차지하는 총 가로 공간 (기본 16dp). 선 좌우 여백 포함. 선 두께 아님.
-// thickness — 실제 보이는 선의 두께 (기본 0 → hairline)
-// indent    — 선 시작(위쪽) 여백
-// endIndent — 선 끝(아래쪽) 여백
-// color     — 선 색상
+// [VerticalDivider parameters]
+// width     — total horizontal space the widget takes (default 16dp). Includes the space left and right of the line. Not the line thickness.
+// thickness — thickness of the visible line (default 0 → hairline)
+// indent    — margin before the line (top)
+// endIndent — margin after the line (bottom)
+// color     — line color
 
-// Vertical Divider — Row 내에서 열 구분 (SizedBox로 높이 제한)
+// Vertical Divider — separates columns in a Row (height limited by a SizedBox)
 SizedBox(
-  height: 24,  // IntrinsicHeight 또는 Row 높이에 맞춤
+  height: 24,  // match the IntrinsicHeight or Row height
   child: VerticalDivider(
-    width: 16,        // 위젯 총 너비 (기본값 유지 권장)
-    thickness: 1,     // 실제 선 두께
+    width: 16,        // total widget width (keeping the default is recommended)
+    thickness: 1,     // thickness of the visible line
     color: cs.outlineVariant,
   ),
 )
 
-// Vertical Divider — IntrinsicHeight로 부모 높이 자동 맞춤
+// Vertical Divider — IntrinsicHeight matches the parent height
 IntrinsicHeight(
   child: Row(
     children: [
@@ -253,9 +253,9 @@ IntrinsicHeight(
   ),
 )
 
-// Vertical Divider — 사이드 패널 전체 높이 구분선
+// Vertical Divider — full-height line next to a side panel
 VerticalDivider(
-  width: 1,         // 공간 최소화 (패널 레이아웃에서 tight하게)
+  width: 1,         // least space (tight in panel layouts)
   thickness: 1,
   color: cs.outlineVariant,
 )
