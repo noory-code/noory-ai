@@ -171,8 +171,8 @@ Reference: https://m3.material.io/components/text-fields/overview
   · Label: 16sp, On-Surface-Variant (placeholder position)
   · Horizontal padding: 16dp
 
-  TextFields/Filled/Focused — Filled, typing:
-  · Component name: "TextFields/Filled/Focused"
+  TextFields/Filled/Populated — Filled, typing:
+  · Component name: "TextFields/Filled/Populated"
   · Same structure, bottom line: Primary 2dp
   · Label: 12sp floating (top), Primary color
   · Input text: 16sp, On-Surface
@@ -195,8 +195,8 @@ Reference: https://m3.material.io/components/text-fields/overview
   · Border: Outline 1dp, corner 4dp
   · Label: 16sp, On-Surface-Variant
 
-  TextFields/Outlined/Focused — Outlined, typing:
-  · Component name: "TextFields/Outlined/Focused"
+  TextFields/Outlined/Populated — Outlined, typing:
+  · Component name: "TextFields/Outlined/Populated"
   · Border: Primary 2dp
   · Label: 12sp floating, Primary color
 

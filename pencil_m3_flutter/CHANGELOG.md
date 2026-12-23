@@ -81,6 +81,10 @@
   that a Dart file name cannot. A comment that contains `workspace:` no longer counts as a pub workspace.
 - `pmf-init`, `pmf-change-seed-color`: the commands failed when the plugin's path has a space, and one
   changed into the plugin's folder, where a later step could write the Dart files.
+- `pencil/guide/`: some names did not match the library's: `$elevation/0` to `$elevation/5`,
+  `$onInverseSurface`, `Switch/On/WithIcon`, `Switch/Off/WithIcon`, and the `Focused` text fields.
+- `README.md`: it dated the last feature work to March 2026, but Codex support came in July. It also says
+  what to do when `pip` refuses to install the package.
 
 ## 1.1.0 — 2026-07-12
 

@@ -1,4 +1,4 @@
-"""Checks that the skills fit the library and that their commands run as written.
+"""Checks that the skills and guides fit the library and that their commands run as written.
 
 Run from the repository root: python3 -m unittest discover -s pencil_m3_flutter/tests -q
 """
@@ -128,6 +128,25 @@ class SkillTest(unittest.TestCase):
             self.assertIn(node_id, text)
         self.assertNotIn("192", text)
         self.assertIn("label=I(bg, ", text)
+
+
+class GuideNameTest(unittest.TestCase):
+    def test_component_names_exist_in_the_library(self) -> None:
+        library = {node.get("name") for node in nodes(LIBRARY) if node.get("reusable")}
+        for name in ("switch.md", "text-fields.md"):
+            text = (PLUGIN_ROOT / "pencil" / "guide" / name).read_text(encoding="utf-8")
+            named = set(re.findall(r'Component name: "([^"]+)"', text))
+            with self.subTest(guide=name):
+                self.assertTrue(named)
+                self.assertLessEqual(named, library)
+
+    def test_color_and_elevation_variables_exist_in_the_library(self) -> None:
+        for name in ("_colors.md", "_elevation.md"):
+            text = (PLUGIN_ROOT / "pencil" / "guide" / name).read_text(encoding="utf-8")
+            used = {v for v in re.findall(r"\$([a-zA-Z]+(?:/\w+)?)", text) if v != "grey"}
+            with self.subTest(guide=name):
+                self.assertTrue(used)
+                self.assertLessEqual(used, set(LIBRARY["variables"]))
 
 
 if __name__ == "__main__":

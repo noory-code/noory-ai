@@ -148,7 +148,7 @@ cs.outlineVariant           // $outlineVariant
 
 // Inverse / Utility
 cs.inverseSurface           // $inverseSurface
-cs.onInverseSurface         // $onInverseSurface
+cs.onInverseSurface         // $inverseOnSurface
 cs.inversePrimary           // $inversePrimary
 cs.shadow                   // $shadow
 cs.scrim                    // $scrim

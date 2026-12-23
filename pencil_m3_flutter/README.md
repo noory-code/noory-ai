@@ -1,7 +1,7 @@
 # pencil-m3-flutter
 
-> **Development paused.** No new features or releases are planned; the last feature work
-> landed in March 2026. Existing installs keep working, and the code stays in this repository.
+> **Development paused.** No new features or releases are planned. Existing installs keep working, and
+> the code stays in this repository.
 
 A plugin for Claude Code and Codex that sets up a Material Design 3 (M3) design system for a
 Flutter app.
@@ -44,6 +44,10 @@ The skills calculate the palette and generate the Dart code with Python. The onl
 ```bash
 python3 -m pip install materialyoucolor
 ```
+
+If pip stops with `externally-managed-environment` (Homebrew, recent Debian and Ubuntu), make a virtual
+environment with `python3 -m venv ~/.venvs/pencil-m3 && source ~/.venvs/pencil-m3/bin/activate`, run the
+command above again, and always start your agent from a terminal where you ran that `source` command.
 
 The skills run `python3`, so install the package for the interpreter that `python3` starts in your
 agent's shell. This should print `ok`:
