@@ -1,6 +1,6 @@
 ---
 name: init-rag
-description: rag plugin initial setup (configure · start) — auto-creates the `.noory/rag/` directory, the `raw/` material store, `settings.json`, and the project `.gitignore`. A setup task that does not erase existing data. Example utterances "rag setup", "start rag", "rag config", "init-rag", "set up rag", "attach rag to the project". (For the initialization/reset that erases the index, use `rag-clear`.)
+description: rag plugin initial setup (configure · start) — creates the `.noory/rag/` directory, the `raw/` folder for documents and `settings.json`, and offers to add `.noory/rag/` to the project `.gitignore`. A setup task that does not erase existing data. Example utterances "rag setup", "start rag", "rag config", "init-rag", "set up rag", "attach rag to the project". (For the initialization/reset that erases the index, use `rag-clear`.)
 user-invocable: true
 metadata:
   type: action
@@ -26,6 +26,7 @@ Creates a RAG index workspace (`.noory/rag/`) at the root of the project you are
 
 2. **Source-candidate scan**: from the project root, glob for the following candidates and present only the ones that exist to the user.
    - `docs/`, `documentation/`, `notes/`, `wiki/`, `README.md`, `CHANGELOG.md`, `ARCHITECTURE.md`
+   - Tell the user what choosing one means: the files stay where they are, and indexing has this session read every matching file in full, which counts toward their usage. Show the number of files per candidate.
    - If any are found, use the host question tool to choose among `[candidates to add (multiSelect), use only .noory/rag/raw/]`.
 
 3. **Write settings**: call `rag_set_settings`. Default payload:
@@ -43,11 +44,12 @@ Creates a RAG index workspace (`.noory/rag/`) at the root of the project you are
    ```
    The candidates selected in step 2 are added to the `sources` array (same include pattern).
 
-4. **gitignore guidance**: `rag_set_settings` builds even the `.noory/rag/` layout, but confirm with the user and add `.noory/rag/` to the project `.gitignore` via Edit.
+4. **gitignore**: `rag_set_settings` creates the `.noory/rag/` layout but does not touch `.gitignore`. If the project is a git repository and `.noory/rag/` is not ignored yet, offer to add it (the index holds the full text of the documents), and on yes add the line via Edit, creating `.gitignore` if there is none.
 
-5. **Material-store guidance output** (must include the following two sentences):
+5. **Guidance output** (include all of these):
    - "Feel free to place PDFs · notes · external downloads in `.noory/rag/raw/` (subfolders OK)."
-   - "💡 RAG is only as strong as the quality of the indexed material. Adding your company wiki · service specs · architecture docs · API references together greatly improves search quality."
+   - "To index or answer, this session reads your documents, so their content goes to the AI provider you already use. Leave out what you would not show it."
+   - "The first indexing downloads an embedding model of about 490 MB, once."
    - "ℹ️ For usage, `/rag:rag-help`; for sharing, `/rag:rag-share-guide`."
 
 6. **First-indexing offer**: via the host question tool, "Run the first `rag-reindex` now?" — on Yes, invoke the `/rag:rag-reindex` flow as-is.
@@ -61,7 +63,7 @@ Creates a RAG index workspace (`.noory/rag/`) at the root of the project you are
    • embedding: intfloat/multilingual-e5-small (dim 384)
 Next steps:
    1) Organize material in `.noory/rag/raw/`
-   2) Run `/rag:rag-reindex`
+   2) Run `/rag:rag-reindex`, then ask with `/rag:rag-search "your question"`
    3) (recommended) Register 3–5 frequently asked questions with `/rag:rag-probe-add` →
       measure + tune index quality with `/rag:rag-evaluate`
 ```
@@ -70,7 +72,8 @@ Next steps:
 
 - `rag_set_settings` returns schema invalid → show the user exactly which field is the problem and stop.
 - `rag_set_settings` reports an unresolved project root → restart the active host. If it persists, reinstall `rag@noory-ai` with that host's plugin command from the shared contract.
-- If the MCP server itself does not come up because `uv` is not installed, give per-OS install guidance:
+- If the MCP server does not come up although `uv --version` works, the first download probably outlasted the start timeout: follow "If the first start times out" in `../rag-help/SKILL.md`.
+- If it does not come up because `uv` is not installed, give per-OS install guidance:
   - macOS: `brew install uv`
   - Windows (PowerShell): `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"` or `winget install --id=astral-sh.uv -e`
   - Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`

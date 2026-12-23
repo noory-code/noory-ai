@@ -42,6 +42,20 @@
   directory, no rag tool extracts PDF text, and `graph.expand_depth` above 4 makes every search fail.
 - Fix `/rag:rag-import` reporting success for a damaged snapshot and installing the damaged index:
   the checksum of the archive was never read. Such a file is now refused before anything is replaced.
+- Correct the documented download size. It said 500 MB with a 120 MB model; the model is about
+  490 MB, and the Python packages are 170 MB on a Mac, 240 MB on Windows and 2.2 GB on Linux. Intel
+  Macs, which the README called supported, cannot install the server: PyTorch has no build for them.
+- Stop recommending `MCP_TOOL_TIMEOUT=120000`. Claude Code's own limit is about 28 hours, so the
+  setting shortened it to two minutes, which can cut off the first model download. If you added it
+  to `.claude/settings.json`, remove it. The guide now shows how to download everything up front.
+- Rewrite the README and `/rag:rag-help` introduction for a first-time reader: what the plugin does,
+  what it downloads, a small worked example, where document text goes (the AI provider of the session
+  reads it), how to remove the plugin and what the development pause means.
+- Fix `/rag:rag-add-source` and `/rag:rag-remove-source` for paths written as `.`, `./docs`, an
+  absolute path or with backslashes: the removal counted no files for them. The add skill now stores
+  one form, and warns about indexing a whole project, single files of other types and links that
+  leave the project.
+- `/rag:rag-import` offers to add `.noory/rag/` to `.gitignore` in a project that was never set up.
 - Require `mcp` below 2. mcp 2.0 renamed the module the server imports, so an environment built
   without `uv.lock` got a server that stops at import. The plugin itself starts from the lock and
   was not affected.
