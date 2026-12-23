@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from evonest.server import mcp
@@ -42,17 +43,16 @@ async def evonest_update_docs(
     from evonest.core.state import ProjectState
 
     if target not in _VALID_TARGETS:
-        return (
-            f"Invalid target '{target}'. "
-            f"Valid values: {', '.join(sorted(_VALID_TARGETS))}"
-        )
+        return f"Invalid target '{target}'. Valid values: {', '.join(sorted(_VALID_TARGETS))}"
 
     state = ProjectState(project)
     config = EvonestConfig.load(project)
 
     state.log(f"[update_docs] starting (target={target}, dry_run={dry_run})")
     try:
-        changes = run_update_docs(Path(project), target=target, model=config.model)
+        changes = await asyncio.to_thread(
+            run_update_docs, Path(project), target=target, model=config.model
+        )
     except DocSyncError as e:
         state.log(f"[update_docs] failed: {e}")
         return f"Error: documentation was not checked: {e}"

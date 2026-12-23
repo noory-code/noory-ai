@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from evonest.server import mcp
 
 
@@ -21,7 +23,9 @@ async def evonest_scout(project: str) -> str:
     config = EvonestConfig.load(project)
 
     prompt = build_scout_prompt(state)
-    result = claude_runner.run(
+    # In a thread: the agent runs for minutes, and the server answers nothing else meanwhile.
+    result = await asyncio.to_thread(
+        claude_runner.run,
         prompt,
         model=config.model,
         max_turns=config.max_turns.scout,
