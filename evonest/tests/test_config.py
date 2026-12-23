@@ -498,3 +498,15 @@ def test_code_output_other_than_commit_or_pr_is_an_error(tmp_project: Path) -> N
     _edit(tmp_project, code_output="PR")
     with pytest.raises(ValueError, match="code_output"):
         EvonestConfig.load(tmp_project)
+
+
+def test_save_keeps_a_change_made_since_the_load(tmp_project: Path) -> None:
+    """Someone edits verify.test while `evonest config --set` or the MCP server has the file."""
+    config = EvonestConfig.load(tmp_project)
+    _edit(tmp_project, verify={"build": None, "test": "go test ./..."})
+    config.set("active_level", "deep")
+    config.save()
+
+    saved = EvonestConfig.load(tmp_project)
+    assert saved.verify.test == "go test ./..."
+    assert (saved.active_level, saved.model) == ("deep", "opus")

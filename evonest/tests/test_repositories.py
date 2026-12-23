@@ -1,11 +1,15 @@
 """Tests for domain repositories."""
 
 import os
+import subprocess
+import sys
 import threading
 from pathlib import Path
 
 import pytest
 
+from evonest.core import repositories
+from evonest.core.config import EvonestConfig
 from evonest.core.paths import EvonestPaths
 from evonest.core.repositories import (
     AdviceRepository,
@@ -22,6 +26,7 @@ from evonest.core.repositories import (
     StimulusRepository,
     _slugify,
 )
+from evonest.core.state import ProjectState
 
 
 @pytest.fixture
@@ -565,3 +570,50 @@ def test_history_order_after_cycle_9999(paths: EvonestPaths) -> None:
         repo.save_cycle(cycle, {"cycle": cycle})
 
     assert repo.list_files()[-1].name == "cycle-10000.json"
+
+
+_WRITER = """
+import sys
+from evonest.core.backlog import manage_backlog
+from evonest.core.config import EvonestConfig
+
+project, name = sys.argv[1:]
+for i in range(20):
+    manage_backlog(project, "add", {"title": f"{name}-{i}"})
+    config = EvonestConfig.load(project)
+    config.set(f"personas.{name}-{i}", False)
+    config.save()
+"""
+
+
+def test_two_processes_do_not_undo_each_others_changes(tmp_project: Path) -> None:
+    """Both read the file, both wrote it back: the change of the first one was gone."""
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+    writers = [
+        subprocess.Popen([sys.executable, "-c", _WRITER, str(tmp_project), name], env=env)
+        for name in ("a", "b")
+    ]
+    assert [w.wait(timeout=60) for w in writers] == [0, 0]
+
+    state = ProjectState(tmp_project)
+    assert len(state.read_backlog()["items"]) == 40
+    assert len(EvonestConfig.load(tmp_project).disabled_persona_ids) == 40
+
+
+def test_update_without_a_lock_still_happens(
+    paths: EvonestPaths, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A lock another process never gives back delays an update, it does not stop it."""
+    monkeypatch.setattr(repositories, "_UPDATE_LOCK_TIMEOUT", 0.05)
+    done = []
+    with repositories._update_lock(paths.root):
+        thread = threading.Thread(target=lambda: _locked_append(paths.root, done))
+        thread.start()
+        thread.join(timeout=10)
+    assert done == ["done"]
+    assert "without the lock" in caplog.text
+
+
+def _locked_append(root: Path, done: list[str]) -> None:
+    with repositories._update_lock(root):
+        done.append("done")

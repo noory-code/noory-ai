@@ -16,7 +16,7 @@ from typing import Any
 
 from evonest.core.config import EvonestConfig
 from evonest.core.model_output import as_list, as_text, extract_json_object
-from evonest.core.state import ProjectState
+from evonest.core.state import ProjectState, in_transaction
 
 
 def should_run_scout(progress: dict, config: EvonestConfig) -> bool:  # type: ignore[type-arg]
@@ -78,6 +78,7 @@ def _relevance(value: Any) -> float:
     return int(score) if score.is_integer() else score
 
 
+@in_transaction
 def apply_scout_results(
     state: ProjectState,
     scout_output: str,

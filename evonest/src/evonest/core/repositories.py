@@ -12,14 +12,17 @@ import locale
 import logging
 import os
 import re
+import threading
 import time
 import unicodedata
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeVar
 
+from evonest.core.lock import _lock_fd
 from evonest.core.model_output import as_list, as_text
 from evonest.core.paths import EvonestPaths
 
@@ -70,6 +73,43 @@ def _when_free(operation: Callable[[], T]) -> T:
         except PermissionError:
             time.sleep(0.005 * (attempt + 1))  # about one second in all
     return operation()
+
+
+_UPDATE_LOCK_TIMEOUT = 10.0
+_held_update_locks = threading.local()
+
+
+@contextmanager
+def _update_lock(root: Path) -> Iterator[None]:
+    """Hold the data root for a read, change, write sequence.
+
+    Without it, `evonest backlog add` during a background run writes back the backlog it
+    read before the run added its items, and those are gone. Held for milliseconds, never
+    while an agent runs; the run lock is a separate file. Reentrant in one thread. When
+    the lock cannot be had (read-only or network folder), the update goes on without it.
+    """
+    held: set[Path] = _held_update_locks.__dict__.setdefault("roots", set())
+    if root in held:
+        yield
+        return
+    fd: int | None = None
+    try:
+        fd = os.open(root / ".update-lock", os.O_RDWR | os.O_CREAT, 0o644)
+        deadline = time.monotonic() + _UPDATE_LOCK_TIMEOUT
+        while _lock_fd(fd) is False:
+            if time.monotonic() > deadline:
+                logger.warning("Updating %s without the lock another process holds", root)
+                break
+            time.sleep(0.01)
+    except OSError as e:
+        logger.debug("No update lock in %s: %s", root, e)
+    held.add(root)
+    try:
+        yield
+    finally:
+        held.discard(root)
+        if fd is not None:
+            os.close(fd)  # drops the lock; the file stays, deleting it would break the lock
 
 
 def _parse_json_file(path: Path) -> dict[str, Any] | list[Any]:

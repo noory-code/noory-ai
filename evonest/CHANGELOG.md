@@ -22,6 +22,10 @@ All notable changes to Evonest are documented here.
   `history/cycle-NNNN.json` files.
 - Two processes writing the same data file (the MCP server and a background run) no longer fail with
   `FileNotFoundError`: each write uses its own temporary file.
+- Two processes changing the same file no longer undo each other. `evonest backlog add` or
+  `evonest config --set` during a background run wrote back the whole file as it was read before, so
+  the other side's items or settings were gone. Updates now wait for each other (`.update-lock` in
+  the data folder), and saving the config keeps what changed in the file since it was read.
 - A stimulus, decision, or `identity.md` that is not UTF-8 (many Windows editors save the local code page) no
   longer stops every cycle with `UnicodeDecodeError`; it is read in the system encoding, and UTF-16
   (what `echo` writes in Windows PowerShell 5) is recognized.

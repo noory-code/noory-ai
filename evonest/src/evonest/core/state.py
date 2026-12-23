@@ -6,10 +6,13 @@ Never construct .noory/evonest/ paths manually elsewhere.
 
 from __future__ import annotations
 
+import functools
 import logging
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Concatenate, ParamSpec, TypeVar
 
 from evonest.core.data_root import evonest_data_root
 from evonest.core.paths import EvonestPaths
@@ -28,10 +31,14 @@ from evonest.core.repositories import (
     StimulusRepository,
     _atomic_write_text,
     _read_json,
+    _update_lock,
     _write_json,
 )
 
 logger = logging.getLogger("evonest")
+
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
 class ProjectState:
@@ -68,6 +75,13 @@ class ProjectState:
         self.decisions = DecisionRepository(self.paths)
         self.history = HistoryRepository(self.paths)
         self.proposals = ProposalRepository(self.paths, self.progress)
+
+    def transaction(self) -> AbstractContextManager[None]:
+        """Keep other processes from changing the data files inside the with block.
+
+        Use it around every read, change, write of a file, and never around an agent run.
+        """
+        return _update_lock(self.paths.root)
 
     # --- Convenience path accessors (delegate to paths) ---
 
@@ -323,3 +337,16 @@ class ProjectState:
             self.paths.proposals_dir,
         ):
             d.mkdir(parents=True, exist_ok=True)
+
+
+def in_transaction(
+    func: Callable[Concatenate[ProjectState, P], R],
+) -> Callable[Concatenate[ProjectState, P], R]:
+    """Run a function that reads, changes, and writes data files in state.transaction()."""
+
+    @functools.wraps(func)
+    def wrapper(state: ProjectState, /, *args: P.args, **kwargs: P.kwargs) -> R:
+        with state.transaction():
+            return func(state, *args, **kwargs)
+
+    return wrapper
