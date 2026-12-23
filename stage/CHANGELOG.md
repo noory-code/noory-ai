@@ -11,8 +11,8 @@
   `.stage/decisions/index.md merge=union` to the project's `.gitattributes` (run it again in an
   existing project to gain the line). A union merge can keep a row twice or out of order, so
   `operations/cloud-execution.md`, "Merge a pull request", runs `refresh_decision_index.py` after
-  the base branch is merged, and `close_pm_card.py finish` does the same and commits the index
-  before it pushes. In a checkout without the line git still stops; `refresh_decision_index.py`
+  the base branch is merged, `close_pm_card.py finish` does the same and commits the index
+  before it pushes, and `land_run.py` writes the index again inside its landing merge. In a checkout without the line git still stops; `refresh_decision_index.py`
   then rewrites the conflict markers inside the table together with its rows. Before, it left
   them below the table and the audit passed. A conflict marker outside the table now stops the
   command and shows as DECISION004.

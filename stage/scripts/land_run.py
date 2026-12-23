@@ -21,6 +21,7 @@ from drive_parallel import (  # noqa: E402
     registered_worktrees,
     run_git,
 )
+import refresh_decision_index  # noqa: E402
 from lifecycle_paths import v4_lifecycle_paths  # noqa: E402
 from stage_records import resolve_retrospective_ref  # noqa: E402
 from stage_work import (  # noqa: E402
@@ -294,6 +295,26 @@ def copy_run_log(project_root: Path, worktree: Path, target: str) -> str:
     return ""
 
 
+def refresh_pending_index(project_root: Path) -> str:
+    """Write the pending-decision index again inside the merge and stage it (DE-00000122).
+
+    The index merges with `merge=union`, so a run that recorded a decision while the project
+    checkout recorded another leaves both rows, in the order of the sides, a changed row twice.
+    """
+    index = Path(".stage") / refresh_decision_index.INDEX_RELATIVE
+    if not (project_root / index).is_file():
+        return ""
+    try:
+        changed = refresh_decision_index.refresh_index(project_root)
+    except (OSError, refresh_decision_index.IndexFormatError) as exc:
+        return f"cannot write the pending-decision index again after the merge: {exc}"
+    if changed:
+        status, output = run_git(project_root, ["add", "--", index.as_posix()])
+        if status != 0:
+            return f"cannot stage the refreshed pending-decision index: {output.strip()}"
+    return ""
+
+
 def abort_merge(project_root: Path) -> str:
     status, output = run_git(project_root, ["merge", "--abort"])
     if status == 0:
@@ -391,6 +412,12 @@ def main(argv: list[str] | None = None) -> int:
         suffix = f"; merge abort also failed: {abort_failure}" if abort_failure else ""
         detail = failure or "merge created a commit before final validation"
         return error(detail + suffix)
+
+    failure = refresh_pending_index(project_root)
+    if failure:
+        abort_failure = abort_merge(project_root)
+        suffix = f"; merge abort also failed: {abort_failure}" if abort_failure else ""
+        return error(failure + suffix)
 
     merge_message = commit_message(f"stage: land {target_id}", target_id, branch)
     status, output = run_git(project_root, ["commit", "-m", merge_message])
