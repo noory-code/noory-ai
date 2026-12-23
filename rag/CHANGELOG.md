@@ -40,6 +40,9 @@
   answers "No changes" for unchanged files. The skill now clears the index first.
 - Fix skill steps that fail as written: the `--probe` debug command needs the plugin's `server/`
   directory, no rag tool extracts PDF text, and `graph.expand_depth` above 4 makes every search fail.
+- Require `mcp` below 2. mcp 2.0 renamed the module the server imports, so an environment built
+  without `uv.lock` got a server that stops at import. The plugin itself starts from the lock and
+  was not affected.
 
 All notable changes to this plugin are documented here.
 
