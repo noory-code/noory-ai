@@ -34,7 +34,8 @@ async def evonest_scout(project: str) -> str:
     )
 
     if not result.success:
-        return "Scout produced no output"
+        reason = result.stderr or result.output or "the agent produced no output"
+        return f"Error: scout failed: {reason[-500:]}"
 
     progress = state.read_progress()
     current_cycle = progress.get("total_cycles", 0)

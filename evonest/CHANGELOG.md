@@ -151,6 +151,9 @@ All notable changes to Evonest are documented here.
 - `evonest_update_docs` with a `target` writes only files of that target; it wrote any instruction
   file the model named. It reports proposed changes without usable content as an error instead of
   "all files are up to date", and a `null` action no longer ends the call with `AttributeError`.
+- One proposal file that is not UTF-8 no longer stops `evonest_proposals` from listing the others, an
+  unknown `action` is an error instead of a plain listing, and `evonest_scout` says why it failed
+  instead of "Scout produced no output".
 
 ## [1.2.1] — 2026-11-20
 
