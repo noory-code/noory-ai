@@ -106,11 +106,14 @@ expanded the way a target is (below), and a `cd` joined to the commands around i
 read as taken for the rest of that chain, since a later `&&` command runs only if the `cd` did.
 When the chain ends at `;` or a newline, or meets `||`, `|`, or `&`, the folder from before the
 `cd` counts again. The `.stage` delete gate keeps every possible folder. A shell target that
-starts with a variable is expanded from a `NAME=value`
-assignment earlier in the same command (in command-word position, optionally after `export`), or
-else from the hook's environment; a variable neither defines stays in the report as written. The
+starts with a variable is expanded to the value the variable has where the command uses it: the
+last `NAME=value` assignment before that point (a command of its own, or after `export`), or else
+the hook's environment. An assignment after the write does not count, and neither does
+`NAME=value command`, which sets the variable for that command's environment alone. A variable
+neither defines, or whose assigned value itself names a variable or a substitution, stays in the
+report as written. The
 report leaves out every target that lands outside the workspace — devices (`/dev/…`, `NUL` on
-Windows), temporary files, notes, and other folders — because scope plans project files and the
+Windows), temporary files, notes, paths that start with `~`, and other folders — because scope plans project files and the
 registration gate does not govern those paths either. Commit targets are left out the same way when
 every `git` in the command runs outside the workspace, following each `cd` as taken and `git -C
 <dir>`; a `cd -` or a directory named through an unknown variable counts as inside. These

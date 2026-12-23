@@ -563,10 +563,40 @@ def _targets_stage_root(
 LEADING_SHELL_VARIABLE_RE = re.compile(r"^\$(?:\{(?P<braced>\w+)\}|(?P<bare>\w+))(?P<rest>.*)$")
 
 
-def expand_leading_variable(operand: str, assignments: dict[str, str]) -> str:
-    """A cd, pushd, or mkdir operand `$NAME/rest` or `${NAME}/rest`, NAME from `assignments` or env.
+SHELL_ASSIGNMENT_RE = re.compile(r"^(?P<name>[A-Za-z_]\w*)=(?P<value>.*)$", re.DOTALL)
+# Commands whose `NAME=value` operands assign in the running shell.
+ASSIGNMENT_COMMANDS = {"export", "declare", "readonly", "local", "typeset"}
 
-    A cd operand the hook cannot expand stays as written, so the cd reads as failed and the
+
+def note_assignments(raw_group: list[str], known: dict[str, str | None]) -> None:
+    """Record in `known` the variables one command group assigns for the commands after it.
+
+    A group assigns when it is only `NAME=value` words, or `export` and its kin with such
+    operands. `NAME=value command` sets the variable for that command's environment alone, and
+    the shell expands the command's own operands before it, so it records nothing. A value that
+    itself names a variable or a substitution is recorded as unknown (None): the hook cannot
+    tell what it holds, and the value the hook's environment has for that name no longer counts.
+    """
+
+    words = [_restore_sentinels(token) for token in _strip_redirections(list(raw_group))]
+    declares = bool(words) and words[0] in ASSIGNMENT_COMMANDS
+    matches = [SHELL_ASSIGNMENT_RE.match(word) for word in words[1 if declares else 0 :]]
+    if not declares and not all(matches):
+        return
+    for match in matches:
+        if match is None:
+            continue
+        value = match.group("value")
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]  # non-POSIX shlex keeps the quotes
+        unknown = not value or "$" in value or "`" in value
+        known[match.group("name")] = None if unknown else os.path.expanduser(value)
+
+
+def expand_leading_variable(operand: str, known: dict[str, str | None]) -> str:
+    """An operand `$NAME/rest` or `${NAME}/rest` with NAME read from `known`, else from env.
+
+    An operand the hook cannot expand stays as written. For a cd that reads as failed, so the
     shell is kept where it was — the fail-closed reading the tracker already applies.
     """
 
@@ -577,14 +607,14 @@ def expand_leading_variable(operand: str, assignments: dict[str, str]) -> str:
     if not match:
         return operand
     name = match.group("braced") or match.group("bare") or ""
-    value = assignments.get(name) or os.environ.get(name, "")
+    value = known[name] if name in known else os.environ.get(name, "")
     return value + match.group("rest") if value else operand
 
 
 def _command_groups(
     command: str,
     workspace_root: Path | None = None,
-    assignments: dict[str, str] | None = None,
+    expand_variables: bool = False,
     follow_and_chains: bool = False,
 ) -> list[tuple[list[Path], str, list[str]]]:
     """(possible-cwd anchors, command name, restored tokens) per simple
@@ -599,8 +629,9 @@ def _command_groups(
     `;`/newline) replaces them. Consumers must treat a hit from ANY possible
     anchor as a hit — fail closed.
 
-    Two opt-ins serve the write and delete target lists. `assignments` expands a
-    leading variable in a cd/pushd operand (`S=/x && cd $S`). `follow_and_chains`
+    Two opt-ins serve the write and delete target lists. `expand_variables` expands a
+    leading variable in a cd/pushd/mkdir operand (`S=/x && cd $S`) from the assignments
+    that stand before it. `follow_and_chains`
     reads a cd joined only by `&&` as taken for the rest of that chain: in
     `a && cd d && b`, `b` runs only if the cd ran. The anchors from before the
     cd come back when the chain ends at `;`/newline or meets `||`/`|`/`&`,
@@ -631,6 +662,7 @@ def _command_groups(
             simple.append(token)
 
     groups: list[tuple[list[Path], str, list[str]]] = []
+    known: dict[str, str | None] = {}  # variables assigned before the current group
     held: list[Path] = []  # anchors from before a cd taken inside the current && chain
     for index, (separator, raw_group) in enumerate(entries):
         if not raw_group:
@@ -652,6 +684,7 @@ def _command_groups(
         group = group[head:]
         head_name = Path(_restore_sentinels(group[0])).name.lower()
         name = POWERSHELL_CWD.get(head_name, head_name)
+        note_assignments(group, known)  # no effect on a cd or mkdir group itself
         # cwd-changing groups are consumed into the tracker but still yielded
         # (with their PRE-change anchors): a redirect on the cd itself
         # (`cd build > log`) writes where the shell was.
@@ -663,8 +696,8 @@ def _command_groups(
             for token in [_restore_sentinels(t) for t in _strip_redirections(list(group[1:]))]:
                 if token == "--" or token.startswith("-"):
                     continue
-                if assignments is not None:
-                    token = expand_leading_variable(token, assignments)
+                if expand_variables:
+                    token = expand_leading_variable(token, known)
                 text = clean_path_text(token)
                 if not text:
                     continue
@@ -691,8 +724,8 @@ def _command_groups(
             pushd_no_cd = name == "pushd" and "-n" in positional
             operands = _cd_operands(positional)
             has_dash = "-" in positional and not operands
-            if assignments is not None:
-                operands = [expand_leading_variable(operand, assignments) for operand in operands]
+            if expand_variables:
+                operands = [expand_leading_variable(operand, known) for operand in operands]
             if pushd_no_cd:  # `pushd -n DIR` edits the stack only — cwd unchanged
                 continue
             # A cd whose own execution is conditional (after `&&`/`||`/`|`) may
@@ -989,46 +1022,65 @@ def _positional_operands(tokens: list[str]) -> list[str]:
     return operands
 
 
-def shell_write_paths(
-    command: str,
-    workspace_root: Path | None = None,
-    assignments: dict[str, str] | None = None,
-    follow_and_chains: bool = False,
-) -> list[str]:
-    """Write targets of a shell command — output-redirect targets plus cp/mv
-    destinations, tee targets, and sed -i files — rebased at every possible
-    effective cwd (fail closed; see _command_groups). Unexpanded globs and
-    variables pass through as literals (best-effort, README §Limits)."""
-    paths: list[str] = []
+class _TargetList:
+    """Targets of one command: as written, and with a leading variable expanded.
 
-    def add(raw: str, anchors: list[Path]) -> None:
+    The `.stage` gates judge `paths`, where a variable passes through as a literal. The scope
+    report and the registration gate judge `expansions`, which maps each of those paths to what
+    it named where the command used it. One path used under two values keeps both.
+    """
+
+    def __init__(self) -> None:
+        self.paths: list[str] = []
+        self.expansions: dict[str, list[str]] = {}
+
+    def add(self, raw: str, anchors: list[Path], known: dict[str, str | None]) -> None:
         # Keep `..` intact (see collect_explicit_paths) for symlink-safe resolve.
         text = clean_path_text(raw)
         if not text:
             return
+        written = self._anchored(text, anchors)
+        expanded = self._anchored(expand_leading_variable(text, known), anchors)
+        for index, path in enumerate(written):
+            if path not in self.paths:
+                self.paths.append(path)
+            # An expanded absolute path has one form, whatever the possible folders are.
+            value = expanded[min(index, len(expanded) - 1)]
+            named = self.expansions.setdefault(path, [])
+            if value not in named:
+                named.append(value)
+
+    @staticmethod
+    def _anchored(text: str, anchors: list[Path]) -> list[str]:
         try:
             absolute = Path(text).expanduser().is_absolute()
         except (RuntimeError, ValueError):
             absolute = False
-        candidates = [text] if absolute or not anchors else [
-            str(anchor / text) for anchor in anchors
-        ]
-        for candidate in candidates:
-            if candidate not in paths:
-                paths.append(candidate)
+        if absolute or not anchors:
+            return [text]
+        return [str(anchor / text) for anchor in anchors]
 
+
+def _write_targets(command: str, workspace_root: Path) -> _TargetList:
+    """Write targets of a shell command — output-redirect targets plus cp/mv
+    destinations, tee targets, and sed -i files — rebased at every possible
+    effective cwd (fail closed; see _command_groups). Unexpanded globs and
+    variables pass through as literals (best-effort, README §Limits)."""
+
+    targets = _TargetList()
+    known: dict[str, str | None] = {}
     for anchors, name, raw_group in _command_groups(
-        command, workspace_root, assignments, follow_and_chains
+        command, workspace_root, expand_variables=True, follow_and_chains=True
     ):
         for target in _output_redirect_targets(raw_group):
-            add(target, anchors)
+            targets.add(target, anchors, known)
         positional = [_restore_sentinels(t) for t in _strip_redirections(list(raw_group[1:]))]
         operands = _positional_operands(positional)
         if name in {"cp", "mv"} and len(operands) >= 2:
-            add(operands[-1], anchors)
+            targets.add(operands[-1], anchors, known)
         elif name == "tee":
             for operand in operands:
-                add(operand, anchors)
+                targets.add(operand, anchors, known)
         elif name == "sed":
             in_place = any(
                 token == "-i" or (token.startswith("-i") and token != "-i")
@@ -1036,20 +1088,15 @@ def shell_write_paths(
                 if token.startswith("-")
             )
             if in_place and operands:
-                add(operands[-1], anchors)
-
-    return paths
+                targets.add(operands[-1], anchors, known)
+        note_assignments(raw_group, known)
+    return targets
 
 
 DELETE_COMMANDS = {"rm", "del", "erase", "remove-item", "ri"}
 
 
-def shell_delete_paths(
-    command: str,
-    workspace_root: Path,
-    assignments: dict[str, str] | None = None,
-    follow_and_chains: bool = False,
-) -> list[str]:
+def _delete_targets(command: str, workspace_root: Path) -> _TargetList:
     """Path operands of file-delete commands, rebased at every possible
     effective cwd (fail closed — any anchor's classification may deny).
 
@@ -1058,10 +1105,13 @@ def shell_delete_paths(
     are skipped, `--` ends option parsing, redirections are stripped, and
     unexpanded globs/variables pass through as literals (best-effort, see
     hooks/README.md §Limits)."""
-    paths: list[str] = []
+
+    targets = _TargetList()
+    known: dict[str, str | None] = {}
     for anchors, name, raw_group in _command_groups(
-        command, workspace_root, assignments, follow_and_chains
+        command, workspace_root, expand_variables=True, follow_and_chains=True
     ):
+        note_assignments(raw_group, known)
         if name not in DELETE_COMMANDS:
             continue
         operands: list[str] = []
@@ -1076,17 +1126,25 @@ def shell_delete_paths(
             else:
                 operands.append(token)
         for operand in operands:
-            text = clean_path_text(operand)
-            if not text:
-                continue
-            try:
-                absolute = Path(text).expanduser().is_absolute()
-            except (RuntimeError, ValueError):
-                absolute = False
-            candidates = [text] if absolute or not anchors else [
-                str(anchor / text) for anchor in anchors
-            ]
-            for candidate in candidates:
-                if candidate not in paths:
-                    paths.append(candidate)
-    return paths
+            targets.add(operand, anchors, known)
+    return targets
+
+
+def shell_mutation_targets(
+    command: str, workspace_root: Path
+) -> tuple[list[str], dict[str, list[str]]]:
+    """Write and delete targets of a command, and what each one names once expanded.
+
+    The first value holds the targets as written; the second maps each to its expanded forms.
+    """
+
+    writes = _write_targets(command, workspace_root)
+    deletes = _delete_targets(command, workspace_root)
+    paths = writes.paths + [path for path in deletes.paths if path not in writes.paths]
+    expansions = {
+        path: list(
+            dict.fromkeys(writes.expansions.get(path, []) + deletes.expansions.get(path, []))
+        )
+        for path in paths
+    }
+    return paths, expansions

@@ -1103,6 +1103,9 @@ class StageGuardTest(unittest.TestCase):
                     self.assertEqual(decision(result), "allow", reason(result))
             refused = {
                 "value inside the project": f'S={root}/src && echo x > "$S/a.py"',
+                "outside value assigned only after the write": (
+                    f'S={root}/src/a.py && echo x > "$S" && S={scratch}/x'
+                ),
                 "variable the hook cannot expand": 'echo x > "$STAGE_TEST_UNSET_GATE/a.py"',
             }
             os.environ.pop("STAGE_TEST_UNSET_GATE", None)
@@ -2879,6 +2882,73 @@ class StageGuardTest(unittest.TestCase):
                             root, {"tool_name": "Bash", "tool_input": {"command": command}}
                         ),
                     )
+
+    def test_scope_report_reads_a_variable_where_the_command_uses_it(self):
+        # A target used to be matched back to the command's words after the parse, which read a
+        # later assignment, missed a redirect glued to its operand, and took another word for
+        # the operand (W-00000471, measurement-w471.md).
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            (root / "src").mkdir(exist_ok=True)
+            cases = {
+                "redirect glued to its operand after cd": (
+                    f'cd src && S={scratch} && echo x >"$S/a.md"',
+                    "",
+                ),
+                "append glued to its operand after cd": (
+                    f'cd src && S={scratch} && echo x >>"$S/a.md"',
+                    "",
+                ),
+                "folder operand with a trailing slash after cd": (
+                    f'cd src && S={scratch} && cp a.py "$S/"',
+                    "",
+                ),
+                "home folder written with a tilde": ("echo x > ~/notes.txt", ""),
+                "assigned an outside path only after the write": (
+                    f'S=lib/a.py && echo x > "$S" && S={scratch}/x',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "one variable used under two values": (
+                    f'S={scratch}/x && echo x > "$S" && S=lib/a.py && echo x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a read operand does not stand for the write operand": (
+                    f'cd src && S={scratch} && cat "$S/a.md" > "out/$S/a.md"',
+                    "Scope boundary crossed: src/out/$S/a.md.",
+                ),
+                "an assignment for one command's environment changes no operand": (
+                    f'S=lib/a.py; S={scratch}/x echo hi > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+            }
+            for label, (command, expected) in cases.items():
+                with self.subTest(case=label):
+                    self.assertEqual(
+                        expected,
+                        self.scope_message(
+                            root, {"tool_name": "Bash", "tool_input": {"command": command}}
+                        ),
+                    )
+
+    def test_a_value_the_hook_cannot_read_hides_the_environment_value(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            with patch.dict(os.environ, {"STAGE_TEST_OUT": scratch}):
+                self.assertEqual(
+                    "Scope boundary crossed: $STAGE_TEST_OUT/a.py.",
+                    self.scope_message(
+                        root,
+                        {
+                            "tool_name": "Bash",
+                            "tool_input": {
+                                "command": 'STAGE_TEST_OUT="$PWD/lib"; '
+                                'echo x > "$STAGE_TEST_OUT/a.py"'
+                            },
+                        },
+                    ),
+                )
 
     def test_posix_device_paths_are_outside_the_report_even_without_a_drive(self):
         with tempfile.TemporaryDirectory() as tmp:

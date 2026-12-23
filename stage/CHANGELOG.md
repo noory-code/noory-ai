@@ -5,6 +5,18 @@
 
 ## Unreleased
 
+- See ids used on other branches whatever the user's git config is (`W-00000477`). With
+  `grep.lineNumber`, `grep.column`, `color.ui=always`, or `color.grep=always`,
+  `stage_record_ids.py` and `--from-card` found no id on any branch and handed out a used one
+  without a message. The scan now fixes the output format of its `git grep`.
+- Read a shell variable where the command uses it, for the scope report and the registration gate
+  (`W-00000477`). `S=src/a.py && echo x > "$S" && S=/tmp/x` was judged by the later value, so a
+  project write went unreported, and passed the registration gate with no open work.
+  `cat "$S/a.md" > "out/$S/a.md"` after a `cd` went unreported too. In the other direction, a
+  redirect glued to its operand after a `cd` (`cd src && S=/tmp/x && echo x >"$S/a.md"`), a folder
+  operand with a trailing slash, and a home path written `~/notes.txt` were reported as project
+  files. `NAME=value command` no longer changes how that command's own operands are read.
+
 - Merge the pending-decision index without editing a row (`W-00000474`, DE-00000122). Two
   branches that each recorded a decision stopped `git merge` on `.stage/decisions/index.md`. The
   file now carries `merge=union`: `init_stage.py` adds
