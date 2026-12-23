@@ -116,6 +116,13 @@
   your documents out of the folder, and a colleague's file of the same name was replaced without a
   question. The guide now brings the documents back, lets the colleague stay on their own branch, and
   says when git replaces files.
+- Correct what the skills say about git: `.noory/rag/` is ignored only if you accepted that offer in
+  `/rag:init-rag`. `/rag:rag-probe-add` now checks the setup first, because it created a file that git
+  picked up.
+- `/rag:rag-clear` says that your saved questions and votes are kept, shows what was really deleted, and
+  can still delete `raw/` or the settings when the index is already empty.
+- Fix smaller skill errors: how `/rag:rag-explore` finds communities, where `/rag:rag-import` finds the
+  name of the backup, the path of fetched documents, and a stray tag at the end of two skills.
 
 All notable changes to this plugin are documented here.
 
