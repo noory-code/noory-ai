@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from evonest.core.config import EvonestConfig
@@ -47,7 +48,10 @@ def check_startable(
 
 
 def start(cmd: list[str], state: ProjectState) -> int:
-    """Start the runner detached from this process and return its PID."""
+    """Start the runner detached from this process and return its PID.
+
+    Returns once the runner holds the lock, so that `check_startable` refuses the next run.
+    """
     # Whoever waits for "completed" in the log must not find the one of the run before.
     runner_log(state).unlink(missing_ok=True)
     if sys.platform == "win32":
@@ -64,4 +68,14 @@ def start(cmd: list[str], state: ProjectState) -> int:
         creationflags=flags,
         start_new_session=new_session,
     )
+    deadline = time.monotonic() + 10
+    while running_pid(state.lock_path) is None and time.monotonic() < deadline:
+        if process.poll() is not None:
+            if process.returncode != 0 and not runner_log(state).exists():
+                raise RuntimeError(
+                    f"The run ended before it began (exit code {process.returncode}). "
+                    "Another evonest run may have started on this project at the same moment."
+                )
+            break
+        time.sleep(0.02)
     return process.pid

@@ -100,6 +100,7 @@ def test_start_drops_the_log_of_the_run_before(tmp_project: Path) -> None:
     log = state.root / "logs" / "current.log"
     log.write_text("evonest analyze completed:", encoding="utf-8")
     with patch("evonest.core.background.subprocess.Popen") as popen:
+        popen.return_value.returncode = 0
         start(["runner"], state)
     assert not log.exists()
     assert popen.call_args[1]["stdin"] == subprocess.DEVNULL
