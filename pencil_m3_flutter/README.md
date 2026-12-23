@@ -103,7 +103,7 @@ Claude가 순서대로 안내한다:
 `init` 완료 후 프로젝트에 생성된 `design` 스킬 사용:
 
 ```
-/<appname>:design 로그인 화면 만들어줘
+/design 로그인 화면 만들어줘
 ```
 
 → Pencil AI 채팅창에 붙여넣을 프롬프트 출력.
@@ -139,7 +139,7 @@ M3 Expressive 규칙, 컴포넌트 ID 레퍼런스, 화면 패턴, 프롬프트 
 ### `pmf-change-logo` — 로고 교체
 
 AI 생성 / 이미지 파일 / 텍스트 이니셜 중 선택.
-`Logo` reusable 컴포넌트를 교체하면 모든 인스턴스에 즉시 반영.
+`logo` reusable 컴포넌트를 교체하면 모든 인스턴스에 즉시 반영.
 
 ---
 

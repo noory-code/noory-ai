@@ -17,6 +17,14 @@
   and a value that is not a hex color stops the run before any file is written.
 - `gen_dart.py`: on Windows with a cp949 or cp1252 console encoding it stopped after the first of the
   Dart files, because the check mark in its output could not be printed.
+- `pmf-change-seed-color`: the seed was shown unquoted, so the shell dropped `#6750A4` as a comment and
+  the palette came out for the default pink. The command is quoted, the output example has the real
+  keys, and the scheme table uses the library's `inverseOnSurface` instead of two variables it lacks.
+- `pmf-change-logo`: the skill looked for a component named `Logo`, but the library's is `logo`, so it
+  could create a second one no screen uses. The SVG conversion for Linux and Windows used Pillow, which
+  cannot open SVG; it now uses `rsvg-convert` and ImageMagick.
+- `pmf-init`: the workspace check crashed on Windows when `pubspec.yaml` holds Korean text.
+- `README.md`: the generated project skill is called with `/design`, not `/<appname>:design`.
 
 ## 1.1.0 — 2026-07-12
 

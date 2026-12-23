@@ -50,7 +50,7 @@ _DART_NAME = {
 
 
 def hex_to_dart_color(hex_str: str) -> str:
-    """'#RRGGBB' → 'Color(0xFFRRGGBB)'. Pencil also writes '#RRGGBBAA' and '#RGB'."""
+    """'#RRGGBB' → 'Color(0xFFRRGGBB)'. Also takes '#RRGGBBAA', as Pencil writes it, and '#RGB'."""
     h = hex_str.lstrip("#").upper()
     if len(h) == 3:
         h = "".join(c * 2 for c in h)
