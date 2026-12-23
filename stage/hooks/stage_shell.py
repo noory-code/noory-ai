@@ -6,9 +6,8 @@ import os
 import re
 import shlex
 import sys
-import tempfile
 from pathlib import Path
-from typing import Optional
+from typing import Iterator, Optional
 
 # Sibling modules load by bare name; make the hooks dir importable whether this
 # module is reached through stage_guard (already bootstrapped) or imported on
@@ -689,7 +688,7 @@ NAME_COMMANDS = VARIABLE_SETTERS | {"for", "select", "printf"}
 COMMAND_OPENERS = {"if", "then", "elif", "else", "while", "until", "do", "{", "(", "!", "time"}
 COMPOUND_WORDS = {"do", "done", "then", "fi", "case", "esac", "{", "}"}
 # `mktemp` without a template or a folder of its own, which makes a path in the temporary folder.
-MKTEMP_RE = re.compile(r"\$\(mktemp(?: -[dqu]+| --directory)*\)")
+MKTEMP_RE = re.compile(r"^([A-Za-z_]\w*)=\$\(mktemp(?: -[dqu]+| --directory)*\)")
 # Commands that print a name without a folder.
 NAME_OUTPUT_RE = re.compile(r"\$\((date|basename|whoami|hostname|uname|uuidgen)(?: [^()`]*)?\)")
 ARITHMETIC_RE = re.compile(r"\$\(\([^()]*\)\)")
@@ -768,14 +767,15 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
 def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
     """The variables a command such as `read NAME` or `for NAME in a b` sets.
 
-    A loop variable takes the listed words. Any other value is unknown and read as a name in the
-    folder the shell is in, because such a command most often lists or reads names.
+    The value is unknown and read as a name in the folder the shell is in, because such a command
+    most often lists or reads names. A loop variable may also hold each listed word.
     """
 
     if words[0] in {"for", "select"}:
         listed = words[3:] if words[2:3] == ["in"] else []
         if listed and SHELL_NAME_RE.match(words[1]) and not any(map(_opaque_value, listed)):
-            return [(words[1], os.path.expanduser(word)) for word in listed]
+            values = [os.path.expanduser(word) for word in listed] + [f"./${words[1]}"]
+            return [(words[1], value) for value in values]
         if any("$" in word and "/" in word.rpartition(")")[2] for word in listed):
             # `for f in "$S"/*.py` lists paths, which may lie in the project from any folder.
             return [(words[1], None)] if SHELL_NAME_RE.match(words[1]) else []
@@ -877,8 +877,8 @@ def _with_whole_substitutions(words: list[str]) -> list[str]:
 def _with_known_outputs(words: list[str]) -> list[str]:
     """The words of a group with the substitutions whose output is known in kind read as that.
 
-    `$(mktemp)` gives a path in the temporary folder, and `$(date …)` or `$(basename …)` a name
-    without a folder.
+    `$(date …)`, `$(basename …)` and `$((…))` give a name without a folder. `NAME=$(mktemp)` names
+    no project folder by itself, so it is read as a name in the shell's folder, like `$(pwd)`.
     """
 
     result: list[str] = []
@@ -886,7 +886,7 @@ def _with_known_outputs(words: list[str]) -> list[str]:
         read = NAME_OUTPUT_RE.sub(lambda m: f"{UNREAD_NAME}{m.group(1)}", word)
         read = ARITHMETIC_RE.sub(f"{UNREAD_NAME}date", read)  # a number is such a name too
         if ".." not in read:
-            read = MKTEMP_RE.sub(lambda _m: f"{tempfile.gettempdir()}/mktemp", read)
+            read = MKTEMP_RE.sub(lambda m: f"{m.group(1)}=./{UNREAD_NAME}{m.group(1)}", read)
         result.append(read)
     return result
 
@@ -912,8 +912,7 @@ def _variable_values(command: str) -> list[VariableValues]:
         return [value, None] if home_like and value and value.startswith(home) else [value]
 
     entries = _command_entries(command)
-    if "TMPDIR=" not in command:
-        entries = [(separator, _with_known_outputs(group)) for separator, group in entries]
+    entries = [(separator, _with_known_outputs(group)) for separator, group in entries]
     if not _runs_out_of_order(
         [(separator, _with_shell_folder(group)) for separator, group in entries]
     ):
@@ -998,8 +997,9 @@ def expand_variable_operand(operand: str, values: VariableValues) -> list[str]:
             as_written = None in known
         else:
             between = text[position : match.start()]
+            read = [value for value in known if value and value != f"./${name}"]
             forms = [
-                form + between + (value or match.group(0)) for form in forms for value in known
+                form + between + value for form in forms for value in read or [match.group(0)]
             ]
         position = match.end()
         if len(forms) > MAX_VARIABLE_FORMS:
@@ -1140,7 +1140,10 @@ def _command_groups(
                 held = _dedup_dirs(held + tracker.anchors)
                 conditional = False
             if expand_variables and len(operands) == 1:
-                tracker.apply_any(name, expand_variable_operand(operands[0], values), conditional)
+                forms = expand_variable_operand(operands[0], values)
+                if isinstance(values, _AnyOrderValues) and (len(forms) > 1 or "$" in operands[0][1:]):
+                    conditional = True  # the folder is a guess, so the earlier one counts too
+                tracker.apply_any(name, forms, conditional)
             else:
                 tracker.apply(name, operands, has_dash, conditional)
             continue
@@ -1236,9 +1239,8 @@ def _deletes_stage(command: str, workspace_root: Path | None) -> bool:
             for anchor in anchors
         )
 
-    groups = _command_groups(command, workspace_root)
-    for (anchors, name, raw_group), values in zip(groups, _variable_values(command)):
-        name, raw_group = _inner_command(name, raw_group)
+    readings = _group_readings(command, workspace_root, for_targets=False)
+    for anchors, name, raw_group, values in readings:
         group = [
             form
             for tok in raw_group
@@ -1451,7 +1453,7 @@ class _TargetList:
         self.expansions: dict[str, list[str]] = {}
 
     def add(self, raw: str, anchors: list[Path], values: VariableValues) -> None:
-        raw = _without_group_end(raw)
+        raw = _without_group_end(raw)  # a lone `)` ends a subshell and is no file
         # Keep `..` intact (see collect_explicit_paths) for symlink-safe resolve.
         text = clean_path_text(raw)
         if not text:
@@ -1459,7 +1461,7 @@ class _TargetList:
         written = self._anchored(text, anchors)
         # A variable the hook cannot read may name the project from any folder, so its target
         # stays relative, which the callers read as a project path.
-        unread = re.match(r"\$\{?[A-Za-z_]", text) is not None
+        unread = SHELL_VARIABLE_RE.match(text) is not None
         expanded = [
             [form] if unread and form == text else self._anchored(form, anchors)
             for form in expand_variable_operand(text, values)
@@ -1527,6 +1529,22 @@ def _inner_command(name: str, raw_group: list[str]) -> tuple[str, list[str]]:
     return Path(head.lstrip("(")).name.lower(), group
 
 
+def _group_readings(
+    command: str, workspace_root: Path | None, for_targets: bool = True
+) -> Iterator[tuple[list[Path], str, list[str], VariableValues]]:
+    """Each group of a command as the tokens show it, and as the command inside it.
+
+    The second reading never replaces the first: what the first names stays judged.
+    """
+
+    groups = _command_groups(command, workspace_root, for_targets, for_targets)
+    for (anchors, name, raw_group), values in zip(groups, _variable_values(command)):
+        yield anchors, name, raw_group, values
+        inner_name, inner_group = _inner_command(name, _with_whole_substitutions(raw_group))
+        if (inner_name, inner_group) != (name, raw_group):
+            yield anchors, inner_name, inner_group, values
+
+
 def _write_targets(command: str, workspace_root: Path) -> _TargetList:
     """Write targets of a shell command — output-redirect targets plus cp/mv
     destinations, tee targets, and sed -i files — rebased at every possible
@@ -1534,18 +1552,9 @@ def _write_targets(command: str, workspace_root: Path) -> _TargetList:
     variables pass through as literals (best-effort, README §Limits)."""
 
     targets = _TargetList(command)
-    groups = _command_groups(command, workspace_root, expand_variables=True, follow_and_chains=True)
-    timeline = _variable_values(command)
-    for (anchors, name, raw_group), values in zip(groups, timeline):
+    for anchors, name, raw_group, values in _group_readings(command, workspace_root):
         for target in _output_redirect_targets(raw_group):
             targets.add(target, anchors, values)
-        whole = _with_whole_substitutions(raw_group)
-        inside = [word for word in raw_group if ".stage" in word and word not in whole]
-        name, raw_group = _inner_command(name, whole)
-        if name in {"cp", "mv", "tee", "sed"}:
-            # `sed -i s/a/b/ $(grep -rl a .stage/work)` names its files through a substitution.
-            for word in inside:
-                targets.add(_restore_sentinels(word), anchors, values)
         positional = [_restore_sentinels(t) for t in _strip_redirections(list(raw_group[1:]))]
         operands = _positional_operands(positional)
         if name in {"cp", "mv"} and len(operands) >= 2:
@@ -1578,10 +1587,7 @@ def _delete_targets(command: str, workspace_root: Path) -> _TargetList:
     hooks/README.md §Limits)."""
 
     targets = _TargetList(command)
-    groups = _command_groups(command, workspace_root, expand_variables=True, follow_and_chains=True)
-    timeline = _variable_values(command)
-    for (anchors, name, raw_group), values in zip(groups, timeline):
-        name, raw_group = _inner_command(name, raw_group)
+    for anchors, name, raw_group, values in _group_readings(command, workspace_root):
         if name not in DELETE_COMMANDS:
             continue
         operands: list[str] = []

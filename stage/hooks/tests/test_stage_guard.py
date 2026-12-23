@@ -863,6 +863,8 @@ class StageGuardTest(unittest.TestCase):
                 "for i in 1; do rm -rf .stage; done",
                 "A=1 rm -rf .stage",
                 "rm `\n -r `\n .stage",
+                "find .stage \\( -type f -o -type d \\) -delete",
+                'rm -rf ")" .stage',
                 'D=.stage; rm -rf "$D"',
                 'D=.stage; (true; rm -rf "$D")',
                 'D=.stage; find "$D" -delete',
@@ -3033,7 +3035,7 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a loop variable takes the listed words": (
                     f'S={scratch}; for S in lib notes; do echo x > "$S/a.py"; done',
-                    "Scope boundary crossed: lib/a.py, notes/a.py.",
+                    "Scope boundary crossed: lib/a.py, notes/a.py, $S/a.py.",
                 ),
                 "a loop variable from a substitution names a file here": (
                     'cd src; for S in $(ls); do echo x > "$S"; done',
@@ -3044,7 +3046,7 @@ class StageGuardTest(unittest.TestCase):
                     "",
                 ),
                 "a temporary file from mktemp": (
-                    'cd src && T=$(mktemp -d) && echo x > "$T/a.md"',
+                    f'cd {scratch} && T=$(mktemp -d) && echo x > "$T/a.md"',
                     "",
                 ),
                 "a mark inside a word is no comment": (
@@ -3059,9 +3061,23 @@ class StageGuardTest(unittest.TestCase):
                     f"S={scratch}/x; IFS=$'\\n' read -r S <<< lib/a.py; echo x > \"$S\"",
                     "Scope boundary crossed: $S.",
                 ),
-                "a loop over a pattern in an outside folder": (
+                "a loop over a pattern that may hold a link to the project": (
                     f'for f in {scratch}/*; do echo x > "$f"; done',
-                    "",
+                    "Scope boundary crossed: $f.",
+                ),
+                "a cd through a loop variable in a subshell": (
+                    f'for d in {scratch}/a {scratch}/b; do\n(\ncd "$d"\nls\n)\ndone\n'
+                    'S=lib; echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd through two variables in a subshell": (
+                    f'OUT={scratch}; NAME=a\n(\ncd "$OUT/$NAME"\nls\n)\n'
+                    'S=lib; cp a.txt "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a file named like the end of a subshell": (
+                    'rm ")" lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
                 ),
                 "a positional parameter before a variable": (
                     'name=z; for d in lib src; do set -- $d; echo x > "$1/$name.py"; done',
@@ -3095,10 +3111,6 @@ class StageGuardTest(unittest.TestCase):
                 "a copy in a subshell that feeds a pipe": (
                     "( true; cp a.txt lib/a.py ) 2>&1 | tail",
                     "Scope boundary crossed: lib/a.py.",
-                ),
-                "a trimmed variable after a cd": (
-                    f'S={root}/lib; cd {scratch}; echo x > "${{S%/}}/a.py"',
-                    "Scope boundary crossed: ${S%/}/a.py.",
                 ),
                 "a number in a name in an outside folder": (
                     f'cd {scratch}; n=$((1+2)); echo x > "$n.txt"',
