@@ -63,7 +63,6 @@ from stage_roadmap_gate import (  # noqa: E402
 )
 from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
     VariableValues,
-    _command_entries,
     _command_groups,
     _restore_sentinels,
     _variable_values,
@@ -633,7 +632,7 @@ def git_runs_outside_workspace(command: str, workspace_root: Path) -> bool:
 
     current: Path | None = root
     git_dirs: list[Path | None] = []
-    timeline = _variable_values(_command_entries(command))
+    timeline = _variable_values(command)
     for (_anchors, name, group), values in zip(_command_groups(command, None), timeline):
         tokens = [_restore_sentinels(token) for token in group]
         operands = [token for token in tokens[1:] if token != "--" and not token.startswith("-")]

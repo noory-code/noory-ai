@@ -18,7 +18,11 @@
   files. `NAME=value command` no longer changes how that command's own operands are read.
   A target is left out only when every value the variable may hold lands outside the project: a
   value the hook cannot read, or one a loop, a condition, or a function may bring back, keeps the
-  target in the report and at the gate.
+  target in the report and at the gate. A `cp`, `mv`, `tee`, `sed -i`, or `rm` behind `do`,
+  `then`, `{`, `(`, or `NAME=value` now counts as a target too.
+- See a command that follows a line ending in `&&`, `||`, `|`, or `&`, a comment that holds a
+  quote, or a closing backtick (`W-00000477`). The shell parser joined it to the command before,
+  so `true &&` with `rm -rf .stage` on the next line passed the `.stage` delete gate.
 
 - Merge the pending-decision index without editing a row (`W-00000474`, DE-00000122). Two
   branches that each recorded a decision stopped `git merge` on `.stage/decisions/index.md`. The

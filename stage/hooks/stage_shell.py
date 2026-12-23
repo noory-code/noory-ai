@@ -119,12 +119,14 @@ def normalize_shell_control(command: str) -> str:
       `>&`) with sentinels so they are not read as command separators,
     - drop heredoc BODIES (`cat <<EOF … EOF`) — data, not commands — but ONLY
       for an unquoted `<<` outside `$(( ))` arithmetic (a quoted `'<<EOF'` and
-      the shift in `$((1<<2))` are not heredocs). `<<<` never triggers this.
+      the shift in `$((1<<2))` are not heredocs). `<<<` never triggers this,
+    - drop comments (an unquoted `#` that starts a word, up to the end of its line).
     """
     out: list[str] = []
     quote: str | None = None
     pending_delims: list[tuple[str, bool]] = []
     arith_depth = 0  # `$((` nesting — a `<<` inside is a shift, not a heredoc
+    in_backticks = False
     index = 0
     length = len(command)
     while index < length:
@@ -146,6 +148,16 @@ def normalize_shell_control(command: str) -> str:
             out.append(char)
             index += 1
             continue
+        if char == "`" and in_backticks:
+            # The end of a POSIX substitution escapes nothing: "`date`; rm x" is two commands.
+            in_backticks = False
+            out.append(char)
+            index += 1
+            continue
+        if char == "#" and not arith_depth and (not out or out[-1][-1] in " \t;&|()"):
+            line_end = command.find("\n", index)
+            index = length if line_end == -1 else line_end
+            continue
         if char in ("\\", "`") and index + 1 < length:
             # `\` (POSIX) and PowerShell backtick both escape the next char.
             nxt = command[index + 1]
@@ -156,6 +168,7 @@ def normalize_shell_control(command: str) -> str:
                 out.append(_SENTINELS[nxt])
                 index += 2
                 continue
+            in_backticks = char == "`"
             out.append(char)
             out.append(nxt)
             index += 2
@@ -235,6 +248,21 @@ def _skip_heredoc_bodies(command: str, start: int, delimiters: list[tuple[str, b
     return cursor
 
 
+def _leading_operator(token: str) -> str:
+    """An operator without the newlines or operators that ran into it.
+
+    A line may end with `&&`, `||`, `|`, or `&`, and normalization turns the newline after it into
+    `;`, so the tokenizer gives `&&;`. Read as one unknown word, it would join two commands.
+    """
+
+    if not token or set(token) - set(SHELL_OPERATOR_CHARS):
+        return token
+    for operator in ("&&", "||", "|", "&"):
+        if token.startswith(operator):
+            return operator
+    return token
+
+
 def shell_tokens(command: str) -> list[str]:
     """Tokenize a command with shell control operators (`;`, `&`, `&&`, `|`,
     `||`) as their OWN tokens even without surrounding whitespace, so the
@@ -250,7 +278,7 @@ def shell_tokens(command: str) -> list[str]:
         )
         lexer.whitespace_split = True
         lexer.commenters = ""  # shlex.split does not treat `#` as a comment
-        return list(lexer)
+        return [_leading_operator(token) for token in lexer]
     except ValueError:
         return []
 
@@ -587,10 +615,9 @@ SHELL_NAME_RE = re.compile(r"^[A-Za-z_]\w*$")
 ASSIGNMENT_COMMANDS = {"export", "declare", "readonly", "local", "typeset"}
 # Commands that set or clear the variables their operands name, to values the hook cannot read.
 VARIABLE_SETTERS = {"read", "unset", "mapfile", "readarray", "getopts", "let"}
-# Words that may stand before a command inside a loop, a condition, or a group.
+# Words that may stand before a command, and that end or join the parts of a compound command.
 COMMAND_OPENERS = {"if", "then", "elif", "else", "while", "until", "do", "{", "(", "!", "time"}
-# A command that opens with one of these does not run its text once, in order.
-NONLINEAR_WORDS = {"if", "while", "until", "for", "select", "case", "function", "{"}
+COMPOUND_WORDS = {"do", "done", "then", "fi", "case", "esac", "{", "}"}
 MAX_VARIABLE_FORMS = 32
 
 # The values each variable may hold at one point of a command; None is a value the hook cannot read.
@@ -629,16 +656,14 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
     not readable: every variable it seems to assign holds an unknown value.
     """
 
-    words: list[str] = []
-    for token in _strip_redirections(list(raw_group)):
-        word = _restore_sentinels(token)
-        if word.startswith("#"):
-            break  # a trailing comment
-        words.append(word)
+    words = [_restore_sentinels(token) for token in _strip_redirections(list(raw_group))]
     while words and words[0] in COMMAND_OPENERS:
         words.pop(0)
-    if not words:
-        return []
+    wrapped = bool(words) and words[0] in COMMAND_WRAPPERS
+    while words and words[0] in COMMAND_WRAPPERS:
+        words.pop(0)
+    if not words or (wrapped and SHELL_ASSIGNMENT_RE.match(words[0])):
+        return []  # `command NAME=value` looks for a program of that name
     declares = words[0] in ASSIGNMENT_COMMANDS
     found: list[tuple[str, str | None]] = []
     opaque = False
@@ -653,9 +678,15 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
 
 
 def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
-    """The variables a command such as `read NAME` or `for NAME in …` sets, all unknown."""
+    """The variables a command such as `read NAME` or `for NAME in a b` sets.
+
+    A loop variable takes the listed words; every other value is unknown.
+    """
 
     if words[0] in {"for", "select"}:
+        listed = words[3:] if words[2:3] == ["in"] else []
+        if listed and SHELL_NAME_RE.match(words[1]) and not any(map(_opaque_value, listed)):
+            return [(words[1], os.path.expanduser(word)) for word in listed]
         names = words[1:2]
     elif words[0] == "printf":
         names = words[2:3] if words[1:2] == ["-v"] else []
@@ -666,32 +697,39 @@ def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
     return [(name, None) for name in names if SHELL_NAME_RE.match(name)]
 
 
-def _runs_out_of_order(groups: list[list[str]]) -> bool:
-    """Whether a command holds a loop, a condition, a function, a group, or a nested assignment."""
+def _runs_out_of_order(entries: list[tuple[str, list[str]]]) -> bool:
+    """Whether a command holds anything whose text order is not the order things run in.
 
-    for group in groups:
-        first = _restore_sentinels(group[0])
-        second = _restore_sentinels(group[1]) if len(group) > 1 else ""
-        if first in NONLINEAR_WORDS or first.startswith("(") or "()" in first:
-            return True
-        if second.startswith("()"):
-            return True
-        if any(
-            ("$(" in word or "`" in word) and NESTED_ASSIGNMENT_RE.search(word)
-            for word in map(_restore_sentinels, group)
-        ):
-            return True
-    return False
+    That is a loop, a condition, a function, a group, a substitution, or a job in the background.
+    The closing words count as much as the opening ones, so a form the opening word does not show
+    (`time for`, `while((…))`, `w ( )`) is still seen. A quoted word that looks like one counts
+    too: that only adds possible values.
+    """
+
+    return any(
+        separator == "&"
+        or any(word in COMPOUND_WORDS or set(word) & set("()`") for word in group)
+        for separator, group in entries
+    )
 
 
-def _variable_values(entries: list[tuple[str, list[str]]]) -> list[VariableValues]:
-    """The values each variable may hold where each (separator, group) of a command runs.
+def _quotes_a_tilde(command: str) -> bool:
+    """Whether a command quotes a ~, which makes it a file name.
+
+    The tokens no longer show which ~ was quoted, so each one may be either.
+    """
+
+    return re.search(r"['\"\\]~", command) is not None
+
+
+def _variable_values(command: str) -> list[VariableValues]:
+    """The values each variable may hold where each group of `_command_entries` runs.
 
     A command that runs once from start to end gives each variable the value of its latest
     assignment. One that may not have run (after `&&`, `||`, or `|`, or feeding a pipe or the
     background) leaves the earlier value possible too, except for the rest of its own `&&` chain,
-    which runs only if it did. With a loop, a condition, a function, or a group, the text's order
-    is not the order things run in, so a variable may hold any value the command assigns anywhere.
+    which runs only if it did. Where the text's order is not the order things run in (see
+    _runs_out_of_order), a variable may hold any value the command assigns anywhere.
     """
 
     def before(values: VariableValues, name: str) -> list[str | None]:
@@ -701,21 +739,39 @@ def _variable_values(entries: list[tuple[str, list[str]]]) -> list[VariableValue
     def merged(*parts: list[str | None]) -> list[str | None]:
         return list(dict.fromkeys(value for part in parts for value in part))
 
-    if _runs_out_of_order([group for _separator, group in entries]):
+    def read(value: str | None) -> list[str | None]:
+        return [value, None] if home_like and value and value.startswith(home) else [value]
+
+    entries = _command_entries(command)
+    home_like = _quotes_a_tilde(command)
+    home = os.path.expanduser("~")
+    if _runs_out_of_order(entries):
         anywhere: VariableValues = {}
+        assigned: list[set[str]] = []  # the names each group assigns
         for _separator, group in entries:
-            found = _group_assignments(group)
-            for word in map(_restore_sentinels, group):
+            found: list[tuple[str, str | None]] = []
+            words = [_restore_sentinels(token) for token in group]
+            for index, word in enumerate(words):
+                found += _set_by_command(words[index:])
                 match = SHELL_ASSIGNMENT_RE.match(word)
                 if match:
                     found.append((match.group("name"), _assigned_value(match)))
                     word = match.group("value")
                 found += [(m.group("name"), None) for m in NESTED_ASSIGNMENT_RE.finditer(word)]
             for name, value in found:
-                anywhere[name] = merged(before(anywhere, name), [value])
-        return [anywhere for _entry in entries]
+                anywhere[name] = merged(before(anywhere, name), read(value))
+            assigned.append({name for name, _value in found})
+        timeline: list[VariableValues] = []
+        unset = {name for name in anywhere if not os.environ.get(name)}
+        for names in assigned:
+            # Before its first assignment a variable may still be unset.
+            timeline.append(
+                {n: merged(v, [None] if n in unset else []) for n, v in anywhere.items()}
+            )
+            unset -= names
+        return timeline
 
-    timeline: list[VariableValues] = []
+    timeline = []
     values: VariableValues = {}
     held: VariableValues = {}  # values from before an assignment inside the current && chain
     for index, (separator, group) in enumerate(entries):
@@ -727,11 +783,11 @@ def _variable_values(entries: list[tuple[str, list[str]]]) -> list[VariableValue
         following = entries[index + 1][0] if index + 1 < len(entries) else "\n"
         for name, value in _group_assignments(group):
             if following in {"|", "&"} or separator in {"||", "|"}:
-                values[name] = merged(before(values, name), [value])
+                values[name] = merged(before(values, name), read(value))
                 continue
             if separator == "&&":
                 held[name] = merged(held.get(name, []), before(values, name))
-            values[name] = [value]
+            values[name] = read(value)
     return timeline
 
 
@@ -752,7 +808,12 @@ def expand_variable_operand(operand: str, values: VariableValues) -> list[str]:
     position = 0
     for match in SHELL_VARIABLE_RE.finditer(text):
         name = match.group("braced") or match.group("bare")
-        known = values[name] if name in values else [os.environ.get(name) or None]
+        if name in values:
+            known = values[name]
+        elif name == "PWD":
+            known = ["."]  # the folder the shell is in here, not the hook process's
+        else:
+            known = [None if name == "OLDPWD" else os.environ.get(name) or None]
         if match.start() == 0:
             forms = [value or "" for value in known]
             as_written = None in known
@@ -783,6 +844,8 @@ def _command_entries(command: str) -> list[tuple[str, list[str]]]:
         if _is_separator(token):
             if simple:
                 entries.append((previous_separator, simple))
+            elif previous_separator in {"&&", "||", "|"}:
+                continue  # a line may end with an operator and a comment
             simple = []
             previous_separator = token
         else:
@@ -825,7 +888,7 @@ def _command_groups(
     tracker = _CwdTracker(anchors)
 
     entries = _command_entries(command)
-    timeline = _variable_values(entries) if expand_variables else []
+    timeline = _variable_values(command) if expand_variables else []
     groups: list[tuple[list[Path], str, list[str]]] = []
     held: list[Path] = []  # anchors from before a cd taken inside the current && chain
     for index, (separator, raw_group) in enumerate(entries):
@@ -1194,8 +1257,7 @@ class _TargetList:
     """
 
     def __init__(self, command: str) -> None:
-        # A quoted ~ is a file name, and the tokens no longer show which one was quoted.
-        self.quotes_a_tilde = re.search(r"['\"\\]~", command) is not None
+        self.quotes_a_tilde = _quotes_a_tilde(command)
         self.paths: list[str] = []
         self.expansions: dict[str, list[str]] = {}
 
@@ -1205,8 +1267,12 @@ class _TargetList:
         if not text:
             return
         written = self._anchored(text, anchors)
+        # A variable the hook cannot read may name the project from any folder, so its target
+        # stays relative, which the callers read as a project path.
+        unread = LEADING_SHELL_VARIABLE_RE.match(text) is not None
         expanded = [
-            self._anchored(form, anchors) for form in expand_variable_operand(text, values)
+            [form] if unread and form == text else self._anchored(form, anchors)
+            for form in expand_variable_operand(text, values)
         ]
         if text.startswith("~") and self.quotes_a_tilde and anchors:
             expanded.append([str(anchor / text) for anchor in anchors])
@@ -1215,10 +1281,11 @@ class _TargetList:
                 self.paths.append(path)
             named = self.expansions.setdefault(path, [])
             for form in expanded:
-                # An expanded absolute path has one form, whatever the possible folders are.
-                value = form[min(index, len(form) - 1)]
-                if value not in named:
-                    named.append(value)
+                # An expanded absolute path has one form whatever the possible folders are, and a
+                # ~ path is written once whatever they are.
+                last = len(form) - 1
+                values_here = form if len(form) > len(written) else [form[min(index, last)]]
+                named.extend(value for value in values_here if value not in named)
 
     @staticmethod
     def _anchored(text: str, anchors: list[Path]) -> list[str]:
@@ -1231,6 +1298,36 @@ class _TargetList:
         return [str(anchor / text) for anchor in anchors]
 
 
+def _inner_command(name: str, raw_group: list[str]) -> tuple[str, list[str]]:
+    """The command of a group that opens with `do`, `then`, `NAME=value`, or a function's name.
+
+    Only the target lists look past those words: reading a `cd` there as taken could move the
+    shell out of the project in a branch that never runs.
+    """
+
+    group = list(raw_group)
+    while len(group) > 1:
+        if group[0] in COMMAND_OPENERS or SHELL_ASSIGNMENT_RE.match(_restore_sentinels(group[0])):
+            skip = 1
+        elif group[0].endswith("()"):
+            skip = 1
+        elif group[0] == "function" or group[1] == "()":
+            skip = 2
+        elif group[1:3] == ["(", ")"]:
+            skip = 3
+        elif group[0] == "case":  # `case x in x) command`
+            skip = next((i for i, word in enumerate(group, start=1) if word.endswith(")")), 0)
+        else:
+            break
+        if not skip or skip >= len(group):
+            break
+        del group[:skip]
+    head = _restore_sentinels(group[0])
+    if len(group) == len(raw_group) and not head.startswith("("):
+        return name, raw_group
+    return Path(head.lstrip("(")).name.lower(), group
+
+
 def _write_targets(command: str, workspace_root: Path) -> _TargetList:
     """Write targets of a shell command — output-redirect targets plus cp/mv
     destinations, tee targets, and sed -i files — rebased at every possible
@@ -1239,8 +1336,9 @@ def _write_targets(command: str, workspace_root: Path) -> _TargetList:
 
     targets = _TargetList(command)
     groups = _command_groups(command, workspace_root, expand_variables=True, follow_and_chains=True)
-    timeline = _variable_values(_command_entries(command))
+    timeline = _variable_values(command)
     for (anchors, name, raw_group), values in zip(groups, timeline):
+        name, raw_group = _inner_command(name, raw_group)
         for target in _output_redirect_targets(raw_group):
             targets.add(target, anchors, values)
         positional = [_restore_sentinels(t) for t in _strip_redirections(list(raw_group[1:]))]
@@ -1276,8 +1374,9 @@ def _delete_targets(command: str, workspace_root: Path) -> _TargetList:
 
     targets = _TargetList(command)
     groups = _command_groups(command, workspace_root, expand_variables=True, follow_and_chains=True)
-    timeline = _variable_values(_command_entries(command))
+    timeline = _variable_values(command)
     for (anchors, name, raw_group), values in zip(groups, timeline):
+        name, raw_group = _inner_command(name, raw_group)
         if name not in DELETE_COMMANDS:
             continue
         operands: list[str] = []

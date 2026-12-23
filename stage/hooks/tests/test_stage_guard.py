@@ -818,6 +818,27 @@ class StageGuardTest(unittest.TestCase):
                 result = stage_guard.handle_event("pre-tool-use", payload)
                 self.assertEqual(decision(result), "deny", command)
 
+    def test_a_line_end_a_comment_or_a_backtick_does_not_hide_a_stage_delete(self):
+        # Each of these joined the delete to the command before it, so the gate never saw it.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            for command in (
+                "true &&\nrm -rf .stage",
+                "false ||\n\n  rm -rf .stage",
+                "true && # then clean\nrm -rf .stage",
+                "sleep 1 &\nrm -rf .stage",
+                "ls # it's here\nrm -rf .stage",
+                "T=`date`; rm -rf .stage",
+                "T=`date`\nrm -rf .stage",
+            ):
+                with self.subTest(command=command):
+                    payload = {
+                        "tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}
+                    }
+                    result = stage_guard.handle_event("pre-tool-use", payload)
+                    self.assertEqual(decision(result), "deny")
+
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
     def test_symlink_parent_into_past_hits_promotion_gate(self):
         # P28: a symlink whose target is .stage must not let a scoped work item
@@ -2975,9 +2996,17 @@ class StageGuardTest(unittest.TestCase):
                     f'S={scratch}; read -r S < names.txt; echo x > "$S/a.py"',
                     "Scope boundary crossed: $S/a.py.",
                 ),
-                "a loop variable is unknown": (
-                    f'S={scratch}; for S in lib src; do echo x > "$S/a.py"; done',
-                    "Scope boundary crossed: $S/a.py.",
+                "a loop variable takes the listed words": (
+                    f'S={scratch}; for S in lib notes; do echo x > "$S/a.py"; done',
+                    "Scope boundary crossed: lib/a.py, notes/a.py.",
+                ),
+                "a loop variable from a substitution is unknown": (
+                    f'cd {scratch}; for S in $(ls); do echo x > "$S"; done',
+                    "Scope boundary crossed: $S.",
+                ),
+                "a loop over names in an outside folder": (
+                    f'cd {scratch}; for f in a b; do echo x > "$f.md"; done',
+                    "",
                 ),
                 "a cd whose folder may be the project": (
                     f'S={scratch}; S=${{T// /_}}lib; cd "$S" && echo x > a.py',
@@ -2990,6 +3019,50 @@ class StageGuardTest(unittest.TestCase):
                 "a quoted tilde is a file name": (
                     'echo x > "~"',
                     "Scope boundary crossed: ~.",
+                ),
+                "an assignment on the line after an operator": (
+                    f'S={scratch}/x; true &&\nS=lib/a.py &&\necho x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value on the line before the write": (
+                    f'S={scratch} &&\necho x > "$S/a.md"',
+                    "",
+                ),
+                "an assignment inside a comment": (
+                    f'S=lib/a.py # it was; S={scratch}/x\necho x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a backtick that ends before the separator": (
+                    f'S={scratch}/x; S=lib/a.py T=`date +%s`; echo x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a loop behind another word": (
+                    f'S={scratch}/x; time for i in 1 2; do echo x > "$S"; S=lib/a.py; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an arithmetic loop without a space": (
+                    f'S={scratch}/x; for((i=0;i<2;i++)); do echo x > "$S"; S=lib/a.py; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a function written with spaces": (
+                    f'S={scratch}; w ( ) {{ echo x > "$S/a.py"; }}; S=lib; w',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value set only in the background": (
+                    f'S=lib; S={scratch} && true & echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an unreadable value used from an outside folder": (
+                    f'S=$(git rev-parse --show-toplevel); cd {scratch}; echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "the shell's own folder after cd": (
+                    'cd src; echo x > "$PWD/a.md"',
+                    "Scope boundary crossed: src/a.md.",
+                ),
+                "a copy inside a loop": (
+                    'S=lib; for f in a b; do cp $f "$S/a.py"; done',
+                    "Scope boundary crossed: lib/a.py.",
                 ),
                 "one outside value inside a loop": (
                     f'S={scratch}; for i in 1 2; do echo x > "$S/$i.md"; done',

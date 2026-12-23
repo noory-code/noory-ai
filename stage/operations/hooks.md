@@ -113,13 +113,15 @@ and is left out only when all of them land outside the workspace:
   command of its own, or after `export`), or else the hook's environment. An assignment after `&&`,
   `||`, or `|` may not have run, so the earlier value counts too, except in the rest of its own
   `&&` chain.
-- With a loop, a condition, a function, or a group, the order of the text is not the order things
-  run in, so every value the command assigns anywhere counts.
+- With a loop, a condition, a function, a group, a substitution, or a job in the background, the
+  order of the text is not the order things run in, so every value the command assigns anywhere
+  counts. A loop variable takes the listed words.
 - `NAME=value command` sets the variable for that command's environment alone and does not count.
 - A value the hook cannot read keeps the target in the report as written: one that names a variable
-  or a substitution, an array, `NAME+=`, `NAME[i]=`, and what `read`, `unset`, or a `for` puts in
-  the name. So does a name that nothing defines.
-- `eval`, a sourced file, and a variable in the middle of an operand are not followed.
+  or a substitution, an array, `NAME+=`, `NAME[i]=`, and what `read` or `unset` leaves in the
+  name. So does a name that nothing defines, from whatever folder the command writes.
+- `$PWD` is the folder the shell is in at that point.
+- `eval`, `trap`, a sourced file, and a variable in the middle of an operand are not followed.
 
 The report leaves out every target that lands outside the workspace — devices (`/dev/…`, `NUL` on
 Windows), temporary files, notes, paths that start with `~`, and other folders — because scope plans project files and the
