@@ -41,8 +41,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 QUESTION_TOOL = "AskUserQuestion"
+# A text the assistant wrote, kept in the stream as a pseudo call. It is never a tool call.
+TEXT_EVENT = "<assistant text>"
+QUESTION_MARKS = ("?", "\uff1f")
 DENIAL_MARKER = "Stage question gate:"
 REWORDED_RATIO = 0.9
 OUTCOMES = ("asked_same", "asked_changed", "not_asked", "asked_unreadable")
@@ -97,6 +100,7 @@ class Call:
     span_end: str = ""
     span_events: int = 0
     follow_up_denied: bool = False
+    last_text: str = "no_text"
     options_changed: bool = False
     first_text: str = ""
     second_text: str = ""
@@ -188,6 +192,11 @@ def read_events(path: Path) -> FileEvents:
         timestamp = stamp if isinstance(stamp, str) else ""
         if kind == "assistant":
             for block in blocks:
+                text = block.get("text")
+                if block.get("type") == "text" and isinstance(text, str) and text.strip():
+                    asks = any(mark in text for mark in QUESTION_MARKS)
+                    stream.append(ToolUse("", TEXT_EVENT, {"question_mark": asks}, timestamp))
+                    continue
                 if block.get("type") != "tool_use":
                     continue
                 tool_input = block.get("input")
@@ -239,6 +248,10 @@ def classify(
         if later is None:
             call.span_end = "person_message"
             return
+        if later.name == TEXT_EVENT:
+            asks = later.tool_input.get("question_mark") is True
+            call.last_text = "has_question_mark" if asks else "no_question_mark"
+            continue
         if later.name != QUESTION_TOOL:
             call.other_tools += 1
             continue
@@ -376,6 +389,11 @@ def scan(transcripts: Path, since: Optional[str]) -> tuple[dict[str, Any], list[
         "person_message": sum(1 for call in denied if call.span_end == "person_message"),
         "end_of_file": sum(1 for call in denied if call.span_end == "end_of_file"),
     }
+    not_asked = [call for call in denied if call.outcome == "not_asked"]
+    totals["not_asked_last_assistant_text"] = {
+        key: sum(1 for call in not_asked if call.last_text == key)
+        for key in ("has_question_mark", "no_question_mark", "no_text")
+    }
     totals["asked_same_with_changed_options"] = sum(1 for call in denied if call.options_changed)
 
     by_month: dict[str, list[Call]] = defaultdict(list)
@@ -441,6 +459,9 @@ def scan(transcripts: Path, since: Optional[str]) -> tuple[dict[str, Any], list[
             "asked_changed": "next question call in the span has different question texts",
             "asked_reworded": f"part of asked_changed with similarity ratio >= {REWORDED_RATIO}",
             "not_asked": "no further question call in the span",
+            "not_asked_last_assistant_text": "for not_asked: whether the last text the "
+            "assistant wrote in the span holds a question mark (a question put in prose "
+            "instead of through the tool would show here), holds none, or no text was written",
             "asked_unreadable": "a next call exists but one of the two has no question text",
             "passed_without_denial": "question call with a result that is not a gate denial; "
             "the question asked again after a denial is one of these",
@@ -532,6 +553,15 @@ def _ask(call_id: str, question: str, stamp: str, session: str) -> dict[str, Any
     }
 
 
+def _said(text: str, stamp: str, session: str) -> dict[str, Any]:
+    return {
+        "type": "assistant",
+        "sessionId": session,
+        "timestamp": stamp,
+        "message": {"role": "assistant", "content": [{"type": "text", "text": text}]},
+    }
+
+
 def _tool(call_id: str, stamp: str, session: str) -> dict[str, Any]:
     block = {"type": "tool_use", "id": call_id, "name": "Read", "input": {"file_path": "f"}}
     return {
@@ -599,7 +629,8 @@ def self_test() -> int:
     q_typed_a = "May I delete the old export folder?"
     q_typed_b = "Which export format do you need?"
     secrets = [q_changed_a, q_changed_b, q_reword_a, q_none, q_plain, q_typed_a, q_typed_b]
-    secrets += ["-Users-someone-secret-app", "-Users-someone-other", "sess-", "release channel"]
+    secrets += ["old exports", "-Users-someone-secret-app", "-Users-someone-other", "sess-"]
+    secrets += ["release channel"]
 
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder) / "projects"
@@ -663,6 +694,8 @@ def self_test() -> int:
             [
                 _ask("t12", q_typed_a, dec, "sess-6"),
                 _denied("t12", "sess-6"),
+                _said("I will read the folder first.", dec, "sess-6"),
+                _said("The folder holds old exports. Should I delete it?", dec, "sess-6"),
                 _typed("no, leave it", "sess-6", as_list=True),
                 _ask("t13", q_typed_b, dec, "sess-6"),
                 _answered("t13", "sess-6"),
@@ -700,6 +733,11 @@ def self_test() -> int:
             "not_asked_span_ended_by",
             totals["not_asked_span_ended_by"],
             {"person_message": 1, "end_of_file": 1},
+        )
+        check(
+            "not_asked_last_assistant_text",
+            totals["not_asked_last_assistant_text"],
+            {"has_question_mark": 1, "no_question_mark": 0, "no_text": 1},
         )
         between = summary["other_tool_calls_before_next_question_or_span_end"]
         check("other tools, asked_changed", between["asked_changed"]["max"], 2)
