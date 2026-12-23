@@ -1,0 +1,65 @@
+"""Checks on the documents flutter-cask publishes.
+
+Run from the repository root: python3 -m unittest discover -s flutter-cask/tests -q
+"""
+
+from __future__ import annotations
+
+import re
+import unittest
+from collections.abc import Iterator
+from pathlib import Path
+
+PLUGIN_ROOT = Path(__file__).resolve().parents[1]
+HANGUL = re.compile("[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]")
+LINK = re.compile(r"\]\(([^)\s]+)\)")
+REFERENCE = re.compile(r"references/[\w.-]+\.md")
+
+
+def documents() -> Iterator[Path]:
+    for pattern in ("*.md", "*.yml", "*.json", "*.py"):
+        for path in sorted(PLUGIN_ROOT.rglob(pattern)):
+            if "__pycache__" not in path.parts and ".evonest" not in path.parts:
+                yield path
+
+
+class DocumentTest(unittest.TestCase):
+    def test_documents_are_in_english(self) -> None:
+        """A skill's trigger phrases are the one place another language may appear."""
+        for path in documents():
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if path.name == "SKILL.md" and line.strip().startswith("triggers:"):
+                    continue
+                with self.subTest(file=str(path.relative_to(PLUGIN_ROOT)), line=number):
+                    self.assertIsNone(HANGUL.search(line))
+
+    def test_links_to_local_files_resolve(self) -> None:
+        for path in documents():
+            if path.suffix != ".md" or "scaffold" in path.parts:
+                continue
+            for target in LINK.findall(path.read_text(encoding="utf-8")):
+                if target.startswith(("http://", "https://", "#")):
+                    continue
+                with self.subTest(file=str(path.relative_to(PLUGIN_ROOT)), link=target):
+                    self.assertTrue((path.parent / target.split("#")[0]).exists())
+
+    def test_every_reference_document_is_linked_from_its_skill(self) -> None:
+        for skill in sorted((PLUGIN_ROOT / "skills").glob("*/SKILL.md")):
+            text = skill.read_text(encoding="utf-8")
+            linked = {name for name in LINK.findall(text) if REFERENCE.fullmatch(name)}
+            present = {f"references/{path.name}" for path in skill.parent.glob("references/*.md")}
+            with self.subTest(skill=skill.parent.name):
+                self.assertEqual(linked, present)
+
+    def test_readme_and_help_list_every_skill(self) -> None:
+        names = {path.parent.name for path in (PLUGIN_ROOT / "skills").glob("*/SKILL.md")}
+        for document in ("README.md", "skills/help/SKILL.md"):
+            text = (PLUGIN_ROOT / document).read_text(encoding="utf-8")
+            table = [line for line in text.splitlines() if line.startswith("|")]
+            listed = set(re.findall(r"`([a-z-]+)`", "\n".join(table)))
+            with self.subTest(document=document):
+                self.assertEqual(names - {"help"}, listed - {"help"})
+
+
+if __name__ == "__main__":
+    unittest.main()

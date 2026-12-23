@@ -19,6 +19,7 @@ Receive remote push notifications via Firebase Cloud Messaging.
 ## Installation
 
 ```bash
+flutter pub add firebase_core
 flutter pub add firebase_messaging
 flutter pub add flutter_local_notifications  # for foreground notification display
 ```
@@ -95,6 +96,9 @@ Future<void> checkInitialMessage() async {
 
 ```dart
 // main.dart (must be a top-level function)
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
