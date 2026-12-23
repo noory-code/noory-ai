@@ -5,6 +5,9 @@ Apply these mappings before executing any RAG skill.
 - "active AI session" means the current Claude Code or Codex session.
 - Capability names such as Read, Edit, Bash, and image viewing are semantic. Use the host's
   available tool that performs that capability; do not require the literal Claude Code tool name.
+- Shell steps run from the project root. A `bash` block is for macOS, Linux and Git Bash. In
+  PowerShell (Codex on Windows, or Claude Code on Windows without Git Bash) run the `powershell`
+  block beside it: `rm -rf` and `du` do not exist there, and Windows PowerShell 5.1 rejects `&&`.
 - When a workflow requests `AskUserQuestion`, use `AskUserQuestion` on Claude Code,
   `request_user_input` on Codex when available, or ask one concise conversational question.
 - A `/rag:<skill>` example is Claude Code invocation syntax. On Codex, invoke the same installed

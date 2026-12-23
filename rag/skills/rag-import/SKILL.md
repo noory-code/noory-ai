@@ -20,7 +20,7 @@ metadata:
 
 3. **Call**: `rag_import(in_path=<path>, mode="replace")`.
    - If the response is `ok=false`, show the error message (embedding model/dimension/version mismatch, etc.) to the user as-is. Coping guidance:
-     - dim mismatch: set settings.embedding.dim to the snapshot dimension, or import in a new project
+     - dim mismatch: set settings.embedding.dim to the snapshot dimension and import again right away (the `warning` about old vectors does not apply, because the import replaces them), or import in a new project
      - model mismatch: the snapshot was made with a different embedding model, so it is incompatible
      - plugin_version major mismatch: the plugin version gap is too large
 

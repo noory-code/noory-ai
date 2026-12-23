@@ -70,6 +70,7 @@ Next steps:
 
 ## Error handling
 
+- `rag_set_settings` returns a `warning` → show it to the user.
 - `rag_set_settings` returns schema invalid → show the user exactly which field is the problem and stop.
 - `rag_set_settings` reports an unresolved project root → restart the active host. If it persists, reinstall `rag@noory-ai` with that host's plugin command from the shared contract.
 - If the MCP server does not come up although `uv --version` works, the first download probably outlasted the start timeout: follow "If the first start times out" in `../rag-help/SKILL.md`.

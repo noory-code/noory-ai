@@ -40,4 +40,4 @@ Remove one (or several) of the registered probes from `.noory/rag/probes.json`.
 ## Error handling
 
 - probes.json corrupted → notify the user and finish (no arbitrary overwrite).
-- `RAG_PROJECT_ROOT unset` → guide a Claude Code restart.
+- `project root unresolved` → restart the active host.

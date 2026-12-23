@@ -27,7 +27,7 @@ metadata:
    ```
    📦 Snapshot created
       file:        <out_path>
-      size:        <du -h>
+      size:        <size of the file, in KB or MB>
       embedding:   <model> (dim <N>)
       stats:       files M, chunks N, entities P, ...
    ```

@@ -77,6 +77,12 @@
 - Tell Codex users what to do about Codex's limits of 10 seconds to start a server and 60 seconds per
   tool call: where the plugin is installed, so that both downloads can be done up front, and how to
   define the server with longer limits, which Codex does not offer for a plugin's own server.
+- Fix skill steps that cannot run in PowerShell, which Codex uses on Windows. `/rag:rag-clear` had only
+  `rm -rf`, `/rag:rag-status` only `du`, and the sharing guide joined commands with `&&` and showed a
+  rag command inside a shell block. `/rag:rag-fetch-external` now leaves out the characters Windows
+  does not allow in file names.
+- The skills that told every user to restart Claude Code when the project root is not found now name
+  the error the server really gives and work for Codex too.
 
 All notable changes to this plugin are documented here.
 

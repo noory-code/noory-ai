@@ -31,18 +31,28 @@ Deletes `.noory/rag/vec.db`, `.noory/rag/graph` (and `graph.wal`), `.noory/rag/m
 
 4. **Close the databases**: call `rag_get_settings()`, then `rag_set_settings(settings=<the returned settings>)`. Writing the settings makes the MCP server close its open handles on `vec.db` and `graph`; on Windows the deletion fails while they are open. Call no other rag tool until step 5 is done, because it would open them again.
 
-5. **Execute deletion** (Bash):
+5. **Execute deletion** from the project root, with the block for the shell in use:
    ```bash
    rm -f  .noory/rag/vec.db .noory/rag/manifest.json
    rm -rf .noory/rag/graph .noory/rag/graph.wal .noory/rag/cache
+   ```
+   ```powershell
+   "vec.db", "manifest.json", "graph", "graph.wal", "cache" | ForEach-Object { ".noory/rag/$_" } | Where-Object { Test-Path $_ } | Remove-Item -Recurse -Force
    ```
    For "delete all", add:
    ```bash
    rm -rf .noory/rag/raw && mkdir -p .noory/rag/raw && touch .noory/rag/raw/.gitkeep
    ```
+   ```powershell
+   Remove-Item -Recurse -Force .noory/rag/raw
+   New-Item -ItemType File -Force .noory/rag/raw/.gitkeep
+   ```
    For "full reset", add:
    ```bash
    rm -f .noory/rag/settings.json
+   ```
+   ```powershell
+   Remove-Item -Force .noory/rag/settings.json
    ```
 
 6. **Print result**:

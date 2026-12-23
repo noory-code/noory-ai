@@ -35,10 +35,11 @@ git push -u origin <me>/rag-data
 
 Your colleague:
 ```bash
-git fetch && git checkout <me>/rag-data
-# raw/ is added to their project
-/rag:rag-reindex             # the embeddings/graph are rebuilt on their own machine
+git fetch
+git checkout <me>/rag-data
 ```
+
+`raw/` is now in their project. They run `/rag:rag-reindex`, which builds the index on their own machine.
 
 Pro: the index is deterministic per machine, so it matches / Con: the first reindex takes time.
 

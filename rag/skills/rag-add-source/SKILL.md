@@ -45,5 +45,5 @@ metadata:
 
 ## Error handling
 
-- If the path leaves the project root, reject it before step 5 (e.g., `../etc/`, or a link in the project that points outside it). One such source makes every later `rag_diff_files` call fail. If the user wants those files, have them copy the files into `.noory/rag/raw/`.
+- If the path leaves the project root, reject it before step 5 (e.g., `../etc/`, or a link in the project that points outside it). A link that leads outside is skipped with a warning and never indexed; a path such as `../etc/` makes every later `rag_diff_files` call fail. If the user wants those files, have them copy the files into `.noory/rag/raw/`.
 - If a glob pattern is too broad and matches 1000+ files, warn the user and confirm whether to proceed.
