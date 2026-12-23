@@ -821,51 +821,83 @@ class _AnyOrderValues(dict):
         return values if unset in values else values + [unset]
 
 
-def _surely_set(entries: list[tuple[str, list[str]]]) -> list[set[str]]:
-    """The variables that are sure to be set where each group of a compound command runs.
+def _plainly_assigned(group: list[str]) -> set[str]:
+    """The variables a group of assignments alone sets to a value the hook can read."""
 
-    An assignment counts for the rest of the block it stands in, and for the blocks inside that,
-    if nothing decides whether it runs: `if x; then P=a; fi` leaves P unset when x fails. Words
-    that open a block count only where a command starts, and words that end one count anywhere, so
-    a wrong reading takes a variable as unset, never as set. The words of a comment count here; the
-    reading without comments judges the command beside this one (see shell_readings).
+    names: set[str] = set()
+    for token in group:
+        if token in ASSIGNMENT_COMMANDS:
+            continue
+        match = SHELL_ASSIGNMENT_RE.match(_restore_sentinels(token))
+        if not match or match.start("name"):
+            if group[0] in ASSIGNMENT_COMMANDS or re.match(r"[#)]|\d*[<>]", token):
+                break
+            return set()  # `NAME=value command` and `(NAME=value)` leave the shell's own as it was
+        if _assigned_value(match) is not None:
+            names.add(match.group("name"))
+    return names
+
+
+# The words that end a block, and the words that may have opened it.
+BLOCK_ENDS = {
+    "fi": {"if"},
+    "done": {"while", "until", "for", "select"},
+    "esac": {"case"},
+    "}": {"{"},
+}
+
+
+def _surely_set(entries: list[tuple[str, list[str]]]) -> list[set[str]]:
+    """The variables taken as set, not empty, where each group of a compound command runs.
+
+    Only an assignment at the start of a command counts. One behind `then`, `do`, `{`, or `(`
+    never does, and one further on in such a block counts until the block ends. One that may not
+    have run, after `&&` or `||` or in the background, counts for the rest of its own chain.
     """
 
     result: list[set[str]] = []
-    # Each open block: its word, the names it has set, and those its running && chain has set.
+    # Each open block: its word, the names set in it, and those its running && chain has set.
     blocks: list[tuple[str, set[str], set[str]]] = [("", set(), set())]
     for index, (separator, group) in enumerate(entries):
+        before = set(blocks[-1][2])
         if separator != "&&":
             blocks[-1][2].clear()
         if set(separator) == {";"} and len(separator) > 1:
             blocks[-1][1].clear()  # the next branch of a `case`
         words = [_restore_sentinels(token) for token in group]
-        leading, depth = True, len(blocks)
-        for word in words:
-            opened = word.count("(") - word.count(")")
-            if word in {"else", "elif"} or (opened == -1 and blocks[-1][0] == "case"):
+        start = 0
+        if words[0] == "function" or words[1:3] == ["(", ")"]:
+            start = 3 if words[1:3] == ["(", ")"] else 2
+        elif words[0].endswith("()"):
+            start = 1
+        for word in words[start:]:
+            if word in BLOCK_ENDS:
+                if len(blocks) > 1 and blocks[-1][0] in BLOCK_ENDS[word]:
+                    blocks.pop()
+            elif word in {"else", "elif"}:
                 blocks[-1][1].clear()
-            elif word in {"fi", "done", "esac", "}"} or opened < 0:
-                del blocks[-max(1, -opened) :]
-                blocks = blocks or [("", set(), set())]
-            elif leading and word in {"if", "while", "until", "for", "select", "case", "{"}:
+            elif word in {"if", "while", "until", "for", "select", "case", "{"}:
                 blocks.append((word, set(), set()))
-            elif opened > 0 and (leading or "$(" in word) and not set(word) & set("'\"\\"):
-                blocks += [("(", set(), set()) for _ in range(opened)]
-            leading = leading and (word in COMMAND_OPENERS or word.endswith(("()", "(")))
+            elif word.startswith("("):
+                blocks.append(("(", set(), set()))
+            if word not in COMMAND_OPENERS and word not in BLOCK_ENDS:
+                break
         result.append({name for _word, names, chain in blocks for name in names | chain})
         following = entries[index + 1][0] if index + 1 < len(entries) else "\n"
-        if following in {"|", "&"}:
-            continue
-        # What stands after && or || may not run, but the rest of its && chain runs only if it did.
-        decided = separator in {"&&", "||", "|"} and len(blocks) <= depth
-        if decided and separator != "&&":
-            continue
-        blocks[-1][2 if decided else 1].update(
-            name
-            for name, value in _group_assignments(group)
-            if value != f"./${name}" or words[0] == "for"
-        )
+        names = _plainly_assigned(group)
+        if separator == "||":
+            blocks[-1][1].update(names & before)  # `test && NAME=a || NAME=b` sets one of the two
+        elif separator == "&&":
+            blocks[-1][2].update(names)
+        elif separator != "|" and following not in {"|", "&"}:
+            ends = index + 1
+            while ends < len(entries) and entries[ends][0] == "&&":
+                ends += 1
+            if ends == len(entries) or entries[ends][0] != "&":
+                blocks[-1][1].update(names)
+        if words[-1].endswith(")") and words[-1].count(")") > words[-1].count("("):
+            if blocks[-1][0] == "(":
+                blocks.pop()
     return result
 
 

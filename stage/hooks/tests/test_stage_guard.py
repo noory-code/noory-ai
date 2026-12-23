@@ -3075,9 +3075,22 @@ class StageGuardTest(unittest.TestCase):
                     f'S={scratch}/run; for i in 1 2; do ls; done > "${{S}}.log"',
                     "",
                 ),
-                "a variable set in the branch that uses it is not empty": (
-                    f'if true; then S={scratch}/run; ls > "${{S}}.log"; fi',
+                "a chain that goes on into a loop keeps what it set": (
+                    f'ls && S={scratch}/run && for i in 1 2; do ls > "${{S}}.log"; done',
                     "",
+                ),
+                "a function between an assignment and its use": (
+                    f'S={scratch}/run; w () {{ ls; }}; w > "$S.log"',
+                    "",
+                ),
+                "a variable only a subshell sets may be empty": (
+                    f'(S={scratch}/); echo x > "${{S}}lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a quoted mark in a branch opens no block": (
+                    f"if false; then S={scratch}/; sed 's/$(X/y/' a; fi; "
+                    'echo x > "${S}lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
                 ),
                 "one of two values each side of a test sets": (
                     f'[ -d x ] && S={scratch}/a || S={scratch}/b; echo x > "${{S}}lib/a.py"',

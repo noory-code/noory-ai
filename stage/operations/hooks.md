@@ -116,8 +116,9 @@ and is left out only when all of them land outside the workspace:
 - With a loop, a condition, a function, a group, a substitution, or a job in the background, the
   order of the text is not the order things run in, so every value the command assigns anywhere
   counts. A loop variable takes the listed words.
-- A variable that only a branch, a loop, a function, or the far side of `&&` sets may be empty after
-  it, so `${P}lib/a.py` may be `lib/a.py`. A `cd` to an empty value leaves the shell where it was.
+- A variable that only a branch, a loop, a function, a subshell, or the far side of `&&` sets may be
+  empty after it, so `${P}lib/a.py` may be `lib/a.py`. Right behind `then`, `do`, `{`, or `(` it is
+  taken so inside that block too. A `cd` to an empty value leaves the shell where it was.
 - A part of the path that the hook cannot read, such as `*`, `{a,b}`, or a second variable, may
   stand for any name, over several folders where it can hold a slash: `../*/a.md` counts as a
   project path, and `/tmp/x/*` does not.
