@@ -28,6 +28,9 @@ on:
       - "tests/test_plugin_contracts.py"
       - ".github/workflows/plugin-contracts.yml"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:

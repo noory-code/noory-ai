@@ -12,6 +12,9 @@ on:
       - "plainly/**"
       - ".github/workflows/plainly.yml"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:

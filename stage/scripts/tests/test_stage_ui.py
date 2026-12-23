@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import http.client
 import json
+import re
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -202,6 +205,86 @@ class StageUiServerTest(unittest.TestCase):
             )
             self.assertEqual(status, 400)
             self.assertIn("error", json.loads(bad_body.decode("utf-8")))
+
+    def _get(self, port: int, path: str, headers: dict[str, str]) -> tuple[int, dict[str, object]]:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        try:
+            connection.putrequest("GET", path, skip_host=True)
+            for name, value in headers.items():
+                connection.putheader(name, value)
+            connection.endheaders()
+            response = connection.getresponse()
+            body = response.read().decode("utf-8")
+            is_json = "json" in (response.getheader("Content-Type") or "")
+            return response.status, json.loads(body) if is_json else {}
+        finally:
+            connection.close()
+
+    def test_web_server_answers_only_this_machine_and_its_own_page(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_stage_project(root)
+            httpd = stage_ui_server.create_web_server("127.0.0.1", 0, default_project_root=str(root))
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                port = httpd.server_address[1]
+                api = "/api/snapshot"
+                for host in (f"localhost:{port}", f"127.0.0.1:{port}", f"[::1]:{port}", "LOCALHOST"):
+                    with self.subTest(host=host):
+                        self.assertEqual(200, self._get(port, api, {"Host": host})[0])
+                        self.assertEqual(200, self._get(port, "/", {"Host": host})[0])
+                for host in (
+                    None,
+                    "",
+                    f"example.test:{port}",
+                    f"localhost.example.test:{port}",
+                    f"127.0.0.1.example.test:{port}",
+                    f"0.0.0.0:{port}",
+                ):
+                    with self.subTest(host=host):
+                        for path in (api, "/"):
+                            status, body = self._get(port, path, {} if host is None else {"Host": host})
+                            self.assertEqual(403, status)
+                            self.assertEqual(["error"], list(body))
+
+                local = {"Host": f"localhost:{port}"}
+                for site, expected in (
+                    ("same-origin", 200),
+                    ("none", 200),
+                    ("same-site", 403),
+                    ("cross-site", 403),
+                ):
+                    with self.subTest(site=site):
+                        headers = {**local, "Sec-Fetch-Site": site}
+                        self.assertEqual(expected, self._get(port, api, headers)[0])
+                        # The page itself holds no project data, so a link may open it.
+                        self.assertEqual(200, self._get(port, "/", headers)[0])
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                thread.join(timeout=10)
+
+    def test_board_markup_carries_record_values_as_data_and_never_as_code(self) -> None:
+        html = (UI_ROOT / "board.html").read_text(encoding="utf-8")
+        head, rest = html.split("<script>", 1)
+        app = html.rsplit("<script>", 1)[1]
+        for part in (head, app):
+            self.assertNotRegex(part, r"""\son[a-z]+\s*=\s*["'\\]""")
+            self.assertNotIn("javascript:", part)
+        self.assertNotIn("setAttribute(", app)
+
+        # `t.id` in a tab list is one of the constants the script itself declares.
+        for value in re.findall(r'data-arg2?="([^"]*)"', app):
+            with self.subTest(value=value):
+                self.assertRegex(value, r"^(?:[a-z]+|\$\{esc\([^{}]+\)\}|\$\{t\.id\})$")
+        for character in "&<>\"'":
+            self.assertIn(f"replace(/{character}/g", app)
+
+        actions = app.split("const actions = {", 1)[1].split("\n      };", 1)[0]
+        declared = set(re.findall(r"(?m)^        (\w+): \(", actions))
+        used = set(re.findall(r'data-act="(\w+)"', head + app))
+        self.assertEqual(declared, used)
 
     def test_open_board_skill_contract(self) -> None:
         skill_md = UI_ROOT.parent / "skills" / "open-board" / "SKILL.md"

@@ -36,12 +36,13 @@ if _HOOKS_DIR not in sys.path:
 
 from stage_model_tiers import TierConfig, load_tier_config  # noqa: E402
 from stage_runtime import runtime_slot_name  # noqa: E402
+from stage_runtime_paths import is_writable_slot, runtime_dir  # noqa: E402
 from stage_work import WorkItem  # noqa: E402
 
 AGENT_TOOL = "Agent"
 AGENT_VENUE = "claude"
 OVER_TIER_RE = re.compile(r"\[over-tier:\s*([^\]]*?)\s*\]")
-USAGE_DIR = Path(".runtime") / "model-usage"
+USAGE_DIR = "model-usage"
 
 
 def _tiered(leaves: list[WorkItem], config: TierConfig) -> list[WorkItem]:
@@ -60,10 +61,13 @@ def _over_tier_reason(description: Any) -> str:
 
 
 def _append_usage(stage_root: Path, session_id: str, record: dict[str, Any]) -> None:
-    folder = stage_root / USAGE_DIR
-    folder.mkdir(parents=True, exist_ok=True)
-    record = {"recorded_at": datetime.now(timezone.utc).isoformat(), **record}
+    folder = runtime_dir(stage_root, USAGE_DIR, create=True)
+    if folder is None:
+        return
     path = folder / f"{runtime_slot_name(session_id)}.jsonl"
+    if not is_writable_slot(path):
+        return
+    record = {"recorded_at": datetime.now(timezone.utc).isoformat(), **record}
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 

@@ -3377,6 +3377,190 @@ class StageGuardTest(unittest.TestCase):
             self.assertTrue(fresh.exists())
             self.assertFalse(legacy_purpose.exists())
 
+    def link_folder(self, link: Path, target: Path) -> None:
+        """A directory link that needs no privilege: a junction on Windows."""
+        if os.name == "nt":
+            import _winapi
+
+            _winapi.CreateJunction(str(target), str(link))
+        else:
+            link.symlink_to(target, target_is_directory=True)
+
+    def folder_state(self, folder: Path) -> dict[str, tuple[str, int]]:
+        return {
+            path.relative_to(folder).as_posix(): (
+                path.read_text(encoding="utf-8") if path.is_file() else "",
+                path.stat().st_mtime_ns if path.is_file() else 0,
+            )
+            for path in sorted(folder.rglob("*"))
+        }
+
+    def run_runtime_hooks(self, root: Path, session_id: str = "sess-1") -> dict:
+        """Every hook event that reads or writes `.stage/.runtime/`; returns Stop's output."""
+        payload = {"cwd": str(root), "session_id": session_id}
+        stage_guard.handle_event("session-start", payload)
+        question = {**payload, "tool_name": "AskUserQuestion", "tool_input": {}}
+        stage_guard.handle_event("pre-tool-use", question)
+        stage_guard.handle_event("pre-tool-use", question)
+        write = {
+            **payload,
+            "tool_name": "Write",
+            "tool_input": {"file_path": ".stage/past/canon/principles.md", "content": "x"},
+        }
+        stage_guard.handle_event("pre-tool-use", write)
+        stage_guard.handle_event("post-tool-use", write)
+        return stage_guard.handle_event("stop", payload)
+
+    def test_hooks_use_a_runtime_folder_only_when_it_is_a_real_folder(self):
+        intent = json.dumps({"work_item": "W-1", "paths": [".stage/past/canon/a.md"]})
+        contents = {
+            **{f"note-{index}.md": "keep\n" for index in range(8)},
+            "W-1--a.json.claim-1": intent,
+            "W-1--b.json": intent,
+            "promote-intent.json": intent,
+            "session-summary.md": "keep\n",
+        }
+        for linked in (
+            ".runtime",
+            ".runtime/question-ack",
+            ".runtime/purpose-ack",
+            ".runtime/sessions",
+            ".runtime/intents",
+        ):
+            with self.subTest(linked=linked), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp) / "project"
+                elsewhere = Path(tmp) / "elsewhere"
+                self.write_stage_file(root, "index.md", "# Stage\n")
+                folders = [elsewhere]
+                if linked == ".runtime":
+                    folders += [
+                        elsewhere / name
+                        for name in ("question-ack", "purpose-ack", "sessions", "intents")
+                    ]
+                for folder in folders:
+                    folder.mkdir(parents=True)
+                    for name, text in contents.items():
+                        path = folder / name
+                        path.write_text(text, encoding="utf-8")
+                        os.utime(path, (1_000_000, 1_000_000))
+                link = root / ".stage" / linked
+                link.parent.mkdir(parents=True, exist_ok=True)
+                self.link_folder(link, elsewhere)
+                before = self.folder_state(elsewhere)
+
+                stopped = self.run_runtime_hooks(root)
+                written = stage_guard.write_intent_file(
+                    root / ".stage", {"work_item": "W-2"}, ".stage/past/canon/b.md"
+                )
+
+                self.assertEqual(before, self.folder_state(elsewhere))
+                refused = f"`.stage/{linked}` is not a real folder"
+                if linked in (".runtime", ".runtime/sessions"):
+                    self.assertIn("not saved", message(stopped))
+                    self.assertIn(refused, message(stopped))
+                else:
+                    self.assertIn("summary saved", message(stopped))
+                if linked in (".runtime", ".runtime/intents"):
+                    self.assertIsNone(written)
+                    blocked = stage_guard.promotion_blocker(root, [".stage/past/canon/b.md"])
+                    self.assertIn(refused, blocked)
+                else:
+                    self.assertIsNotNone(written)
+
+    @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
+    def test_hooks_use_a_runtime_file_only_when_it_is_a_regular_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            elsewhere = Path(tmp) / "elsewhere"
+            elsewhere.mkdir()
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            intent = json.dumps({"work_item": "W-1", "paths": [".stage/past/canon/a.md"]})
+            claim = json.dumps({**json.loads(intent), "claimed_by": "someone"})
+            for name, text in {"note.md": "outside text\n", "claim.json": claim}.items():
+                (elsewhere / name).write_text(text, encoding="utf-8")
+                os.utime(elsewhere / name, (1_000_000, 1_000_000))
+            runtime = root / ".stage" / ".runtime"
+            for folder in ("question-ack", "sessions", "intents"):
+                (runtime / folder).mkdir(parents=True)
+            planted = stage_guard.write_intent_file(
+                root / ".stage", {"work_item": "W-2"}, ".stage/past/canon/b.md"
+            )
+            planted.unlink()
+            for link, target in {
+                "question-ack/sess-1": "new-marker",
+                "sessions/sess-1.md": "note.md",
+                "sessions/other.md": "note.md",
+                "intents/W-1--a.json.claim-1": "claim.json",
+                f"intents/{planted.name}": "new-intent",
+                "session-summary.md": "note.md",
+            }.items():
+                (runtime / link).symlink_to(elsewhere / target)
+            before = self.folder_state(elsewhere)
+
+            started = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            stopped = self.run_runtime_hooks(root)
+            replanted = stage_guard.write_intent_file(
+                root / ".stage", {"work_item": "W-2"}, ".stage/past/canon/b.md"
+            )
+
+            self.assertEqual(before, self.folder_state(elsewhere))
+            self.assertNotIn("outside text", additional_context(started))
+            self.assertIn("`.stage/.runtime/sessions/sess-1.md`", message(stopped))
+            self.assertNotEqual(planted, replanted)
+            self.assertFalse(replanted.is_symlink())
+
+    def test_a_linked_stage_folder_keeps_its_runtime_state(self):
+        # `.stage` may be a link: inside the project, or out of it when the user made it.
+        for location in ("project/stage-data", "stage-data"):
+            with self.subTest(location=location), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp) / "project"
+                data = Path(tmp) / location
+                data.mkdir(parents=True)
+                root.mkdir(exist_ok=True)
+                subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+                (data / "index.md").write_text("# Stage\n", encoding="utf-8")
+                self.link_folder(root / ".stage", data)
+
+                stopped = self.run_runtime_hooks(root)
+
+                self.assertIn("summary saved", message(stopped))
+                self.assertTrue((data / ".runtime" / "sessions" / "sess-1.md").is_file())
+
+    @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
+    def test_a_stage_link_from_the_repository_never_leads_out_of_the_project(self):
+        for name in (".stage", ".Stage"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp) / "project"
+                elsewhere = Path(tmp) / "elsewhere"
+                (elsewhere / ".runtime" / "question-ack").mkdir(parents=True)
+                marker = elsewhere / ".runtime" / "question-ack" / "old"
+                marker.write_text("keep\n", encoding="utf-8")
+                os.utime(marker, (1_000_000, 1_000_000))
+                root.mkdir()
+                subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+                (root / name).symlink_to(elsewhere, target_is_directory=True)
+                subprocess.run(["git", "add", name], cwd=root, check=True)
+                if not (root / ".stage").exists():
+                    # A case-insensitive filesystem finds the same entry by either name.
+                    (root / name).rename(root / ".stage")
+                before = self.folder_state(elsewhere)
+
+                stopped = self.run_runtime_hooks(root)
+
+                self.assertEqual(before, self.folder_state(elsewhere))
+                self.assertIn("link out of the project", message(stopped))
+
+    def test_windows_junctions_count_as_links_and_cloud_placeholders_do_not(self):
+        import stat
+        from types import SimpleNamespace
+
+        from stage_runtime_paths import is_link_stat
+
+        for tag, expected in ((0xA0000003, True), (0xA000000C, True), (0x9000001A, False), (0, False)):
+            with self.subTest(tag=hex(tag)):
+                info = SimpleNamespace(st_mode=stat.S_IFDIR, st_reparse_tag=tag)
+                self.assertEqual(expected, is_link_stat(info))
+
     def test_overlapping_intents_covering_same_path_are_denied(self):
         # Fail closed on ambiguity: an arbitrary consume could let one work
         # item's write ride another item's authorization.

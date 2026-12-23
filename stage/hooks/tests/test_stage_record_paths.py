@@ -107,9 +107,6 @@ class StageRecordPathsTests(unittest.TestCase):
             r"\.(?:r?glob)\((?:f)?[\"'][^\"']*\.md[\"']\)"
         )
         temporary_non_work_exceptions = {
-            HOOKS / "stage_runtime.py": {
-                '.glob("*.md")',
-            },
             STAGE / "scripts" / "guidance_docs.py": {
                 '.rglob("*.md")',
             },
