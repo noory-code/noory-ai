@@ -2,21 +2,9 @@
 
 ## Registration
 
-For manual Claude Code installation, add to `~/.claude/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "evonest": {
-      "command": "uvx",
-      "args": ["evonest"]
-    }
-  }
-}
-```
-
-For manual Codex installation, configure the same stdio command and set
-`EVONEST_AGENT_BACKEND=codex`. The packaged Codex plugin does this automatically.
+The Claude Code and Codex plugins register the server. To register it by hand, see
+[Install → Manual](../README.md#manual) in the README. A manual Codex entry also needs
+`EVONEST_AGENT_BACKEND=codex` in the server's environment.
 
 Evonest data lives under `.noory/evonest/` in the target project (a legacy
 `.evonest/` directory is migrated automatically on first access).
@@ -36,7 +24,9 @@ Initialize `.noory/evonest/` in a project directory.
 | `path` | string | yes | — | Path to the target project |
 | `level` | string | no | `"standard"` | Analysis depth preset: `"quick"` (haiku), `"standard"` (sonnet), `"deep"` (opus) |
 
-Creates: `config.json`, `identity.md`, `progress.json`, `backlog.json`, dynamic mutation files, `scout.json`, subdirectories, updates `.gitignore`.
+Creates: `config.json`, `identity.md`, `progress.json`, `backlog.json`, dynamic mutation files, `advice.json`, `environment.json`, `scout.json`, subdirectories, updates `.gitignore`. Existing files are kept.
+
+`identity.md` is drafted by an agent that reads the project, so the call can take minutes. Set `EVONEST_SKIP_IDENTITY_DRAFT=1` in the server's environment to write the blank template instead.
 
 ---
 
@@ -56,7 +46,9 @@ Run the Observe phase only, saving ALL identified improvements as proposals. No 
 | `observe_mode` | string | no | — | `"auto"`, `"quick"`, or `"deep"` |
 | `level` | string | no | — | Analysis depth preset, overrides `active_level` from config |
 
-Runs in the background and returns immediately with the process PID and log path. Proposals are saved to `.noory/evonest/proposals/` for human review.
+Runs in the background and returns immediately with the process PID and log path; `.noory/evonest/logs/current.log` ends with the number of proposals saved. Proposals are saved to `.noory/evonest/proposals/` for human review.
+
+Returns an error, and starts nothing, when the project is not initialized, its config is invalid, `level` or `observe_mode` is unknown, or another run is active on the project. This also holds for `evonest_evolve` and `evonest_improve`.
 
 #### evonest_evolve
 
@@ -73,11 +65,13 @@ Run the full evolution cycle: Observe → Plan → Execute → Verify → commit
 | `adversarial_id` | string | no | — | Force adversarial, or `"none"` to disable |
 | `group` | string | no | — | Persona group filter |
 | `all_personas` | bool | no | `false` | Run every persona once |
-| `cautious` | bool | no | `false` | Pause after Plan phase and return a plan summary |
-| `resume` | bool | no | — | With a paused cautious session: `true` to execute, `false` to cancel |
+| `cautious` | bool | no | `false` | End the run after the Plan phase of the first cycle and keep the plan for review |
+| `resume` | bool | no | — | With a paused cautious session: `true` to execute the plan, `false` to cancel it. Other options are ignored |
 | `level` | string | no | — | Analysis depth preset, overrides `active_level` from config |
 
 Runs in the background and returns immediately with the process PID and log path.
+
+Cautious mode takes two calls. After `cautious=true`, wait until `.noory/evonest/logs/current.log` says `CAUTIOUS MODE: Paused after Plan phase`, review `.noory/evonest/plan.md`, then call again with `resume=true` (runs in the background) or `resume=false`.
 
 #### evonest_improve
 
@@ -87,19 +81,19 @@ Execute a proposal: select → Execute → Verify → commit/PR. No Observe or P
 |-----------|------|----------|---------|-------------|
 | `project` | string | yes | — | Absolute path to target project |
 | `proposal_id` | string | no | — | Bare filename of the proposal to execute; if omitted, auto-selects by priority then age |
-| `all` | bool | no | `false` | Process all pending proposals sequentially until none remain |
+| `all` | bool | no | `false` | Execute every pending proposal once, sequentially, by priority then name |
 
-Blocks until the proposal is fully processed (build + tests + commit).
+Blocks until the proposal is fully processed (build + tests + commit). A proposal whose changes fail verification is reverted and stays pending; a batch goes on with the next one and lists what is still pending.
 
 #### evonest_run — DEPRECATED
 
-**Deprecated: use [`evonest_evolve`](#evonest_evolve) instead.** Kept for backward compatibility only (`src/evonest/tools/run.py`); emits a `DeprecationWarning` on every call and forwards to the same `run_cycles` engine call as `evonest_evolve`.
+**Deprecated: use [`evonest_evolve`](#evonest_evolve) instead.** Kept for backward compatibility only (`src/evonest/tools/run.py`); emits a `DeprecationWarning` on every call and runs the same `run_cycles` engine call as `evonest_evolve`, but blocks until all cycles are done.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `project` | string | yes | — | Path to the project |
 | `cycles` | int | no | from config | Number of cycles to run |
-| `dry_run` | bool | no | `false` | Skip execute + verify phases (redirects to analyze-like behavior) |
+| `dry_run` | bool | no | `false` | Run `evonest_analyze`'s Observe pass instead of full cycles; `cycles` is then ignored |
 | `no_meta` | bool | no | `false` | Skip meta-observe even if interval reached |
 | `no_scout` | bool | no | `false` | Skip scout phase even if interval reached |
 | `observe_mode` | string | no | — | `"auto"`, `"quick"`, or `"deep"` |
@@ -170,7 +164,7 @@ Show project evolution status.
 |-----------|------|----------|-------------|
 | `project` | string | yes | Path to the project |
 
-Returns: project path, cycle count, success/failure/rate, last run time, running state, converged areas.
+Returns: project path, cycle count, success/failure/rate, last run time, running state, pending proposal count, converged areas.
 
 #### evonest_history
 
@@ -224,7 +218,7 @@ Actions:
 - `list` — Show all backlog items
 - `add` — Add an item. `item` should have `title` (required), `priority` (optional), `category` (optional)
 - `remove` — Remove an item. `item` should have `id`
-- `prune` — Remove old completed/stale items
+- `prune` — Remove completed/stale items that are more than 20 cycles old
 
 ---
 
@@ -252,7 +246,7 @@ Drop a human decision for the next cycle.
 | `project` | string | yes | Path to the project |
 | `content` | string | yes | Decision content (markdown) |
 
-The decision is saved to `.noory/evonest/decisions/` and consumed (deleted) on the next cycle.
+The decision is saved to `.noory/evonest/decisions/` and consumed on the next cycle.
 
 Example: `evonest_decide(project=".", content="Use PostgreSQL instead of SQLite for the database layer")`
 
@@ -292,3 +286,5 @@ Sync Claude Code and Codex instruction files (skills, commands, agents, rules, C
 | `project` | string | yes | — | Absolute path to the target project |
 | `target` | string | no | `"all"` | One of: `"all"`, `"skills"`, `"commands"`, `"agents"`, `"rules"`, `"claude_md"` |
 | `dry_run` | bool | no | `true` | `true` — return proposed changes as JSON without writing. `false` — apply changes to disk |
+
+Only the instruction files themselves are written: `CLAUDE.md`, `AGENTS.md`, and `.md` files under `skills/`, `commands/`, `.claude/{skills,commands,agents,rules}/`, and `.agents/skills/`. When the agent fails, the answer starts with `Error:`.

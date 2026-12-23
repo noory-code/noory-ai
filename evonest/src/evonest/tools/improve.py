@@ -95,7 +95,7 @@ async def evonest_improve(
     Args:
         project: Absolute path to target project.
         proposal_id: Bare filename of the proposal to execute
-                     (e.g. 'proposal-0000-shell-injection-risk.md').
+                     (e.g. 'security-auditor-shell-injection-risk-103000.md').
                      If omitted, auto-selects by priority (high first) then age (oldest first).
         all: If True, execute every pending proposal once, in the same order. A proposal whose
              changes fail verification stays pending, and the batch goes on with the next one.

@@ -17,9 +17,14 @@ Determine the project path:
 Call `evonest_analyze` with:
 - `project`: absolute path to the target project (use the user's specified path, or ask if unclear)
 - `all_personas`: true if the user said `--all-personas`
-- `observe_mode`: "quick", "deep", or "auto" based on the user's flag (default: "auto")
+- `observe_mode`: "quick", "deep", or "auto" if the user gave the flag; otherwise omit it, so the
+  project's level decides
 
-After the tool returns, summarize the result:
-- How many proposals were saved
+The tool only **starts** the run and returns a PID and a log path. Tell the user that it runs in the
+background and that a desktop notification appears at the end.
+
+When `.noory/evonest/logs/current.log` contains `evonest analyze completed:` or `evonest analyze failed:`,
+summarize the text after it:
+- How many proposals were saved, or what failed
 - Where to find them (`.noory/evonest/proposals/`)
 - Suggest running `/evonest:improve` to execute a proposal

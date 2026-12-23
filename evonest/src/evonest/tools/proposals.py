@@ -52,7 +52,7 @@ async def evonest_proposals(
         action:  "list" (default) — show pending proposals.
                  "done" — mark a proposal as completed and move it to done/.
         filename: Required when action="done". Bare filename of the proposal
-                  (e.g. 'proposal-0004-20260218-195413-167247.md').
+                  (e.g. 'security-auditor-shell-injection-risk-103000.md').
     """
     from evonest.core.state import ProjectState
 

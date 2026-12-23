@@ -18,9 +18,10 @@ Determine the project path:
 
 Call `evonest_improve` with:
 - `project`: absolute path to the target project
-- `proposal_id`: bare filename of the proposal to execute (e.g. `proposal-0004-20260222-103000.md`).
+- `proposal_id`: bare filename of the proposal to execute (e.g. `security-auditor-shell-injection-risk-103000.md`).
   If the user did not specify one, omit it — evonest will auto-select by priority (high first) then age (oldest first).
-- `all`: set to `True` if the user passed `--all` — processes every pending proposal sequentially until the queue is empty.
+- `all`: set to `True` if the user passed `--all` — executes every pending proposal once. One whose
+  changes fail verification is reverted and stays pending; the answer lists those.
 
 After the tool returns, summarize:
 - Which proposal(s) were executed

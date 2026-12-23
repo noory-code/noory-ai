@@ -1,34 +1,40 @@
 # Self-Evolution — Running Evonest on Evonest
 
-Evonest runs on itself. This repo has its own `.noory/evonest/` and evolves through the same cycle every other project does. Dogfooding is a first-class use case.
+Evonest runs on itself, through the same cycle as every other project. Dogfooding is a first-class use case.
 
 ## Setup
 
-The `.noory/evonest/identity.md` in this repo already describes the project. No additional init needed.
+`.noory/evonest/` is not committed, so initialize it once in your checkout, then edit
+`.noory/evonest/identity.md`:
 
-Key boundaries already set:
+```bash
+# From the evonest/ package directory, after `uv sync`
+uv run evonest init .
+```
+
+Set at least these boundaries in it:
 ```markdown
 ## Boundaries (DO NOT touch)
 - .noory/evonest/
-- mutations/
+- src/evonest/mutations/
 - .claude/
-- .mcp.plugin.json
 - .claude-plugin/
+- .codex-plugin/
 ```
 
-These protect the plugin manifest, built-in personas, and the evolution data itself from being auto-modified.
+These protect the plugin manifests, built-in personas, and the evolution data itself from being auto-modified.
 
 ## Running analysis
 
 ```bash
-# From the evonest repo root
-evonest analyze -p .
+# From the evonest/ package directory
+uv run evonest analyze .
 
 # Or via MCP tool
 evonest_analyze(project="/path/to/evonest")
 
 # All personas (broader coverage)
-evonest analyze -p . --all-personas
+uv run evonest analyze . --all-personas
 ```
 
 ## Cautious mode (recommended for self-evolution)
@@ -36,14 +42,14 @@ evonest analyze -p . --all-personas
 Before executing any proposal on the engine itself, review the plan:
 
 ```bash
-evonest evolve -p . --cautious
+uv run evonest evolve . --cautious
 # → shows plan, waits for [y/N] before executing
 ```
 
 Or via MCP:
 ```
 evonest_evolve(project="...", cautious=True)
-# → review plan summary
+# → wait until logs/current.log says "Paused after Plan phase", then review plan.md
 evonest_evolve(project="...", resume=True)   # proceed
 evonest_evolve(project="...", resume=False)  # cancel
 ```
