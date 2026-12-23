@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -360,3 +361,15 @@ def test_first_ctrl_c_or_a_closed_terminal_stops_the_run_and_its_agent(
     if name == "SIGINT":
         assert "changes you had before the run were put back" in stderr
     assert not (tmp_project / ".noory" / "evonest" / "lock").exists()
+
+
+def test_an_unknown_group_exits_with_an_error(git_project: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "evonest", "evolve", str(git_project), "--group", "nope"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PATH": str(Path(shutil.which("git") or ".").parent)},
+    )
+    assert result.returncode == 1
+    assert "Error: unknown group 'nope'. Valid: biz, quality, tech" in result.stderr

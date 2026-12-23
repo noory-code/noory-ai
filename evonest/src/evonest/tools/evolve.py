@@ -44,7 +44,14 @@ async def evonest_evolve(
         level: Analysis depth preset — "quick" (haiku), "standard" (sonnet), "deep" (opus).
                Overrides active_level from config.
     """
-    state = check_startable(project, level=level, observe_mode=observe_mode)
+    state = check_startable(
+        project,
+        level=level,
+        observe_mode=observe_mode,
+        persona_id=persona_id,
+        adversarial_id=adversarial_id,
+        group=group,
+    )
     cmd = runner_command("evolve", project)
     if resume is not None:
         if not state.read_pending():

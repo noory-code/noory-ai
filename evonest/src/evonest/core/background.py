@@ -14,6 +14,7 @@ from typing import IO
 
 from evonest.core.config import EvonestConfig
 from evonest.core.lock import running_pid
+from evonest.core.mutations import unknown_name
 from evonest.core.state import ProjectState
 
 # How the engine words a run that ended without an exception and without success.
@@ -25,8 +26,6 @@ STOPPED = (
     "tree and changes you had before the run were put back. Anything that could not be is named "
     "in .noory/evonest/logs/orchestrator.log."
 )
-
-_OBSERVE_MODES = ("auto", "quick", "deep")
 
 
 def runner_command(command: str, project: str) -> list[str]:
@@ -42,15 +41,19 @@ def runner_log(state: ProjectState) -> Path:
 
 
 def check_startable(
-    project: str, *, level: str | None = None, observe_mode: str | None = None
+    project: str,
+    *,
+    level: str | None = None,
+    observe_mode: str | None = None,
+    persona_id: str | None = None,
+    adversarial_id: str | None = None,
+    group: str | None = None,
 ) -> ProjectState:
-    """Raise when a run on the project cannot work: no project, bad config, or already running."""
+    """Raise when a run cannot work: no project, a bad config or option, or another run active."""
     state = ProjectState(project)
-    config = EvonestConfig.load(project)
-    if level is not None and level not in config.levels:
-        raise ValueError(f"level must be one of {sorted(config.levels)}, got {level!r}")
-    if observe_mode is not None and observe_mode not in _OBSERVE_MODES:
-        raise ValueError(f"observe_mode must be one of {_OBSERVE_MODES}, got {observe_mode!r}")
+    EvonestConfig.load(project).apply_run_options(level, observe_mode)
+    if problem := unknown_name(state, persona_id, adversarial_id, group):
+        raise ValueError(problem)
     pid = running_pid(state.lock_path)
     if pid is not None:
         # A second runner would first empty the log of the one that is running, then fail.

@@ -246,7 +246,7 @@ class EvonestConfig:
             raise ValueError(f"code_output must be 'commit' or 'pr', got '{self.code_output}'")
         if self.observe_mode not in ("auto", "quick", "deep"):
             raise ValueError(
-                f"observe_mode must be 'auto', 'quick' or 'deep', got '{self.observe_mode}'"
+                f"observe_mode must be one of 'auto', 'quick', 'deep', got '{self.observe_mode}'"
             )
         if self.max_cycles_per_run < 1:
             raise ValueError(f"max_cycles_per_run must be >= 1, got {self.max_cycles_per_run}")
@@ -255,6 +255,17 @@ class EvonestConfig:
             raise ValueError(
                 f"active_level must be one of {sorted(valid_levels)}, got '{self.active_level}'"
             )
+
+    def apply_run_options(self, level: str | None = None, observe_mode: str | None = None) -> None:
+        """Apply what one run asked for. Raises ValueError on an unknown value."""
+        if level is not None:
+            if level not in self.levels:
+                raise ValueError(f"level must be one of {sorted(self.levels)}, got '{level}'")
+            self.active_level = level
+            self._apply_level(level)
+        if observe_mode is not None:
+            self.observe_mode = observe_mode
+        self._validate()
 
     def _apply_level(self, level: str) -> None:
         """Apply a level preset (quick/standard/deep) to model/observe_mode/max_turns.

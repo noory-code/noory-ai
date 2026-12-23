@@ -31,7 +31,14 @@ async def evonest_analyze(
         level: Analysis depth preset — "quick" (haiku), "standard" (sonnet), "deep" (opus).
                Overrides active_level from config.
     """
-    state = check_startable(project, level=level, observe_mode=observe_mode)
+    state = check_startable(
+        project,
+        level=level,
+        observe_mode=observe_mode,
+        persona_id=persona_id,
+        adversarial_id=adversarial_id,
+        group=group,
+    )
     cmd = runner_command("analyze", project)
     if persona_id:
         cmd += ["--persona-id", persona_id]

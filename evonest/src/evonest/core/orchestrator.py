@@ -19,11 +19,16 @@ from evonest.core.config import EvonestConfig
 from evonest.core.delivery import Delivery, apply_plan
 from evonest.core.lock import EvonestLock
 from evonest.core.meta_observe import apply_meta_results, build_meta_prompt, should_run_meta
-from evonest.core.mutations import select_mutation
+from evonest.core.mutations import (
+    load_adversarials,
+    load_personas,
+    select_mutation,
+    unknown_name,
+)
 from evonest.core.notify import notify
 from evonest.core.phases import _gather_static_context, run_observe, run_plan
 from evonest.core.progress import recalculate_weights, update_progress
-from evonest.core.scout import apply_scout_results, build_scout_prompt, should_run_scout
+from evonest.core.scout import run_scout, should_run_scout
 from evonest.core.state import ProjectState
 from evonest.core.worktree import repository_problem
 
@@ -45,34 +50,15 @@ async def run_analyze(
     No backlog storage: every improvement item becomes a proposal.
     Returns a summary string.
     """
-    config = EvonestConfig.load(project)
-    if level is not None:
-        config.active_level = level
-        config._apply_level(level)
-    if observe_mode is not None:
-        config.observe_mode = observe_mode
-
+    config = _config_for_run(project, level, observe_mode)
     state = ProjectState(project)
+    if problem := unknown_name(state, persona_id, adversarial_id, group):
+        return f"Error: {problem}"
     state.ensure_dirs()
 
-    file_count = _count_source_files(project)
-    config.max_turns.observe = max(
-        config.observe_turns_min_quick,
-        int(file_count * config.observe_turns_quick_ratio),
-    )
-    config.max_turns.observe_deep = max(
-        config.observe_turns_min_deep,
-        int(file_count * config.observe_turns_deep_ratio),
-    )
-
-    # Build persona sweep queue if --all-personas requested
-    persona_queue: list[str] | None = None
-    if all_personas:
-        from evonest.core.mutations import load_personas
-
-        persona_queue = [p["id"] for p in load_personas(state)]
-
-    total = len(persona_queue) if persona_queue is not None else 1
+    # One run for each persona, or one with the requested or a random persona
+    persona_queue = [p["id"] for p in load_personas(state)] if all_personas else [persona_id]
+    total = len(persona_queue)
     saved_total = 0
     failures: list[str] = []
 
@@ -84,37 +70,21 @@ async def run_analyze(
         state.log(f"  [Analyze] Static context gathered ({len(static_context)} chars)")
 
     with EvonestLock(state.lock_path):
-        for i in range(total):
-            effective_persona_id = persona_queue[i] if persona_queue is not None else persona_id
-
+        for i, forced_persona_id in enumerate(persona_queue, 1):
             mutation = select_mutation(
                 state,
                 config.adversarial_probability,
                 config,
-                persona_id=effective_persona_id,
+                persona_id=forced_persona_id,
                 adversarial_id=adversarial_id,
                 group=group,
             )
-
-            progress = state.read_progress()
-            total_so_far = progress.get("total_cycles", 0)
-            if config.observe_mode == "deep":
-                deep_observe = True
-            elif config.observe_mode == "quick":
-                deep_observe = False
-            else:
-                deep_observe = (
-                    config.deep_cycle_interval > 0
-                    and total_so_far > 0
-                    and total_so_far % config.deep_cycle_interval == 0
-                )
-
-            state.log(f"  [Analyze {i + 1}/{total}] persona={mutation['persona_name']}")
+            state.log(f"  [Analyze {i}/{total}] persona={mutation['persona_name']}")
             result = run_observe(
                 state,
                 config,
                 mutation,
-                deep=deep_observe,
+                deep=_is_deep(state, config),
                 analyze_mode=True,
                 static_context=static_context,
             )
@@ -178,17 +148,18 @@ async def run_cycles(
         state_tmp.clear_pending()
         return "Cautious evolve cancelled. No changes made."
 
+    config = _config_for_run(project, level, observe_mode)
+
     # Deprecate --dry-run: redirect to run_analyze
-    if dry_run:
+    if dry_run or config.dry_run:
         import warnings
 
         warnings.warn(
-            "--dry-run is deprecated. Use `evonest analyze` instead.",
+            "dry_run is deprecated. Use `evonest analyze` instead.",
             DeprecationWarning,
             stacklevel=2,
         )
-        _state_dep = ProjectState(project)
-        _state_dep.log("WARNING: --dry-run is deprecated. Redirecting to analyze mode.")
+        ProjectState(project).log("WARNING: dry_run is deprecated. Redirecting to analyze mode.")
         return await run_analyze(
             project=project,
             persona_id=persona_id,
@@ -196,53 +167,32 @@ async def run_cycles(
             group=group,
             all_personas=all_personas,
             observe_mode=observe_mode,
+            level=level,
         )
     if problem := repository_problem(ProjectState(project).project):
         return f"Error: {problem}"
-    config = EvonestConfig.load(project, dry_run=dry_run)
-    if level is not None:
-        config.active_level = level
-        config._apply_level(level)
     if cycles is not None:
         if cycles < 1:
             return f"Error: cycles must be 1 or more, got {cycles}"
         config.max_cycles_per_run = cycles
-    if observe_mode is not None:
-        config.observe_mode = observe_mode
 
     state = ProjectState(project)
+    if problem := unknown_name(state, persona_id, adversarial_id, group):
+        return f"Error: {problem}"
     state.ensure_dirs()
 
-    # Dynamically compute observe max_turns based on project file count
-    # Use git ls-files to respect .gitignore (excludes .venv, node_modules, etc.)
-    file_count = _count_source_files(project)
-    config.max_turns.observe = max(
-        config.observe_turns_min_quick,
-        int(file_count * config.observe_turns_quick_ratio),
+    # One cycle for each persona, or each cycle with the requested or a random persona
+    persona_queue = (
+        [p["id"] for p in load_personas(state)]
+        if all_personas
+        else [persona_id] * config.max_cycles_per_run
     )
-    config.max_turns.observe_deep = max(
-        config.observe_turns_min_deep,
-        int(file_count * config.observe_turns_deep_ratio),
-    )
-
-    # Build persona sweep queue if --all-personas requested
-    persona_queue: list[str] | None = None
-    if all_personas:
-        from evonest.core.mutations import load_personas
-
-        _state_tmp = ProjectState(project)
-        persona_queue = [p["id"] for p in load_personas(_state_tmp)]
-        config.max_cycles_per_run = len(persona_queue)
-
-    total_cycles = config.max_cycles_per_run
+    total_cycles = len(persona_queue)
     completed = 0
     notes: list[str] = []
     agent_errors: list[str] = []  # one per cycle that ended before Execute
 
-    state.log(
-        f"Evonest starting ({total_cycles} cycles, model={config.model}, "
-        f"dry_run={config.dry_run}, files={file_count})"
-    )
+    state.log(f"Evonest starting ({total_cycles} cycles, model={config.model})")
 
     proj_name = Path(project).resolve().name
 
@@ -252,33 +202,30 @@ async def run_cycles(
         state.log(f"  Static context gathered ({len(static_context)} chars)")
 
     with EvonestLock(state.lock_path):
-        for cycle in range(1, total_cycles + 1):
+        for cycle, forced_persona_id in enumerate(persona_queue, 1):
             state.log(f"=== Cycle {cycle}/{total_cycles} ===")
             cycle_start = time.time()
 
             # --- Meta-observe check ---
-            if not no_meta and not config.dry_run:
+            if not no_meta:
                 progress = state.read_progress()
                 if should_run_meta(progress, config):
                     state.log("  [META] Running meta-observe...")
                     _run_meta_observe(state, config)
 
             # --- Scout check (external search) ---
-            if not no_scout and not config.dry_run:
+            if not no_scout:
                 progress = state.read_progress()
                 if should_run_scout(progress, config):
                     state.log("  [SCOUT] Running external scout...")
                     _run_scout(state, config)
 
             # --- Select mutation ---
-            effective_persona_id = (
-                persona_queue[cycle - 1] if persona_queue is not None else persona_id
-            )
             mutation = select_mutation(
                 state,
                 config.adversarial_probability,
                 config,
-                persona_id=effective_persona_id,
+                persona_id=forced_persona_id,
                 adversarial_id=adversarial_id,
                 group=group,
             )
@@ -289,18 +236,7 @@ async def run_cycles(
             )
 
             # --- Phase 1: Observe ---
-            progress = state.read_progress()
-            total_so_far = progress.get("total_cycles", 0)
-            if config.observe_mode == "deep":
-                deep_observe = True
-            elif config.observe_mode == "quick":
-                deep_observe = False
-            else:  # "auto"
-                deep_observe = (
-                    config.deep_cycle_interval > 0
-                    and total_so_far > 0
-                    and total_so_far % config.deep_cycle_interval == 0
-                )
+            deep_observe = _is_deep(state, config)
             observe_turns = (
                 config.max_turns.observe_deep if deep_observe else config.max_turns.observe
             )
@@ -387,16 +323,7 @@ async def run_cycles(
                     f"To cancel:  call evonest_evolve(project=..., resume=False)"
                 )
 
-            # --- Phase 3: Execute (skip if dry-run) ---
-            if config.dry_run:
-                state.log("  [3/4] Execute: SKIPPED (dry run)")
-                state.log("  [4/4] Verify: SKIPPED (dry run)")
-                update_progress(state, True, mutation["persona_id"], mutation["adversarial_id"], [])
-                completed += 1
-                _recalculate(state, mutation)
-                _record_cycle(state, cycle, cycle_start, True, mutation, [], "dry-run")
-                continue
-
+            # --- Phase 3: Execute, Phase 4: Verify ---
             state.log("  [3/4] Execute...")
 
             delivery = apply_plan(
@@ -420,6 +347,31 @@ async def run_cycles(
     summary += "".join(f"\nNote: {note}" for note in notes)
     state.log(summary)
     return summary
+
+
+def _config_for_run(
+    project: str, level: str | None = None, observe_mode: str | None = None
+) -> EvonestConfig:
+    """The project's config with what this run asked for, and Observe's turns for its size."""
+    config = EvonestConfig.load(project)
+    config.apply_run_options(level, observe_mode)
+    files = _count_source_files(project)
+    config.max_turns.observe = max(
+        config.observe_turns_min_quick, int(files * config.observe_turns_quick_ratio)
+    )
+    config.max_turns.observe_deep = max(
+        config.observe_turns_min_deep, int(files * config.observe_turns_deep_ratio)
+    )
+    return config
+
+
+def _is_deep(state: ProjectState, config: EvonestConfig) -> bool:
+    """Whether the next Observe is a deep one. In "auto", every deep_cycle_interval-th cycle is."""
+    if config.observe_mode != "auto":
+        return config.observe_mode == "deep"
+    total = int(state.read_progress().get("total_cycles", 0))
+    interval = config.deep_cycle_interval
+    return interval > 0 and total > 0 and total % interval == 0
 
 
 def _finish_cycle(
@@ -466,11 +418,12 @@ def _run_meta_observe(state: ProjectState, config: EvonestConfig) -> None:
     state.write_text(state.meta_observe_path, result.output)
 
     if result.success:
-        progress = state.read_progress()
-        current_cycle = progress.get("total_cycles", 0)
-        apply_meta_results(state, result.output, config, current_cycle)
-        progress["last_meta_cycle"] = current_cycle
-        state.write_progress(progress)
+        with state.transaction():
+            progress = state.read_progress()
+            current_cycle = progress.get("total_cycles", 0)
+            apply_meta_results(state, result.output, config, current_cycle)
+            progress["last_meta_cycle"] = current_cycle
+            state.write_progress(progress)
         state.log("  [META] Meta-observe complete")
     else:
         state.log("  [META] No output from meta-observe")
@@ -478,23 +431,12 @@ def _run_meta_observe(state: ProjectState, config: EvonestConfig) -> None:
 
 def _run_scout(state: ProjectState, config: EvonestConfig) -> None:
     """Run the scout sub-phase (external search-based mutation generation)."""
-    prompt = build_scout_prompt(state)
-    result = claude_runner.run(
-        prompt,
-        model=config.model,
-        max_turns=config.max_turns.scout,
-        allowed_tools=claude_runner.SCOUT_TOOLS,
-        cwd=str(state.project),
-    )
-
-    state.write_text(state.root / "scout.txt", result.output)
-
-    if result.success:
-        progress = state.read_progress()
-        current_cycle = progress.get("total_cycles", 0)
-        summary = apply_scout_results(state, result.output, config, current_cycle)
-        progress["last_scout_cycle"] = current_cycle
-        state.write_progress(progress)
+    _, summary = run_scout(state, config)
+    if summary is not None:
+        with state.transaction():
+            progress = state.read_progress()
+            progress["last_scout_cycle"] = progress.get("total_cycles", 0)
+            state.write_progress(progress)
         state.log(
             f"  [SCOUT] Scout complete: {summary['findings_injected']} injected, "
             f"{summary['findings_skipped_score']} below threshold"
@@ -505,8 +447,6 @@ def _run_scout(state: ProjectState, config: EvonestConfig) -> None:
 
 def _recalculate(state: ProjectState, mutation: dict[str, Any]) -> None:
     """Recalculate weights for the personas/adversarials used."""
-    from evonest.core.mutations import load_adversarials, load_personas
-
     personas = load_personas(state)
     adversarials = load_adversarials(state)
     recalculate_weights(

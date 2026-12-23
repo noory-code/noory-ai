@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio  # noqa: F401 — needed for pytest-asyncio event loop
 import os
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from evonest.core.claude_runner import ClaudeResult
+from evonest.core.config import EvonestConfig
 from evonest.core.orchestrator import run_analyze, run_cycles
 from evonest.core.state import ProjectState
 
@@ -308,3 +310,53 @@ async def test_all_personas_runs_each_once(tmp_project: Path) -> None:
 @pytest.mark.asyncio
 async def test_a_cycle_count_below_one_is_refused(git_project: Path) -> None:
     assert "cycles must be 1 or more" in await run_cycles(str(git_project), cycles=0)
+
+
+UNKNOWN = [
+    ({"group": "nope"}, "unknown group 'nope'. Valid: biz, quality, tech"),
+    ({"persona_id": "auditor"}, "unknown persona 'auditor'. Valid: security-auditor,"),
+    ({"adversarial_id": "nope"}, "unknown adversarial 'nope'. Valid: break-interfaces,"),
+]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("engine", [run_analyze, run_cycles])
+@pytest.mark.parametrize(("option", "message"), UNKNOWN)
+async def test_an_unknown_name_is_refused_before_an_agent_starts(
+    git_project: Path, engine: Callable[..., Awaitable[str]], option: dict[str, str], message: str
+) -> None:
+    with patch("evonest.core.claude_runner.run") as agent:
+        result = await engine(str(git_project), **option)
+    agent.assert_not_called()
+    assert result.startswith(f"Error: {message}")
+
+
+@pytest.mark.asyncio
+async def test_generated_and_disabled_personas_can_be_forced(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    state.write_dynamic_personas([{"id": "sql-expert", "name": "SQL", "group": "db"}])
+    config = EvonestConfig.load(tmp_project)
+    config.set("personas", {"architect": False})
+    config.save()
+    options = [
+        {"persona_id": "sql-expert"},
+        {"group": "db"},
+        {"persona_id": "architect", "adversarial_id": "none"},
+    ]
+    for option in options:
+        with patch("evonest.core.claude_runner.run", return_value=_mock_observe_output()):
+            assert "Analyze complete" in await run_analyze(str(tmp_project), **option)
+
+
+@pytest.mark.asyncio
+async def test_dry_run_in_the_config_is_obeyed(git_project: Path) -> None:
+    config = EvonestConfig.load(git_project)
+    config.set("dry_run", True)
+    config.save()
+    with (
+        patch("evonest.core.claude_runner.run", return_value=_mock_observe_output()) as agent,
+        pytest.warns(DeprecationWarning),
+    ):
+        result = await run_cycles(str(git_project))
+    assert "Analyze complete" in result
+    assert agent.call_count == 1

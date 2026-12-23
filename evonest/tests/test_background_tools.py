@@ -20,6 +20,17 @@ from evonest.tools.analyze import evonest_analyze
 from evonest.tools.evolve import evonest_evolve
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tool", ["analyze", "evolve"])
+@pytest.mark.parametrize("option", ["group", "persona_id", "adversarial_id"])
+async def test_an_unknown_name_starts_nothing(git_project: Path, tool: str, option: str) -> None:
+    call = {"analyze": evonest_analyze, "evolve": evonest_evolve}[tool]
+    with patch(f"evonest.tools.{tool}.start") as start:
+        with pytest.raises(ValueError, match="unknown .* 'nope'. Valid: "):
+            await call(str(git_project), **{option: "nope"})
+    start.assert_not_called()
+
+
 # --- evonest_evolve resume ---
 
 

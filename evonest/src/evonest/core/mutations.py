@@ -41,6 +41,28 @@ def list_all_adversarials(state: ProjectState) -> list[dict[str, Any]]:
     return _load_builtin("adversarial.json") + _usable(state.read_dynamic_adversarials())
 
 
+def unknown_name(
+    state: ProjectState,
+    persona_id: str | None = None,
+    adversarial_id: str | None = None,
+    group: str | None = None,
+) -> str | None:
+    """Say which of these a run was given does not exist, with the valid ones, or None.
+
+    Checked before a run starts: the selection below would quietly run something else.
+    """
+    personas = list_all_personas(state)
+    groups = {p["group"] for p in personas if isinstance(p.get("group"), str)}
+    for kind, name, valid in (
+        ("persona", persona_id, [p["id"] for p in personas]),
+        ("adversarial", adversarial_id, [*(a["id"] for a in list_all_adversarials(state)), "none"]),
+        ("group", group, sorted(groups)),
+    ):
+        if name and name not in valid:
+            return f"unknown {kind} '{name}'. Valid: {', '.join(valid)}"
+    return None
+
+
 def load_personas(
     state: ProjectState,
     active_groups: list[str] | None = None,
@@ -167,6 +189,7 @@ def select_mutation(
         all_personas = load_personas(state)
         selected_persona = next((p for p in all_personas if p.get("id") == persona_id), None)
         if selected_persona is None:
+            # A generated persona can expire while a run goes through all of them.
             state.log(f"  WARNING: Unknown persona '{persona_id}', selecting one at random")
     if selected_persona is None and personas:
         idx = weighted_random_select(personas, progress, "persona_stats")
