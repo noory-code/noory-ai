@@ -7,6 +7,7 @@ its own file I/O using pathlib directly (no shared I/O helpers).
 from __future__ import annotations
 
 import json
+import locale
 import logging
 import os
 import re
@@ -25,12 +26,15 @@ def _slugify(title: str, max_len: int = 60) -> str:
 
     Example: "Shell injection risk in verify.build" → "shell-injection-risk-in-verify-build"
 
+    Letters of any script are kept, so a Korean title stays readable.
+
     Path traversal prevention: removes "..", "/", and "\\" characters.
     """
-    slug = title.lower()
-    slug = re.sub(r"[^a-z0-9]+", "-", slug)
+    slug = str(title).lower()
+    slug = re.sub(r"[\W_]+", "-", slug)
     slug = slug.strip("-")
-    slug = slug[:max_len].rstrip("-")
+    # File systems limit a name to 255 bytes, and a Hangul letter takes 3
+    slug = slug[:max_len].encode("utf-8")[:120].decode("utf-8", errors="ignore").rstrip("-")
     # Remove path separators and ".." sequences
     slug = slug.replace("..", "").replace("/", "").replace("\\", "")
     return slug if slug else "untitled"
@@ -71,6 +75,26 @@ def _read_json(path: Path) -> dict[str, Any] | list[Any]:
                 pass
         logger.warning("JSON parse error (file: %s, error: %s), returning empty dict", path, e)
         return {}
+
+
+def _read_user_text(path: Path) -> str:
+    """Read a file a person may have written by hand, whatever its encoding."""
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode(locale.getpreferredencoding(False), errors="replace")
+    return text.replace("\r\n", "\n")
+
+
+def _unused_path(path: Path) -> Path:
+    """Return path, or path with a -2, -3, … suffix if it already exists."""
+    candidate = path
+    counter = 2
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}-{counter}{path.suffix}")
+        counter += 1
+    return candidate
 
 
 def _atomic_write_text(path: Path, content: str, encoding: str = "utf-8") -> None:
@@ -128,7 +152,7 @@ class IdentityRepository:
 
     def read(self) -> str:
         p = self._paths.identity_path
-        return p.read_text(encoding="utf-8") if p.exists() else ""
+        return _read_user_text(p) if p.exists() else ""
 
     def write(self, content: str) -> None:
         p = self._paths.identity_path
@@ -332,7 +356,7 @@ class ProposalRepository:
         if not src.exists():
             raise FileNotFoundError(f"Proposal not found: {src}")
         self._paths.proposals_done_dir.mkdir(parents=True, exist_ok=True)
-        dest = self._paths.proposals_done_dir / src.name
+        dest = _unused_path(self._paths.proposals_done_dir / src.name)
         src.rename(dest)
         return dest
 
@@ -371,8 +395,8 @@ class StimulusRepository:
         if not self._paths.stimuli_dir.exists():
             return results
         for f in sorted(self._paths.stimuli_dir.glob("*.md")):
-            results.append(f.read_text(encoding="utf-8"))
-            f.rename(self._paths.processed_stimuli_dir / f.name)
+            results.append(_read_user_text(f))
+            f.rename(_unused_path(self._paths.processed_stimuli_dir / f.name))
         return results
 
 
@@ -394,13 +418,15 @@ class DecisionRepository:
         return str(path)
 
     def consume(self) -> list[str]:
-        """Read all decision files, delete them, return contents."""
+        """Read all decision files, move to .processed/, return contents."""
         results: list[str] = []
         if not self._paths.decisions_dir.exists():
             return results
         for f in sorted(self._paths.decisions_dir.glob("*.md")):
-            results.append(f.read_text(encoding="utf-8"))
-            f.unlink()
+            results.append(_read_user_text(f))
+            # Kept, not deleted: the cycle that takes a decision can still fail before using it
+            self._paths.processed_decisions_dir.mkdir(parents=True, exist_ok=True)
+            f.rename(_unused_path(self._paths.processed_decisions_dir / f.name))
         return results
 
 

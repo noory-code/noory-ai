@@ -339,16 +339,17 @@ def test_decision_consume_empty(paths: EvonestPaths) -> None:
     assert repo.consume() == []
 
 
-def test_decision_consume_deletes_files(paths: EvonestPaths) -> None:
+def test_decision_consume_archives_files(paths: EvonestPaths) -> None:
     repo = DecisionRepository(paths)
     repo.add("decide A")
     repo.add("decide B")
     results = repo.consume()
     assert len(results) == 2
     assert set(results) == {"decide A", "decide B"}
-    # Files deleted
-    remaining = list(paths.decisions_dir.glob("*.md"))
-    assert remaining == []
+    # Gone from the inbox, but kept: the cycle that took them may fail before using them
+    assert list(paths.decisions_dir.glob("*.md")) == []
+    kept = [f.read_text(encoding="utf-8") for f in paths.processed_decisions_dir.glob("*.md")]
+    assert sorted(kept) == ["decide A", "decide B"]
 
 
 # ---------------------------------------------------------------------------
@@ -448,3 +449,41 @@ def test_history_never_overwrites_an_old_cycle(paths: EvonestPaths) -> None:
     assert saved == ["cycle-0004.json", "cycle-0005.json"]
     assert len(repo.list_files()) == 5
     assert "old" in (paths.history_dir / "cycle-0001.json").read_text(encoding="utf-8")
+
+
+def test_stimulus_in_another_encoding_does_not_block_consumption(
+    paths: EvonestPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stimulus saved by a Korean Windows editor used to stop every later cycle."""
+    monkeypatch.setattr("locale.getpreferredencoding", lambda *_: "cp949")
+    paths.stimuli_dir.mkdir()
+    (paths.stimuli_dir / "a.md").write_text("first", encoding="utf-8")
+    (paths.stimuli_dir / "b.md").write_bytes("한글".encode("cp949"))
+
+    assert StimulusRepository(paths).consume() == ["first", "한글"]
+
+
+def test_archived_files_with_the_same_name_are_all_kept(
+    paths: EvonestPaths, proposal_repo: ProposalRepository
+) -> None:
+    paths.stimuli_dir.mkdir()
+    paths.proposals_dir.mkdir()
+    for text in ("one", "two"):
+        (paths.stimuli_dir / "note.md").write_text(text, encoding="utf-8")
+        StimulusRepository(paths).consume()
+        (paths.proposals_dir / "fix-101010.md").write_text(text, encoding="utf-8")
+        proposal_repo.mark_done("fix-101010.md")
+
+    for directory in (paths.processed_stimuli_dir, paths.proposals_done_dir):
+        texts = sorted(f.read_text(encoding="utf-8") for f in directory.glob("*.md"))
+        assert texts == ["one", "two"]
+
+
+def test_proposal_filename_keeps_a_korean_title(
+    paths: EvonestPaths, proposal_repo: ProposalRepository
+) -> None:
+    name = Path(proposal_repo.add("x", title="파서 테스트 추가", persona_id="architect")).name
+    assert name.startswith("architect-파서-테스트-추가-")
+
+    long_name = Path(proposal_repo.add("x", title="가" * 300, persona_id="architect")).name
+    assert len(long_name.encode("utf-8")) < 200

@@ -22,6 +22,12 @@ All notable changes to Evonest are documented here.
   `history/cycle-NNNN.json` files.
 - Two processes writing the same data file (the MCP server and a background run) no longer fail with
   `FileNotFoundError`: each write uses its own temporary file.
+- A stimulus, decision, or `identity.md` that is not UTF-8 (a Korean Windows editor saves cp949) no
+  longer stops every cycle with `UnicodeDecodeError`; it is read in the system encoding.
+- A decision taken by a cycle that then fails is no longer lost: consumed decisions move to
+  `decisions/.processed/`, as stimuli already did, instead of being deleted.
+- A processed stimulus or finished proposal no longer overwrites an earlier one of the same name.
+- Proposals with a Korean title are no longer all named `<persona>-untitled-<time>.md`.
 
 ## [1.2.1] — 2026-11-20
 
