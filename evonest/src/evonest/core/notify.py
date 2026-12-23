@@ -29,12 +29,14 @@ def notify(title: str, message: str) -> None:
                     message,
                 ],
                 timeout=3,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
             )
         elif system == "Linux":
             subprocess.run(
-                ["notify-send", title, message],
+                ["notify-send", "--", title, message],
                 timeout=3,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
             )
         elif system == "Windows":
@@ -62,6 +64,7 @@ def notify(title: str, message: str) -> None:
                     "EVONEST_NOTIFY_MESSAGE": message,
                 },
                 timeout=5,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
             )
     except Exception:

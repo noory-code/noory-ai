@@ -26,7 +26,7 @@ from evonest.core.backlog import build_context as build_backlog_context
 from evonest.core.backlog import save_observations
 from evonest.core.config import EvonestConfig
 from evonest.core.history import build_history_summary
-from evonest.core.model_output import as_list, as_text, extract_json_object
+from evonest.core.model_output import as_list, as_text, clean_text, extract_json_object
 from evonest.core.progress import build_convergence_context
 from evonest.core.state import ProjectState
 
@@ -51,6 +51,7 @@ def _gather_static_context(project: str, config: EvonestConfig) -> str:
     try:
         result = subprocess.run(
             ["git", "log", "--stat", "-5", "--oneline", "--", project],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -67,6 +68,7 @@ def _gather_static_context(project: str, config: EvonestConfig) -> str:
     try:
         result = subprocess.run(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "."],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -100,6 +102,7 @@ def _gather_static_context(project: str, config: EvonestConfig) -> str:
         try:
             result = subprocess.run(
                 collect_args,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -640,6 +643,14 @@ def run_verify(
     )
 
 
+# What GitHub, GitLab, and others read in a commit message as "run no checks"
+_SKIP_CI = re.compile(
+    r"[ \t]*(?:\[(?:skip[ -](?:ci|actions)|(?:ci|actions)[ -]skip|no ci)\]|\*{3}NO_CI\*{3})"
+    r"|^skip-checks:.*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
 def plan_commit_message(plan_text: str) -> str | None:
     """The commit message in the plan's JSON, or None when it has none."""
     match = re.search(r'"commit_message"\s*:\s*("(?:\\.|[^"\\])*")', plan_text)
@@ -649,7 +660,9 @@ def plan_commit_message(plan_text: str) -> str | None:
         message = json.loads(match.group(1), strict=False)
     except ValueError:
         return None
-    return str(message).strip() or None
+    # The text can be quoted from an issue or a web page. It must not switch off the project's CI.
+    message = _SKIP_CI.sub("", clean_text(str(message)))
+    return message.strip() or None
 
 
 def _extract_commit_message(plan_text: str, cycle_num: int) -> str:

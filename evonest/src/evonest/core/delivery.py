@@ -84,6 +84,7 @@ def apply_plan(
                 mutation=mutation,
                 decisions_section=decisions_section,
                 commit_message=commit_message,
+                warnings=result.notes,
             )
             delivery.notes[:0] = result.notes
             result = delivery
@@ -111,8 +112,15 @@ def _execute_and_deliver(
     mutation: dict[str, Any] | None,
     decisions_section: str,
     commit_message: str | None,
+    warnings: list[str],
 ) -> Delivery:
-    execute = run_execute(state, config, decisions_section)
+    try:
+        before = worktree.outlasting(state.project)
+        execute = run_execute(state, config, decisions_section)
+        if warning := worktree.outlasting_changes(state.project, before):
+            warnings.append(warning)
+    except worktree.GitError as exc:
+        return Delivery("failed", reason=str(exc), notes=_take_back(state, checkpoint))
     state.log(f"  Execute complete ({len(execute.output)} bytes)")
     if not execute.success:
         # Cut short or never started: what it left may pass the tests and still be half of a plan.

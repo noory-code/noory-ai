@@ -8,7 +8,7 @@ from importlib import resources
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from evonest.core.model_output import extract_json_object
+from evonest.core.model_output import clean_text, extract_json_object
 
 logger = logging.getLogger("evonest")
 
@@ -82,7 +82,7 @@ def _parse_llm_output(raw: str) -> list[DocChange]:
                     path=item["path"],
                     action="create" if item.get("action") == "create" else "update",
                     current_content=item.get("current_content", ""),
-                    new_content=item["new_content"],
+                    new_content=clean_text(item["new_content"]),
                     reason=str(item.get("reason") or ""),
                 )
             )

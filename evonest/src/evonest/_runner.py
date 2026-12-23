@@ -136,27 +136,35 @@ def main() -> None:
     try:
         # Before the log is opened: opening it empties the log of a run that is still going.
         with process_lock(state.lock_path):
-            _run_logged(args, project, runner_log(state))
+            ok, message = _run_logged(args, project, runner_log(state))
     except LockHeldError as exc:
         print(f"evonest {args.command} failed: {exc}", file=sys.stderr)
         sys.exit(1)
 
+    from evonest.core.notify import notify
 
-def _run_logged(args: argparse.Namespace, project: Path, log_path: Path) -> None:
-    """Run the command, report it in the log, and exit with 1 when it raised."""
+    # Without the lock: a notification can take seconds, and the next run may start meanwhile.
+    mark = "✅" if ok and not message.startswith(FAILURE_PREFIXES) else "❌"
+    notify(f"Evonest [{project.name}] — {args.command} {mark}", message[:100])
+    if not ok:
+        sys.exit(1)
+
+
+def _run_logged(args: argparse.Namespace, project: Path, log_path: Path) -> tuple[bool, str]:
+    """Run the command and report it in the log.
+
+    Returns whether it ended without an exception, and its result or the exception's text.
+    """
     _setup_logging(log_path)
 
     logger = logging.getLogger("evonest")
     proj_name = project.name
     logger.info("evonest %s started for %s", args.command, proj_name)
 
-    from evonest.core.notify import notify
-
     try:
         result = asyncio.run(_run(args))
         logger.info("evonest %s completed:\n%s", args.command, result)
-        mark = "❌" if result.startswith(FAILURE_PREFIXES) else "✅"
-        notify(f"Evonest [{proj_name}] — {args.command} {mark}", result[:100])
+        return True, result
     except (KeyboardInterrupt, SystemExit):
         logger.error("evonest %s failed: %s", args.command, STOPPED)
         raise
@@ -188,8 +196,7 @@ def _run_logged(args: argparse.Namespace, project: Path, log_path: Path) -> None
         error_msg = f"{exc}\n\nexecution context:\n  {context_str}"
 
         logger.error("evonest %s failed: %s", args.command, error_msg, exc_info=True)
-        notify(f"Evonest [{proj_name}] — {args.command} ❌", str(exc)[:100])
-        sys.exit(1)
+        return False, str(exc)
 
 
 if __name__ == "__main__":

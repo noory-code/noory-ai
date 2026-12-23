@@ -34,6 +34,8 @@ logger = logging.getLogger("evonest")
 _DATA_DIR = ".noory/evonest"
 # Evonest's own files change during every run. Stashing them would take the plan away from Execute.
 _PROJECT = ("--", ".", f":(exclude){_DATA_DIR}", ":(exclude).evonest")
+# Not committed with the data: logs hold the output of commands, which can print a password.
+_LOCAL_DATA = ("logs", "lock", ".update-lock")
 _DIFF = ("diff", "--relative", "--no-renames", "--ignore-submodules=dirty")
 _PATHS_FROM_STDIN = ("--pathspec-from-file=-", "--pathspec-file-nul")
 # A commit runs the project's hooks, and a stash of a large tree is slow on a network disk.
@@ -111,7 +113,7 @@ def _git(
 def _git_on(project: Path, files: Iterable[str], *args: str) -> None:
     """Run a git command on exactly these files, however they are named and however many."""
     if names := "".join(f"{f}\0" for f in files):
-        _git(project, "--literal-pathspecs", *args, *_PATHS_FROM_STDIN, input_text=names)
+        _git(project, "--literal-pathspecs", *args, *_PATHS_FROM_STDIN, "--", input_text=names)
 
 
 def _split(output: str) -> list[str]:
@@ -325,6 +327,34 @@ def leftovers(project: Path) -> str | None:
     )
 
 
+def outlasting(project: Path) -> dict[str, object]:
+    """What can run commands later and is not part of a commit or a revert, by name."""
+    found: dict[str, object] = {}
+    hooks = project / _git(project, "rev-parse", "--git-path", "hooks").rstrip("\n")
+    files = [project / _DATA_DIR / "config.json", *(hooks.iterdir() if hooks.is_dir() else ())]
+    for path in files:
+        with contextlib.suppress(OSError):
+            found[str(path)] = path.read_bytes()
+    settings = _split(_git(project, "config", "--local", "--list", "-z"))
+    # Tracking a branch is part of ordinary work.
+    found["the Git settings (git config --local --list)"] = sorted(
+        entry for entry in settings if not entry.startswith("branch.")
+    )
+    return found
+
+
+def outlasting_changes(project: Path, before: dict[str, object]) -> str | None:
+    """Name what `outlasting` found changed since then."""
+    after = outlasting(project)
+    names = sorted(n for n in {*before, *after} if before.get(n) != after.get(n))
+    if not names:
+        return None
+    return (
+        f"changed while the agent worked: {', '.join(names)}. They can run commands later and stay "
+        "as they are, also when the change was reverted. Look at them if it was not you"
+    )
+
+
 def disturbance(project: Path, checkpoint: Checkpoint) -> str | None:
     """Say what happened to the repository since the checkpoint that makes it unsafe to commit.
 
@@ -387,7 +417,7 @@ def _restore_changes(project: Path, checkpoint: Checkpoint) -> list[str]:
     files = _split(_git(project, *names, f"{stash}^1", stash))
     files += _split(_git(project, *names, f"{stash}^1", f"{stash}^2"))
     # A failed `stash apply` leaves conflict markers, but never touches a file that has changes.
-    dirty = set(_split(_git(project, *names, "HEAD")))
+    dirty = set(_split(_git(project, *names, "HEAD", "--")))
     committed = set(_in_commit(project, files))
     clean = {f for f in files if f not in dirty and (f in committed or not _exists(project / f))}
     for options in (("--index",), ()):  # --index also restores what was staged
@@ -461,10 +491,9 @@ def commit(project: Path, message: str, files: list[str], *, with_data: bool = T
     """
     paths = list(files)
     if with_data and _git(project, "ls-tree", "HEAD", "--", f"{_DATA_DIR}/"):
-        _git(project, "add", "--all", "--", _DATA_DIR)
-        paths += _split(
-            _git(project, *_DIFF, "--cached", "--name-only", "-z", "HEAD", "--", _DATA_DIR)
-        )
+        data = ("--", _DATA_DIR, *(f":(exclude){_DATA_DIR}/{name}" for name in _LOCAL_DATA))
+        _git(project, "add", "--all", *data)
+        paths += _split(_git(project, *_DIFF, "--cached", "--name-only", "-z", "HEAD", *data))
     full = f"{message}\n\nCo-Authored-By: Evonest <noreply@evonest.dev>"
     with _index_of_head(project) as index:
         _add_from_disk(project, paths, index)

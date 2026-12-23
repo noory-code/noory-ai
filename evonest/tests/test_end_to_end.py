@@ -266,6 +266,17 @@ class Host:
         assert not failed, text
         return text
 
+    def abandon(self) -> None:
+        """End as a host does that does not wait: a server can stay for the call it is in."""
+        assert self.process.stdin
+        self.process.stdin.close()
+        try:
+            self.process.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait()
+        self._errors.close()
+
     def close(self) -> int:
         assert self.process.stdin
         self.process.stdin.close()
@@ -457,7 +468,7 @@ def test_closing_the_host_does_not_cut_an_improve_in_half(machine: Machine, host
     other.initialize()
     other.start("evonest_improve", project=project)
     wait_for(lambda: "execute" in machine.agent_calls(project), other.errors)
-    assert other.close() == 0
+    other.abandon()
     machine.open_gate(project)
     assert "Improve complete" in finished_log(project, "improve")
     wait_for(lambda: "Running: no" in host.call("evonest_status", project=project), host.errors)

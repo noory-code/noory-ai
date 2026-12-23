@@ -10,8 +10,9 @@ from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
 
-from evonest.core.config import _default_levels
-from evonest.core.data_root import GITIGNORE_ENTRY, evonest_data_root
+from evonest.core.config import EvonestConfig, _default_levels
+from evonest.core.data_root import GITIGNORE_ENTRY, evonest_data_root, refuse_foreign_links
+from evonest.core.repositories import _atomic_write_text
 
 logger = logging.getLogger("evonest")
 
@@ -90,6 +91,7 @@ def init_project(path: str | Path, level: str = "standard") -> str:
         raise ValueError(f"level must be one of {sorted(_default_levels())}, got '{level}'")
 
     evonest_dir = evonest_data_root(project, create=True)
+    refuse_foreign_links(project, evonest_dir)
     created_files: list[str] = []
     blank_identity = False
 
@@ -152,21 +154,21 @@ def init_project(path: str | Path, level: str = "standard") -> str:
                     content = json.dumps(prog_data, indent=2, ensure_ascii=False) + "\n"
                 except json.JSONDecodeError:
                     pass
-            target.write_text(content, encoding="utf-8")
+            _atomic_write_text(target, content)
             created_files.append(target_name)
 
     # Create empty dynamic mutation files
     for name in ("dynamic-personas.json", "dynamic-adversarials.json"):
         target = evonest_dir / name
         if not target.exists():
-            target.write_text(json.dumps([], indent=2) + "\n", encoding="utf-8")
+            _atomic_write_text(target, json.dumps([], indent=2) + "\n")
             created_files.append(name)
 
     # Create empty advisor + environment + scout cache files
     for name in ("advice.json", "environment.json", "scout.json"):
         target = evonest_dir / name
         if not target.exists():
-            target.write_text(json.dumps({}, indent=2) + "\n", encoding="utf-8")
+            _atomic_write_text(target, json.dumps({}, indent=2) + "\n")
             created_files.append(name)
 
     # Update .gitignore
@@ -194,6 +196,16 @@ def init_project(path: str | Path, level: str = "standard") -> str:
             f"Kept the existing config.json, level '{level}' not applied. To change it: "
             f"evonest config {project} --set active_level {level}"
         )
+    if "config.json" not in created_files:
+        # It can have come with a cloned repository, and evolve runs it without asking.
+        try:
+            verify = EvonestConfig.load(project).verify
+        except ValueError as e:
+            lines.append(f"The existing config.json cannot be used: {e}")
+        else:
+            for name, command in (("build", verify.build), ("test", verify.test)):
+                if command:
+                    lines.append(f"The existing config.json makes Evonest run: {command} ({name})")
     lines.extend(
         [
             "",

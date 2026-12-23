@@ -55,6 +55,11 @@ def check_startable(
     if problem := unknown_name(state, persona_id, adversarial_id, group):
         raise ValueError(problem)
     pid = running_pid(state.lock_path)
+    # Whoever saw "completed" in the log can be here before that run has let go of the lock.
+    deadline = time.monotonic() + 0.5
+    while pid is not None and time.monotonic() < deadline:
+        time.sleep(0.02)
+        pid = running_pid(state.lock_path)
     if pid is not None:
         # A second runner would first empty the log of the one that is running, then fail.
         raise RuntimeError(f"Another evonest run is active on this project (PID {pid}).")
