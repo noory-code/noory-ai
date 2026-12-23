@@ -95,6 +95,8 @@
 - `/rag:rag-reindex` asks before a deletion in more cases: when at least half of the index would go, or
   when an import left a backup folder. After an import, it could delete most of the imported index
   without a question.
+- Fix a relative path for `/rag:rag-export` and `/rag:rag-import`. On Claude Code, `backup.tar.gz` was
+  written to and looked for in the plugin's own folder. It now means a file in your project.
 
 All notable changes to this plugin are documented here.
 

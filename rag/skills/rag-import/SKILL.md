@@ -14,7 +14,7 @@ metadata:
 
 ## Steps
 
-1. **Input path**: extract the tarball path from the user's utterance. If absent, the host question tool. Confirm it exists.
+1. **Input path**: extract the tarball path from the user's utterance. If absent, the host question tool. A relative path is taken from the project root. Confirm it exists.
 
 2. **Pre-backup notice**: if the current `.noory/rag/` is not empty, confirm "The existing index and settings.json will be backed up to `.noory/rag.bak-<ts>/` then replaced. raw/, probes and feedback stay as they are. Proceed?".
 

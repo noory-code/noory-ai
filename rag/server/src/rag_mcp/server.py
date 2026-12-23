@@ -561,7 +561,8 @@ def tool_export(out_path: str) -> dict[str, Any]:
     # after close would silently reopen the connections close just flushed.
     stats = tool_stats()
     container.close()  # flush DB handles
-    out = Path(out_path).expanduser().resolve()
+    # Joined with the project: on Claude Code the server runs in the plugin's folder.
+    out = (container.paths.project_root / Path(out_path).expanduser()).resolve()
     header = snap.export_snapshot(
         container.paths.state_dir,
         out,
@@ -588,7 +589,7 @@ def tool_import(in_path: str, mode: str = "replace") -> dict[str, Any]:
     assert paths is not None
     if mode not in {"replace", "merge"}:
         return _err(f"unsupported import mode: {mode}")
-    src = Path(in_path).expanduser().resolve()
+    src = (paths.project_root / Path(in_path).expanduser()).resolve()
     try:
         # Read snapshot header first to check compat against current settings (if any).
         if paths.settings_file.exists():

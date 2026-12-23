@@ -418,6 +418,25 @@ def test_set_settings_still_repairs_a_settings_file_it_cannot_read(project: Path
     assert srv.tool_set_settings(_settings_payload()) == {"ok": True}
 
 
+# ---------------------------------------- relative snapshot paths
+
+
+def test_relative_snapshot_paths_are_taken_from_the_project(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Claude Code starts the server in the plugin's own folder."""
+    _configure(project)
+    elsewhere = tmp_path_factory.mktemp("plugin")
+    monkeypatch.chdir(elsewhere)
+
+    r = srv.tool_export("backup.tar.gz")
+    assert r["ok"], r
+    assert (project / "backup.tar.gz").is_file()
+    assert list(elsewhere.iterdir()) == []
+
+    assert srv.tool_import("backup.tar.gz")["ok"]
+
+
 # --------------------------------------------- paths given to rag_upsert_chunks
 
 
