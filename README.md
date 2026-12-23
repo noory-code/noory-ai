@@ -28,7 +28,7 @@ Runs 20 specialist personas against your codebase (security auditor, chaos engin
 
 Curated reference skills for Flutter development. Each skill gives Claude Code or Codex immediate access to usage patterns, best practices, and code examples for the most common Flutter packages.
 
-- 32 skills across state management, routing, Firebase, UI, testing, and more
+- 32 package guide skills across state management, routing, Firebase, UI, testing, and more
 - No Python dependencies — pure skill pack
 - Covers riverpod, go-router, freezed, hive, admob, and 27 more
 
