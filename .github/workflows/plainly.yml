@@ -6,10 +6,12 @@ on:
     branches: [main]
     paths:
       - "plainly/**"
+      - ".claude-plugin/**"
       - ".github/workflows/plainly.yml"
   pull_request:
     paths:
       - "plainly/**"
+      - ".claude-plugin/**"
       - ".github/workflows/plainly.yml"
 
 jobs:
