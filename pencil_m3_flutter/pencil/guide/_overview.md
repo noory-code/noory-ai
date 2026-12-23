@@ -1,23 +1,23 @@
 # Overview — flutter_design Guide
 
-## 이 폴더의 파일 구성
+## Files in this folder
 
-### 토큰 / 시스템 가이드 (`_` 접두사)
+### Token and system guides (`_` prefix)
 
-| 파일 | 내용 |
+| File | Contents |
 |------|------|
-| `_colors.md` | Color System — 3-레이어 아키텍처, ColorScheme 사용법 |
-| `_typography.md` | Typography — M3 Type Scale 15개 스타일 |
-| `_spacing.md` | Spacing — 8dp 그리드 토큰 |
+| `_colors.md` | Color System — 3-layer architecture, how to use ColorScheme |
+| `_typography.md` | Typography — the 15 styles of the M3 Type Scale |
+| `_spacing.md` | Spacing — 8dp grid tokens |
 | `_radius.md` | Border Radius — M3 Shape Scale |
-| `_elevation.md` | Elevation — 5단계 + Tonal Overlay |
-| `_icon-size.md` | Icon Size — 5단계 크기 토큰 |
+| `_elevation.md` | Elevation — 5 levels + Tonal Overlay |
+| `_icon-size.md` | Icon Size — 5 size tokens |
 | `_opacity.md` | Opacity — State Layer Opacity |
-| `_thickness.md` | Thickness — Border / Divider 두께 토큰 |
+| `_thickness.md` | Thickness — Border / Divider thickness token |
 
-### 컴포넌트 가이드 (31개)
+### Component guides (31)
 
-| 파일 | 컴포넌트 |
+| File | Component |
 |------|---------|
 | `badge.md` | Badge |
 | `bottom-app-bar.md` | Bottom App Bar |
@@ -53,40 +53,40 @@
 
 ---
 
-## Pencil 가이드 사용법
+## How to use the Pencil guides
 
-### Step 1 — 라이브러리 로드
+### Step 1 — Load the library
 
-Pencil 앱에서 `material-design-guide.lib.pen` 을 라이브러리로 추가.
-이 라이브러리에는 M3 Color Scheme 토큰 (`$primary`, `$surface` 등)과 Typography 토큰이 정의되어 있다.
+In the Pencil app, add `material-design-guide.lib.pen` as a library.
+It defines the M3 Color Scheme tokens (`$primary`, `$surface`, etc.) and the Typography tokens.
 
-### Step 2 — 프롬프트 복사
+### Step 2 — Copy the prompt
 
-가이드 파일에서 **"Pencil 프롬프트"** 섹션의 내용을 복사한다.
+Copy the contents of the **"Pencil Prompt"** section of a guide file.
 
-### Step 3 — Pencil AI 실행
+### Step 3 — Run Pencil AI
 
-Pencil AI 패널에 복사한 프롬프트를 붙여넣기 → 가이드 프레임 자동 생성.
+Paste the prompt into the Pencil AI panel → the guide frame is generated.
 
 ---
 
-## Flutter 코드 연동
+## Using the guides in Flutter code
 
-각 가이드 파일의 **"Flutter Usage"** 섹션 참조.
+See the **"Flutter Usage"** section of each guide file.
 
-`<app>`은 앱의 pub 패키지 이름, `<appname>_ui.dart`는 `pmf-init`이 생성한 barrel 파일이다.
-아래 경로는 기본 저장 위치 `lib/src/design/` 기준이다.
+`<app>` is your app's pub package name, and `<appname>_ui.dart` is the barrel file `pmf-init` generates.
+The path below assumes the default output location, `lib/src/design/`.
 
 ```dart
 import 'package:<app>/src/design/<appname>_ui.dart';
 
-// 색상
+// Colors
 final cs = Theme.of(context).colorScheme;
 
-// 타이포
+// Typography
 final tt = Theme.of(context).textTheme;
 
-// 토큰
+// Tokens
 AppSpacing.base      // 12dp
 AppRadius.md         // 16dp
 AppElevation.level1  // 1dp
@@ -96,88 +96,88 @@ AppOpacity.hover     // 0.08
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 Overview 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Design Guide — Overview" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
+Paste the prompt below into Pencil AI to generate the Overview frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Design Guide — Overview"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Design Guide — Overview" frame in Pencil.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
 
 ---
 
-## 섹션 1 — Header
-- 제목: "flutter_design Guide"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · 디자인 시스템 + Pencil 가이드"  (14px, On-Surface-Variant)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Design Guide — Overview"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — 사용 흐름
-- 소제목: "How to use"  (20px, 600)
-- 3개 스텝 수평 나열, gap 24px, 각 스텝 카드 (bg: Surface Container, radius 12dp, padding 20dp):
+## Section 1 — Header
+- Title: "flutter_design Guide"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · Design system + Pencil guides"  (14px, On-Surface-Variant)
+- Divider: full width, 1px, Outline Variant
 
-  ┌─ Step 1 ──────────────┐
-  │  라이브러리 로드       │
+---
+
+## Section 2 — Workflow
+- Subheading: "How to use"  (20px, 600)
+- 3 steps in a horizontal row, gap 24px, each step card (bg: Surface Container, radius 12dp, padding 20dp):
+
+  ┌─ Step 1 ───────────────┐
+  │  Load the library      │
   │  material-design-      │
   │  guide.lib.pen         │
-  │  Pencil에 추가         │
+  │  Add to Pencil         │
   └────────────────────────┘
 
-  ┌─ Step 2 ──────────────┐
-  │  프롬프트 복사         │
-  │  guide/*.md 파일의     │
-  │  "Pencil 프롬프트"     │
-  │  섹션 복사             │
-  └────────────────────────┘
+  ┌─ Step 2 ─────────────────┐
+  │  Copy the prompt         │
+  │  Copy the                │
+  │  "Pencil Prompt" section │
+  │  of a guide/*.md file    │
+  └──────────────────────────┘
 
-  ┌─ Step 3 ──────────────┐
-  │  Pencil AI 실행        │
-  │  AI 패널에 붙여넣기    │
-  │  → 프레임 자동 생성    │
+  ┌─ Step 3 ───────────────┐
+  │  Run Pencil AI         │
+  │  Paste into AI panel   │
+  │  → frame is generated  │
   └────────────────────────┘
 
 ---
 
-## 섹션 3 — 토큰 시스템 가이드
-- 소제목: "Token & System Guides"  (20px, 600)
-- 8개 항목 2열 그리드, 각 카드 (bg: Surface Container, radius 8dp, padding 16dp):
+## Section 3 — Token and system guides
+- Subheading: "Token & System Guides"  (20px, 600)
+- 8 items in a 2-column grid, each card (bg: Surface Container, radius 8dp, padding 16dp):
 
-  · Colors — Color System 3-레이어
+  · Colors — 3-layer Color System
   · Typography — M3 Type Scale
-  · Spacing — 8dp 그리드
+  · Spacing — 8dp grid
   · Border Radius — Shape Scale
-  · Elevation — 5단계
-  · Icon Size — 5단계 크기
+  · Elevation — 5 levels
+  · Icon Size — 5 sizes
   · Opacity — State Layer
-  · Thickness — Border / Divider 두께
+  · Thickness — Border / Divider thickness
 
 ---
 
-## 섹션 4 — Flutter 연동
-- 소제목: "Flutter Usage"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
+## Section 4 — Flutter integration
+- Subheading: "Flutter Usage"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
   import 'package:<app>/src/design/<appname>_ui.dart';
 
-  // MaterialApp 세팅
+  // Set up MaterialApp
   MaterialApp(
     theme:     AppTheme.light,
     darkTheme: AppTheme.dark,
   )
 
-  // 색상 / 타이포
+  // Colors / typography
   final cs = Theme.of(context).colorScheme;
   final tt = Theme.of(context).textTheme;
 
-  // 토큰
+  // Tokens
   AppSpacing.base      // 12dp
   AppRadius.md         // 16dp
   AppElevation.level1  // 1dp

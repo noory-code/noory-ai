@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 // Layer 1 — Semantic Color Palette
-// 펜슬 material-design-guide.lib.pen 의 팔레트 토큰을 그대로 옮긴 원시 값.
-// 이 값을 직접 UI에 쓰지 말 것. AppTheme / colorScheme을 사용한다.
+// Raw values copied from the palette tokens in Pencil's material-design-guide.lib.pen.
+// Do not use these values directly in UI. Use AppTheme / colorScheme.
 abstract final class SemanticColorPalette {
-  /// Seed color — HCT 알고리즘으로 팔레트 전체를 생성한 기준 색상
+  /// Seed color — the HCT algorithm generates the whole palette from it
   static const Color seed = Color(0xFFE91E63);
   // --- Primary ---
   static const Color primary0 = Color(0xFF000000);

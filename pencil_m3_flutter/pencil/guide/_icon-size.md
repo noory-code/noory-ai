@@ -1,42 +1,42 @@
 # Icon Size
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Icons | https://m3.material.io/styles/icons/overview |
 | Icon Button | https://m3.material.io/components/icon-buttons/overview |
 
-## 토큰 정의
+## Token definitions
 
-| 토큰 | 값 | 주요 용도 |
+| Token | Value | Main uses |
 |------|-----|---------|
-| $icon/sm | 18 dp | 버튼 내 Leading/Trailing 아이콘, 인라인 텍스트 옆 |
-| $icon/base | 20 dp | 작은 IconButton, Chip 아이콘 |
-| $icon/md | 24 dp | 기본 아이콘 크기 (NavigationBar, AppBar, ListTile) |
-| $icon/lg | 36 dp | 강조 아이콘, 빈 상태 화면 보조 |
-| $icon/xl | 48 dp | 빈 상태 화면 메인, 온보딩 일러스트 대체 |
+| $icon/sm | 18 dp | Leading/trailing icons in buttons, icons next to inline text |
+| $icon/base | 20 dp | Small IconButton, Chip icons |
+| $icon/md | 24 dp | Default icon size (NavigationBar, AppBar, ListTile) |
+| $icon/lg | 36 dp | Emphasized icons, secondary icons on empty states |
+| $icon/xl | 48 dp | Main icon on empty states, in place of an onboarding illustration |
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 Design Token 변수를 등록하고 "Icon Size Guide" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/styles/icons/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 변수 등록 (Variables)
+Follow the instructions below to register the Design Token variables in Pencil and create the "Icon Size Guide" frame.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
 
-먼저 material-design-guide.lib.pen 의 Variables 패널에서 "Design Tokens" 테마 > Default에 다음 변수를 number 타입으로 등록한다:
+Reference: https://m3.material.io/styles/icons/overview
 
-| 변수명 | 값 |
+---
+
+## Register variables (Variables)
+
+First, register the variables below as type number under the "Design Tokens" theme > Default in the Variables panel of material-design-guide.lib.pen:
+
+| Variable | Value |
 |--------|-----|
 | $icon/sm | 18 |
 | $icon/base | 20 |
@@ -46,92 +46,92 @@
 
 ---
 
-## 프레임 설정
-- 이름: "Icon Size Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+## Frame settings
+- Name: "Icon Size Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Icon Size"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · 아이콘 크기 토큰"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/styles/icons/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Section 1 — Header
+- Title: "Icon Size"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · Icon size tokens"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/styles/icons/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · sm (18dp) — 버튼 내 Leading/Trailing 아이콘, 인라인 텍스트 옆 아이콘
-  · base (20dp) — 작은 IconButton, Chip 내 아이콘
-  · md (24dp) — 기본값. NavigationBar, AppBar, ListTile 아이콘
-  · lg (36dp) — 강조 아이콘, 빈 상태 화면 보조 아이콘
-  · xl (48dp) — 빈 상태 화면 메인 아이콘, 온보딩 화면
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · sm (18dp) — leading/trailing icons in buttons, icons next to inline text
+  · base (20dp) — small IconButton, icons in a Chip
+  · md (24dp) — default. NavigationBar, AppBar and ListTile icons
+  · lg (36dp) — emphasized icons, secondary icons on empty states
+  · xl (48dp) — main icon on empty states, onboarding screens
 
 ---
 
-## 섹션 3 — Size Scale
-- 소제목: "Size Scale"  (20px, 600)
-- 5개 아이콘 가로 나열, 하단 정렬, gap 32px:
+## Section 3 — Size Scale
+- Subheading: "Size Scale"  (20px, 600)
+- 5 icons in a horizontal row, bottom-aligned, gap 32px:
 
-  각 아이콘:
-  - 아이콘: favorite (Material Symbol) 또는 동등한 심볼
-  - 색상: On-Surface
-  - 아이콘 크기: 토큰 값에 해당 (18/20/24/36/48dp)
-  - 아이콘 아래 토큰명 레이블: 12px, On-Surface-Variant
-  - 토큰명 아래 값: 12px, Primary
+  Each icon:
+  - Icon: favorite (Material Symbol) or an equivalent symbol
+  - Color: On-Surface
+  - Icon size: the token value (18/20/24/36/48dp)
+  - Token name label below the icon: 12px, On-Surface-Variant
+  - Value below the token name: 12px, Primary
 
-  좌→우: $icon/sm (18dp) · $icon/base (20dp) · $icon/md (24dp) · $icon/lg (36dp) · $icon/xl (48dp)
-
----
-
-## 섹션 4 — Context Examples
-- 소제목: "Context Examples"  (20px, 600)
-- 3개 예시 가로 배치, gap 24px:
-
-  ┌─ AppBar 아이콘 ────────────────┐
-  │  [← 아이콘 24dp] AppBar Title  │
-  │  $icon/md = 24dp               │
-  └────────────────────────────────┘
-
-  ┌─ 버튼 Leading 아이콘 ─────────┐
-  │  [아이콘 18dp] Label           │
-  │  $icon/sm = 18dp               │
-  └────────────────────────────────┘
-
-  ┌─ 빈 상태 화면 ─────────────────┐
-  │       [아이콘 48dp]             │
-  │  "결과가 없습니다"              │
-  │  $icon/xl = 48dp               │
-  └────────────────────────────────┘
+  Left to right: $icon/sm (18dp) · $icon/base (20dp) · $icon/md (24dp) · $icon/lg (36dp) · $icon/xl (48dp)
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 토큰 | 크기 | 터치 영역 | 주요 용도 |
+## Section 4 — Context Examples
+- Subheading: "Context Examples"  (20px, 600)
+- 3 examples side by side, gap 24px:
+
+  ┌─ AppBar icon ───────────────┐
+  │  [← icon 24dp] AppBar Title │
+  │  $icon/md = 24dp            │
+  └─────────────────────────────┘
+
+  ┌─ Leading icon in a button ──┐
+  │  [icon 18dp] Label          │
+  │  $icon/sm = 18dp            │
+  └─────────────────────────────┘
+
+  ┌─ Empty state ─────────────┐
+  │       [icon 48dp]         │
+  │  "No results"             │
+  │  $icon/xl = 48dp          │
+  └───────────────────────────┘
+
+---
+
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Token | Size | Touch area | Main uses |
   |------|------|---------|---------|
-  | $icon/sm | 18 dp | — | 버튼 Leading, 인라인 |
-  | $icon/base | 20 dp | — | 작은 IconButton, Chip |
-  | $icon/md | 24 dp | 48×48 dp | 기본 (AppBar, Nav, List) |
-  | $icon/lg | 36 dp | — | 강조 아이콘 |
-  | $icon/xl | 48 dp | — | Empty State, 온보딩 |
+  | $icon/sm | 18 dp | — | Button leading icon, inline |
+  | $icon/base | 20 dp | — | Small IconButton, Chip |
+  | $icon/md | 24 dp | 48×48 dp | Default (AppBar, Nav, List) |
+  | $icon/lg | 36 dp | — | Emphasized icons |
+  | $icon/xl | 48 dp | — | Empty State, onboarding |
 
 ---
 
-## 섹션 6 — Flutter Usage
-- 소제목: "Flutter Usage"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
-  // AppIconSize 토큰 사용 (lib/src/tokens.dart)
+## Section 6 — Flutter Usage
+- Subheading: "Flutter Usage"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
+  // AppIconSize tokens (lib/src/tokens.dart)
   import 'package:<app>/src/design/<appname>_ui.dart';
 
   // Icon sizes
   Icon(Icons.favorite, size: AppIconSize.sm)    // 18dp
   Icon(Icons.favorite, size: AppIconSize.base)  // 20dp
-  Icon(Icons.favorite, size: AppIconSize.md)    // 24dp (기본값)
+  Icon(Icons.favorite, size: AppIconSize.md)    // 24dp (default)
   Icon(Icons.favorite, size: AppIconSize.lg)    // 36dp
   Icon(Icons.favorite, size: AppIconSize.xl)    // 48dp
 

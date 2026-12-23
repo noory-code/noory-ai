@@ -1,40 +1,40 @@
 # Thickness
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Divider | https://m3.material.io/components/divider/overview |
 | Text Field | https://m3.material.io/components/text-fields/overview |
 
-## 토큰 정의
+## Token definitions
 
-| 토큰 | 값 | 용도 |
+| Token | Value | Use |
 |------|-----|------|
-| $thickness/thin | 0.5 dp | 보조 Divider, 얇은 구분선 |
-| $thickness/md | 1 dp | 기본 Divider, OutlinedButton, TextField outline |
-| $thickness/thick | 2 dp | Focused TextField, Focused OutlinedButton, 강조 border |
+| $thickness/thin | 0.5 dp | Secondary Divider, hairline separators |
+| $thickness/md | 1 dp | Default Divider, OutlinedButton, TextField outline |
+| $thickness/thick | 2 dp | Focused TextField, Focused OutlinedButton, emphasized border |
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 Design Token 변수를 등록하고 "Thickness Guide" 프레임을 만들어주세요.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/components/divider/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 변수 등록 (Variables)
+Follow the instructions below to register the Design Token variables in Pencil and create the "Thickness Guide" frame.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
 
-먼저 material-design-guide.lib.pen 의 Variables 패널에서 "Design Tokens" 테마 > Default에 다음 변수를 number 타입으로 등록한다. 이미 등록되어 있다면 그대로 사용한다:
+Reference: https://m3.material.io/components/divider/overview
 
-| 변수명 | 값 |
+---
+
+## Register variables (Variables)
+
+First, register the variables below as type number under the "Design Tokens" theme > Default in the Variables panel of material-design-guide.lib.pen. If they are already registered, use them as they are:
+
+| Variable | Value |
 |--------|-----|
 | $thickness/thin | 0.5 |
 | $thickness/md | 1 |
@@ -42,50 +42,50 @@
 
 ---
 
-## 프레임 설정
-- 이름: "Thickness Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+## Frame settings
+- Name: "Thickness Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Thickness"  (32px, bold, On-Surface)
-- 부제목: "선 두께 토큰 — Divider · Border · Outline"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/divider/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Section 1 — Header
+- Title: "Thickness"  (32px, bold, On-Surface)
+- Subtitle: "Line thickness tokens — Divider · Border · Outline"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/divider/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · thin (0.5dp) — 보조 구분선, 미세한 영역 분리
-  · md (1dp) — 기본 Divider, OutlinedButton, TextField 기본 outline
-  · thick (2dp) — Focused TextField, Focused OutlinedButton, 강조 border
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · thin (0.5dp) — secondary dividers, subtle separation of areas
+  · md (1dp) — default Divider, OutlinedButton, default TextField outline
+  · thick (2dp) — Focused TextField, Focused OutlinedButton, emphasized border
 
 ---
 
-## 섹션 3 — Thickness Scale
-- 소제목: "Thickness Scale"  (20px, 600)
-- 3개 행 수직 나열, 각 행:
+## Section 3 — Thickness Scale
+- Subheading: "Thickness Scale"  (20px, 600)
+- 3 rows stacked vertically, each row:
 
-  [토큰명 레이블 140px] [가로선 (길이 200px, 높이=값dp, bg=On-Surface)] [값 텍스트 (Primary)]
+  [token name label 140px] [horizontal line (length 200px, height=value dp, bg=On-Surface)] [value text (Primary)]
 
-  · $thickness/thin  → 0.5dp → 선 높이 0.5px (점선으로 표현)
-  · $thickness/md    → 1dp   → 선 높이 1px
-  · $thickness/thick → 2dp   → 선 높이 2px
+  · $thickness/thin  → 0.5dp → line height 0.5px (draw it dotted)
+  · $thickness/md    → 1dp   → line height 1px
+  · $thickness/thick → 2dp   → line height 2px
 
 ---
 
-## 섹션 4 — Context Examples
-- 소제목: "Context Examples"  (20px, 600)
-- 3개 예시 카드 가로 배치, gap 24px:
+## Section 4 — Context Examples
+- Subheading: "Context Examples"  (20px, 600)
+- 3 example cards side by side, gap 24px:
 
-  ┌─ Divider ──────────────────────┐
-  │  텍스트                         │
+  ┌─ Divider ───────────────────────┐
+  │  Text                           │
   │  ────────────────── (1dp)       │
-  │  텍스트                         │
+  │  Text                           │
   │  $thickness/md = 1dp            │
   └─────────────────────────────────┘
 
@@ -104,21 +104,21 @@
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 토큰 | 값 | 주요 용도 |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Token | Value | Main uses |
   |------|-----|----------|
-  | $thickness/thin | 0.5 dp | 보조 구분선 |
+  | $thickness/thin | 0.5 dp | Secondary divider |
   | $thickness/md | 1 dp | Divider, OutlinedButton, TextField |
-  | $thickness/thick | 2 dp | Focused 상태 |
+  | $thickness/thick | 2 dp | Focused state |
 
 ---
 
-## 섹션 6 — Flutter Usage
-- 소제목: "Flutter Usage"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
-  // AppThickness 토큰 사용 (lib/src/tokens.dart)
+## Section 6 — Flutter Usage
+- Subheading: "Flutter Usage"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
+  // AppThickness tokens (lib/src/tokens.dart)
   import 'package:<app>/src/design/<appname>_ui.dart';
 
   // Divider

@@ -1,87 +1,87 @@
 # Icon Buttons
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/icon-buttons/overview |
 | Guidelines | https://m3.material.io/components/icon-buttons/guidelines |
 | Specs | https://m3.material.io/components/icon-buttons/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 |
+| M3 variant | Flutter widget |
 |-----------|-------------|
 | Standard | `IconButton` |
 | Filled | `IconButton.filled()` |
 | Filled Tonal | `IconButton.filledTonal()` |
 | Outlined | `IconButton.outlined()` |
 
-## 언제 사용하나요?
+## When to use it
 
-- 레이블 없이 아이콘만으로 의미가 명확한 보조 액션에 사용할 때
-- 북마크, 좋아요, 공유처럼 토글 가능한 선택 상태를 표현할 때
-- 툴바, 앱바, 카드 내 컴팩트한 액션이 필요할 때
-- 아이콘 의미가 불명확한 경우 Tooltip을 함께 사용할 것
+- For secondary actions whose icon is clear without a label
+- To show a toggled state, such as bookmark, like or share
+- For compact actions in a toolbar, app bar or card
+- If the icon's meaning is not obvious, add a Tooltip
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | 최소 48dp 터치 타겟 확보 |
-| Tablet (medium) | 동일, 툴바 밀도를 높여도 됨 |
-| Desktop/Web (expanded) | 호버 상태 필수 지원, Tooltip 항상 표시 |
+| Mobile (compact) | Keep a touch target of at least 48dp |
+| Tablet (medium) | Same; toolbars may be denser |
+| Desktop/Web (expanded) | Hover states required, always show a Tooltip |
 
 ## Variants
 
-- **Standard** — 배경 없음, 낮은 강조
-- **Filled** — 채워진 배경, 높은 강조
-- **Filled Tonal** — 보조 색상 배경, 중간 강조
-- **Outlined** — 테두리, 중간 강조
+- **Standard** — no background, low emphasis
+- **Filled** — filled background, high emphasis
+- **Filled Tonal** — secondary color background, medium emphasis
+- **Outlined** — border, medium emphasis
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Icon Buttons Guide" 프레임을 만들어주세요.
-모든 내용은 이 "Icon Buttons Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/components/icon-buttons/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Icon Buttons Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Icon Buttons Guide" frame in Pencil.
+Draw everything inside this single "Icon Buttons Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+
+Reference: https://m3.material.io/components/icon-buttons/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Icon Buttons"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · icon-buttons"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/icon-buttons/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Icon Buttons Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · 레이블 없이 아이콘만으로 의미가 명확한 보조 액션에 사용할 때
-  · 북마크, 좋아요처럼 토글 가능한 선택 상태를 표현할 때
-  · 툴바, 앱바, 카드 내 컴팩트한 액션이 필요할 때
+## Section 1 — Header
+- Title: "Icon Buttons"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · icon-buttons"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/icon-buttons/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- Variant 4개를 가로 나란히 배치, gap 20px
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · For secondary actions whose icon is clear without a label
+  · To show a toggled state, such as bookmark or like
+  · For compact actions in a toolbar, app bar or card
+
+---
+
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place 4 variants side by side, gap 20px
 
   ┌─ Standard ─────┐
   │  48×48dp touch │
@@ -118,80 +118,80 @@
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Filled Icon Button을 크게 그리고 번호 레이블 연결:
-  1. Container — 40×40dp, corner full (원형), Primary 배경
-  2. Icon — 24dp, On-Primary 색상
-  3. State layer — hover/focus/pressed 오버레이 (48×48dp 터치 영역)
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Filled Icon Button large and connect numbered labels:
+  1. Container — 40×40dp, corner full (circular), Primary background
+  2. Icon — 24dp, On-Primary color
+  3. State layer — hover/focus/pressed overlay (48×48dp touch area)
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성              | Standard | Filled/Tonal/Outlined |
-  |------------------|----------|-----------------------|
-  | Touch target     | 48 dp    | 48 dp                 |
-  | Container size   | —        | 40 × 40 dp            |
-  | Corner radius    | —        | full (원형, CircleBorder) |
-  | Icon size        | 24 dp    | 24 dp                 |
-  | Border (outlined)| —        | 1 dp                  |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property          | Standard | Filled/Tonal/Outlined         |
+  |-------------------|----------|-------------------------------|
+  | Touch target      | 48 dp    | 48 dp                         |
+  | Container size    | —        | 40 × 40 dp                    |
+  | Corner radius     | —        | full (circular, CircleBorder) |
+  | Icon size         | 24 dp    | 24 dp                         |
+  | Border (outlined) | —        | 1 dp                          |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  최소 48dp 터치 타겟 확보    │
-  │  → IconButton              │
-  └─────────────────────────────┘
+  ┌─ Mobile / compact ─────────────┐
+  │  Touch target of at least 48dp │
+  │  → IconButton                  │
+  └────────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  동일, 툴바 밀도 높여도 됨   │
-  │  → IconButton              │
-  └─────────────────────────────┘
+  ┌─ Tablet / medium ─────────────┐
+  │  Same; toolbars may be denser │
+  │  → IconButton                 │
+  └───────────────────────────────┘
 
-  ┌─ Desktop / expanded ───────┐
-  │  호버 필수, Tooltip 항상 표시│
-  │  → IconButton + Tooltip    │
-  └─────────────────────────────┘
-
----
-
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Icon Buttons Guide" 프레임 안에 아래 컴포넌트들을 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 컴포넌트 4개를 가로 나란히 배치, gap 24px:
-
-  IconButtons/Standard — 배경 없음:
-  · 컴포넌트 이름: "IconButtons/Standard"
-  · 터치 타겟: 48×48dp (컨테이너 없음)
-  · 아이콘: 24dp, On-Surface-Variant
-
-  IconButtons/Filled — 채워진 배경:
-  · 컴포넌트 이름: "IconButtons/Filled"
-  · 컨테이너: 40×40dp, corner: full (원형)
-  · 배경: Primary, 아이콘: 24dp, On-Primary
-
-  IconButtons/FilledTonal — 보조 배경:
-  · 컴포넌트 이름: "IconButtons/FilledTonal"
-  · 컨테이너: 40×40dp, corner: full (원형)
-  · 배경: Secondary Container, 아이콘: 24dp, On-Secondary-Container
-
-  IconButtons/Outlined — 테두리:
-  · 컴포넌트 이름: "IconButtons/Outlined"
-  · 컨테이너: 40×40dp, corner: full (원형)
-  · 배경: 투명, 테두리: Outline 1dp, 아이콘: 24dp, On-Surface-Variant
-
+  ┌─ Desktop / expanded ──────────────┐
+  │  Hover required, always a Tooltip │
+  │  → IconButton + Tooltip           │
+  └───────────────────────────────────┘
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the components below inside this "Icon Buttons Guide" frame and register each one as a reusable component
+- Place 4 components side by side, gap 24px:
+
+  IconButtons/Standard — background none:
+  · Component name: "IconButtons/Standard"
+  · Touch target: 48×48dp (container none)
+  · Icon: 24dp, On-Surface-Variant
+
+  IconButtons/Filled — filled background:
+  · Component name: "IconButtons/Filled"
+  · Container: 40×40dp, corner: full (circular)
+  · Background: Primary, icon: 24dp, On-Primary
+
+  IconButtons/FilledTonal — secondary background:
+  · Component name: "IconButtons/FilledTonal"
+  · Container: 40×40dp, corner: full (circular)
+  · Background: Secondary Container, icon: 24dp, On-Secondary-Container
+
+  IconButtons/Outlined — bordered:
+  · Component name: "IconButtons/Outlined"
+  · Container: 40×40dp, corner: full (circular)
+  · Background: transparent, border: Outline 1dp, icon: 24dp, On-Surface-Variant
+
+
+---
+
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
   IconButton(icon: Icon(Icons.favorite), onPressed: () {})
   IconButton.filled(icon: Icon(Icons.favorite), onPressed: () {})
   IconButton.filledTonal(icon: Icon(Icons.favorite), onPressed: () {})
@@ -214,7 +214,7 @@ import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
-// Standard — 배경 없음
+// Standard — no background
 IconButton(
   iconSize: AppIconSize.md, // 24dp
   icon: const Icon(Icons.favorite),
@@ -222,21 +222,21 @@ IconButton(
   onPressed: () {},
 )
 
-// Filled — Primary 배경 (원형)
+// Filled — Primary background (circular)
 IconButton.filled(
   iconSize: AppIconSize.md,
   icon: const Icon(Icons.favorite),
   onPressed: () {},
 )
 
-// Filled Tonal — Secondary Container 배경 (원형)
+// Filled Tonal — Secondary Container background (circular)
 IconButton.filledTonal(
   iconSize: AppIconSize.md,
   icon: const Icon(Icons.favorite),
   onPressed: () {},
 )
 
-// Outlined — 테두리 (원형)
+// Outlined — border (circular)
 IconButton.outlined(
   iconSize: AppIconSize.md,
   icon: const Icon(Icons.favorite),

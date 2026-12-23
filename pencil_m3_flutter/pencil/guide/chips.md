@@ -1,288 +1,288 @@
 # Chips
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/chips/overview |
 | Guidelines | https://m3.material.io/components/chips/guidelines |
 | Specs | https://m3.material.io/components/chips/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 | Elevated 지원 |
+| M3 variant | Flutter widget | Elevated support |
 |-----------|-------------|--------------|
 | Assist | `ActionChip` | `ActionChip.elevated()` ✅ |
 | Filter | `FilterChip` | `FilterChip.elevated()` ✅ |
-| Input | `InputChip` | ❌ 없음 |
+| Input | `InputChip` | ❌ none |
 | Suggestion | `ChoiceChip` | `ChoiceChip.elevated()` ✅ |
 
-## 언제 사용하나요?
+## When to use it
 
-- **Filter** — 콘텐츠를 태그/카테고리로 필터링할 때
-- **Input** — 이메일 수신자, 태그 입력 등 사용자 입력값을 표현할 때
-- **Suggestion** — 검색어 자동완성, 빠른 응답 선택지를 제안할 때
-- **Assist** — 현재 컨텍스트에서 스마트 액션을 제공할 때
+- **Filter** — to filter content by tag or category
+- **Input** — to show user input such as email recipients and tags
+- **Suggestion** — to suggest search completions or quick replies
+- **Assist** — to offer a smart action in the current context
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | 가로 스크롤 Chip 행 또는 Wrap 레이아웃 |
-| Tablet (medium) | Wrap 레이아웃, 여러 행 허용 |
-| Desktop/Web (expanded) | Wrap 레이아웃, 호버 상태 지원, 고정 필터 패널 고려 |
+| Mobile (compact) | Horizontally scrolling Chip row, or a Wrap layout |
+| Tablet (medium) | Wrap layout, several rows allowed |
+| Desktop/Web (expanded) | Wrap layout, hover states, consider a fixed filter panel |
 
 ## Variants
 
 - Assist (ActionChip) / Filter (FilterChip) / Input (InputChip) / Suggestion (ChoiceChip)
-- 각 Variant에 Elevated 변형 존재 (InputChip 제외)
+- Every variant has an Elevated version (except InputChip)
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Chips Guide" 프레임을 만들어주세요.
-모든 내용은 이 "Chips Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/components/chips/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Chips Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Chips Guide" frame in Pencil.
+Draw everything inside this single "Chips Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+
+Reference: https://m3.material.io/components/chips/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Chips"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · chips"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/chips/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Chips Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · Filter — 콘텐츠를 태그/카테고리로 필터링할 때
-  · Input — 이메일 수신자, 태그처럼 사용자 입력값을 표현할 때
-  · Suggestion — 검색어 자동완성, 빠른 응답 선택지를 제안할 때
-  · Assist — 현재 컨텍스트에서 스마트 액션을 제공할 때
+## Section 1 — Header
+- Title: "Chips"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · chips"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/chips/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- Variant 4개를 가로 나란히 배치, gap 16px
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · Filter — to filter content by tag or category
+  · Input — to show user input such as email recipients and tags
+  · Suggestion — to suggest search completions or quick replies
+  · Assist — to offer a smart action in the current context
 
-  ┌─ Assist ─────────────────┐
-  │  height: 32dp             │
-  │  bg: Surface (투명)        │
-  │  border: 1dp, Outline Variant   │
-  │  corner: 8dp              │
-  │  leading icon: 18dp       │
-  │  label: "Assist" (14sp)  │
-  │  hpad: 8dp                │
-  └───────────────────────────┘
+---
 
-  ┌─ Filter ─────────────────┐
-  │  height: 32dp             │
-  │  selected bg: Secondary Container │
-  │  unselected bg: Surface (투명) │
-  │  border: 1dp, Outline Variant   │
-  │  corner: 8dp              │
-  │  showCheckmark: true (선택시) │
-  │  check icon: 18dp         │
-  │  label: "Filter" (14sp)  │
-  └───────────────────────────┘
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place 4 variants side by side, gap 16px
 
-  ┌─ Input ──────────────────┐
-  │  height: 32dp             │
-  │  bg: Surface (투명)        │
+  ┌─ Assist ──────────────────────┐
+  │  height: 32dp                 │
+  │  bg: Surface (transparent)    │
   │  border: 1dp, Outline Variant │
-  │  corner: 8dp              │
-  │  leading avatar: 24dp     │
-  │  label: "Input" (14sp)   │
-  │  trailing X: 18dp         │
-  └───────────────────────────┘
+  │  corner: 8dp                  │
+  │  leading icon: 18dp           │
+  │  label: "Assist" (14sp)       │
+  │  hpad: 8dp                    │
+  └───────────────────────────────┘
 
-  ┌─ Suggestion ─────────────┐
-  │  height: 32dp             │
-  │  unselected bg: Surface (투명) │
-  │  selected bg: Primary Container │
-  │  border: 1dp, Outline Variant   │
-  │  corner: 8dp              │
-  │  label: "Choice" (14sp)  │
-  └───────────────────────────┘
+  ┌─ Filter ──────────────────────────────┐
+  │  height: 32dp                         │
+  │  selected bg: Secondary Container     │
+  │  unselected bg: Surface (transparent) │
+  │  border: 1dp, Outline Variant         │
+  │  corner: 8dp                          │
+  │  showCheckmark: true (when selected)  │
+  │  check icon: 18dp                     │
+  │  label: "Filter" (14sp)               │
+  └───────────────────────────────────────┘
+
+  ┌─ Input ───────────────────────┐
+  │  height: 32dp                 │
+  │  bg: Surface (transparent)    │
+  │  border: 1dp, Outline Variant │
+  │  corner: 8dp                  │
+  │  leading avatar: 24dp         │
+  │  label: "Input" (14sp)        │
+  │  trailing X: 18dp             │
+  └───────────────────────────────┘
+
+  ┌─ Suggestion ──────────────────────────┐
+  │  height: 32dp                         │
+  │  unselected bg: Surface (transparent) │
+  │  selected bg: Primary Container       │
+  │  border: 1dp, Outline Variant         │
+  │  corner: 8dp                          │
+  │  label: "Choice" (14sp)               │
+  └───────────────────────────────────────┘
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Filter Chip (selected)을 크게 그리고 번호 레이블 연결:
-  1. Container — height 32dp, corner 8dp, secondaryContainer 배경
-  2. Leading icon / check — 18dp 아이콘 (onSecondaryContainer)
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Filter Chip (selected) large and connect numbered labels:
+  1. Container — height 32dp, corner 8dp, secondaryContainer background
+  2. Leading icon / check — 18dp icon (onSecondaryContainer)
   3. Label — labelLarge (onSecondaryContainer selected / onSurface unselected)
-  4. Trailing icon (선택) — X 아이콘 18dp (InputChip, onSurface)
-  5. State layer — hover/focus/pressed 오버레이
+  4. Trailing icon (optional) — X icon 18dp (InputChip, onSurface)
+  5. State layer — hover/focus/pressed overlay
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성                        | 값                      | 토큰                                |
-  |----------------------------|-------------------------|-------------------------------------|
-  | Height                     | 32 dp                   | —                                   |
-  | Corner radius              | 8 dp                    | —                                   |
-  | Horizontal pad             | 8–16 dp                 | —                                   |
-  | Icon size                  | 18 dp                   | AppIconSize.sm                      |
-  | Label TextStyle            | labelLarge              | textTheme.labelLarge                |
-  | Border color (unselected)  | outlineVariant          | colorScheme.outlineVariant          |
-  | Filter selected bg         | secondaryContainer      | colorScheme.secondaryContainer      |
-  | Filter selected text       | onSecondaryContainer    | colorScheme.onSecondaryContainer    |
-  | Suggestion selected bg     | primaryContainer        | colorScheme.primaryContainer        |
-  | Suggestion selected text   | onPrimaryContainer      | colorScheme.onPrimaryContainer      |
-  | materialTapTargetSize      | shrinkWrap              | —                                   |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property                  | Value                | Token                            |
+  |---------------------------|----------------------|----------------------------------|
+  | Height                    | 32 dp                | —                                |
+  | Corner radius             | 8 dp                 | —                                |
+  | Horizontal pad            | 8–16 dp              | —                                |
+  | Icon size                 | 18 dp                | AppIconSize.sm                   |
+  | Label TextStyle           | labelLarge           | textTheme.labelLarge             |
+  | Border color (unselected) | outlineVariant       | colorScheme.outlineVariant       |
+  | Filter selected bg        | secondaryContainer   | colorScheme.secondaryContainer   |
+  | Filter selected text      | onSecondaryContainer | colorScheme.onSecondaryContainer |
+  | Suggestion selected bg    | primaryContainer     | colorScheme.primaryContainer     |
+  | Suggestion selected text  | onPrimaryContainer   | colorScheme.onPrimaryContainer   |
+  | materialTapTargetSize     | shrinkWrap           | —                                |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  가로 스크롤 Chip 행 또는 Wrap│
-  │  → Wrap + FilterChip       │
+  ┌─ Mobile / compact ──────────┐
+  │  Scrolling Chip row or Wrap │
+  │  → Wrap + FilterChip        │
   └─────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  Wrap 레이아웃, 여러 행 허용  │
-  │  → Wrap + FilterChip       │
+  ┌─ Tablet / medium ───────────┐
+  │  Wrap layout, several rows  │
+  │  → Wrap + FilterChip        │
   └─────────────────────────────┘
 
-  ┌─ Desktop / expanded ───────┐
-  │  호버 지원, 고정 필터 패널 고려│
-  │  → Wrap + FilterChip       │
-  └─────────────────────────────┘
+  ┌─ Desktop / expanded ────────────┐
+  │  Hover, consider a filter panel │
+  │  → Wrap + FilterChip            │
+  └─────────────────────────────────┘
 
 ---
 
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Chips Guide" 프레임 안에 아래 컴포넌트들을 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 컴포넌트를 행별로 배치, 각 행 gap 16px, 행 간격 24px:
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the components below inside this "Chips Guide" frame and register each one as a reusable component
+- Lay the components out in rows, gap 16px within a row, 24px between rows:
 
-  [행 1 — Assist 계열]
+  [Row 1 — Assist]
 
-  Chips/Assist — 스마트 액션:
-  · 컴포넌트 이름: "Chips/Assist"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: 투명, 테두리: Outline 1dp
-  · leading icon: 18dp (On-Surface), 레이블 색상: On-Surface (14sp)
+  Chips/Assist — smart action:
+  · Component name: "Chips/Assist"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: transparent, border: Outline 1dp
+  · leading icon: 18dp (On-Surface), label color: On-Surface (14sp)
 
-  Chips/Assist/Elevated — Elevated 스타일:
-  · 컴포넌트 이름: "Chips/Assist/Elevated"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: Surface Container Low, 그림자: elevation 1dp
-  · leading icon: 18dp, 레이블 색상: On-Surface
+  Chips/Assist/Elevated — Elevated style:
+  · Component name: "Chips/Assist/Elevated"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: Surface Container Low, shadow: elevation 1dp
+  · leading icon: 18dp, label color: On-Surface
 
-  Chips/Assist/Disabled — 비활성:
-  · 컴포넌트 이름: "Chips/Assist/Disabled"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: On-Surface opacity 12%, 테두리: Outline opacity 12%
-  · 레이블 색상: On-Surface opacity 38%
+  Chips/Assist/Disabled — disabled:
+  · Component name: "Chips/Assist/Disabled"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: On-Surface opacity 12%, border: Outline opacity 12%
+  · Label color: On-Surface opacity 38%
 
-  [행 2 — Filter 계열]
+  [Row 2 — Filter]
 
-  Chips/Filter — 필터 (비선택):
-  · 컴포넌트 이름: "Chips/Filter"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: 투명, 테두리: Outline 1dp, 레이블 색상: On-Surface
+  Chips/Filter — filter (unselected):
+  · Component name: "Chips/Filter"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: transparent, border: Outline 1dp, label color: On-Surface
 
-  Chips/Filter/Selected — 필터 (선택):
-  · 컴포넌트 이름: "Chips/Filter/Selected"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: Secondary Container, 체크 아이콘: 18dp, On-Secondary-Container
-  · 레이블 색상: On-Secondary-Container
+  Chips/Filter/Selected — filter (selected):
+  · Component name: "Chips/Filter/Selected"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: Secondary Container, check icon: 18dp, On-Secondary-Container
+  · Label color: On-Secondary-Container
 
-  Chips/Filter/Elevated — Elevated 필터 (비선택):
-  · 컴포넌트 이름: "Chips/Filter/Elevated"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: Surface Container Low, 그림자: elevation 1dp, 레이블 색상: On-Surface
+  Chips/Filter/Elevated — Elevated filter (unselected):
+  · Component name: "Chips/Filter/Elevated"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: Surface Container Low, shadow: elevation 1dp, label color: On-Surface
 
-  Chips/Filter/Elevated/Selected — Elevated 필터 (선택):
-  · 컴포넌트 이름: "Chips/Filter/Elevated/Selected"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: Secondary Container, 그림자: elevation 1dp
-  · 체크 아이콘: 18dp, 레이블 색상: On-Secondary-Container
+  Chips/Filter/Elevated/Selected — Elevated filter (selected):
+  · Component name: "Chips/Filter/Elevated/Selected"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: Secondary Container, shadow: elevation 1dp
+  · Check icon: 18dp, label color: On-Secondary-Container
 
-  Chips/Filter/Disabled — 비활성:
-  · 컴포넌트 이름: "Chips/Filter/Disabled"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: On-Surface opacity 12%, 테두리: Outline opacity 12%
-  · 레이블 색상: On-Surface opacity 38%
+  Chips/Filter/Disabled — disabled:
+  · Component name: "Chips/Filter/Disabled"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: On-Surface opacity 12%, border: Outline opacity 12%
+  · Label color: On-Surface opacity 38%
 
-  [행 3 — Input 계열]
+  [Row 3 — Input]
 
-  Chips/Input — 입력 태그:
-  · 컴포넌트 이름: "Chips/Input"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: 투명, 테두리: Outline 1dp
-  · leading avatar: 24dp, trailing X: 18dp, 레이블 색상: On-Surface
+  Chips/Input — input tag:
+  · Component name: "Chips/Input"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: transparent, border: Outline 1dp
+  · leading avatar: 24dp, trailing X: 18dp, label color: On-Surface
 
-  Chips/Input/Disabled — 비활성:
-  · 컴포넌트 이름: "Chips/Input/Disabled"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: On-Surface opacity 12%, 테두리: Outline opacity 12%
-  · 레이블 색상: On-Surface opacity 38%
+  Chips/Input/Disabled — disabled:
+  · Component name: "Chips/Input/Disabled"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: On-Surface opacity 12%, border: Outline opacity 12%
+  · Label color: On-Surface opacity 38%
 
-  [행 4 — Suggestion 계열]
+  [Row 4 — Suggestion]
 
-  Chips/Suggestion — 제안 (비선택):
-  · 컴포넌트 이름: "Chips/Suggestion"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: 투명, 테두리: Outline 1dp, 레이블 색상: On-Surface
+  Chips/Suggestion — suggestion (unselected):
+  · Component name: "Chips/Suggestion"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: transparent, border: Outline 1dp, label color: On-Surface
 
-  Chips/Suggestion/Selected — 제안 (선택):
-  · 컴포넌트 이름: "Chips/Suggestion/Selected"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: Primary Container, 테두리 없음
-  · 레이블 색상: On-Primary-Container
+  Chips/Suggestion/Selected — suggestion (selected):
+  · Component name: "Chips/Suggestion/Selected"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: Primary Container, border none
+  · Label color: On-Primary-Container
 
-  Chips/Suggestion/Elevated — Elevated 제안:
-  · 컴포넌트 이름: "Chips/Suggestion/Elevated"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: Surface Container Low, 그림자: elevation 1dp, 레이블 색상: On-Surface
+  Chips/Suggestion/Elevated — Elevated suggestion:
+  · Component name: "Chips/Suggestion/Elevated"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: Surface Container Low, shadow: elevation 1dp, label color: On-Surface
 
-  Chips/Suggestion/Disabled — 비활성:
-  · 컴포넌트 이름: "Chips/Suggestion/Disabled"
-  · 높이: 32dp, corner: 8dp, 수평 패딩: 8dp
-  · 배경: On-Surface opacity 12%, 테두리: Outline opacity 12%
-  · 레이블 색상: On-Surface opacity 38%
+  Chips/Suggestion/Disabled — disabled:
+  · Component name: "Chips/Suggestion/Disabled"
+  · Height: 32dp, corner: 8dp, horizontal padding: 8dp
+  · Background: On-Surface opacity 12%, border: Outline opacity 12%
+  · Label color: On-Surface opacity 38%
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
   // Assist
   ActionChip(label: Text('Assist'), onPressed: () {})
   ActionChip.elevated(label: Text('Assist'), onPressed: () {})
 
-  // Filter (showCheckmark: true가 기본)
+  // Filter (showCheckmark: true is the default)
   FilterChip(label: Text('Filter'), selected: false, onSelected: (v) {})
   FilterChip(label: Text('Filter'), selected: true, showCheckmark: true, onSelected: (v) {})
   FilterChip.elevated(label: Text('Filter'), selected: isSelected, onSelected: (v) {})
 
-  // Input (elevated 없음)
+  // Input (no elevated version)
   InputChip(label: Text('Input'), onDeleted: () {})
 
   // Suggestion
@@ -300,9 +300,9 @@ import 'package:<app>/src/design/<appname>_ui.dart';
 final cs = Theme.of(context).colorScheme;
 
 // FilterChip — M3 Filter
-// selectedColor: SecondaryContainer (Filter 전용)
+// selectedColor: SecondaryContainer (Filter only)
 FilterChip(
-  label: const Text('전체'),
+  label: const Text('All'),
   selected: isSelected,
   showCheckmark: true,
   selectedColor: cs.secondaryContainer,
@@ -322,7 +322,7 @@ FilterChip(
 
 // FilterChip.elevated — M3 Filter Elevated
 FilterChip.elevated(
-  label: const Text('전체'),
+  label: const Text('All'),
   selected: isSelected,
   showCheckmark: true,
   selectedColor: cs.secondaryContainer,
@@ -331,9 +331,9 @@ FilterChip.elevated(
 )
 
 // ChoiceChip — M3 Suggestion
-// ⚠️ selectedColor: PrimaryContainer (SecondaryContainer 아님!)
+// ⚠️ selectedColor: PrimaryContainer (not SecondaryContainer!)
 ChoiceChip(
-  label: const Text('추천어'),
+  label: const Text('Suggestion'),
   selected: isSelected,
   selectedColor: cs.primaryContainer,
   labelStyle: TextStyle(
@@ -351,7 +351,7 @@ ChoiceChip(
 
 // ActionChip — M3 Assist
 ActionChip(
-  label: const Text('스마트 액션'),
+  label: const Text('Smart action'),
   avatar: Icon(Icons.auto_awesome, size: AppIconSize.sm), // 18dp
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(8.0),
@@ -363,14 +363,14 @@ ActionChip(
 
 // ActionChip.elevated — M3 Assist Elevated
 ActionChip.elevated(
-  label: const Text('스마트 액션'),
+  label: const Text('Smart action'),
   avatar: Icon(Icons.auto_awesome, size: AppIconSize.sm),
   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
   onPressed: () {},
 )
 
-// InputChip — M3 Input (삭제 가능 태그)
-// ⚠️ InputChip.elevated() 없음
+// InputChip — M3 Input (removable tag)
+// ⚠️ There is no InputChip.elevated()
 InputChip(
   label: const Text('Flutter'),
   avatar: Icon(Icons.label, size: AppIconSize.sm), // 18dp
@@ -384,7 +384,7 @@ InputChip(
   onPressed: () {},
 )
 
-// Disabled — callback을 null로 설정
+// Disabled — set the callback to null
 ActionChip(label: Text('Disabled'), onPressed: null)
 FilterChip(label: Text('Disabled'), selected: false, onSelected: null)
 InputChip(label: Text('Disabled'), onDeleted: null, onPressed: null)

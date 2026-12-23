@@ -1,94 +1,94 @@
 # Text Fields
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/text-fields/overview |
 | Guidelines | https://m3.material.io/components/text-fields/guidelines |
 | Specs | https://m3.material.io/components/text-fields/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 |
+| M3 variant | Flutter widget |
 |-----------|-------------|
 | Filled text field | `TextField` / `TextFormField` (filled InputDecoration) |
 | Outlined text field | `TextField` / `TextFormField` (outlined InputDecoration) |
 
-## 언제 사용하나요?
+## When to use it
 
-- 사용자로부터 이름, 이메일, 비밀번호 등 텍스트 입력을 받을 때
-- 폼(Form) 내에서 유효성 검사와 에러 메시지가 필요할 때
-- 힌트, 레이블, 도우미 텍스트, 문자 카운터가 필요할 때
-- 검색 입력, 댓글 작성, 채팅 입력처럼 자유 텍스트 입력
+- To take text input from the user, such as a name, email or password
+- When a form needs validation and error messages
+- When you need a hint, label, helper text or character counter
+- For free text such as a search, comment or chat message
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | 전체 너비, 키보드 올라올 때 스크롤 보장 |
-| Tablet (medium) | 고정 너비 (최대 480dp) 또는 2열 폼 |
-| Desktop/Web (expanded) | 고정 너비 폼, 탭 키 네비게이션 지원 필수 |
+| Mobile (compact) | Full width; make sure it can scroll when the keyboard opens |
+| Tablet (medium) | Fixed width (max 480dp) or a 2-column form |
+| Desktop/Web (expanded) | Fixed-width form; Tab key navigation is required |
 
 ## Variants
 
-- **Filled** — 배경이 채워진 형태 (기본 권장)
-- **Outlined** — 테두리로만 구분된 형태
+- **Filled** — filled background (recommended default)
+- **Outlined** — set apart by a border only
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Text Fields Guide" 프레임을 만들어주세요.
-
-모든 내용은 이 "Text Fields Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-참고: https://m3.material.io/components/text-fields/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Text Fields Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Text Fields Guide" frame in Pencil.
+
+Draw everything inside this single "Text Fields Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+Reference: https://m3.material.io/components/text-fields/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Text Fields"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · text-fields"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/text-fields/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Text Fields Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · 사용자로부터 이름, 이메일, 비밀번호 등 텍스트 입력을 받을 때
-  · 폼 내에서 유효성 검사와 에러 메시지가 필요할 때
-  · 힌트, 레이블, 도우미 텍스트, 문자 카운터가 필요할 때
+## Section 1 — Header
+- Title: "Text Fields"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · text-fields"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/text-fields/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- Filled / Outlined 각각 4개 States를 2행으로 배치
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · To take text input from the user, such as a name, email or password
+  · When a form needs validation and error messages
+  · When you need a hint, label, helper text or character counter
 
-  Filled 행 (너비 180dp씩):
+---
+
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place the 4 states of Filled and Outlined in 2 rows
+
+  Filled row (width 180dp each):
   ┌─ Enabled ─────┐  ┌─ Focused ─────┐  ┌─ Error ───────┐  ┌─ Disabled ────┐
   │ height: 56dp   │  │ height: 56dp   │  │ height: 56dp   │  │ height: 56dp   │
   │ bg: Surface-Var│  │ bg: Surface-Var│  │ bg: Surface-Var│  │ bg: 38% opaque │
-  │ corner top 4dp │  │ 하단: 2dp Pri  │  │ 하단: 2dp Error│  │ 하단: 1dp Off  │
+  │ corner top 4dp │  │ bottom: 2dp Pri│  │ bottom: 2dp Err│  │ bottom: 1dp Off│
   │ label: 12sp    │  │ label: Primary │  │ label: Error   │  │ label: disabled│
-  │ hpad: 16dp     │  │ hpad: 16dp     │  │ error msg 아래 │  │ hpad: 16dp     │
+  │ hpad: 16dp     │  │ hpad: 16dp     │  │ error msg below│  │ hpad: 16dp     │
   └────────────────┘  └────────────────┘  └────────────────┘  └────────────────┘
 
-  Outlined 행:
+  Outlined row:
   ┌─ Enabled ─────┐  ┌─ Focused ─────┐  ┌─ Error ───────┐  ┌─ Disabled ────┐
   │ height: 56dp   │  │ height: 56dp   │  │ height: 56dp   │  │ height: 56dp   │
   │ border: 1dp    │  │ border: 2dp Pri│  │ border: 2dp Err│  │ border: 1dp    │
@@ -98,113 +98,113 @@
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Filled Text Field (Focused, with prefix/suffix)를 크게 그리고 번호 레이블 연결:
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Filled Text Field (Focused, with prefix/suffix) large and connect numbered labels:
   1. Container — surfaceContainerHighest bg, top corner 4dp
-  2. Active indicator — 하단 2dp, primary (focused) / onSurfaceVariant (enabled)
-  3. Label — bodySmall 12sp (위로 올라간 상태) / bodyLarge 16sp (placeholder)
+  2. Active indicator — bottom 2dp, primary (focused) / onSurfaceVariant (enabled)
+  3. Label — bodySmall 12sp (floating) / bodyLarge 16sp (placeholder)
   4. Input text — bodyLarge 16sp, onSurface
-  5. Leading icon (선택) — 24dp, onSurfaceVariant
-  6. Trailing icon (선택) — 24dp, onSurfaceVariant (clear/visibility toggle 등)
-  7. Prefix text (선택) — bodyLarge, onSurface (예: "$", "+82")
-  8. Suffix text (선택) — bodyLarge, onSurface (예: "kg", ".com")
-  9. Supporting text — bodySmall 12sp, 하단 (helper / error / counter)
+  5. Leading icon (optional) — 24dp, onSurfaceVariant
+  6. Trailing icon (optional) — 24dp, onSurfaceVariant (clear, visibility toggle, etc.)
+  7. Prefix text (optional) — bodyLarge, onSurface (e.g. "$", "+82")
+  8. Suffix text (optional) — bodyLarge, onSurface (e.g. "kg", ".com")
+  9. Supporting text — bodySmall 12sp, bottom (helper / error / counter)
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성                        | Filled                | Outlined              | 토큰                                    |
-  |----------------------------|-----------------------|-----------------------|-----------------------------------------|
-  | Height                     | 56 dp                 | 56 dp                 | —                                       |
-  | Corner radius              | 4dp (top)             | 4 dp (all)            | —                                       |
-  | Border (enabled)           | 1dp bottom            | 1dp all               | —                                       |
-  | Border (focused)           | 2dp bottom, Primary   | 2dp all, Primary      | colorScheme.primary                     |
-  | Border (error)             | 2dp bottom, Error     | 2dp all, Error        | colorScheme.error                       |
-  | Horizontal pad             | 16 dp                 | 16 dp                 | —                                       |
-  | Container bg               | surfaceContainerHighest| transparent          | colorScheme.surfaceContainerHighest     |
-  | Label (floating) TextStyle | bodySmall 12sp        | bodySmall 12sp        | textTheme.bodySmall                     |
-  | Label (resting) TextStyle  | bodyLarge 16sp        | bodyLarge 16sp        | textTheme.bodyLarge                     |
-  | Input TextStyle            | bodyLarge 16sp        | bodyLarge 16sp        | textTheme.bodyLarge                     |
-  | Prefix / Suffix text color | onSurface             | onSurface             | colorScheme.onSurface                   |
-  | Icon size                  | 24 dp                 | 24 dp                 | —                                       |
-  | Supporting text TextStyle  | bodySmall 12sp        | bodySmall 12sp        | textTheme.bodySmall                     |
-  | Error color                | error                 | error                 | colorScheme.error                       |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property                   | Filled                  | Outlined         | Token                               |
+  |----------------------------|-------------------------|------------------|-------------------------------------|
+  | Height                     | 56 dp                   | 56 dp            | —                                   |
+  | Corner radius              | 4dp (top)               | 4 dp (all)       | —                                   |
+  | Border (enabled)           | 1dp bottom              | 1dp all          | —                                   |
+  | Border (focused)           | 2dp bottom, Primary     | 2dp all, Primary | colorScheme.primary                 |
+  | Border (error)             | 2dp bottom, Error       | 2dp all, Error   | colorScheme.error                   |
+  | Horizontal pad             | 16 dp                   | 16 dp            | —                                   |
+  | Container bg               | surfaceContainerHighest | transparent      | colorScheme.surfaceContainerHighest |
+  | Label (floating) TextStyle | bodySmall 12sp          | bodySmall 12sp   | textTheme.bodySmall                 |
+  | Label (resting) TextStyle  | bodyLarge 16sp          | bodyLarge 16sp   | textTheme.bodyLarge                 |
+  | Input TextStyle            | bodyLarge 16sp          | bodyLarge 16sp   | textTheme.bodyLarge                 |
+  | Prefix / Suffix text color | onSurface               | onSurface        | colorScheme.onSurface               |
+  | Icon size                  | 24 dp                   | 24 dp            | —                                   |
+  | Supporting text TextStyle  | bodySmall 12sp          | bodySmall 12sp   | textTheme.bodySmall                 |
+  | Error color                | error                   | error            | colorScheme.error                   |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  전체 너비, 키보드 스크롤 보장│
-  │  → TextField / TextFormField│
-  └─────────────────────────────┘
+  ┌─ Mobile / compact ────────────────┐
+  │  Full width, scroll with keyboard │
+  │  → TextField / TextFormField      │
+  └───────────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  고정 너비 최대 480dp, 2열  │
-  │  → TextField               │
-  └─────────────────────────────┘
+  ┌─ Tablet / medium ─────────────┐
+  │  Fixed width max 480dp, 2-col │
+  │  → TextField                  │
+  └───────────────────────────────┘
 
-  ┌─ Desktop / expanded ───────┐
-  │  고정 너비, 탭 네비게이션   │
-  │  → TextField               │
-  └─────────────────────────────┘
+  ┌─ Desktop / expanded ─────────┐
+  │  Fixed width, Tab navigation │
+  │  → TextField                 │
+  └──────────────────────────────┘
 
 ---
 
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Text Fields Guide" 프레임 안에 아래 컴포넌트들을 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 컴포넌트를 2행으로 배치, 각 행 gap 24px, 행 간격 32px:
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the components below inside this "Text Fields Guide" frame and register each one as a reusable component
+- Lay the components out in 2 rows, gap 24px within a row, 32px between rows:
 
-  [행 1 — Filled 계열]
+  [Row 1 — Filled]
 
-  TextFields/Filled/Empty — Filled 빈 상태:
-  · 컴포넌트 이름: "TextFields/Filled/Empty"
-  · 높이: 56dp, 너비: 280dp
-  · 배경: Surface Container Highest, 상단 corner: 4dp
-  · 하단선: On-Surface-Variant 1dp
-  · Label: 16sp, On-Surface-Variant (placeholder 위치)
-  · 수평 패딩: 16dp
+  TextFields/Filled/Empty — Filled, empty:
+  · Component name: "TextFields/Filled/Empty"
+  · Height: 56dp, width: 280dp
+  · Background: Surface Container Highest, top corners: 4dp
+  · Bottom line: On-Surface-Variant 1dp
+  · Label: 16sp, On-Surface-Variant (placeholder position)
+  · Horizontal padding: 16dp
 
-  TextFields/Filled/Focused — Filled 입력 상태:
-  · 컴포넌트 이름: "TextFields/Filled/Focused"
-  · 동일 구조, 하단선: Primary 2dp
-  · Label: 12sp floating (상단), Primary 색상
-  · 입력 텍스트: 16sp, On-Surface
+  TextFields/Filled/Focused — Filled, typing:
+  · Component name: "TextFields/Filled/Focused"
+  · Same structure, bottom line: Primary 2dp
+  · Label: 12sp floating (top), Primary color
+  · Input text: 16sp, On-Surface
 
-  TextFields/Filled/WithIcons — Leading/Trailing 아이콘:
-  · 컴포넌트 이름: "TextFields/Filled/WithIcons"
-  · Leading icon: 24dp, On-Surface-Variant (좌측)
-  · Trailing icon: 24dp, On-Surface-Variant (우측, X 또는 visibility)
+  TextFields/Filled/WithIcons — Leading/Trailing icon:
+  · Component name: "TextFields/Filled/WithIcons"
+  · Leading icon: 24dp, On-Surface-Variant (left)
+  · Trailing icon: 24dp, On-Surface-Variant (right, X or visibility)
 
-  TextFields/Filled/WithPrefixSuffix — Prefix/Suffix 텍스트:
-  · 컴포넌트 이름: "TextFields/Filled/WithPrefixSuffix"
-  · Prefix text: "₩" 또는 "+82" (bodyLarge, On-Surface)
-  · Suffix text: "kg" 또는 ".com" (bodyLarge, On-Surface)
+  TextFields/Filled/WithPrefixSuffix — Prefix/Suffix text:
+  · Component name: "TextFields/Filled/WithPrefixSuffix"
+  · Prefix text: "₩" or "+82" (bodyLarge, On-Surface)
+  · Suffix text: "kg" or ".com" (bodyLarge, On-Surface)
 
-  [행 2 — Outlined 계열]
+  [Row 2 — Outlined]
 
-  TextFields/Outlined/Empty — Outlined 빈 상태:
-  · 컴포넌트 이름: "TextFields/Outlined/Empty"
-  · 높이: 56dp, 너비: 280dp, 배경: 투명
-  · 테두리: Outline 1dp, corner 4dp
+  TextFields/Outlined/Empty — Outlined, empty:
+  · Component name: "TextFields/Outlined/Empty"
+  · Height: 56dp, width: 280dp, background: transparent
+  · Border: Outline 1dp, corner 4dp
   · Label: 16sp, On-Surface-Variant
 
-  TextFields/Outlined/Focused — Outlined 입력 상태:
-  · 컴포넌트 이름: "TextFields/Outlined/Focused"
-  · 테두리: Primary 2dp
-  · Label: 12sp floating, Primary 색상
+  TextFields/Outlined/Focused — Outlined, typing:
+  · Component name: "TextFields/Outlined/Focused"
+  · Border: Primary 2dp
+  · Label: 12sp floating, Primary color
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (배경: surfaceContainerHighest, radius 8px, padding 16px):
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background: surfaceContainerHighest, radius 8px, padding 16px):
   // Filled — prefixIcon + suffixIcon
   TextField(
     decoration: InputDecoration(
@@ -220,7 +220,7 @@
   TextField(
     decoration: InputDecoration(
       border: OutlineInputBorder(),
-      labelText: '금액',
+      labelText: 'Amount',
       prefixText: '₩ ',
       suffixText: 'KRW',
     ),
@@ -230,9 +230,9 @@
   TextField(
     decoration: InputDecoration(
       border: OutlineInputBorder(),
-      labelText: '이메일',
-      errorText: '올바른 이메일을 입력하세요',
-      helperText: '예: user@example.com',
+      labelText: 'Email',
+      errorText: 'Enter a valid email address',
+      helperText: 'e.g. user@example.com',
     ),
   )
 
@@ -245,34 +245,34 @@ import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
-// [InputDecoration prefix/suffix 종류]
-// prefixIcon   — 좌측 아이콘 위젯 (Icon, 24dp)
-// prefixText   — 좌측 텍스트 (예: "₩", "+82")
-// prefix       — 좌측 커스텀 위젯 (prefixText/prefixIcon 대신)
-// suffixIcon   — 우측 아이콘 위젯 (clear, visibility 등)
-// suffixText   — 우측 텍스트 (예: "kg", ".com")
-// suffix       — 우측 커스텀 위젯
-// ⚠️ prefixIcon과 prefix 동시 사용 불가, suffix도 동일
+// [InputDecoration prefix/suffix options]
+// prefixIcon   — icon widget on the left (Icon, 24dp)
+// prefixText   — text on the left (e.g. "₩", "+82")
+// prefix       — custom widget on the left (instead of prefixText/prefixIcon)
+// suffixIcon   — icon widget on the right (clear, visibility, etc.)
+// suffixText   — text on the right (e.g. "kg", ".com")
+// suffix       — custom widget on the right
+// ⚠️ prefixIcon and prefix cannot be used together; the same goes for suffix
 
 // Filled TextField — Leading icon
 TextField(
   decoration: InputDecoration(
     filled: true,
-    labelText: '이메일',
+    labelText: 'Email',
     hintText: 'user@example.com',
     prefixIcon: Icon(Icons.email_outlined, size: AppIconSize.md), // 24dp
     border: UnderlineInputBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(4)), // 4dp (토큰 없음)
+      borderRadius: BorderRadius.vertical(top: Radius.circular(4)), // 4dp (token none)
     ),
   ),
 )
 
-// Filled TextField — Trailing icon (clear 버튼)
+// Filled TextField — Trailing icon (clear button)
 TextField(
   controller: _controller,
   decoration: InputDecoration(
     filled: true,
-    labelText: '검색',
+    labelText: 'Search',
     suffixIcon: _controller.text.isEmpty
         ? null
         : IconButton(
@@ -282,37 +282,37 @@ TextField(
   ),
 )
 
-// Outlined TextField — prefixText (통화, 단위)
+// Outlined TextField — prefixText (currency, unit)
 TextField(
   decoration: InputDecoration(
     border: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(4)), // 4dp (토큰 없음)
+      borderRadius: BorderRadius.all(Radius.circular(4)), // 4dp (token none)
     ),
-    labelText: '금액',
-    prefixText: '₩ ',             // 입력 영역 왼쪽에 텍스트 고정
-    suffixText: 'KRW',            // 입력 영역 오른쪽에 텍스트 고정
+    labelText: 'Amount',
+    prefixText: '₩ ',             // text fixed to the left of the input
+    suffixText: 'KRW',            // text fixed to the right of the input
     prefixStyle: TextStyle(color: cs.onSurface),
     suffixStyle: TextStyle(color: cs.onSurfaceVariant),
   ),
   keyboardType: TextInputType.number,
 )
 
-// Outlined TextField — prefixText (국제전화 코드)
+// Outlined TextField — prefixText (international dialing code)
 TextField(
   decoration: InputDecoration(
     border: const OutlineInputBorder(),
-    labelText: '전화번호',
+    labelText: 'Phone number',
     prefixText: '+82 ',
     hintText: '010-0000-0000',
   ),
   keyboardType: TextInputType.phone,
 )
 
-// Outlined TextField — prefix 커스텀 위젯 (드롭다운 등)
+// Outlined TextField — custom prefix widget (dropdown, etc.)
 TextField(
   decoration: InputDecoration(
     border: const OutlineInputBorder(),
-    labelText: '도메인',
+    labelText: 'Domain',
     suffix: DropdownButton<String>(
       value: _domain,
       underline: const SizedBox.shrink(),
@@ -330,7 +330,7 @@ TextField(
   obscureText: _obscure,
   decoration: InputDecoration(
     border: const OutlineInputBorder(),
-    labelText: '비밀번호',
+    labelText: 'Password',
     prefixIcon: const Icon(Icons.lock_outline),
     suffixIcon: IconButton(
       icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
@@ -350,10 +350,10 @@ TextField(
   maxLength: 50,
   decoration: InputDecoration(
     border: const OutlineInputBorder(),
-    labelText: '닉네임',
-    helperText: '특수문자 제외, 2–20자',       // 정상 상태 안내
-    errorText: _error,                          // null이면 helperText 표시
-    counterText: '${_value.length}/50',         // 직접 제어 시
+    labelText: 'Nickname',
+    helperText: '2–20 characters, no special characters', // shown in the normal state
+    errorText: _error,                          // null shows helperText instead
+    counterText: '${_value.length}/50',         // when you control it yourself
   ),
 )
 ```

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'semantic_color_palette.dart';
 
 // Layer 2 — Theme Colors
-// SemanticColorPalette(팔레트 원시값)에서 6개 variant별 역할 색상을 정의한다.
-// ColorScheme은 이 상수들을 참조한다.
+// Defines the role colors of the 6 variants from SemanticColorPalette (raw palette values).
+// ColorScheme refers to these constants.
 //
-// 사용법:
-//   ThemeColors.light.primary     // 직접 참조 (드물게)
-//   → 대부분은 Theme.of(context).colorScheme.primary 로 접근한다.
+// Usage:
+//   ThemeColors.light.primary     // direct reference (rare)
+//   → In most cases use Theme.of(context).colorScheme.primary.
 abstract final class ThemeColors {
   static const light   = _ThemeColorSet.light;
   static const dark    = _ThemeColorSet.dark;
@@ -16,7 +16,7 @@ abstract final class ThemeColors {
   static const lightHc = _ThemeColorSet.lightHc;
   static const darkHc  = _ThemeColorSet.darkHc;
 
-  // ColorScheme 헬퍼 — AppTheme에서 사용
+  // ColorScheme helpers — used by AppTheme
   static ColorScheme get lightScheme   => light.toColorScheme();
   static ColorScheme get darkScheme    => dark.toColorScheme();
   static ColorScheme get lightMcScheme => lightMc.toColorScheme();
@@ -25,7 +25,7 @@ abstract final class ThemeColors {
   static ColorScheme get darkHcScheme  => darkHc.toColorScheme();
 }
 
-// 각 variant의 색상 집합
+// Color set of one variant
 final class _ThemeColorSet {
   final Brightness brightness;
   final Color primary;
