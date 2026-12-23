@@ -54,6 +54,9 @@
 - `flutter-google-fonts` listed Pretendard, which is not in Google Fonts; `flutter-fvm` ignored only
   `.fvm/flutter_sdk` although it says to ignore all of `.fvm/`; `flutter-firebase-analytics` samples
   logged revenue in Korean won.
+- `new-skill.py`: it accepted any name, so `../../evil` made a folder outside the plugin and `--help` a
+  skill called `--help`. A name that is not kebab-case, or that is not a pub.dev package name, now stops the
+  run. A new skill's changelog carries the date it was made, not 2026-03-01.
 
 ## [1.3.0] — 2026-07-12
 

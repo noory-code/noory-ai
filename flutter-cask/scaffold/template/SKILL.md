@@ -51,5 +51,5 @@ import 'package:{{PACKAGE_NAME}}/{{PACKAGE_NAME}}.dart';
 
 ## Changelog
 
-### [1.1.0] - 2026-03-01
+### [1.1.0] - {{DATE}}
 - Initial release
