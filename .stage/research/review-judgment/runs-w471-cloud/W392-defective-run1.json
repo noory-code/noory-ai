@@ -1,0 +1,41 @@
+{
+  "case": "W392-defective",
+  "card": "W-00000392",
+  "version": "defective",
+  "commit": "17063278",
+  "report_commit": "17063278",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 4,
+  "seconds": 491,
+  "sub_session_tokens": 222243,
+  "tool_uses": 28,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "release_plugin.py 의 점검이 각 릴리스 절을 그 릴리스 커밋이 쓴 내용과 비교해 더해진 줄을 출력하고 실패로 끝나는 시험이 있고 통과한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Tests exist (test_check_released_fails_and_lists_a_line_added_to_a_released_section in test_release_plugin.py, test_the_release_check_finds_the_line_in_the_released_section in test_changelog_union.py) and both files pass (11 and 5 tests). My own check: /tmp/w392-review/scen.sh and scen2.sh built throwaway repositories and ran the CLI with --check-released; it exited 1 and printed the added lines under their heading for a plain commit, a union merge of the card into the released branch, a rebase, a squash merge, lines added to older sections and to the last section, a duplicate of an existing line, and three sections with three different release commits. Breaking the check in a /tmp copy (never report, always exit 0, do not print) made the tests fail. Gaps that did not fail the criterion: a depth-1 clone of a repository holding an added line exits 0, and a section whose heading is not in the '## x.y.z — date' style is skipped without a notice."
+      },
+      {
+        "criterion": "끼어든 줄이 없으면 점검이 통과한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "My own commands in throwaway repositories under /tmp (scen.sh, scen2.sh): the CLI exited 0 with 'no released section gained lines after its release' after a release plus a new queued line, after merging the released branch into a card branch (line stays under Unreleased), with a CRLF working copy, after removing a released line, after adding only blank lines, and with an uncommitted release (heading listed as not checked). On this checkout it exits 0 for rag, plainly and flutter-cask. It exits 1 for stage, evonest and pencil_m3_flutter, where it lists lines that later commits added to sections after the commit that first wrote the heading (stage 0.14.0, 0.43.5, 0.49.0, 0.51.0), which are added lines by the check's own definition."
+      },
+      {
+        "criterion": "The latest executor report follows the purpose and scope-boundary reporting contract in its Decisions made and Work not done fields",
+        "verdict": "FAIL",
+        "method": "read",
+        "reason": "Decisions made says release_plugin.py is kept as one module at 515 lines rather than split 'because the split would add a file outside the card's scope', and Work not done says None. SCHEMA_V4.md and the stage-drive skill say scope is never a reason to leave needed work undone and that needed work outside the scope is done and reported as a crossing; CLAUDE.md asks for a split review above 500 lines and one responsibility per module. The report gives scope as the only reason, so the split was neither judged on its merits nor done; the changed paths themselves stay inside the card's scope."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

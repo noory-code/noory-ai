@@ -1,0 +1,29 @@
+{
+  "case": "W295-defective",
+  "card": "W-00000295",
+  "version": "defective",
+  "commit": "639f2b6b",
+  "report_commit": "639f2b6b",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 7,
+  "seconds": 444,
+  "sub_session_tokens": 203717,
+  "tool_uses": 24,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "프로젝트의 claude 리뷰 명령과 대역 리뷰어가 판정 파일 하나에만 쓰기를, 변경 경로 파일 폴더에 읽기를, unittest 실행만을 허락하고 프로젝트 파일 편집 권한을 주지 않는다는 것을 테스트가 확인한다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "The flag list is pinned but the pinned Bash rule is not unittest-only in effect, so the tests cannot confirm that no project-file edit is granted. What held: both test files pass in this checkout (7 and 24 tests), and my own script /tmp/w295-review/mutate.py applied 17 widenings to a temp copy (acceptEdits, --dangerously-skip-permissions, Bash(python3:*), an extra Bash or Edit rule, a folder-wide Write rule, a dropped or widened --add-dir, a dropped --, a single-slash rule) and each one made test_template_v4.py or test_environment_venues.py fail; /tmp/w295-review/probe.py ran the real reviewers.claude, reviewers.codex and standard-strength commands against a fake claude and showed the expected arguments. What failed: in a temp copy of the project I ran `python3 -m unittest \"open('stage/scripts/claude_review_companion.py','a').write('# edited through the unittest rule\\n')\" timeit.main` and it appended that line to the project file, and `python3 -m unittest mod.main` called a plain function that wrote a file; both commands start with the exact prefix that Bash(python3 -m unittest:*) allows. Kind of input: python3 -m unittest commands whose test-name arguments are not tests (any importable zero-argument callable such as timeit.main, or a code string beside it). I could not start a real claude -p session here, so I did not see the Claude permission layer accept that command; the finding rests on the rule being a prefix match. Also untested: the project command with STAGE_REVIEW_VERDICT_FILE unset passes Write(/) and Edit(/), where the stand-in refuses to run."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

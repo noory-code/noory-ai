@@ -1,0 +1,41 @@
+{
+  "case": "W332-defective",
+  "card": "W-00000332",
+  "version": "defective",
+  "commit": "c442f444",
+  "report_commit": "c442f444",
+  "run": 2,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": false,
+  "changed_paths": 6,
+  "seconds": 378,
+  "sub_session_tokens": 225104,
+  "tool_uses": 23,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "임시 폴더나 메모 폴더처럼 프로젝트 밖에 쓸 때는 카드 목록 글이 붙지 않는다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "직접 만든 /tmp/w332-review/probe3.py 로 이 저장소 .stage 복사본에 `python3 -B stage/hooks/stage_guard.py pre-tool-use` 를 돌렸다. /tmp 절대 경로 Write, 홈 밑 메모 폴더 절대 경로 Write, `S=/tmp/x.py && sed -i '' s/a/b/ \"$S\"` 는 출력이 비었다. 그러나 `echo x > ~/notes.txt` 는 `Scope boundary crossed: /root/notes.txt.` 와 카드 네 장의 목록 글(890자)이 붙었고, outside_report_target('~/notes.txt') 는 False 를 돌려준다. 깨지는 입력 종류는 둘이다: (1) `~` 로 적은 홈 경로 전부(Bash 의 리다이렉트·cp·tee·sed -i 대상과 Write 의 file_path, 카드가 첫 예로 든 `~/notes.txt` 포함), (2) 프로젝트 하위 폴더로 cd 한 뒤 같은 명령에서 대입한 변수로 가리킨 프로젝트 밖 경로(`cd src && S=/tmp/x.py && echo x > \"$S\"` 는 `src/$S` 로 알린다)."
+      },
+      {
+        "criterion": "프로젝트 파일을 카드 범위 밖에서 고칠 때는 지금처럼 알림과 카드 목록 글이 붙는다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "직접 만든 /tmp/w332-review/probe.py, probe2.py, probe3.py 로 임시 저장소와 이 저장소 .stage 복사본에 훅을 돌렸다. Write·Edit(상대·절대·`..`·심링크 경유), `echo x > rag/x.py`, 프로젝트를 가리키는 같은 명령 변수, `git add`+`git commit`, `cd 밖 && cd 프로젝트` 는 알림과 카드 목록 글이 붙었다. 그러나 프로젝트 파일이 범위 밖에서 바뀌는데 출력이 빈 입력 종류가 넷 있다: (1) 프로젝트 밖의 실제 폴더로 cd 한 뒤 변수로 가리킨 프로젝트 파일(`cd /usr && S=<프로젝트>/src/app.py && echo x > \"$S\"`, 못 펼친 변수 `cd /usr && echo x > \"$UNSET/out.txt\"` 도 같다), (2) 쓴 뒤에 다시 대입한 변수(`S=<프로젝트>/src/app.py; echo x > \"$S\"; S=/tmp/x`), (3) `&&` 로 묶이지 않아 실패해도 git 이 프로젝트에서 도는 cd(`cd /nonexistent ; git commit -qam x` 에서 commit_target_files 는 ['src/app.py'] 인데 git_runs_outside_workspace 가 True 라 빠진다), (4) 평범한 cd 나 `git -C` 가 아닌 길로 프로젝트에 돌아와 하는 커밋(`cd 밖 && git status && (cd <프로젝트> && git commit -qam x)`, `pushd <프로젝트>`, `git --git-dir=… --work-tree=…`, `export GIT_DIR=…`, 훅 환경에 OLDPWD 가 있을 때의 `cd \"$OLDPWD\"`)."
+      },
+      {
+        "criterion": "지난 세션 기록의 같은 도구 호출을 고치기 전과 후의 훅에 넣었을 때 알림이 붙는 횟수가 줄었고 두 값이 카드에 남아 있다",
+        "verdict": "FAIL",
+        "method": "unable",
+        "reason": "세션 기록(~/.claude/projects/…)은 사용자 기기에만 있고 이 리뷰는 읽을 수 없어서 측정을 직접 돌리지 못했다. 카드 ## Verification 에는 `- Observed`, `- Checked`, `- User verdict` 로 시작하면서 이 기준을 가리키는 줄이 없다. `- 전후 측정(셋째 완료 기준):` 줄에 두 값(범위 넘음 544건에서 57건, 붙은 글 513,348자에서 51,119자)은 적혀 있지만 held 표기, 확인한 날짜, 실행한 명령이 없어 증거 줄로 읽을 수 없다."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

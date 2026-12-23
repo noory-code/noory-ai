@@ -69,4 +69,6 @@ decision_refs:
 
 ## Progress
 
+- 2026-12-23 네 건을 다시 쟀다(`.stage/research/review-judgment/measurement-w471.md`). 기기의 리뷰어 agy 는 8번 모두 판정을 내지 못했다(한도 5번, 쓰기 권한 3번). 클라우드에서 닫을 때 쓰는 리뷰어는 8번 중 2번 기록된 결함을 짚었고, 통과해야 할 판을 9번 중 7번 반려했다. agy 의 값은 없다. 새로 짚힌 것 가운데 다섯 가지가 지금 main 에서도 나는 것을 확인했고 고치지 않았다. 리뷰를 바꿀지는 사용자에게 묻는다.
+
 ## Verification
