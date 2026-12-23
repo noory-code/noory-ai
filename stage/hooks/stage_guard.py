@@ -693,9 +693,15 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
         return False
 
 
-# The parts of a path the hook cannot read: a glob, a brace expansion, a variable, a substitution.
+# The parts of a path the hook cannot read. `one` stays inside one folder name: a glob, a brace
+# expansion without a slash, and the output of `date` or `basename`, which the shell parser hands
+# on as `$date`. `any` may hold slashes: a variable, another substitution, `**`, or a brace
+# expansion with a slash.
 PATTERN_RE = re.compile(
-    r"\$\([^)]*\)|`[^`]*`|\$\{[^}]*\}|\$\w+|\{[^}]*\}|\[[^\]]*\]|[*?]|[$`{\[].*"
+    r"(?P<one>\$(?:date|basename|whoami|hostname|uname|uuidgen)\b|\{[^{}/$`]*\}|\[[^\]/]*\]"
+    r"|(?<!\*)\*(?!\*)|\?)"
+    r"|(?P<any>\*\*+|\$\{\w+\}|\$\w+|\{[^{}$`]*\}|\$\([^()]*\)|`[^`]*`|[$`{\[].*)",
+    re.DOTALL,
 )
 
 
@@ -706,11 +712,12 @@ def _pattern_names_project(path: Path, workspace_root: Path) -> bool | None:
     `/tmp/x/*` may not. The path is never resolved as a whole: Windows cannot resolve a `*`.
     """
 
-    first = next((i for i, part in enumerate(path.parts) if PATTERN_RE.search(part)), None)
-    if first is None:
+    whole = "/".join(path.parts)
+    if not PATTERN_RE.search(whole):
         return None
-    rest = path.parts[first:]
-    if ".." in rest or any(part.count("(") != part.count(")") for part in rest):
+    first = next((i for i, part in enumerate(path.parts) if PATTERN_RE.search(part)), 0)
+    rest = "/".join(path.parts[first:])
+    if ".." in path.parts[first:]:
         return True
     try:
         root, fixed = workspace_root.resolve(), Path(*path.parts[:first]).resolve()
@@ -718,13 +725,40 @@ def _pattern_names_project(path: Path, workspace_root: Path) -> bool | None:
         return True
     if not is_relative_to(root, fixed):
         return is_relative_to(fixed, root)
-    below = root.parts[len(fixed.parts) :]
-    return len(rest) >= len(below) and all(
-        re.fullmatch(
-            ".*".join(re.escape(text) for text in PATTERN_RE.split(part)), name, re.IGNORECASE
-        )
-        for part, name in zip(rest, below)
-    )
+    below = "/".join(root.parts[len(fixed.parts) :])
+    return not below or _pattern_reaches(rest, below)
+
+
+def _pattern_reaches(pattern: str, folder: str) -> bool:
+    """Whether some path that a pattern can stand for is `folder` or lies below it."""
+
+    steps: list[str] = []  # a literal character, or "one" / "any" for a run of characters
+    position = 0
+    for match in PATTERN_RE.finditer(pattern):
+        steps += [*pattern[position : match.start()].lower(), match.lastgroup or "any"]
+        position = match.end()
+    steps += pattern[position:].lower()
+
+    def with_empty_runs(places: set[int]) -> set[int]:
+        for place in sorted(places):
+            while place < len(steps) and steps[place] in {"one", "any"}:
+                place += 1
+                places.add(place)
+        return places
+
+    places = with_empty_runs({0})
+    for char in folder.lower() + "/":
+        reached: set[int] = set()
+        for place in places:
+            if place == len(steps):
+                continue
+            step = steps[place]
+            if step == "any" or (step == "one" and char != "/"):
+                reached.add(place)
+            elif step == char:
+                reached.add(place + 1)
+        before, places = places, with_empty_runs(reached)
+    return bool(places) or len(steps) in before
 
 
 def _project_form(value: str, written: str, workspace_root: Path) -> str:

@@ -3207,6 +3207,34 @@ class StageGuardTest(unittest.TestCase):
                     payload = {"tool_name": "Bash", "tool_input": {"command": command}}
                     self.assertIn("Scope boundary crossed: ", self.scope_message(root, payload))
 
+    def test_a_pattern_is_matched_against_the_project_folder(self):
+        root = Path(tempfile.gettempdir()).resolve() / "ws" / "project"
+        above = root.parent.parent.as_posix()
+        for target, outside in (
+            ("*/project/a.md", False),
+            ("ws/*", False),
+            ("*", True),
+            ("ws/*.md", True),
+            ("*/other/a.md", True),
+            ("{out,ws/project}/a.md", False),
+            ("{out/lib,ws/project/lib}/a.md", False),
+            ("{out/a,ws/project/lib/a}.py", False),
+            ("**/a.py", False),
+            ("{out,other}/a.md", True),
+            ("ws/{other,project}/a.md", False),
+            ("$NAME/a.md", False),
+            ("ws/pro$NAME", False),
+            ("ws/other/$NAME/a.md", True),
+            ("ws/$date.txt", True),
+            ("ws/$(cat name)/a.md", False),
+            ("out/$(cat $(ls))/a.md", True),
+            ("ws/$(cat $(ls))/a.md", False),
+        ):
+            with self.subTest(target=target):
+                self.assertEqual(
+                    outside, stage_guard.outside_report_target(f"{above}/{target}", root)
+                )
+
     def test_registration_gate_keeps_a_pattern_that_may_name_the_project(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "project"
