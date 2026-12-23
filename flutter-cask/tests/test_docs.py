@@ -60,6 +60,16 @@ class DocumentTest(unittest.TestCase):
             with self.subTest(document=document):
                 self.assertEqual(names - {"help"}, listed - {"help"})
 
+    def test_guide_descriptions_fit_the_limit_contributors_are_given(self) -> None:
+        contributing = (PLUGIN_ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        limits = {int(n) for n in re.findall(r"`description`.*?(\d+) characters", contributing)}
+        self.assertEqual(len(limits), 1)
+        for skill in sorted((PLUGIN_ROOT / "skills").glob("flutter-*/SKILL.md")):
+            found = re.search(r"^description: (.+)$", skill.read_text(encoding="utf-8"), re.M)
+            with self.subTest(skill=skill.parent.name):
+                assert found is not None
+                self.assertLessEqual(len(found[1]), min(limits))
+
     def test_yaml_samples_hold_no_bare_placeholder(self) -> None:
         """`- {name}_core` is not valid YAML: the brace starts a mapping."""
         for skill in sorted((PLUGIN_ROOT / "skills").rglob("*.md")):
