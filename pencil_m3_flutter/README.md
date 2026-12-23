@@ -223,6 +223,3 @@ lib/src/
 ├── theme.dart                   # Layer 3 — AppTheme (ThemeData)
 └── tokens.dart                  # Spacing / Radius / Elevation / IconSize / Opacity / ButtonSize / Thickness
 ```
-
-Some example text inside the Pencil library (guide frames and sample labels in components) is still in
-Korean. It does not affect the components; replace the labels as you use them.

@@ -43,6 +43,9 @@
   open in Pencil, though `pmf-init` opens the app's own copy.
 - `pmf-init`: with the recommended save path `pencil/`, copying the library failed when the folder did
   not exist yet. The step now creates it.
+- `pencil/material-design-guide.lib.pen`: the text in the library was in Korean, so every new app started
+  with Korean labels in 13 components (tabs, sheets, lists, search, the Extended FAB and others), and the
+  note that tells Pencil's AI how to use the library was Korean too. All 633 strings are in English.
 
 ## 1.1.0 — 2026-07-12
 
