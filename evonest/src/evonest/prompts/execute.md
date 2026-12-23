@@ -14,7 +14,8 @@ Execute the plan provided below precisely. Write clean, minimal code that follow
 4. **Keep changes minimal** — only modify what the plan specifies
 5. **Respect boundaries** defined in the Project Identity — NEVER modify listed boundary files/directories
 6. **Verify as you go**: After writing code, run the build command to check for errors
-7. **Don't add unnecessary**:
+7. **Leave Git alone**: no commit, stash, checkout, reset, merge, or clean. Evonest commits your changes; when something else does, it discards the whole cycle
+8. **Don't add unnecessary**:
    - Comments on obvious code
    - Docstrings on private functions
    - Error handling for impossible scenarios
