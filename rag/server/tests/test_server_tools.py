@@ -485,3 +485,30 @@ def test_missing_fields_are_named_together_with_the_expected_ones(project: Path)
 
 def test_search_before_the_setup_names_the_next_step(project: Path) -> None:
     assert "/rag:init-rag" in srv.tool_search("anything")["error"]
+
+
+# --------------------------------------------------------- damaged feedback file
+
+
+@pytest.mark.parametrize("content", [b"{bad", b"\xb0\xa1", b'{"feedback": [{}]}'])
+def test_damaged_feedback_file_does_not_stop_search(project: Path, content: bytes) -> None:
+    _configure(project)
+    rank = srv._State.get().searcher.feedback_boosts
+    _inject_fake_embedder()
+    srv._State.get().searcher.feedback_boosts = rank
+    rel = ".noory/rag/raw/a.md"
+    (project / rel).write_text("# A", encoding="utf-8")
+    assert srv.tool_upsert_chunks(file=rel, chunks=[{"text": "alpha"}])["ok"]
+    assert srv.tool_set_probes([{"id": "p", "query": "alpha"}])["ok"]
+    assert "warning" not in srv.tool_search("alpha")
+    assert "warning" not in srv.tool_evaluate()
+
+    feedback = project / ".noory" / "rag" / "feedback.json"
+    feedback.write_bytes(content)
+    for r in (srv.tool_search("alpha"), srv.tool_evaluate()):
+        assert r["ok"] is True, r
+        assert "feedback.json" in r["warning"]
+    assert srv.tool_search("alpha")["chunks"][0]["rel_path"] == rel
+    # A new vote must not replace the old ones the user may still repair.
+    assert srv.tool_record_feedback("alpha", rel, "good")["ok"] is False
+    assert feedback.read_bytes() == content

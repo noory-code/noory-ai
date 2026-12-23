@@ -102,6 +102,12 @@
 - `rag_set_settings` refuses a field it does not know and names it. A typing error such as `excludes`
   was dropped without a word, and the exclusion with it. An existing `settings.json` with such a field
   still loads.
+- Fix a damaged `feedback.json` stopping every search and evaluation. The votes are now ignored and a
+  `warning` says so; `/rag:rag-help` says how to repair it.
+- Fix good votes having no effect on a file just below the results shown. The search now ranks three
+  times as many passages when there are votes. Votes also get a time, which was always empty.
+- `/rag:rag-evaluate` shows the distance of the first passage as "Top1 dist". After votes, it could show
+  the distance of another one.
 
 All notable changes to this plugin are documented here.
 

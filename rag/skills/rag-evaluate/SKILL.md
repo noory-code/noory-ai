@@ -33,7 +33,7 @@ Automatically throws every pre-registered question in `.noory/rag/probes.json` a
      ```
      then stop.
 
-2. **Batch evaluation**: call `rag_evaluate(k=5)`. A top-5 hybrid search is run at once against every registered probe.
+2. **Batch evaluation**: call `rag_evaluate(k=5)`. A top-5 hybrid search is run at once against every registered probe. If the response has a `warning`, show it to the user as is.
 
 3. **Print the results as a table** (one-line summary per probe):
    ```
@@ -44,7 +44,8 @@ Automatically throws every pre-registered question in `.noory/rag/probes.json` a
    | auth-flow | How does auth flow? | 0.28 | 3 | docs/auth.md (idx 2), README.md (idx 0) |
    | payment-state | Payment state diagram | 0.71 | 1 | docs/legacy.md (idx 4) |
    ```
-   - The lower `min_distance` is, the stronger the semantic match (on the E5 embedding scale, ≤ 0.3 = strong, ≥ 0.5 = weak).
+   - Top1 dist is `chunks[0].distance`. Do not use `stats.min_distance`: after feedback, the first passage is not always the nearest one.
+   - The lower Top1 dist is, the stronger the semantic match (on the E5 embedding scale, ≤ 0.3 = strong, ≥ 0.5 = weak).
    - `unique_files` = 1 means it relies on a single file → a signal of insufficient diversity.
 
 4. **the active AI session's diagnosis**: classify the results into the following 4 categories and comment.

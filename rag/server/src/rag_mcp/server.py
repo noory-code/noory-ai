@@ -8,6 +8,7 @@ returns clear errors instead of crashing at startup.
 from __future__ import annotations
 
 import tarfile
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -123,6 +124,18 @@ _CORRUPT_MANIFEST_WARNING = (
     "manifest.json was corrupt and has been ignored — all files are treated "
     "as new (full reindex)"
 )
+
+
+def _feedback_warning(paths: RagPaths) -> dict[str, str]:
+    """A ``warning`` entry for search responses when the votes cannot be read."""
+    try:
+        feedback_io.load(paths.feedback_file)
+    except feedback_io.FeedbackError as e:
+        return {
+            "warning": f"feedback was ignored: {e}. Repair this file, or rename it to start "
+            "without votes."
+        }
+    return {}
 
 
 # ---------------------------------------------------------------- Tool impls
@@ -381,6 +394,7 @@ def tool_search(query: str, k: int = 8, expand_depth: int | None = None) -> dict
                 for s, d, t, w in result.subgraph.edges
             ],
         },
+        **_feedback_warning(container.paths),
     }
 
 
@@ -790,7 +804,13 @@ def tool_evaluate(
             }
         )
 
-    return {"ok": True, "k": int(k), "expand_depth": int(depth), "results": results}
+    return {
+        "ok": True,
+        "k": int(k),
+        "expand_depth": int(depth),
+        "results": results,
+        **_feedback_warning(container.paths),
+    }
 
 
 REGISTRY.add(
@@ -811,7 +831,7 @@ REGISTRY.add(
 # --------------------------------------------------------------- Feedback API
 #
 # Feedback is the self-improvement signal: a good/bad verdict on a search
-# result, stored in `.noory/rag/feedback.json` (personal, gitignored). The
+# result, stored in `.noory/rag/feedback.json` (personal, never exported). The
 # searcher re-ranks by per-rel_path net verdict (see application.searcher).
 
 
@@ -822,7 +842,8 @@ def tool_record_feedback(query: str, rel_path: str, verdict: str) -> dict[str, A
         return err
     assert paths is not None
     try:
-        entry = feedback_io.append(paths.feedback_file, query, rel_path, verdict)
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        entry = feedback_io.append(paths.feedback_file, query, rel_path, verdict, ts=now)
     except feedback_io.FeedbackError as e:
         return _err(f"invalid feedback: {e}")
     return {"ok": True, "recorded": entry}
