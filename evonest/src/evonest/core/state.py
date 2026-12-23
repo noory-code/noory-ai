@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Concatenate, ParamSpec, TypeVar
 
-from evonest.core.data_root import evonest_data_root, refuse_foreign_links
+from evonest.core.data_root import evonest_data_root, refuse_foreign_links, shell_path
 from evonest.core.lock import running_pid
 from evonest.core.paths import EvonestPaths
 from evonest.core.repositories import (
@@ -58,7 +58,9 @@ class ProjectState:
 
         root = evonest_data_root(project)
         if not root.is_dir():
-            raise FileNotFoundError(f"Project not initialized. Run: evonest init {project}")
+            raise FileNotFoundError(
+                f"Project not initialized. Run: evonest init {shell_path(project)}"
+            )
         refuse_foreign_links(project, root)
 
         self.project = project

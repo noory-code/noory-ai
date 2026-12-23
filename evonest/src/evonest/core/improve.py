@@ -148,7 +148,10 @@ async def run_improve(
 
         if delivery.status == "failed":
             # The proposal stays pending: what stopped it may be gone in the next run.
-            return f"Improve failed: {delivery.reason}. Changes reverted.{delivery.note_lines}"
+            return (
+                f"Improve failed: {delivery.reason}. Changes reverted.\n"
+                f"Proposal still pending: {proposal_path.name}{delivery.note_lines}"
+            )
 
         dest = state.mark_proposal_done(proposal_path.name)
         if delivery.status == "unchanged":

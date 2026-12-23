@@ -192,6 +192,7 @@ async def run_cycles(
     completed = 0
     notes: list[str] = []
     failures: list[str] = []  # why each failed cycle did
+    unchanged = 0
 
     state.log(f"Evonest starting ({total_cycles} cycles, model={config.model})")
 
@@ -341,6 +342,8 @@ async def run_cycles(
                 completed += 1
             elif delivery.status == "failed":
                 failures.append(delivery.reason)
+            else:
+                unchanged += 1
 
             duration = int(time.time() - cycle_start)
             state.log(f"  Cycle {cycle} complete ({duration}s)")
@@ -350,6 +353,8 @@ async def run_cycles(
         summary = f"Error: {failures[-1]}\n{summary}"
     elif failures:
         summary += f"\n{len(failures)} cycle(s) failed. The last one: {failures[-1]}"
+    if unchanged:
+        summary += f"\n{unchanged} cycle(s) changed no files: there was nothing to commit."
     summary += "".join(f"\nNote: {note}" for note in notes)
     state.log(summary)
     return summary

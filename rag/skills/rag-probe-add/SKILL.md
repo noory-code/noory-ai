@@ -16,11 +16,11 @@ metadata:
 
 Register a question the user frequently gets (or will get) in `.noory/rag/probes.json`. The registered probes become the golden set that `/rag:rag-evaluate` runs all at once to measure index quality.
 
-> A probe does **not** affect indexing/retrieval. It is purely evaluation material. Being inside `.noory/rag/` it is auto-gitignored + excluded from share-guide — safe as personal material.
+> A probe does **not** affect indexing/retrieval. It is purely evaluation material. It is personal material: `/rag:rag-export` leaves it out, and git ignores it if the user accepted the `.gitignore` offer in `/rag:init-rag`.
 
 ## Steps
 
-1. **Check current probes**: call `rag_get_probes`.
+1. **Check the setup and current probes**: call `rag_get_settings`. On a `settings not found` error, guide the user to `/rag:init-rag`, then stop: without the setup, git can pick up the new file. Then call `rag_get_probes`.
    - If the result is empty, proceed as-is.
    - If there are already N, show them in a table and enter add mode.
 

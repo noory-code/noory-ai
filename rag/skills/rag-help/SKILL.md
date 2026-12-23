@@ -157,6 +157,7 @@ A. Yes, on Windows x64. The test suite runs on Windows, macOS and Linux.
 
 - **Index is empty?** → check with `/rag:rag-status` → if 0, `/rag:rag-reindex`.
 - **Search results are inaccurate?** → measure which probe is weak with `/rag:rag-evaluate` → add material or adjust chunking → reindex.
+- **Search says "feedback was ignored"?** → `.noory/rag/feedback.json` is damaged. Rename it: search then works without the old votes.
 - **DB corrupted?** → `/rag:rag-clear` then `/rag:rag-reindex` (the raw/ material is preserved as-is).
 - **The MCP server doesn't come up?** → run `uv run python -m rag_mcp --probe` directly in the plugin's `server/` directory → check stderr.
 - **The project root cannot be resolved?** → restart the active host and reinstall `rag@noory-ai` with the host-specific command above if the error persists.

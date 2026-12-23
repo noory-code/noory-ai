@@ -9,20 +9,29 @@ Example: python new-skill.py flutter-dio dio
 
 from __future__ import annotations
 
+import re
 import sys
+from datetime import date
 from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parent
 
 
 def main() -> int:
-    if len(sys.argv) < 3:
+    if len(sys.argv) != 3:
         print("Usage: python new-skill.py <skill-name> <package-name>")
         print("Example: python new-skill.py flutter-dio dio")
         return 1
 
     skill_name = sys.argv[1]
     package_name = sys.argv[2]
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", skill_name):
+        print(f"Error: Skill name must be kebab-case, such as flutter-dio: {skill_name!a}")
+        return 1
+    if not re.fullmatch(r"[a-z0-9_]+", package_name):
+        print(f"Error: Package name must be a pub.dev name, such as dio: {package_name!a}")
+        return 1
+
     skill_dir = PLUGIN_ROOT / "skills" / skill_name
     template_file = PLUGIN_ROOT / "scaffold" / "template" / "SKILL.md"
 
@@ -35,7 +44,7 @@ def main() -> int:
         return 1
 
     # Title case for package name
-    title_case = package_name[0].upper() + package_name[1:] if package_name else package_name
+    title_case = package_name[0].upper() + package_name[1:]
 
     # Read template and replace placeholders
     content = template_file.read_text(encoding="utf-8")
@@ -48,6 +57,7 @@ def main() -> int:
         "{{TRIGGER_KEYWORDS}}": package_name,
         "{{COMMON_ISSUE}}": "Package installation error",
         "{{FIX_DESCRIPTION}}": "Run flutter pub get and restart",
+        "{{DATE}}": date.today().isoformat(),
     }
     for placeholder, value in replacements.items():
         content = content.replace(placeholder, value)

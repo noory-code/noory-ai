@@ -53,16 +53,27 @@ abstract final class SemanticColorPalette {
 
   // --- Neutral ---
   static const Color neutral0 = Color(0xFF000000);
+  static const Color neutral4 = Color(0xFF0F0D13);
+  static const Color neutral6 = Color(0xFF141218);
   static const Color neutral10 = Color(0xFF201A1B);
+  static const Color neutral12 = Color(0xFF211F26);
+  static const Color neutral17 = Color(0xFF2B2930);
   static const Color neutral20 = Color(0xFF362F30);
+  static const Color neutral22 = Color(0xFF36343B);
+  static const Color neutral24 = Color(0xFF3B383E);
   static const Color neutral30 = Color(0xFF4D4546);
   static const Color neutral40 = Color(0xFF655C5D);
   static const Color neutral50 = Color(0xFF7F7475);
   static const Color neutral60 = Color(0xFF998E8F);
   static const Color neutral70 = Color(0xFFB4A8A9);
   static const Color neutral80 = Color(0xFFD0C4C4);
+  static const Color neutral87 = Color(0xFFE0D7D7);
   static const Color neutral90 = Color(0xFFEDE0E1);
+  static const Color neutral92 = Color(0xFFEEE6E6);
+  static const Color neutral94 = Color(0xFFF4ECEC);
   static const Color neutral95 = Color(0xFFFBF0F0);
+  static const Color neutral96 = Color(0xFFF9F2F3);
+  static const Color neutral98 = Color(0xFFFDF8FB);
   static const Color neutral99 = Color(0xFFFFFBFF);
   static const Color neutral100 = Color(0xFFFFFFFF);
 

@@ -525,7 +525,7 @@ def test_every_tool_tells_a_first_time_user_what_to_do(machine: Machine, host: H
         requests[tool["name"]] = host.start(tool["name"], **{**arguments, "project": project})
     for name, request in requests.items():
         refused, reason = host.text(request)
-        assert refused and f"Project not initialized. Run: evonest init {project}" in reason, name
+        assert refused and f'Project not initialized. Run: evonest init "{project}"' in reason, name
     assert git(project, "status", "--porcelain", "--ignored") == ""  # nothing was created
     assert machine.agent_calls(project) == []
 
@@ -640,6 +640,29 @@ def test_command_line_asks_before_a_cautious_execute(machine: Machine, answer: s
     subject = "fix: reject empty orders" if answer == "y" else "start"
     assert committed(project)[0] == subject
     assert ("Cancelled. No changes made." in done.stdout) == (answer == "n")
+    assert "resume=True" not in done.stdout  # that is the answer of an MCP host
+
+
+def test_command_line_says_what_to_do_next(machine: Machine) -> None:
+    """The commands it prints can be copied, and a run without a result says why."""
+    project = machine.project(
+        "my project",
+        observe=[{"improvements": [improvement(BREAK, "high")]}],
+        plan=[plan(FIX, "fix: reject empty orders")],
+    )
+    refused = machine.cli("analyze", project).stderr
+    assert f'Run: evonest init "{project}"' in refused
+    assert f'evonest analyze "{project}"' in machine.cli("init", project).stdout
+    machine.cli("config", project, "--set", "verify.test", "python check.py")
+    machine.cli("analyze", project)
+    (proposal,) = (project / ".noory" / "evonest" / "proposals").glob("*.md")
+    failed = machine.cli("improve", project)
+    assert f"Proposal still pending: {proposal.name}" in failed.stderr
+
+    options = ("--cycles", "1", "--no-meta", "--no-scout")
+    assert "1/1 cycles succeeded" in machine.cli("evolve", project, *options).stdout
+    again = machine.cli("evolve", project, *options)
+    assert "0/1 cycles succeeded\n1 cycle(s) changed no files" in again.stdout
 
 
 def test_command_line_failures_have_a_failing_exit_code(machine: Machine) -> None:

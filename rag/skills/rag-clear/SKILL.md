@@ -14,7 +14,7 @@ metadata:
 
 ## ⚠️ Destructive action
 
-Deletes `.noory/rag/vec.db`, `.noory/rag/graph` (and `graph.wal`), `.noory/rag/manifest.json`, `.noory/rag/cache/`. `.noory/rag/raw/` and `.noory/rag/settings.json` are preserved by default.
+Deletes `.noory/rag/vec.db`, `.noory/rag/graph` (and `graph.wal`), `.noory/rag/manifest.json`, `.noory/rag/cache/`. `.noory/rag/raw/` and `.noory/rag/settings.json` are preserved by default. `.noory/rag/probes.json` and `.noory/rag/feedback.json` are always preserved: old votes keep changing the order of search results. To drop them, the user deletes these files.
 
 ## Steps
 
@@ -24,7 +24,7 @@ Deletes `.noory/rag/vec.db`, `.noory/rag/graph` (and `graph.wal`), `.noory/rag/m
    - Options:
      - Delete index only (default, preserve settings/raw) — **recommended**
      - Delete index + all raw/ material
-     - Delete settings.json too (full reset)
+     - Delete index + settings.json (full reset; raw/, probes.json and feedback.json stay)
      - Cancel
 
 3. **Second confirmation**: if "delete all" or "full reset" was chosen in the first, confirm once more with "Really delete? This cannot be undone."
@@ -55,16 +55,16 @@ Deletes `.noory/rag/vec.db`, `.noory/rag/graph` (and `graph.wal`), `.noory/rag/m
    Remove-Item -Force .noory/rag/settings.json
    ```
 
-6. **Print result**:
+6. **Print result**, naming what this run really deleted and kept. For "Delete index only":
    ```
    ✅ rag-clear complete
       Deleted: vec.db, graph/, manifest.json, cache/
-      Preserved: settings.json, raw/
-   Next step: `/rag:rag-reindex` (or, if you also emptied raw/, place the material again and reindex).
+      Preserved: settings.json, raw/, probes.json, feedback.json
+   Next step: `/rag:rag-reindex` (if you also emptied raw/, place the material again first; if you deleted settings.json, run `/rag:init-rag` first).
    ```
 
 ## Safety guards
 
-- If `rag_stats()` is all 0, print "Already empty. Leaving it as is." and exit.
+- If the counts in `rag_stats()` are all 0, say "The index is already empty." Continue with step 2 only if the user asked to delete raw/ or settings.json too, otherwise exit.
 - If `rag_stats()` fails (for example the database is damaged), show the error and continue with step 2: this skill is the way to recover from it.
 - If the deletion fails because a file is in use, another Claude Code or Codex session has this project's index open. Ask the user to close it, then repeat steps 4 and 5.

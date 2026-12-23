@@ -11,7 +11,12 @@ from importlib import resources
 from pathlib import Path
 
 from evonest.core.config import EvonestConfig, _default_levels
-from evonest.core.data_root import GITIGNORE_ENTRY, evonest_data_root, refuse_foreign_links
+from evonest.core.data_root import (
+    GITIGNORE_ENTRY,
+    evonest_data_root,
+    refuse_foreign_links,
+    shell_path,
+)
 from evonest.core.repositories import _atomic_write_text
 
 logger = logging.getLogger("evonest")
@@ -194,7 +199,7 @@ def init_project(path: str | Path, level: str = "standard") -> str:
     if level != "standard" and "config.json" not in created_files:
         lines.append(
             f"Kept the existing config.json, level '{level}' not applied. To change it: "
-            f"evonest config {project} --set active_level {level}"
+            f"evonest config {shell_path(project)} --set active_level {level}"
         )
     if "config.json" not in created_files:
         # It can have come with a cloned repository, and evolve runs it without asking.
@@ -212,7 +217,7 @@ def init_project(path: str | Path, level: str = "standard") -> str:
             "Next steps:",
             f"  1. Edit {evonest_dir / 'identity.md'} — describe your project",
             f"  2. Edit {evonest_dir / 'config.json'} — set verify commands",
-            f"  3. Run first analysis: evonest analyze {project}",
+            f"  3. Run first analysis: evonest analyze {shell_path(project)}",
             f'     or via MCP:        evonest_analyze(project="{project}")',
         ]
     )

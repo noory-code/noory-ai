@@ -50,7 +50,7 @@ class SourceSpec:
 class Probe:
     """A representative user question used to evaluate indexing quality.
 
-    Stored in `.noory/rag/probes.json` (per-project, gitignored by default).
+    Stored in `.noory/rag/probes.json` (per-project, never exported).
     Indexing/searching never reads probes — they are purely a measurement
     aid that the user manages via `/rag:rag-probe-*` skills.
     """
