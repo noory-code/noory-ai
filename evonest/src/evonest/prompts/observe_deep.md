@@ -24,7 +24,8 @@ Examine the current state of the codebase and identify concrete, actionable impr
    - Check for TODO/FIXME/HACK comments in source files
 
 4. **Review gaps**:
-   - Compare src/ modules against tests/ to find untested code paths
+   - Compare the source modules against the tests, wherever this project keeps them, to find
+     untested code paths
    - Identify critical functions without tests
 
 5. **Check for stale patterns**:
@@ -104,5 +105,5 @@ If you have an adversarial challenge, prioritize writing tests that expose weakn
 
 You are in **deep observe mode**. Explore comprehensively:
 - Read as many files as needed — no sampling constraint
-- Cover all areas: src/, tests/, docs/, config files
+- Cover all areas: source, tests, documentation, config files
 - Still reserve the last 2 turns for your JSON output

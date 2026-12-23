@@ -6,14 +6,16 @@ Never construct .noory/evonest/ paths manually elsewhere.
 
 from __future__ import annotations
 
-import json
+import functools
 import logging
-import os
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Concatenate, ParamSpec, TypeVar
 
-from evonest.core.data_root import evonest_data_root
+from evonest.core.data_root import evonest_data_root, refuse_foreign_links
+from evonest.core.lock import running_pid
 from evonest.core.paths import EvonestPaths
 from evonest.core.repositories import (
     AdviceRepository,
@@ -28,25 +30,16 @@ from evonest.core.repositories import (
     ProposalRepository,
     ScoutRepository,
     StimulusRepository,
+    _atomic_write_text,
+    _read_json,
+    _update_lock,
+    _write_json,
 )
 
 logger = logging.getLogger("evonest")
 
-
-def _atomic_write_text(path: Path, content: str, encoding: str = "utf-8") -> None:
-    """Perform an atomic write to the file using a temp file and rename.
-
-    Protects the original file if the write fails due to a full disk, permission error, etc.
-    """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_suffix(path.suffix + ".tmp")
-    try:
-        tmp_path.write_text(content, encoding=encoding)
-        os.replace(str(tmp_path), str(path))
-    except Exception:
-        if tmp_path.exists():
-            tmp_path.unlink()
-        raise
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
 class ProjectState:
@@ -66,6 +59,7 @@ class ProjectState:
         root = evonest_data_root(project)
         if not root.is_dir():
             raise FileNotFoundError(f"Project not initialized. Run: evonest init {project}")
+        refuse_foreign_links(project, root)
 
         self.project = project
         self.paths = EvonestPaths(project, root)
@@ -83,6 +77,13 @@ class ProjectState:
         self.decisions = DecisionRepository(self.paths)
         self.history = HistoryRepository(self.paths)
         self.proposals = ProposalRepository(self.paths, self.progress)
+
+    def transaction(self) -> AbstractContextManager[None]:
+        """Keep other processes from changing the data files inside the with block.
+
+        Use it around every read, change, write of a file, and never around an agent run.
+        """
+        return _update_lock(self.paths.root)
 
     # --- Convenience path accessors (delegate to paths) ---
 
@@ -271,31 +272,11 @@ class ProjectState:
 
     def read_json(self, path: Path) -> dict[str, Any] | list[Any]:
         """Read and parse a JSON file. Returns empty dict if missing or corrupt."""
-        import json
-
-        if not path.exists():
-            return {}
-        try:
-            data: dict[str, Any] | list[Any] = json.loads(path.read_text(encoding="utf-8"))
-            return data
-        except json.JSONDecodeError as e:
-            logger.warning("JSON parse error (file: %s, error: %s), returning empty dict", path, e)
-            return {}
+        return _read_json(path)
 
     def write_json(self, path: Path, data: dict[str, Any] | list[Any]) -> None:
         """Write data as pretty-printed JSON (creates a .bak backup for critical files)."""
-        # Create backup before overwriting critical files
-        critical_filenames = {"config.json", "progress.json"}
-        if path.exists() and path.name in critical_filenames:
-            backup_path = path.with_suffix(path.suffix + ".bak")
-            try:
-                backup_path.write_bytes(path.read_bytes())
-                logger.debug("Backup created: %s", backup_path)
-            except OSError as e:
-                logger.warning("Backup failed (file: %s, error: %s)", path, e)
-
-        content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-        _atomic_write_text(path, content, encoding="utf-8")
+        _write_json(path, data)
 
     def read_text(self, path: Path) -> str:
         """Read a text file. Returns empty string if missing."""
@@ -328,8 +309,8 @@ class ProjectState:
         successes = prog.get("total_successes", 0)
         failures = prog.get("total_failures", 0)
         rate = round(successes / total * 100) if total > 0 else 0
-        last_run = prog.get("last_run", "never")
-        locked = self.paths.lock_path.exists()
+        last_run = prog.get("last_run") or "never"
+        locked = running_pid(self.paths.lock_path) is not None
         convergence = prog.get("convergence_flags", {})
 
         pending = len(self.proposals.list())
@@ -358,3 +339,16 @@ class ProjectState:
             self.paths.proposals_dir,
         ):
             d.mkdir(parents=True, exist_ok=True)
+
+
+def in_transaction(
+    func: Callable[Concatenate[ProjectState, P], R],
+) -> Callable[Concatenate[ProjectState, P], R]:
+    """Run a function that reads, changes, and writes data files in state.transaction()."""
+
+    @functools.wraps(func)
+    def wrapper(state: ProjectState, /, *args: P.args, **kwargs: P.kwargs) -> R:
+        with state.transaction():
+            return func(state, *args, **kwargs)
+
+    return wrapper

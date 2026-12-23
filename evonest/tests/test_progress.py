@@ -173,3 +173,17 @@ def test_activation_failure_does_not_count(tmp_project: Path) -> None:
     activation = progress.get("activation", {})
     assert activation.get("first_success_at") is None
     assert activation.get("successful_commits", 0) == 0
+
+
+def test_one_cycle_touches_an_area_once(tmp_project: Path) -> None:
+    """One commit of three files under src/ is one touch, not a converged area."""
+    state = ProjectState(tmp_project)
+    progress = update_progress(state, True, "test", None, ["src/a.py", "src/b.py", "src/c.py"])
+    assert progress["area_touch_counts"] == {"src": 1}
+    assert progress["convergence_flags"] == {}
+
+
+def test_reports_of_a_project_that_never_ran(tmp_project: Path) -> None:
+    assert "Last run: never" in get_progress_report(tmp_project)
+    assert "Last improvement: never" in get_progress_report(tmp_project)
+    assert "Last run: never" in ProjectState(tmp_project).summary()
