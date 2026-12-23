@@ -26,6 +26,10 @@ All notable changes to Evonest are documented here.
 
 ### Fixed
 
+- A commit message can no longer switch off your CI. Text such as `[skip ci]`, quoted in a proposal
+  from an issue or a web page, ended up in the commit; such markers are now taken out.
+- Half an emoji or a NUL character in a model's answer no longer ends the run with a traceback, nor
+  empties the file `evonest_update_docs` was about to write.
 - A run is refused while another one of the same project is starting. When a host sent two calls at
   once, or the second one came while the first still collected the test list, both answered
   "started", the second emptied the log of the first, and `improve` answered with lines of that log.

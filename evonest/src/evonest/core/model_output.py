@@ -33,6 +33,25 @@ def extract_json_object(output: str, expected_keys: Iterable[str]) -> dict[str, 
     return fenced[-1] if fenced else None
 
 
+def clean_text(text: str) -> str:
+    """Drop what a JSON escape can hold and a file, a command line, or a terminal cannot.
+
+    That is half of a surrogate pair (an emoji cut in two) and control characters such as NUL.
+    """
+    text = text.encode("utf-8", errors="replace").decode("utf-8")
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
+
+
+def _clean(value: Any) -> Any:
+    if isinstance(value, str):
+        return clean_text(value)
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    if isinstance(value, dict):
+        return {clean_text(k): _clean(v) for k, v in value.items()}
+    return value
+
+
 def _objects(start: re.Pattern[str], output: str) -> list[dict[str, Any]]:
     """Return every JSON object that begins right after a match of start."""
     decoder = json.JSONDecoder()
@@ -44,7 +63,7 @@ def _objects(start: re.Pattern[str], output: str) -> list[dict[str, Any]]:
             data, pos = decoder.raw_decode(output, match.end())
         except (ValueError, RecursionError):
             continue
-        found.append(data)
+        found.append(_clean(data))
     return found
 
 
