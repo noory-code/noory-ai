@@ -698,6 +698,13 @@ UNREAD_NAME = "\ue00f"  # stands for the `$` of a value that names its own varia
 SHELL_FOLDER_RE = re.compile(
     r"^(?P<name>[A-Za-z_]\w*)=(?:\$\(pwd\)|`pwd`|\$PWD(?!\w)|\$\{PWD\})(?=/|$)"
 )
+START_FOLDER_RE = re.compile(
+    r"^(?P<name>[A-Za-z_]\w*)=[\"']?(?:\$\(pwd\)|`pwd`|\$PWD|\$\{PWD\}"
+    r"|\$\(git rev-parse --show-toplevel\))[\"']?$"
+)
+RETURN_FOLDER_RE = re.compile(
+    r"^[\"']?(?:~-|\$(?:\{(?P<braced>\w+)\}|(?P<bare>\w+)))(?P<rest>/.*)?$"
+)
 MAX_VARIABLE_FORMS = 32
 
 # The values each variable may hold at one point of a command; None is a value the hook cannot read.
@@ -775,6 +782,9 @@ def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
 
     if words[0] in {"for", "select"}:
         listed = words[3:] if words[2:3] == ["in"] else []
+        # `$(seq 3)` lists numbers, which name no folder.
+        if listed and re.fullmatch(r"\$\(seq [\w ]+\)", " ".join(listed)):
+            listed = ["1"]
         if listed and SHELL_NAME_RE.match(words[1]) and not any(map(_opaque_value, listed)):
             values = [os.path.expanduser(word) for word in listed]
             values.append(f"./${{{words[1]}}}")  # the braces mark a variable with listed words
@@ -934,6 +944,40 @@ def _changes_folder(entries: list[tuple[str, list[str]]]) -> bool:
     return any(word in {"cd", "pushd", "popd"} for _separator, group in entries for word in group)
 
 
+# Words that may move the shell in a way the hook cannot follow.
+FOLDER_WORDS = {"cd", "pushd", "popd", "eval", "source", ".", *POWERSHELL_CWD}
+
+
+def _followed_folders(entries: list[tuple[str, list[str]]]) -> list[bool]:
+    """Whether the hook knows the shell's folder, for each group of a command.
+
+    After one `cd` it does: a `cd` the hook cannot follow counts as failed, and the shell then still
+    is in the project. A second one may lead back from an outside folder.
+    """
+
+    result: list[bool] = []
+    moves = 0
+    for _separator, group in entries:
+        result.append(moves < 2)
+        moves += sum(_restore_sentinels(word).lower() in FOLDER_WORDS for word in group)
+    return result
+
+
+def _names_of_start_folder(entries: list[tuple[str, list[str]]]) -> set[str]:
+    """The variables that hold the folder a command starts in: `ROOT=$PWD` before any cd."""
+
+    names: set[str] = set()
+    for entry in entries:
+        if _changes_folder([entry]):
+            break
+        group = entry[1]
+        for word in _with_whole_substitutions(group):
+            match = START_FOLDER_RE.match(_restore_sentinels(word))
+            if match:
+                names.add(match.group("name"))
+    return names
+
+
 def _with_shell_folder(words: list[str]) -> list[str]:
     """The words with `NAME=$(pwd)` and `NAME=$PWD` read as a name in the shell's folder.
 
@@ -1012,12 +1056,21 @@ def _variable_values(command: str) -> list[VariableValues]:
     if "TMPDIR=" not in command:  # it may set the folder mktemp uses to one in the project
         entries = [(separator, _with_mktemp_paths(group)) for separator, group in entries]
     entries = [(separator, _with_known_outputs(group)) for separator, group in entries]
+    followed = _followed_folders(entries)
+    last_move = max(
+        (index for index, entry in enumerate(entries) if _changes_folder([entry])), default=-1
+    )
     if not _runs_out_of_order(
         [(separator, _with_shell_folder(group)) for separator, group in entries]
     ):
         # The folder still is the shell's own one if nothing after the assignment changes it.
         entries = [
-            (separator, group if _changes_folder(entries[index + 1 :]) else _with_shell_folder(group))
+            (
+                separator,
+                _with_shell_folder(group)
+                if followed[index] and index >= last_move
+                else group,
+            )
             for index, (separator, group) in enumerate(entries)
         ]
     home_like = _quotes_a_tilde(command)
@@ -1061,6 +1114,8 @@ def _variable_values(command: str) -> list[VariableValues]:
                 values[name] = merged(earlier, values[name])
             held = {}
         timeline.append(dict(values))
+        if not followed[index]:
+            timeline[-1].setdefault("PWD", [".", None])
         following = entries[index + 1][0] if index + 1 < len(entries) else "\n"
         for name, value in _group_assignments(group):
             latest[name] = read(value)
@@ -1188,6 +1243,7 @@ def _command_groups(
     timeline = _variable_values(command) if expand_variables else []
     groups: list[tuple[list[Path], str, list[str]]] = []
     held: list[Path] = []  # anchors from before a cd taken inside the current && chain
+    start_names = _names_of_start_folder(entries)
     for index, (separator, raw_group) in enumerate(entries):
         values = timeline[index] if expand_variables else {}
         if held and separator != "&&":
@@ -1259,6 +1315,15 @@ def _command_groups(
                 # anchors until the chain ends.
                 held = _dedup_dirs(held + tracker.anchors)
                 conditional = False
+            back = RETURN_FOLDER_RE.match(operands[0]) if len(operands) == 1 else None
+            returns: list[Path] = []  # where `cd "$ROOT/lib"` or `cd "$OLDPWD"` may lead back to
+            if back:
+                named = back.group("braced") or back.group("bare")
+                earlier = tracker.oldpwd if named in {None, "OLDPWD"} else []
+                for folder in anchors if named in start_names else earlier:
+                    rest = clean_path_text((back.group("rest") or "").strip("\"'"))
+                    reached = _walk_cd(folder, f".{rest}", tracker.created)
+                    returns.append(reached or folder / rest.lstrip("/"))
             if expand_variables and len(operands) == 1:
                 forms = expand_variable_operand(operands[0], values, for_cd=True)
                 guessed = isinstance(values, _AnyOrderValues) and (
@@ -1269,8 +1334,11 @@ def _command_groups(
                 tracker.apply_any(name, forms, conditional)
             else:
                 tracker.apply(name, operands, has_dash, conditional)
+            tracker.anchors = _dedup_dirs(tracker.anchors + returns)
             continue
         groups.append((list(tracker.anchors), name, group))
+        if name == "eval" and any("cd" in word or "popd" in word for word in group):
+            tracker.anchors = _dedup_dirs(tracker.anchors + tracker.oldpwd)  # `eval "cd -"`
     return groups
 
 

@@ -870,6 +870,7 @@ class StageGuardTest(unittest.TestCase):
                 'D=.stage; find "$D" -delete',
                 f'P=x/y; [ -n "$NO_X" ] && P=$NO_X; rm -rf "{root}/$P/../.stage"',
                 'if [ -n "$NO_X" ]; then P=/tmp/; fi; rm -rf "${P}.stage"',
+                f'R=$PWD; cd {root.parent}; cd "$R"; rm -rf .stage',
             ):
                 with self.subTest(command=command):
                     payload = {
@@ -3077,6 +3078,26 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a chain that goes on into a loop keeps what it set": (
                     f'ls && S={scratch}/run && for i in 1 2; do ls > "${{S}}.log"; done',
+                    "",
+                ),
+                "the shell's own folder after a cd back through a variable": (
+                    f'R=$PWD; cd {scratch}; ls; cd "$R"; echo x > "$PWD/lib/a.py"',
+                    "Scope boundary crossed: $PWD/lib/a.py, lib/a.py.",
+                ),
+                "a cd back through a variable": (
+                    f'R=$(pwd); cd {scratch}; ls; cd "$R/lib"; echo x > a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd back through OLDPWD": (
+                    f'cd {scratch}; ls; cd "$OLDPWD"; echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "the shell's own folder after a cd the hook cannot follow": (
+                    f'cd {scratch}; read -r d < d.txt; cd "$d"; echo x > "$PWD/lib/a.py"',
+                    "Scope boundary crossed: $PWD/lib/a.py.",
+                ),
+                "numbered files in the folder above": (
+                    f'for i in $(seq 3); do echo x > "{root.parent}/$i.txt"; done',
                     "",
                 ),
                 "a function between an assignment and its use": (

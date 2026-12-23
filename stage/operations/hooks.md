@@ -130,7 +130,10 @@ and is left out only when all of them land outside the workspace:
   `NAME[i]=`. So does a name that nothing defines.
 - What `read`, or a loop over a substitution, puts in a variable is read as a name in the folder
   the shell is in, and so is `NAME=$(pwd)` when no `cd` follows it. `$PWD` is that folder, and
-  `$(date …)` or `$(basename …)` is a name.
+  `$(date …)` or `$(basename …)` is a name. After a second `cd` the hook may not know that
+  folder, so both stay in the report as written.
+- A `cd` to `$OLDPWD`, to `~-`, or to a variable that took `$PWD` or `$(pwd)` before the first `cd`
+  may lead back, so the folder it names counts beside the one the shell was in.
 - `NAME=$(mktemp)` is a path in the temporary folder, unless the command sets `TMPDIR`. A `cd` there
   may fail, so the folder before it counts too.
 - A `cp`, `mv`, `tee`, `sed -i`, or `rm` inside a quoted `$(…)` is not a target; a redirect is.
