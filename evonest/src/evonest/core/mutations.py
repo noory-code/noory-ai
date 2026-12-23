@@ -25,14 +25,19 @@ def _load_builtin(filename: str) -> list[dict[str, Any]]:
         return []
 
 
+def _usable(mutations: list[Any]) -> list[dict[str, Any]]:
+    """Drop entries without a string id, which every caller indexes by."""
+    return [m for m in mutations if isinstance(m, dict) and isinstance(m.get("id"), str)]
+
+
 def list_all_personas(state: ProjectState) -> list[dict[str, Any]]:
     """Return all personas (built-in + dynamic) without any filtering."""
-    return _load_builtin("personas.json") + state.read_dynamic_personas()
+    return _load_builtin("personas.json") + _usable(state.read_dynamic_personas())
 
 
 def list_all_adversarials(state: ProjectState) -> list[dict[str, Any]]:
     """Return all adversarials (built-in + dynamic) without any filtering."""
-    return _load_builtin("adversarial.json") + state.read_dynamic_adversarials()
+    return _load_builtin("adversarial.json") + _usable(state.read_dynamic_adversarials())
 
 
 def load_personas(
@@ -41,7 +46,7 @@ def load_personas(
     disabled_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Merge built-in + dynamic personas, optionally filtered by group and disabled list."""
-    all_personas = _load_builtin("personas.json") + state.read_dynamic_personas()
+    all_personas = list_all_personas(state)
     if active_groups:
         filtered = [p for p in all_personas if p.get("group") in active_groups]
         all_personas = filtered if filtered else all_personas
@@ -55,7 +60,7 @@ def load_adversarials(
     disabled_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Merge built-in + dynamic adversarials, optionally filtered by disabled list."""
-    all_adv = _load_builtin("adversarial.json") + state.read_dynamic_adversarials()
+    all_adv = list_all_adversarials(state)
     if disabled_ids:
         all_adv = [a for a in all_adv if a.get("id") not in disabled_ids]
     return all_adv
@@ -148,6 +153,8 @@ def select_mutation(
         # forced persona_id: search full pool (ignore group filter and disabled list)
         all_personas = load_personas(state)
         selected_persona = next((p for p in all_personas if p.get("id") == persona_id), None)
+        if selected_persona is None:
+            state.log(f"  WARNING: Unknown persona '{persona_id}', selecting one at random")
     if selected_persona is None and personas:
         idx = weighted_random_select(personas, progress, "persona_stats")
         selected_persona = personas[idx]
@@ -173,8 +180,12 @@ def select_mutation(
     if adversarial_id == "none":
         pass  # explicitly disabled
     elif adversarial_id:
-        adv = next((a for a in adversarials if a.get("id") == adversarial_id), None)
-        if adv:
+        # forced adversarial_id: search full pool (ignore the disabled list)
+        all_adversarials = load_adversarials(state)
+        adv = next((a for a in all_adversarials if a.get("id") == adversarial_id), None)
+        if adv is None:
+            state.log(f"  WARNING: Unknown adversarial '{adversarial_id}', running without one")
+        else:
             selected_adversarial_id = adv.get("id")
             adversarial_name = adv.get("name", "")
             challenge = adv.get("challenge", "")
