@@ -27,12 +27,12 @@ metadata:
    ```
    📦 Snapshot created
       file:        <out_path>
-      size:        <du -h>
+      size:        <size of the file, in KB or MB>
       embedding:   <model> (dim <N>)
       stats:       files M, chunks N, entities P, ...
    ```
 
-5. **Share guidance**: "Send this file to a teammate and they can receive it with `/rag:rag-import <path>`. For more detailed share scenarios: `/rag:rag-share-guide`."
+5. **Share guidance**: "Send this file to a teammate and they can receive it with `/rag:rag-import <path>`. It contains the text of the indexed documents, so share it only with people who may read them. For more detailed share scenarios: `/rag:rag-share-guide`."
 
 ## Error handling
 

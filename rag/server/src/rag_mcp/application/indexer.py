@@ -54,6 +54,32 @@ class Indexer:
         }
         return self.manifest.diff(current)
 
+    def diff_sources(
+        self, selected: list[SourceSpec], configured: list[SourceSpec]
+    ) -> FileDiff:
+        """Diff some of the configured sources.
+
+        The manifest covers every source, so ``removed`` is narrowed to entries
+        that lie under a selected source and that no configured source covers.
+        """
+        diff = self.diff(selected)
+        if not diff.removed:
+            return diff
+        bases: list[str] = []
+        for source in selected:
+            try:
+                bases.append(self.sources.rel_to_project(self.project_root / source.path))
+            except ValueError:
+                continue  # a link that leaves the project: walk() skipped it
+        covered = {self.sources.rel_to_project(p) for p in self.sources.walk(configured)}
+        removed = tuple(
+            p
+            for p in diff.removed
+            if p not in covered
+            and any(b == "." or p == b or p.startswith(f"{b}/") for b in bases)
+        )
+        return FileDiff(added=diff.added, changed=diff.changed, removed=removed)
+
     def current_hashes(self, sources: list[SourceSpec]) -> dict[str, str]:
         return {
             self.sources.rel_to_project(p): self.sources.hash_file(p)

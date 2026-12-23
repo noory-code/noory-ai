@@ -56,12 +56,20 @@ def test_invalid_chunking_rejected() -> None:
         {"chunking": {"target_tokens": 400, "max_tokens": 800, "min_tokens": 0}},
         {"chunking": {"target_tokens": 400, "max_tokens": 800, "min_tokens": 500}},
         {"graph": {"expand_depth": -1, "community_algo": "leiden"}},
+        {"graph": {"expand_depth": 5, "community_algo": "leiden"}},
     ],
 )
 def test_invalid_numeric_bounds_rejected(patch: dict) -> None:
     bad = {"sources": [{"path": ".noory/rag/raw/"}], **patch}
     with pytest.raises(SettingsError):
         validate_dict(bad)
+
+
+def test_load_reads_an_expand_depth_saved_above_the_limit_as_the_limit(tmp_path: Path) -> None:
+    """Older versions accepted it, and then every search failed."""
+    file = tmp_path / "settings.json"
+    file.write_text(json.dumps({"graph": {"expand_depth": 9}}), encoding="utf-8")
+    assert load(file).graph.expand_depth == 4
 
 
 def test_load_corrupt_json(tmp_path: Path) -> None:
