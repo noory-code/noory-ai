@@ -88,14 +88,16 @@ def _parse_llm_output(raw: str) -> list[DocChange]:
             changes.append(
                 DocChange(
                     path=item["path"],
-                    action=item.get("action", "update"),
+                    action="create" if item.get("action") == "create" else "update",
                     current_content=item.get("current_content", ""),
                     new_content=item["new_content"],
-                    reason=item.get("reason", ""),
+                    reason=str(item.get("reason") or ""),
                 )
             )
         except (KeyError, TypeError) as exc:
             logger.warning("update_docs: skipping malformed entry: %s", exc)
+    if data["files"] and not changes:
+        raise DocSyncError("the agent named files to change, but gave no usable content for them")
     return changes
 
 
@@ -142,29 +144,33 @@ def run_update_docs(
     return _parse_llm_output(result.output)
 
 
-def _is_target(project: Path, path: str) -> bool:
-    """Whether the path is one of the instruction files, inside the project."""
+def _is_target(project: Path, path: str, target: str) -> bool:
+    """Whether the path is one of the target's instruction files, inside the project."""
+    if "\\" in path or "\0" in path:  # a backslash separates directories on Windows only
+        return False
     rel = PurePosixPath(path)
     if rel.is_absolute() or ".." in rel.parts:
         return False
     if not any(
         path == pattern
         or ("*" in pattern and path.startswith(pattern.split("*")[0]) and rel.suffix == ".md")
-        for patterns in _TARGET_GLOBS.values()
+        for category, patterns in _TARGET_GLOBS.items()
+        if target in ("all", category)
         for pattern in patterns
     ):
         return False
     return (project / path).resolve().is_relative_to(project.resolve())
 
 
-def apply_doc_changes(project: Path, changes: list[DocChange]) -> list[str]:
+def apply_doc_changes(project: Path, changes: list[DocChange], target: str = "all") -> list[str]:
     """Write proposed changes to disk. Returns list of modified relative paths.
 
-    The paths come from the model. One that is not an instruction file of the project is skipped.
+    The paths come from the model. One that is not an instruction file of the project, or not of the
+    requested target, is skipped.
     """
     applied: list[str] = []
     for change in changes:
-        if not _is_target(project, change.path):
+        if not _is_target(project, change.path, target):
             logger.warning("update_docs: skipped a path that is not a target: %s", change.path)
             continue
         target_path = project / change.path

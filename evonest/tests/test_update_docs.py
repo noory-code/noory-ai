@@ -138,9 +138,13 @@ def test_parse_llm_output_keeps_code_fences_in_the_new_content() -> None:
 
 def test_parse_llm_output_skips_content_that_would_blank_a_file() -> None:
     raw = _make_json(
-        [{"path": "CLAUDE.md", "new_content": ""}, {"path": "AGENTS.md", "new_content": None}]
+        [
+            {"path": "CLAUDE.md", "new_content": ""},
+            {"path": "AGENTS.md", "new_content": None},
+            {"path": "ok.md", "new_content": "x"},
+        ]
     )
-    assert _parse_llm_output(raw) == []
+    assert [change.path for change in _parse_llm_output(raw)] == ["ok.md"]
 
 
 def test_parse_llm_output_skips_malformed_entry() -> None:
@@ -286,3 +290,32 @@ def test_format_changes_summary_with_changes() -> None:
     assert "2 file(s)" in msg
     assert "skills/foo/SKILL.md" in msg
     assert "param renamed" in msg
+
+
+def test_apply_writes_only_files_of_the_requested_target(tmp_path: Path) -> None:
+    (tmp_path / "commands").mkdir()
+    changes = [
+        DocChange("CLAUDE.md", "update", "", "new", "asked for"),
+        DocChange("commands/a.md", "create", "", "new", "not asked for"),
+    ]
+    assert apply_doc_changes(tmp_path, changes, "claude_md") == ["CLAUDE.md"]
+    assert not (tmp_path / "commands" / "a.md").exists()
+
+
+@pytest.mark.parametrize("path", ["commands/..\\src\\x.md", "commands/a\0.md"])
+def test_apply_skips_a_path_with_a_backslash_or_nul(tmp_path: Path, path: str) -> None:
+    """On Windows the first one is src/x.md, which is not an instruction file."""
+    (tmp_path / "commands").mkdir()
+    assert apply_doc_changes(tmp_path, [DocChange(path, "update", "", "new", "")]) == []
+    assert list((tmp_path / "commands").iterdir()) == []
+
+
+def test_parse_repairs_null_action_and_reason() -> None:
+    raw = '{"files": [{"path": "CLAUDE.md", "action": null, "new_content": "x", "reason": null}]}'
+    assert "[UPDATE] CLAUDE.md" in format_changes_summary(_parse_llm_output(raw))
+
+
+def test_parse_does_not_call_unusable_changes_no_changes() -> None:
+    raw = '{"files": [{"path": "CLAUDE.md", "action": "update", "reason": "tool renamed"}]}'
+    with pytest.raises(DocSyncError):
+        _parse_llm_output(raw)

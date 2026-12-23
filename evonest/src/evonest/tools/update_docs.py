@@ -78,13 +78,13 @@ async def evonest_update_docs(
         diff_json = json.dumps(payload, indent=2, ensure_ascii=False)
         return f"{summary}\n\nCall evonest_update_docs with dry_run=False to apply.\n\n{diff_json}"
 
-    applied = apply_doc_changes(Path(project), changes)
+    applied = apply_doc_changes(Path(project), changes, target)
     state.log(f"[update_docs] applied {len(applied)} file(s): {applied}")
     result = f"Updated {len(applied)} file(s):\n" + "\n".join(f"  - {p}" for p in applied)
     skipped = [c.path for c in changes if c.path not in applied]
     if skipped:
         result += (
-            f"\nNot written, {len(skipped)} file(s) (outside the instruction files, or the write "
+            f"\nNot written, {len(skipped)} file(s) (not a file of this target, or the write "
             "failed):\n" + "\n".join(f"  - {p}" for p in skipped)
         )
     return result

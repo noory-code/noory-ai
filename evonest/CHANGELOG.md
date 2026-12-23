@@ -148,6 +148,9 @@ All notable changes to Evonest are documented here.
   standard module, and the run died without a word after "started".
 - Two runs started at the same moment no longer both get the project lock on a file system that does
   not support system locks (some network and FUSE mounts).
+- `evonest_update_docs` with a `target` writes only files of that target; it wrote any instruction
+  file the model named. It reports proposed changes without usable content as an error instead of
+  "all files are up to date", and a `null` action no longer ends the call with `AttributeError`.
 
 ## [1.2.1] — 2026-11-20
 
