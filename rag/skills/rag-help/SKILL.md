@@ -52,13 +52,13 @@ uv fetches a suitable Python (3.11–3.13) itself. One-time downloads: Python pa
 
 ### If the first start times out
 
-Claude Code gives a server 30 seconds to start and Codex 10, which can be too short for the first download. Run both downloads in a terminal, in the installed plugin's `server/` folder (Claude Code keeps plugins under `~/.claude/plugins/cache/`):
+Claude Code gives a server 30 seconds to start. Codex gives it 10, and 60 for each tool call. That can be too short for the first download. Run both downloads in a terminal, in the installed plugin's `server/` folder. Claude Code keeps plugins under `~/.claude/plugins/cache/` and Codex under `~/.codex/plugins/cache/` (on Windows, `~` is your user folder):
 
 ```text
 uv run python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-small')"
 ```
 
-Then restart, or in Claude Code open `/mcp` and choose Reconnect. On Claude Code you can also allow more time with `"env": { "MCP_TIMEOUT": "600000" }` in the project's `.claude/settings.json`.
+Then restart, or in Claude Code open `/mcp` and choose Reconnect. On Claude Code you can also allow more time with `"env": { "MCP_TIMEOUT": "600000" }` in the project's `.claude/settings.json`. If Codex still times out after the downloads, see ["More time on Codex"](https://github.com/noory-code/noory-ai/blob/main/rag/README.md#more-time-on-codex) in the README.
 
 ## Quick start
 

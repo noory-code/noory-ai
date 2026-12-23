@@ -47,9 +47,11 @@ codex plugin add rag@noory-ai
 ### If the first start times out
 
 The Python packages are downloaded when the server first starts, and the model at the first indexing
-or search. Claude Code gives a server 30 seconds to start and Codex 10, so the first start can fail
-while the download is still running. Do both downloads in a terminal instead, in the `server/` folder
-of the installed plugin (Claude Code keeps plugins under `~/.claude/plugins/cache/`):
+or search. Claude Code gives a server 30 seconds to start. Codex gives it 10, and 60 for each tool
+call. So the first start, and on Codex the first indexing, can fail while the download is still
+running. Do both downloads in a terminal instead, in the `server/` folder of the installed plugin.
+Claude Code keeps plugins under `~/.claude/plugins/cache/` and Codex under `~/.codex/plugins/cache/`
+(on Windows, `~` is your user folder, such as `C:\Users\you`):
 
 ```text
 uv run python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-small')"
@@ -61,6 +63,29 @@ more time in `.claude/settings.json`:
 ```json
 { "env": { "MCP_TIMEOUT": "600000" } }
 ```
+
+#### More time on Codex
+
+Do this only if rag still times out after the downloads, for example on a slow computer. Codex
+[documents](https://developers.openai.com/codex/config-reference) no way to change the time limits
+of a server that comes with a plugin, only of one you define yourself. So turn off the plugin's
+server and define the same one in `~/.codex/config.toml`, with the full path of the `server` folder
+from above between the single quotes:
+
+```toml
+[plugins."rag@noory-ai".mcp_servers.rag]
+enabled = false
+
+[mcp_servers.rag-local]
+command = "uv"
+args = ["run", "--project", '/full/path/to/rag/server', "python", "-m", "rag_mcp"]
+env = { RAG_PROJECT_ROOT_FROM_CWD = "1" }
+startup_timeout_sec = 600
+tool_timeout_sec = 600
+```
+
+Start Codex in your project folder, because rag uses the folder it was started in. Correct the path
+if you update the plugin, and delete both blocks if you remove it.
 
 ## First use
 
