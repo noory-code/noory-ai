@@ -775,6 +775,9 @@ def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
         listed = words[3:] if words[2:3] == ["in"] else []
         if listed and SHELL_NAME_RE.match(words[1]) and not any(map(_opaque_value, listed)):
             return [(words[1], os.path.expanduser(word)) for word in listed]
+        if any("$" in word and "/" in word.rpartition(")")[2] for word in listed):
+            # `for f in "$S"/*.py` lists paths, which may lie in the project from any folder.
+            return [(words[1], None)] if SHELL_NAME_RE.match(words[1]) else []
         names = words[1:2]
     elif words[0] == "printf":
         names = words[2:3] if words[1:2] == ["-v"] else []
@@ -1513,6 +1516,8 @@ def _inner_command(name: str, raw_group: list[str]) -> tuple[str, list[str]]:
         if not skip or skip >= len(group):
             break
         del group[:skip]
+    while len(group) > 1 and group[-1] == ")":
+        group.pop()  # the end of a subshell: `( cp a b )`
     head = _restore_sentinels(group[0])
     if len(group) == len(raw_group) and not head.startswith("("):
         return name, raw_group
@@ -1531,7 +1536,13 @@ def _write_targets(command: str, workspace_root: Path) -> _TargetList:
     for (anchors, name, raw_group), values in zip(groups, timeline):
         for target in _output_redirect_targets(raw_group):
             targets.add(target, anchors, values)
-        name, raw_group = _inner_command(name, _with_whole_substitutions(raw_group))
+        whole = _with_whole_substitutions(raw_group)
+        inside = [word for word in raw_group if ".stage" in word and word not in whole]
+        name, raw_group = _inner_command(name, whole)
+        if name in {"cp", "mv", "tee", "sed"}:
+            # `sed -i s/a/b/ $(grep -rl a .stage/work)` names its files through a substitution.
+            for word in inside:
+                targets.add(_restore_sentinels(word), anchors, values)
         positional = [_restore_sentinels(t) for t in _strip_redirections(list(raw_group[1:]))]
         operands = _positional_operands(positional)
         if name in {"cp", "mv"} and len(operands) >= 2:

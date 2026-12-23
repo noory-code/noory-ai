@@ -818,6 +818,16 @@ class StageGuardTest(unittest.TestCase):
                 result = stage_guard.handle_event("pre-tool-use", payload)
                 self.assertEqual(decision(result), "deny", command)
 
+    def test_files_named_through_a_substitution_stay_targets(self):
+        for command in (
+            "sed -i s/a/b/ $(grep -rl a .stage/official/work)",
+            "cp a.md $(ls -d .stage/official/work)",
+        ):
+            with self.subTest(command=command):
+                payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+                targets = stage_guard.mutation_targets(payload, "Bash", Path("/ws"))[2]
+                self.assertIn("/ws/.stage/official/work", [Path(t).as_posix() for t in targets])
+
     def test_a_mark_in_a_heredoc_message_does_not_hide_a_commit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -3073,6 +3083,18 @@ class StageGuardTest(unittest.TestCase):
                     f'cd {scratch}; for f in *.txt; do n=$(basename "$f" .txt); '
                     'mv "$f" "$n.bak"; done',
                     "",
+                ),
+                "a copy in a subshell with a space before its end": (
+                    f'( S=lib; cp {scratch}/a.txt "$S/a.py" )',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an edit in a subshell that is one command": (
+                    "( sed -i s/x/y/ lib/a.py )",
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a loop over paths through a variable": (
+                    f'S={root}/lib; cd {scratch}; for f in "$S"/*.py; do echo x > "$f"; done',
+                    "Scope boundary crossed: $f.",
                 ),
                 "a delete in a subshell": (
                     '(rm -f lib/a.py)',
