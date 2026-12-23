@@ -818,6 +818,15 @@ class StageGuardTest(unittest.TestCase):
                 result = stage_guard.handle_event("pre-tool-use", payload)
                 self.assertEqual(decision(result), "deny", command)
 
+    def test_a_mark_in_a_heredoc_message_does_not_hide_a_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            command = 'git commit -m "$(cat <<\'EOF\'\nfix: read "issue #12" right\nEOF\n)" src/a.py'
+            payload = {"tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}}
+            result = stage_guard.handle_event("pre-tool-use", payload)
+            self.assertEqual(decision(result), "deny")
+
     def test_a_line_end_a_comment_or_a_backtick_does_not_hide_a_stage_delete(self):
         # Each of these joined the delete to the command before it, so the gate never saw it.
         with tempfile.TemporaryDirectory() as tmp:
@@ -836,6 +845,8 @@ class StageGuardTest(unittest.TestCase):
                 "ls a\\ #b; rm -rf .stage",
                 "echo ${X:-a #b}; rm -rf .stage",
                 "cd /tmp & # note\nrm -rf .stage",
+                'echo "$(echo "a #b")"; rm -rf .stage',
+                "ls # it's here\nrm -rf .stage # it's gone",
             ):
                 with self.subTest(command=command):
                     payload = {
@@ -3089,6 +3100,30 @@ class StageGuardTest(unittest.TestCase):
                     'cd src; echo x > "$PWD/a.md"',
                     "Scope boundary crossed: src/a.md.",
                 ),
+                "the shell's own folder kept in a variable": (
+                    f'cd {scratch} && R=$(pwd) && echo x > "$R/a.md"',
+                    "",
+                ),
+                "the project folder kept in a variable": (
+                    'cd src && R=$(pwd) && echo x > "$R/a.md"',
+                    "Scope boundary crossed: src/$R/a.md.",
+                ),
+                "a write between two comments that hold a quote": (
+                    'S=lib # it\'s here\necho x > "$S/a.py" # it\'s there',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "the project folder kept in a variable before a cd": (
+                    f'R=$(pwd); cd {scratch}; echo x > "$R/a.md"',
+                    "Scope boundary crossed: $R/a.md.",
+                ),
+                "a home folder the command sets": (
+                    f'HOME={root}; echo x > ~/lib/a.py',
+                    "Scope boundary crossed: ~/lib/a.py.",
+                ),
+                "a mark inside quotes nested in a substitution": (
+                    'S=lib; echo "$(echo "fix #12")" > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
                 "a copy inside a loop": (
                     'S=lib; for f in a b; do cp $f "$S/a.py"; done',
                     "Scope boundary crossed: lib/a.py.",
@@ -3131,7 +3166,7 @@ class StageGuardTest(unittest.TestCase):
                         {
                             "tool_name": "Bash",
                             "tool_input": {
-                                "command": 'STAGE_TEST_OUT="$PWD/lib"; '
+                                "command": 'STAGE_TEST_OUT="$(git rev-parse HEAD)"; '
                                 'echo x > "$STAGE_TEST_OUT/a.py"'
                             },
                         },

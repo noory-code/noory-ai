@@ -116,12 +116,16 @@ and is left out only when all of them land outside the workspace:
 - With a loop, a condition, a function, a group, a substitution, or a job in the background, the
   order of the text is not the order things run in, so every value the command assigns anywhere
   counts. A loop variable takes the listed words.
+- A command with a comment is read twice, with the comment's words and without them, and the
+  targets of both readings count. The `.stage` delete gate judges both readings too.
 - `NAME=value command` sets the variable for that command's environment alone and does not count.
 - A value the hook cannot read keeps the target in the report as written, from whatever folder the
   command writes: one that names a variable or a substitution, an array, `NAME+=`, and
   `NAME[i]=`. So does a name that nothing defines.
 - What `read`, or a loop over a substitution, puts in a variable is read as a name in the folder
-  the shell is in. `$PWD` is that folder, and `$(mktemp)` is a path in the temporary folder.
+  the shell is in, and so is `NAME=$(pwd)` when no `cd` follows it. `$PWD` is that folder, and
+  `$(mktemp)` is a path in the temporary folder.
+- A `cp`, `mv`, `tee`, `sed -i`, or `rm` inside a quoted `$(…)` is not a target; a redirect is.
 - `eval`, `trap`, a sourced file, and a variable in the middle of an operand are not followed.
 
 The report leaves out every target that lands outside the workspace — devices (`/dev/…`, `NUL` on

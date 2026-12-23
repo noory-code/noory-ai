@@ -110,7 +110,7 @@ def _restore_sentinels(text: str) -> str:
     return text.translate(_SENTINEL_REVERSE)
 
 
-def normalize_shell_control(command: str) -> str:
+def normalize_shell_control(command: str, drop_comments: bool = False) -> str:
     """Prepare a command for single-pass tokenization with a quote/escape state
     machine — the only structure the delete/write gates need above shlex:
 
@@ -121,7 +121,9 @@ def normalize_shell_control(command: str) -> str:
     - drop heredoc BODIES (`cat <<EOF … EOF`) — data, not commands — but ONLY
       for an unquoted `<<` outside `$(( ))` arithmetic (a quoted `'<<EOF'` and
       the shift in `$((1<<2))` are not heredocs). `<<<` never triggers this,
-    - drop comments (an unquoted `#` that starts a word, up to the end of its line).
+    - with drop_comments, drop from an unquoted `#` that starts a word to the end of its line.
+      Quotes nested in `"$(…)"` are not followed here, so this can cut real text; only a command
+      that does not tokenize otherwise is read this way.
     """
     out: list[str] = []
     quote: str | None = None
@@ -165,7 +167,13 @@ def normalize_shell_control(command: str) -> str:
         if char == "}" and brace_depth:
             brace_depth -= 1
         starts_word = not out or (out[-1][-1] in " \t;&|" and escaped_until != len(out))
-        if char == "#" and starts_word and not arith_depth and not brace_depth:
+        if (
+            drop_comments
+            and char == "#"
+            and starts_word
+            and not arith_depth
+            and not brace_depth
+        ):
             line_end = command.find("\n", index)
             index = length if line_end == -1 else line_end
             continue
@@ -276,6 +284,17 @@ def _leading_operator(token: str) -> str:
     return token
 
 
+def shell_readings(command: str) -> list[str]:
+    """The command as written, and without its comments where that reads differently.
+
+    A quote in a comment (`# it's here`) can swallow the lines up to the next one, and dropping
+    comments can cut a `#` that is none. The gates judge both, so neither mistake hides a command.
+    """
+
+    without = normalize_shell_control(command, drop_comments=True)
+    return [command] if without == normalize_shell_control(command) else [command, without]
+
+
 def shell_tokens(command: str) -> list[str]:
     """Tokenize a command with shell control operators (`;`, `&`, `&&`, `|`,
     `||`) as their OWN tokens even without surrounding whitespace, so the
@@ -283,17 +302,21 @@ def shell_tokens(command: str) -> list[str]:
     honored (a `;` inside quotes stays in its word), line continuations are
     spliced, heredoc bodies are dropped, and unquoted newlines become `;`
     separators — the whole command is tokenized once so multiline quotes
-    survive."""
-    prepared = normalize_shell_control(command)
-    try:
+    survive. Comments stay in as words, so nothing the gates judge is lost to a wrong guess about
+    a `#`; only when an open quote stops the tokenizer (`# it's here`) are they dropped."""
+    for reading in (command, normalize_shell_control(command, drop_comments=True)):
         lexer = shlex.shlex(
-            prepared, posix=os.name != "nt", punctuation_chars=SHELL_OPERATOR_CHARS
+            normalize_shell_control(reading),
+            posix=os.name != "nt",
+            punctuation_chars=SHELL_OPERATOR_CHARS,
         )
         lexer.whitespace_split = True
         lexer.commenters = ""  # shlex.split does not treat `#` as a comment
-        return [_leading_operator(token) for token in lexer]
-    except ValueError:
-        return []
+        try:
+            return [_leading_operator(token) for token in lexer]
+        except ValueError:
+            continue
+    return []
 
 
 def _is_traversable_dir(path: Path) -> bool:
@@ -633,6 +656,10 @@ COMMAND_OPENERS = {"if", "then", "elif", "else", "while", "until", "do", "{", "(
 COMPOUND_WORDS = {"do", "done", "then", "fi", "case", "esac", "{", "}"}
 # `mktemp` without a template or a folder of its own, which makes a path in the temporary folder.
 MKTEMP_RE = re.compile(r"\$\(mktemp(?: -[dqu]+| --directory)*\)|`mktemp(?: -[dqu]+| --directory)*`")
+UNREAD_NAME = "\ue00f"  # stands for the `$` of a value that names its own variable
+SHELL_FOLDER_RE = re.compile(
+    r"^(?P<name>[A-Za-z_]\w*)=(?:\$\(pwd\)|`pwd`|\$PWD(?!\w)|\$\{PWD\})(?=/|$)"
+)
 MAX_VARIABLE_FORMS = 32
 
 # The values each variable may hold at one point of a command; None is a value the hook cannot read.
@@ -655,6 +682,7 @@ def _assigned_value(match: re.Match[str]) -> str | None:
     if match.group("partial") or not value or _opaque_value(value):
         return None
     plain = value.replace('"', "").replace("'", "")  # non-POSIX shlex keeps the quotes
+    plain = plain.replace(UNREAD_NAME, "$")
     if plain.startswith("~"):
         # The shell expands a tilde only where it is not quoted.
         return os.path.expanduser(plain) if value.startswith("~") else None
@@ -671,7 +699,11 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
     not readable: every variable it seems to assign holds an unknown value.
     """
 
-    words = [_restore_sentinels(token) for token in _strip_redirections(list(raw_group))]
+    words: list[str] = []
+    for token in _strip_redirections(list(raw_group)):
+        if token.startswith("#"):
+            break  # a trailing comment
+        words.append(_restore_sentinels(token))
     while words and words[0] in COMMAND_OPENERS:
         words.pop(0)
     wrapped = bool(words) and words[0] in COMMAND_WRAPPERS
@@ -723,23 +755,44 @@ def _runs_out_of_order(entries: list[tuple[str, list[str]]]) -> bool:
     That is a loop, a condition, a function, a group, a substitution, or a job in the background.
     The closing words count as much as the opening ones, so a form the opening word does not show
     (`time for`, `while((…))`, `w ( )`) is still seen. A quoted word that looks like one counts
-    too: that only adds possible values.
+    too: that only adds possible values. So does a comment, whose words may look like commands.
     """
 
     return any(
         separator == "&"
-        or any(word in COMPOUND_WORDS or set(word) & set("()`") for word in group)
+        or any(
+            word in COMPOUND_WORDS or word.startswith("#") or set(word) & set("()`")
+            for word in group
+        )
         for separator, group in entries
     )
 
 
 def _quotes_a_tilde(command: str) -> bool:
-    """Whether a command quotes a ~, which makes it a file name.
+    """Whether a ~ in a command may be something else than the hook's home folder.
 
-    The tokens no longer show which ~ was quoted, so each one may be either.
+    A quoted one is a file name, and the tokens no longer show which one was quoted. After
+    `HOME=…` it is another folder.
     """
 
-    return re.search(r"['\"\\]~", command) is not None
+    return re.search(r"['\"\\]~|\bHOME=", command) is not None
+
+
+def _changes_folder(entries: list[tuple[str, list[str]]]) -> bool:
+    return any(word in {"cd", "pushd", "popd"} for _separator, group in entries for word in group)
+
+
+def _with_shell_folder(words: list[str]) -> list[str]:
+    """The words with `NAME=$(pwd)` and `NAME=$PWD` read as a name in the shell's folder.
+
+    The name stays the variable's own, so inside the project the gates see the same target as for
+    any value the hook cannot read.
+    """
+
+    return [
+        SHELL_FOLDER_RE.sub(lambda m: f"{m.group('name')}=./{UNREAD_NAME}{m.group('name')}", word)
+        for word in words
+    ]
 
 
 def _with_temporary_folders(words: list[str]) -> list[str]:
@@ -786,6 +839,14 @@ def _variable_values(command: str) -> list[VariableValues]:
     entries = _command_entries(command)
     if "TMPDIR=" not in command:
         entries = [(separator, _with_temporary_folders(group)) for separator, group in entries]
+    if not _runs_out_of_order(
+        [(separator, _with_shell_folder(group)) for separator, group in entries]
+    ):
+        # The folder still is the shell's own one if nothing after the assignment changes it.
+        entries = [
+            (separator, group if _changes_folder(entries[index + 1 :]) else _with_shell_folder(group))
+            for index, (separator, group) in enumerate(entries)
+        ]
     home_like = _quotes_a_tilde(command)
     home = os.path.expanduser("~")
     if _runs_out_of_order(entries):
@@ -1077,6 +1138,12 @@ def interpreter_inline_stage_write(command: str) -> bool:
 
 
 def command_deletes_stage(command: str, workspace_root: Path | None = None) -> bool:
+    """Whether either reading of a shell command removes the whole `.stage` tree."""
+
+    return any(_deletes_stage(reading, workspace_root) for reading in shell_readings(command))
+
+
+def _deletes_stage(command: str, workspace_root: Path | None) -> bool:
     """Whether a shell command recursively removes the whole `.stage` tree.
 
     Tokenized (not a free-text regex) so recursive flags in any spelling are
@@ -1446,13 +1513,12 @@ def shell_mutation_targets(
     The first value holds the targets as written; the second maps each to its expanded forms.
     """
 
-    writes = _write_targets(command, workspace_root)
-    deletes = _delete_targets(command, workspace_root)
-    paths = writes.paths + [path for path in deletes.paths if path not in writes.paths]
-    expansions = {
-        path: list(
-            dict.fromkeys(writes.expansions.get(path, []) + deletes.expansions.get(path, []))
-        )
-        for path in paths
-    }
-    return paths, expansions
+    expansions: dict[str, list[str]] = {}
+    for reading in shell_readings(command):
+        for found in (
+            _write_targets(reading, workspace_root), _delete_targets(reading, workspace_root)
+        ):
+            for path in found.paths:
+                named = expansions.setdefault(path, [])
+                named.extend(value for value in found.expansions[path] if value not in named)
+    return list(expansions), expansions
