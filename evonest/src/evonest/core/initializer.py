@@ -48,10 +48,7 @@ def _clean_identity_draft(raw: str) -> str:
 
 
 def _draft_identity_via_claude(project: Path) -> str | None:
-    """Call the selected agent backend to produce an identity.md draft.
-
-    Falls back to None (use blank template) if claude is unavailable or fails.
-    """
+    """Have the selected agent backend draft identity.md. Returns None when it could not."""
     if os.environ.get("EVONEST_SKIP_IDENTITY_DRAFT") == "1":
         return None
     try:
@@ -94,6 +91,7 @@ def init_project(path: str | Path, level: str = "standard") -> str:
 
     evonest_dir = evonest_data_root(project, create=True)
     created_files: list[str] = []
+    blank_identity = False
 
     # Create directories
     for d in (
@@ -121,7 +119,8 @@ def init_project(path: str | Path, level: str = "standard") -> str:
             if template_name == "identity.md":
                 # Try to auto-draft identity.md using Claude
                 draft = _draft_identity_via_claude(project)
-                content = draft if draft else _get_template("identity.md")
+                blank_identity = not draft
+                content = draft or _get_template("identity.md")
             else:
                 content = _get_template(template_name)
             # Inject selected level and populate full persona toggle maps
@@ -184,6 +183,12 @@ def init_project(path: str | Path, level: str = "standard") -> str:
     lines = [f"Initialized: {evonest_dir}"]
     if created_files:
         lines.append(f"Created: {', '.join(created_files)}")
+    if blank_identity:
+        lines.append(
+            "identity.md is the blank template, because no agent drafted it: is the `claude` or "
+            "`codex` CLI installed and signed in? Fill the file in, or have it drafted: "
+            f"evonest identity {project} --refresh, or the evonest_identity_refresh tool"
+        )
     if level != "standard" and "config.json" not in created_files:
         lines.append(
             f"Kept the existing config.json, level '{level}' not applied. To change it: "

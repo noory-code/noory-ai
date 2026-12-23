@@ -145,12 +145,14 @@ def test_init_uses_claude_draft_when_available(tmp_path: Path) -> None:
 def test_init_falls_back_to_template_when_claude_fails(tmp_path: Path) -> None:
     """init_project falls back to blank template when Claude draft returns None."""
     with patch("evonest.core.initializer._draft_identity_via_claude", return_value=None):
-        init_project(tmp_path)
+        result = init_project(tmp_path)
 
     identity = (tmp_path / ".noory" / "evonest" / "identity.md").read_text(encoding="utf-8")
     # Blank template has the placeholder sections
     assert "## Mission" in identity
     assert "## Boundaries" in identity
+    assert "identity.md is the blank template" in result
+    assert "blank template" not in init_project(tmp_path)  # the file is the user's now
 
 
 def test_draft_identity_returns_none_on_failure(tmp_path: Path) -> None:
