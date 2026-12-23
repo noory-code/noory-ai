@@ -37,9 +37,9 @@
 ## Product Direction (optional)
 <!-- Where is this heading? What trade-offs matter?
      Evonest uses this to keep improvement proposals aligned with your intent.
-     Business-logic personas (Domain Modeler, Product Strategist) only activate
-     when this section is filled in — they generate proposals for your review,
-     not automatic code changes.
+     Business-logic personas (Domain Modeler, Product Strategist) rely on this section.
+     They write proposals for your review, not automatic code changes. To turn one off:
+     evonest config . --set personas.product-strategist false
 
      Examples:
      - "Prioritize simplicity over feature richness. Never add config for config's sake."

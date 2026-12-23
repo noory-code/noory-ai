@@ -78,6 +78,14 @@ All notable changes to Evonest are documented here.
   boolean written as `"false"` is false, and `null` means the default instead of `AttributeError`.
 - An `identity.md` draft with code blocks is kept whole. `evonest init` and `identity --refresh`
   used to reduce it to the text between two blocks.
+- Built-in personas and prompts no longer assume a Python, npm, or Rust project, or a command line
+  tool. The dependency check names the tools of more languages and installs none, the UX critic also
+  looks at the screens of an app and at use in another language, identity drafts read `go.mod`,
+  `pom.xml`, `pubspec.yaml`, and others, and the scout example is no longer about FastMCP.
+- An adversarial challenge names its target as an area. The prompt said "Target directory: storage
+  and persistence layer", a directory no project has.
+- The `identity.md` template no longer says that the business personas run only when Product
+  Direction is filled in; they always run, and the comment shows how to turn one off.
 - `evonest_init` rejects an unknown `level` instead of writing a config that no later command can
   load, and says so when an existing `config.json` keeps its own level.
 - `evonest init` and the `.evonest/` migration no longer fail on a `.gitignore` that is not UTF-8,

@@ -12,6 +12,7 @@ import random
 from importlib import resources
 from typing import Any
 
+from evonest.core.model_output import as_text
 from evonest.core.state import ProjectState
 
 
@@ -106,6 +107,18 @@ def weighted_random_select(
     return len(items) - 1
 
 
+def _adversarial_section(adversarial: dict[str, Any]) -> str:
+    """Build the prompt text of a challenge. Its target is a directory or an area in words."""
+    target = as_text(adversarial.get("target"))
+    if target in ("", "."):
+        target = "the whole project"
+    return (
+        f"## Adversarial Challenge: {adversarial.get('name', '')}\n\n"
+        f"{adversarial.get('challenge', '')}\n\n"
+        f"Target: {target}"
+    )
+
+
 def select_mutation(
     state: ProjectState,
     adversarial_probability: float = 0.2,
@@ -188,25 +201,13 @@ def select_mutation(
         else:
             selected_adversarial_id = adv.get("id")
             adversarial_name = adv.get("name", "")
-            challenge = adv.get("challenge", "")
-            target = adv.get("target", ".")
-            adversarial_section = (
-                f"## Adversarial Challenge: {adversarial_name}\n\n"
-                f"{challenge}\n\n"
-                f"Target directory: {target}"
-            )
+            adversarial_section = _adversarial_section(adv)
     elif adversarials and random.random() < adversarial_probability:
         adv_idx = weighted_random_select(adversarials, progress, "adversarial_stats")
         adv = adversarials[adv_idx]
         selected_adversarial_id = adv.get("id")
         adversarial_name = adv.get("name", "")
-        challenge = adv.get("challenge", "")
-        target = adv.get("target", ".")
-        adversarial_section = (
-            f"## Adversarial Challenge: {adversarial_name}\n\n"
-            f"{challenge}\n\n"
-            f"Target directory: {target}"
-        )
+        adversarial_section = _adversarial_section(adv)
     adversarial_id = selected_adversarial_id
 
     # 3. External stimuli
