@@ -21,6 +21,7 @@ After walking `sources` in `.noory/rag/settings.json`, it processes only the fil
 1. **Precondition check**: call `rag_get_settings`. On an error ("settings not found"), guide the user to `/rag:init-rag`, then stop.
 
 2. **Diff lookup**: call `rag_diff_files()` → `{ added, changed, removed }`.
+   - If the response has a `warning`, show it to the user as is.
    - If all three are empty, print "No changes. Index is up to date." and exit.
 
 3. **Handle deletions**: call `rag_delete_file(path)` for each item in `removed`.

@@ -32,6 +32,8 @@
   skill closes the databases before the deletion and also deletes `graph.wal`.
 - Fix files with an upper-case extension, such as `SCAN.PDF` or `IMG_1.JPG`, being skipped without a
   word. Include and exclude patterns now ignore case.
+- Fix one symbolic link to a file outside the project stopping all indexing ("is not in the subpath
+  of"). The link is skipped and `rag_diff_files` names it in `warning`.
 
 All notable changes to this plugin are documented here.
 

@@ -177,8 +177,16 @@ def tool_diff_files(source_path: str | None = None) -> dict[str, Any]:
     else:
         diff = container.indexer.diff(sources)
     resp: dict[str, Any] = {"ok": True, **diff.to_dict()}
+    warnings: list[str] = []
     if container.manifest.corrupt_detected:
-        resp["warning"] = _CORRUPT_MANIFEST_WARNING
+        warnings.append(_CORRUPT_MANIFEST_WARNING)
+    if container.sources.skipped_links:
+        warnings.append(
+            "skipped links to files outside the project: "
+            + ", ".join(container.sources.skipped_links)
+        )
+    if warnings:
+        resp["warning"] = "; ".join(warnings)
     return resp
 
 

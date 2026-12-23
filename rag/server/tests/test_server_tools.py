@@ -344,3 +344,24 @@ def test_index_deleted_on_disk_is_rebuilt_without_a_restart(project: Path) -> No
     srv._State.reset()
     stats = srv.tool_stats()
     assert (stats["chunks"], stats["entities"]) == (1, 1)
+
+
+# ------------------------------------------------ links that leave the project
+
+
+def test_link_to_a_file_outside_the_project_does_not_stop_indexing(
+    project: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    _configure(project)
+    raw = project / ".noory" / "rag" / "raw"
+    (raw / "a.md").write_text("# A", encoding="utf-8")
+    outside = tmp_path_factory.mktemp("elsewhere") / "shared.md"
+    outside.write_text("shared", encoding="utf-8")
+    try:
+        (raw / "link.md").symlink_to(outside)
+    except OSError:
+        pytest.skip("this system does not allow creating symbolic links")
+
+    r = srv.tool_diff_files()
+    assert r["added"] == [".noory/rag/raw/a.md"]
+    assert ".noory/rag/raw/link.md" in r["warning"]

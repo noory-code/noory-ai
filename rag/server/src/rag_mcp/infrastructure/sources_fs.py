@@ -77,8 +77,10 @@ class FilesystemSources:
 
     def __init__(self, project_root: Path):
         self.project_root = project_root.resolve()
+        self.skipped_links: list[str] = []
 
     def walk(self, sources: list[SourceSpec]) -> list[Path]:
+        self.skipped_links = []
         seen: set[Path] = set()
         out: list[Path] = []
         for source in sources:
@@ -95,6 +97,9 @@ class FilesystemSources:
                 if path in seen:
                     continue
                 seen.add(path)
+                if not path.resolve().is_relative_to(self.project_root):
+                    self.skipped_links.append(path.relative_to(self.project_root).as_posix())
+                    continue
                 out.append(path)
         out.sort()
         return out
