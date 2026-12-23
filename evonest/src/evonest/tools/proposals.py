@@ -2,42 +2,8 @@
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
-from evonest.core.repositories import _read_user_text
+from evonest.core.improve import read_proposal, sort_by_priority
 from evonest.server import mcp
-
-_PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
-
-
-def _parse_meta(path: Path) -> tuple[str, str, str]:
-    """Return (title, priority, persona) from a proposal file."""
-    title = priority = persona = ""
-    try:
-        text = _read_user_text(path)
-        for line in text.splitlines()[:15]:
-            if not title and line.startswith("# "):
-                title = re.sub(r"^#\s*Proposal:\s*", "", line[2:]).strip()
-            elif not priority:
-                m = re.search(r"\*\*[Pp]riority\*\*[:\s]+(\w+)", line)
-                if m:
-                    priority = m.group(1).lower()
-            elif not persona:
-                m = re.search(r"\*\*(?:Author\s+)?[Pp]ersona\*\*[:\s]+([^\s*]+)", line)
-                if m:
-                    persona = m.group(1)
-    except OSError:
-        pass
-    return title or path.name, priority or "?", persona or "?"
-
-
-def sort_by_priority(proposals: list[Path]) -> list[Path]:
-    """High priority first, then oldest first: the order in which evonest_improve takes them."""
-    return sorted(
-        proposals,
-        key=lambda p: (_PRIORITY_ORDER.get(_parse_meta(p)[1], 9), p.stat().st_mtime_ns, p.name),
-    )
 
 
 @mcp.tool()
@@ -79,9 +45,9 @@ async def evonest_proposals(
 
     lines = [f"Pending proposals ({len(proposals)}):"]
     for i, p in enumerate(sorted_proposals, 1):
-        title, priority, persona = _parse_meta(p)
-        lines.append(f"\n  [{i}] {title}")
-        lines.append(f"      priority: {priority} | persona: {persona}")
+        title, priority, persona = read_proposal(p)
+        lines.append(f"\n  [{i}] {title or p.name}")
+        lines.append(f"      priority: {priority or '?'} | persona: {persona or '?'}")
         lines.append(f"      {p.name}")
     lines.append("")
     lines.append("To execute: evonest_improve(project, proposal_id='<filename>')")

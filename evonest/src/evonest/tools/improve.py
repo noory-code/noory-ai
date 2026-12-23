@@ -8,9 +8,9 @@ import tempfile
 from pathlib import Path
 
 from evonest.core.background import check_startable, runner_command, runner_log, spawn
+from evonest.core.improve import sort_by_priority
 from evonest.core.state import ProjectState
 from evonest.server import mcp
-from evonest.tools.proposals import sort_by_priority
 
 logger = logging.getLogger(__name__)
 

@@ -17,11 +17,10 @@ import pytest
 from evonest import server  # noqa: F401  registers the tools, which import it in turn
 from evonest.core import process_manager, worktree
 from evonest.core.claude_runner import EXECUTE_TOOLS, ClaudeResult
-from evonest.core.improve import run_improve, select_proposal
+from evonest.core.improve import run_improve, select_proposal, sort_by_priority
 from evonest.core.lock import EvonestLock
 from evonest.core.orchestrator import run_analyze, run_cycles
 from evonest.core.state import ProjectState
-from evonest.tools.proposals import sort_by_priority
 
 from .conftest import git
 from .test_worktree import refuse_commits
@@ -412,3 +411,21 @@ def test_the_oldest_proposal_of_a_priority_goes_first(tmp_project: Path) -> None
     selected = select_proposal(state)
     assert selected is not None and selected.name == names[0]
     assert [p.name for p in sort_by_priority(state.list_proposals())] == names
+
+
+def test_listing_and_running_agree_on_the_order(tmp_project: Path) -> None:
+    state = ProjectState(tmp_project)
+    heads = {
+        "a.md": "# Proposal: Lower the priority of jobs\n\n**Priority**: low",
+        "b.md": "# Proposal: No priority given",
+        "c.md": "# By hand\n\nPriority: High",
+        "d.md": "# Proposal: Unknown\n\n**Priority**: urgent",
+    }
+    for age, (name, text) in enumerate(heads.items()):
+        path = state.proposals_dir / name
+        path.write_text(text, encoding="utf-8")
+        os.utime(path, (1000 + age, 1000 + age))
+    ordered = [p.name for p in sort_by_priority(state.list_proposals())]
+    assert ordered == ["c.md", "b.md", "d.md", "a.md"]
+    selected = select_proposal(state)
+    assert selected is not None and selected.name == "c.md"
