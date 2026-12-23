@@ -170,6 +170,7 @@ class _ScreenTraceWidgetState extends State<ScreenTraceWidget> {
 
 ```dart
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
 
   if (kDebugMode) {

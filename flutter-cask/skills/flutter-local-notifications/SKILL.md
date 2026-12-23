@@ -39,6 +39,17 @@ if #available(iOS 10.0, *) {
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+<!-- inside <application>: without these, scheduled notifications never appear -->
+<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+  <intent-filter>
+    <action android:name="android.intent.action.BOOT_COMPLETED"/>
+    <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+    <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+    <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+  </intent-filter>
+</receiver>
 ```
 
 ---
@@ -106,6 +117,9 @@ import 'package:timezone/data/latest.dart' as tz;
 
 // initialize timezone data at startup
 tz.initializeTimeZones();
+// tz.local is UTC until it is set: "9:00 every day" would fire at 9:00 UTC
+// (get the device's zone name with the flutter_timezone package)
+tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
 
 Future<void> scheduleNotification({
   required int id,

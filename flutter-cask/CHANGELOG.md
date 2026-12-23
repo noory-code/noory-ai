@@ -19,6 +19,13 @@
 - Fix configuration samples: `flutter-melos` had a stray `user-invocable: true` in both `pubspec.yaml`
   examples, and `flutter-google-fonts` registered `google_fonts/` for files placed in
   `assets/google_fonts/`, which stops the build.
+- Fix samples that ran but did the wrong thing: `flutter-in-app-purchase` bought its own example
+  subscriptions as consumables; `flutter-local-notifications` left out the Android receivers, so
+  scheduled notifications never appeared, and never set the local time zone, so a daily 9:00 fired at
+  9:00 UTC; the `flutter-talker` observer sent no `Exception` to Crashlytics; the Crashlytics and Performance debug-mode samples crashed before `runApp`; the
+  `flutter-riverpod` fetch sample returned a `List<dynamic>`.
+- Fix wrong advice: `flutter-admob` named a method that does not exist (`addTestDeviceIds()`), and
+  `flutter-package-info` said web is not supported.
 
 ## [1.3.0] — 2026-07-12
 

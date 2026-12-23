@@ -95,6 +95,7 @@ FirebaseCrashlytics.instance.crash();
 
 ```dart
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
 
   // disable in debug mode
