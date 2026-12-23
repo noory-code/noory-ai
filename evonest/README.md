@@ -126,8 +126,9 @@ delete `.noory/evonest/` and its line in `.gitignore` from each project. Commits
   branch, `git stash pop`), and neither `improve` nor `evolve` starts during an unfinished merge or rebase.
   An agent that runs `git stash apply` is not noticed: your changes would then be in the commit.
 - **Only Execute can change files** — in Claude Code the agents of the other phases, the `identity.md`
-  draft, and documentation sync can only read and search files in the project, without a shell or your
-  MCP servers. The scout can also read web pages. In Codex they run in the
+  draft, and documentation sync can only read and search files, without a shell or your MCP servers.
+  They read inside the project, and outside it only what your own Claude Code settings allow without
+  asking. The scout can also read web pages. In Codex they run in the
   read-only sandbox, where the agent may still start commands that cannot write files.
 - **Execute has full permissions** — Claude runs with `--dangerously-skip-permissions`, Codex without
   a sandbox.
