@@ -34,7 +34,7 @@ Creates: `config.json`, `identity.md`, `progress.json`, `backlog.json`, dynamic 
 
 #### evonest_analyze
 
-Run the Observe phase only, saving ALL identified improvements as proposals. No code is changed.
+Run the Observe phase only, saving ALL identified improvements as proposals. No code is changed, and none of the project's commands run.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|

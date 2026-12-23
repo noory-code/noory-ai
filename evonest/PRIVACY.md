@@ -35,9 +35,14 @@ Delete `.noory/evonest/` to remove all Evonest data from a project. What stays i
 
 ## Changes to Your Code
 
+Only `improve` and `evolve` change code. Their Execute phase starts an agent with full permissions,
+and their Verify phase runs the project's own build and test commands. The agents of all other phases
+can read but not change files. See [Safety](README.md#safety) for the permissions of each phase; use
+`improve` and `evolve` only on projects you trust.
+
 Evonest changes and commits code in your local repository. With `"code_output": "pr"` it also pushes
-a branch to `origin` and opens a pull request with `gh`; the default only commits locally. See
-[Safety](README.md#safety) for how a change is checked and undone.
+a branch to `origin` and opens a pull request with `gh`; the default only commits locally. The same
+section says how a change is checked and undone.
 
 ## Third-Party Services
 

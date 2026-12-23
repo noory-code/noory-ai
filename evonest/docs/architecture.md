@@ -50,6 +50,7 @@ src/evonest/
 │   ├── initializer.py     # init_project — create data root + templates
 │   ├── orchestrator.py    # run_cycles — main cycle loop
 │   ├── phases.py          # run_observe, run_plan, run_execute, run_verify
+│   ├── static_inventory.py # Test list read from source text, without running project code
 │   ├── delivery.py        # apply_plan — checkpoint → Execute → Verify → commit/PR or revert → restore
 │   ├── worktree.py        # The git operations of apply_plan
 │   ├── model_output.py    # Reads the JSON in an agent's answer
@@ -125,7 +126,7 @@ evonest evolve
       │   ├─ Assemble prompt (observe.md + identity + history + convergence
       │   │   + advisor guidance + environment cache
       │   │   + persona + adversarial + stimuli + decisions)
-      │   ├─ Run selected agent backend (Codex: read-only sandbox; Claude: no edit tools, but its shell can still write)
+      │   ├─ Run selected agent backend that can only read
       │   ├─ Save output to .noory/evonest/observe.md
       │   ├─ Extract improvements → .noory/evonest/backlog.json
       │   ├─ Proposal items → .noory/evonest/proposals/{persona}-{title}-{HHMMSS}.md (no code change)
@@ -133,7 +134,7 @@ evonest evolve
       │
       ├─ Phase 2: PLAN
       │   ├─ Assemble prompt (plan.md + identity + observe.md + backlog context)
-      │   ├─ Run selected agent backend (Codex: read-only sandbox; Claude: no edit tools, but its shell can still write)
+      │   ├─ Run selected agent backend that can only read
       │   ├─ Save output to .noory/evonest/plan.md
       │   └─ Check for "no improvements" → stop loop
       │
@@ -143,7 +144,7 @@ evonest evolve
       │   ├─ Checkpoint: stash the user's uncommitted changes, copy them and the untracked files
       │   │   to `evonest/` in the Git directory, note the branch and the last commit
       │   ├─ Assemble prompt (execute.md + identity + plan.md + decisions)
-      │   ├─ Run selected agent backend in write-capable mode
+      │   ├─ Run selected agent backend with full permissions
       │   ├─ Save output to .noory/evonest/execute.md
       │   └─ Agent failed or was cut short → revert → failure
       │
@@ -219,9 +220,23 @@ completed/stale → pruned (after 20 cycles)
 
 | Phase | Agent? | Tools | Max Turns (`standard`) | Output |
 |-------|---------|-------|-----------|--------|
-| Meta-Observe | Yes | Read, Glob, Grep, Bash | 10 | Dynamic mutations + auto-stimuli + advice |
-| Scout | Yes | Read, WebFetch, Bash | 15 | `.noory/evonest/scout.txt` (raw output) + `.noory/evonest/scout.json` (dedup cache) + stimuli |
-| Observe | Yes | Read, Glob, Grep, Bash | [computed](configuration.md#observe-depth-scaling-advanced) | `.noory/evonest/observe.md` + backlog + proposals |
-| Plan | Yes | Read, Glob, Grep, Bash | 15 | `.noory/evonest/plan.md` |
+| Meta-Observe | Yes | Read, Glob, Grep | 10 | Dynamic mutations + auto-stimuli + advice |
+| Scout | Yes | Read, Glob, Grep, WebFetch | 15 | `.noory/evonest/scout.txt` (raw output) + `.noory/evonest/scout.json` (dedup cache) + stimuli |
+| Observe | Yes | Read, Glob, Grep | [computed](configuration.md#observe-depth-scaling-advanced) | `.noory/evonest/observe.md` + backlog + proposals |
+| Plan | Yes | Read, Glob, Grep | 15 | `.noory/evonest/plan.md` |
 | Execute | Yes | Read, Glob, Grep, Edit, Write, Bash | 25 | `.noory/evonest/execute.md` |
 | Verify | No | subprocess (build/test), git | — | commit / PR / revert |
+
+### Phase permissions
+
+| Phases | Claude Code backend | Codex backend |
+|--------|---------------------|---------------|
+| Execute | `--dangerously-skip-permissions` | `--sandbox danger-full-access` |
+| All others, the `identity.md` draft, documentation sync | `--tools` with the list above (`Read,Glob,Grep` for the last two), `--permission-mode dontAsk`, `--strict-mcp-config` | `--sandbox read-only` |
+
+With these flags the Claude file tools reach the project directory only, unless the permission rules
+in your own Claude Code settings allow more. Before Observe, Evonest itself runs Git and reads the test
+list from the source text (`core/static_inventory.py`); it starts no command from `config.json` there.
+
+Execute has the permissions of the account that runs Evonest, and Verify runs `verify.build` and
+`verify.test` with the same permissions.

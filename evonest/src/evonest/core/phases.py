@@ -19,6 +19,7 @@ import textwrap
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib import resources
+from pathlib import Path
 from typing import Any
 
 from evonest.core import claude_runner, worktree
@@ -29,19 +30,23 @@ from evonest.core.history import build_history_summary
 from evonest.core.model_output import as_list, as_text, clean_text, extract_json_object
 from evonest.core.progress import build_convergence_context
 from evonest.core.state import ProjectState
+from evonest.core.static_inventory import list_python_tests
 
 logger = logging.getLogger("evonest")
+
+MAX_LISTED_TESTS = 100
 
 
 # ── Static context gathering ──────────────────────────────
 
 
-def _gather_static_context(project: str, config: EvonestConfig) -> str:
+def _gather_static_context(project: str) -> str:
     """Collect deterministic project signals once and return as a markdown string.
 
-    Gathers: recent git log, source file tree, and test list (collection only, no execution).
+    Gathers: recent git log, source file tree, and test list. Runs git only: no command from the
+    project's config and no project code, so that analyze stays read-only.
     This is injected into the Observe prompt so the LLM does not need to re-discover
-    these facts via Bash tool calls — reducing turns and cost, especially with --all-personas.
+    these facts via tool calls — reducing turns and cost, especially with --all-personas.
 
     Silently skips any command that fails or times out.
     """
@@ -92,34 +97,17 @@ def _gather_static_context(project: str, config: EvonestConfig) -> str:
     except (subprocess.SubprocessError, FileNotFoundError):
         pass
 
-    # 3. Test list (pytest --collect-only, no execution)
-    test_cmd = config.verify.test or ""
-    # Another runner ignores the options below and runs the tests, or the whole script it names.
-    if "pytest" in test_cmd:
-        # Derive pytest invocation from verify.test (e.g. "uv run pytest" → add --collect-only -q)
-        # We attempt collection only — never run tests here.
-        collect_args = test_cmd.split() + ["--collect-only", "-q", "--no-header"]
-        try:
-            result = subprocess.run(
-                collect_args,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                cwd=project,
-                timeout=30,
-            )
-            if result.returncode == 0 and result.stdout.strip():
-                lines = result.stdout.strip().splitlines()
-                test_lines = [line for line in lines if "::" in line][:100]
-                if test_lines:
-                    sections.append(
-                        f"### Test Inventory ({len(test_lines)} tests)\n\n"
-                        f"```\n{chr(10).join(test_lines)}\n```"
-                    )
-        except (subprocess.SubprocessError, FileNotFoundError):
-            pass
+    # 3. Test list, read from the source text
+    tests = list_python_tests(Path(project))
+    if tests:
+        shown = tests[:MAX_LISTED_TESTS]
+        rest = len(tests) - len(shown)
+        more = f"\n... and {rest} more" if rest else ""
+        sections.append(
+            f"### Test Inventory ({len(tests)} tests)\n\n"
+            "Read from the source files; the tests were not run.\n\n"
+            f"```\n{chr(10).join(shown)}{more}\n```"
+        )
 
     if not sections:
         return ""

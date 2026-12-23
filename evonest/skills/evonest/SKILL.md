@@ -89,6 +89,8 @@ until then the proposals are incomplete, and `evonest_improve` refuses to run.
 ## Key Notes
 
 - **`analyze` does NOT modify code** — it only saves proposals to `.noory/evonest/proposals/`
+- **`improve` and `evolve` run code** — Execute starts an agent with full permissions, and Verify runs
+  the project's `verify.build` and `verify.test` commands; use them only on projects the user trusts
 - **`improve` requires existing proposals** — run `analyze` first if none exist
 - **`improve` is synchronous** — it blocks until the full cycle (Execute → Verify → commit) completes.
   If the call ends without an answer, the run goes on in the background; its result is in the same log
