@@ -51,6 +51,11 @@ All notable changes to Evonest are documented here.
   editing the project by itself.
 - The notification at the end of a background run shows a failed improve as failed, not with a check
   mark.
+- `evonest_improve(all=True)` ends. A proposal that failed verification stays pending and was picked
+  again without end, with a paid agent run each time. Every proposal is now tried once and the
+  answer lists the ones still pending.
+- `evonest_improve` reports a run that crashed. It answered "Improve complete.", or repeated the
+  result of the run before.
 
 ## [1.2.1] — 2026-11-20
 
