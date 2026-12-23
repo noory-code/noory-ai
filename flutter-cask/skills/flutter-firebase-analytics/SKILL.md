@@ -74,7 +74,7 @@ await analytics.logSearch(searchTerm: 'whiskey');
 await analytics.logShare(
   contentType: 'product',
   itemId: 'product_123',
-  method: 'kakao',
+  method: 'email',
 );
 ```
 
@@ -83,29 +83,29 @@ await analytics.logShare(
 ```dart
 // view item
 await analytics.logViewItem(
-  currency: 'KRW',
-  value: 50000,
+  currency: 'USD',
+  value: 49.99,
   items: [
     AnalyticsEventItem(
       itemId: 'SKU_123',
       itemName: 'Whiskey',
       itemCategory: 'Liquor',
-      price: 50000,
+      price: 49.99,
     ),
   ],
 );
 
 // add to cart
 await analytics.logAddToCart(
-  currency: 'KRW',
-  value: 50000,
+  currency: 'USD',
+  value: 49.99,
   items: [AnalyticsEventItem(itemId: 'SKU_123', itemName: 'Whiskey')],
 );
 
 // purchase complete
 await analytics.logPurchase(
-  currency: 'KRW',
-  value: 50000,
+  currency: 'USD',
+  value: 49.99,
   transactionId: 'TXN_123',
   items: [...],
 );

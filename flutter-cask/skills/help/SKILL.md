@@ -13,11 +13,14 @@ metadata:
 
 # flutter-cask Help
 
-> Flutter package guide skills — 32 packages, zero setup.
+> Flutter package guide skills for 32 packages and tools.
 
 ## Overview
 
 flutter-cask gives the active Claude Code or Codex session immediate access to usage patterns, best practices, and code examples for common Flutter packages. Each skill is a curated reference — mention the package name or use case and the active agent will apply the right patterns.
+
+Development is paused. The guides date from March 2026, so a sample can be behind the version that
+`flutter pub add` installs; if one does not compile, check the package's changelog on pub.dev.
 
 ## Skills by Category
 
@@ -40,7 +43,7 @@ flutter-cask gives the active Claude Code or Codex session immediate access to u
 
 ## Quick Start
 
-Just describe what you need — no explicit skill invocation required:
+Describe what you need. You do not have to name a skill:
 
 > Set up Riverpod for state management in this Flutter project.
 
@@ -49,6 +52,9 @@ Just describe what you need — no explicit skill invocation required:
 > Write a unit test for the UserRepository class.
 
 > How do I use go_router for deep linking?
+
+To use a specific guide, name it. In Claude Code, type `/flutter-cask:<skill-name>`, for example
+`/flutter-cask:flutter-riverpod`. In Codex, type `$` and choose the skill from the list.
 
 ---
 

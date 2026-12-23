@@ -1,189 +1,189 @@
 # Time Pickers
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/time-pickers/overview |
 | Guidelines | https://m3.material.io/components/time-pickers/guidelines |
 | Specs | https://m3.material.io/components/time-pickers/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 |
+| M3 variant | Flutter widget |
 |-----------|-------------|
 | Dial picker | `showTimePicker()` → `TimePickerDialog` |
 | Input picker | `showTimePicker(initialEntryMode: TimePickerEntryMode.input)` |
 
-## 언제 사용하나요?
+## When to use it
 
-- 알람 설정, 예약 시간처럼 특정 시각을 선택해야 할 때
-- 직관적인 다이얼 UI로 시/분을 선택해야 할 때
-- 키보드 입력 모드를 대안으로 제공해 접근성을 높여야 할 때
-- 12시간/24시간 포맷 중 지역 설정에 맞는 형식이 필요할 때
+- To pick a specific time, such as an alarm or a booking
+- To pick hours and minutes on an intuitive dial
+- To offer keyboard input as an accessible alternative
+- When the format (12-hour or 24-hour) must follow the locale
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | Dial 타임피커 (Modal 다이얼로그) |
-| Tablet (medium) | Dial 또는 Input 타임피커 |
-| Desktop/Web (expanded) | Input 타임피커 권장 (마우스 환경에서 다이얼 사용성 낮음) |
+| Mobile (compact) | Dial time picker (Modal dialog) |
+| Tablet (medium) | Dial or Input time picker |
+| Desktop/Web (expanded) | Prefer the Input time picker (a dial is hard to use with a mouse) |
 
 ## Variants
 
-- **Dial** — 시계 다이얼 형태로 선택 (기본, 터치 최적화)
-- **Input** — 텍스트 필드 직접 입력 (키보드 환경 최적화)
+- **Dial** — pick on a clock dial (default, best for touch)
+- **Input** — type into text fields (best with a keyboard)
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Time Pickers Guide" 프레임을 만들어주세요.
-
-모든 내용은 이 "Time Pickers Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-참고: https://m3.material.io/components/time-pickers/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Time Pickers Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Time Pickers Guide" frame in Pencil.
+
+Draw everything inside this single "Time Pickers Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+Reference: https://m3.material.io/components/time-pickers/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Time Pickers"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · time-pickers"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/time-pickers/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Time Pickers Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · 알람 설정, 예약 시간처럼 특정 시각을 선택해야 할 때
-  · 직관적인 다이얼 UI로 시/분을 선택해야 할 때
-  · 키보드 입력 모드를 대안으로 제공해 접근성을 높여야 할 때
+## Section 1 — Header
+- Title: "Time Pickers"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · time-pickers"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/time-pickers/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- Variant 2개를 가로 나란히 배치, gap 24px
-
-  ┌─ Dial Picker ──────────────────────┐
-  │  다이얼로그 (280×400dp)             │
-  │  배경: Surface Container High       │
-  │  corner: 28dp                      │
-  │  상단: "Select time" (14sp)         │
-  │  시:분 표시 (48sp bold):            │
-  │    "09" (selected, Primary bg)     │
-  │    " : "                           │
-  │    "30" (Secondary Container bg)   │
-  │  시계 다이얼: 원형 200dp            │
-  │    track: Surface Container        │
-  │    선택 핸드: Primary               │
-  │    AM/PM 토글                       │
-  │  하단: 취소/확인 버튼               │
-  └────────────────────────────────────┘
-
-  ┌─ Input Picker ─────────────────────┐
-  │  다이얼로그 (280×220dp)             │
-  │  배경: Surface Container High       │
-  │  corner: 28dp                      │
-  │  상단: "Enter time" (14sp)          │
-  │  시:분 입력 필드:                   │
-  │    Outlined TextField × 2         │
-  │    "09" "30"                       │
-  │  AM/PM 선택 (SegmentedButton)       │
-  │  하단: 취소/확인 버튼               │
-  └────────────────────────────────────┘
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · To pick a specific time, such as an alarm or a booking
+  · To pick hours and minutes on an intuitive dial
+  · To offer keyboard input as an accessible alternative
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Dial Picker를 크게 그리고 번호 레이블 연결:
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place 2 variants side by side, gap 24px
+
+  ┌─ Dial Picker ───────────────────────┐
+  │  Dialog (280×400dp)                 │
+  │  Background: Surface Container High │
+  │  corner: 28dp                       │
+  │  Top: "Select time" (14sp)          │
+  │  Hour:minute display (48sp bold):   │
+  │    "09" (selected, Primary bg)      │
+  │    " : "                            │
+  │    "30" (Secondary Container bg)    │
+  │  Clock dial: 200dp circle           │
+  │    track: Surface Container         │
+  │    Selection hand: Primary          │
+  │    AM/PM toggle                     │
+  │  Bottom: Cancel/OK buttons          │
+  └─────────────────────────────────────┘
+
+  ┌─ Input Picker ──────────────────────┐
+  │  Dialog (280×220dp)                 │
+  │  Background: Surface Container High │
+  │  corner: 28dp                       │
+  │  Top: "Enter time" (14sp)           │
+  │  Hour:minute input fields:          │
+  │    Outlined TextField × 2           │
+  │    "09" "30"                        │
+  │  AM/PM selector (SegmentedButton)   │
+  │  Bottom: Cancel/OK buttons          │
+  └─────────────────────────────────────┘
+
+---
+
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Dial Picker large and connect numbered labels:
   1. Dialog container — corner 28dp, Surface Container High
-  2. Time display — Hour:Minute (48sp, 선택된 항목 Primary bg)
+  2. Time display — Hour:Minute (48sp, Primary bg on the selected part)
   3. AM/PM selector
-  4. Clock dial — 원형 다이얼, 숫자 배치
-  5. Selection handle — Primary 색상 핸드
-  6. Action buttons — 취소/확인
+  4. Clock dial — circular dial with numbers
+  5. Selection handle — Primary color hand
+  6. Action buttons — Cancel/OK
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성                | 값                  |
-  |--------------------|---------------------|
-  | Dialog corner      | 28 dp               |
-  | Time display font  | 48sp                |
-  | Dial diameter      | 200 dp              |
-  | Color (bg)         | Surface Container High|
-  | Color (selected)   | Primary             |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property          | Value                  |
+  |-------------------|------------------------|
+  | Dialog corner     | 28 dp                  |
+  | Time display font | 48sp                   |
+  | Dial diameter     | 200 dp                 |
+  | Color (bg)        | Surface Container High |
+  | Color (selected)  | Primary                |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  Dial 타임피커 (Modal)      │
-  │  → showTimePicker()        │
+  ┌─ Mobile / compact ──────────┐
+  │  Dial time picker (Modal)   │
+  │  → showTimePicker()         │
   └─────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  Dial 또는 Input           │
-  │  → showTimePicker()        │
+  ┌─ Tablet / medium ───────────┐
+  │  Dial or Input              │
+  │  → showTimePicker()         │
   └─────────────────────────────┘
 
-  ┌─ Desktop / expanded ───────┐
-  │  Input 타임피커 권장        │
-  │  → showTimePicker(         │
-  │      initialEntryMode:     │
+  ┌─ Desktop / expanded ────────────┐
+  │  Prefer the Input time picker   │
+  │  → showTimePicker(              │
+  │      initialEntryMode:          │
   │      TimePickerEntryMode.input) │
-  └─────────────────────────────┘
+  └─────────────────────────────────┘
 
 ---
 
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Time Pickers Guide" 프레임 안에 아래 컴포넌트들을 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 컴포넌트 2개를 가로 나란히 배치, gap 24px:
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the components below inside this "Time Pickers Guide" frame and register each one as a reusable component
+- Place 2 components side by side, gap 24px:
 
-  TimePicker/Dial — 시계 다이얼형:
-  · 컴포넌트 이름: "TimePicker/Dial"
-  · 다이얼로그: 280×400dp, corner 28dp
-  · 배경: Surface Container High
-  · 시:분 표시: 48sp bold, 선택 배경 Primary Container
-  · 다이얼: 256dp 지름, 선택 핸드 Primary
-  · AM/PM 토글 포함
+  TimePicker/Dial — clock dial:
+  · Component name: "TimePicker/Dial"
+  · Dialog: 280×400dp, corner 28dp
+  · Background: Surface Container High
+  · Hour:minute display: 48sp bold, selected background Primary Container
+  · Dial: 256dp diameter, selection hand Primary
+  · With AM/PM toggle
 
-  TimePicker/Input — 텍스트 입력형:
-  · 컴포넌트 이름: "TimePicker/Input"
-  · 다이얼로그: 280×220dp, corner 28dp
-  · 배경: Surface Container High
-  · 시:분 Outlined TextField × 2
-  · AM/PM SegmentedButton 포함
+  TimePicker/Input — text input:
+  · Component name: "TimePicker/Input"
+  · Dialog: 280×220dp, corner 28dp
+  · Background: Surface Container High
+  · Hour:minute Outlined TextField × 2
+  · With AM/PM SegmentedButton
 
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (배경: surfaceContainerHighest, radius 8px, padding 16px):
-  // Dial (기본)
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background: surfaceContainerHighest, radius 8px, padding 16px):
+  // Dial (default)
   final time = await showTimePicker(
     context: context,
     initialTime: TimeOfDay.now(),
@@ -201,11 +201,11 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
-// Dial Time Picker (기본)
+// Dial Time Picker (default)
 Future<void> _pickTime(BuildContext context) async {
   final TimeOfDay? time = await showTimePicker(
     context: context,
@@ -222,7 +222,7 @@ Future<void> _pickTime(BuildContext context) async {
     ),
   );
   if (time != null) {
-    // time.hour, time.minute 사용
+    // Use time.hour and time.minute
   }
 }
 

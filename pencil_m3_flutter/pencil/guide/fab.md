@@ -1,209 +1,209 @@
 # Floating Action Button
 
-## M3 링크
+## M3 links
 
-| 페이지 | URL |
+| Page | URL |
 |--------|-----|
 | Overview | https://m3.material.io/components/floating-action-button/overview |
 | Guidelines | https://m3.material.io/components/floating-action-button/guidelines |
 | Specs | https://m3.material.io/components/floating-action-button/specs |
 
-## Flutter 위젯 매핑
+## Flutter widget mapping
 
-| M3 Variant | Flutter 위젯 |
+| M3 variant | Flutter widget |
 |-----------|-------------|
 | FAB (standard) | `FloatingActionButton` |
 | Small FAB | `FloatingActionButton.small()` |
 | Large FAB | `FloatingActionButton.large()` |
 | Extended FAB | `FloatingActionButton.extended()` |
 
-## 언제 사용하나요?
+## When to use it
 
-- 화면에서 가장 중요하고 자주 사용하는 단일 액션을 강조할 때
-- 글쓰기, 추가, 촬영처럼 콘텐츠 생성 액션에 사용할 때
-- 스크롤해도 항상 접근 가능해야 하는 핵심 액션일 때
-- 한 화면에 하나만 배치 (여러 개 지양)
+- To emphasize the single most important, most used action on a screen
+- For actions that create content, such as writing, adding or taking a photo
+- For a key action that must stay reachable while scrolling
+- Only one per screen (avoid more)
 
-## 반응형 가이드라인
+## Responsive guidelines
 
-| 화면 크기 | 권장 사항 |
+| Screen size | Recommendation |
 |----------|---------|
-| Mobile (compact) | 우하단 FAB 또는 Extended FAB |
-| Tablet (medium) | Extended FAB (레이블 포함), NavigationRail 위에 배치 가능 |
-| Desktop/Web (expanded) | Extended FAB, 사이드 고정 또는 콘텐츠 영역 내 배치 |
+| Mobile (compact) | FAB or Extended FAB at the bottom right |
+| Tablet (medium) | Extended FAB (with a label); can sit above the NavigationRail |
+| Desktop/Web (expanded) | Extended FAB, fixed to the side or inside the content area |
 
-> 태블릿/데스크탑에서는 Extended FAB(텍스트 레이블 포함)를 사용해 액션 의미를 명확히.
+> On tablet and desktop, use an Extended FAB (with a text label) to make the action clear.
 
 ## Variants
 
-- **FAB** — 표준 크기 (56dp)
-- **Small FAB** — 작은 크기 (40dp)
-- **Large FAB** — 큰 크기 (96dp)
-- **Extended FAB** — 아이콘 + 텍스트 레이블
+- **FAB** — standard size (56dp)
+- **Small FAB** — small size (40dp)
+- **Large FAB** — large size (96dp)
+- **Extended FAB** — icon + text label
 
 ---
 
-## Pencil 프롬프트
+## Pencil Prompt
 
-아래 프롬프트를 Pencil AI에 입력해서 가이드 프레임을 생성한다.
-
----
-
-다음 지시에 따라 Pencil에 "Floating Action Button Guide" 프레임을 만들어주세요.
-모든 내용은 이 "Floating Action Button Guide" 프레임 하나 안에 그린다. 섹션 7의 컴포넌트도 이 프레임 안에 직접 그린다.
-색상: material-design-guide.lib.pen 의 M3 Color Scheme 토큰 참조 ($primary, $surface, $onSurface, $outlineVariant 등)
-
-참고: https://m3.material.io/components/floating-action-button/overview
+Paste the prompt below into Pencil AI to generate the guide frame.
 
 ---
 
-## 프레임 설정
-- 이름: "Floating Action Button Guide"
-- 배경: Surface
-- 레이아웃: 수직, 섹션 간격 48px, 좌우 패딩 40px
+Follow the instructions below to create the "Floating Action Button Guide" frame in Pencil.
+Draw everything inside this single "Floating Action Button Guide" frame, including the components in Section 7.
+Colors: use the M3 Color Scheme tokens in material-design-guide.lib.pen ($primary, $surface, $onSurface, $outlineVariant, etc.)
+
+Reference: https://m3.material.io/components/floating-action-button/overview
 
 ---
 
-## 섹션 1 — Header
-- 제목: "Floating Action Button"  (32px, bold, On-Surface)
-- 부제목: "Material Design 3 · floating-action-button"  (14px, On-Surface-Variant)
-- 링크: "m3.material.io/components/floating-action-button/overview"  (12px, Primary)
-- 구분선: 전체 너비, 1px, Outline Variant
+## Frame settings
+- Name: "Floating Action Button Guide"
+- Background: Surface
+- Layout: vertical, section gap 48px, horizontal padding 40px
 
 ---
 
-## 섹션 2 — When to use
-- 소제목: "When to use"  (20px, 600)
-- 불릿 리스트:
-  · 화면에서 가장 중요하고 자주 사용하는 단일 액션을 강조할 때
-  · 글쓰기, 추가, 촬영처럼 콘텐츠 생성 액션에 사용할 때
-  · 스크롤해도 항상 접근 가능해야 하는 핵심 액션일 때
+## Section 1 — Header
+- Title: "Floating Action Button"  (32px, bold, On-Surface)
+- Subtitle: "Material Design 3 · floating-action-button"  (14px, On-Surface-Variant)
+- Link: "m3.material.io/components/floating-action-button/overview"  (12px, Primary)
+- Divider: full width, 1px, Outline Variant
 
 ---
 
-## 섹션 3 — Variants
-- 소제목: "Variants"  (20px, 600)
-- Variant 4개를 가로 나란히 배치, gap 20px
-
-  ┌─ FAB (Standard) ──┐
-  │  56×56dp          │
-  │  bg: Primary Container      │
-  │  (Primary Cont.)  │
-  │  corner: 16dp     │
-  │  shadow: level 3  │
-  │  + 아이콘 24dp    │
-  │  (On-Primary-Container)        │
-  └────────────────────┘
-
-  ┌─ Small FAB ───────┐
-  │  40×40dp          │
-  │  bg: Primary Container      │
-  │  corner: 12dp     │
-  │  shadow: level 3  │
-  │  + 아이콘 24dp    │
-  └────────────────────┘
-
-  ┌─ Large FAB ───────┐
-  │  96×96dp          │
-  │  bg: Primary Container      │
-  │  corner: 28dp     │
-  │  shadow: level 3  │
-  │  + 아이콘 36dp    │
-  └────────────────────┘
-
-  ┌─ Extended FAB ────────────┐
-  │  height: 56dp             │
-  │  bg: Primary Container              │
-  │  corner: 16dp             │
-  │  shadow: level 3          │
-  │  leading: + 아이콘 24dp   │
-  │  label: "New message"    │
-  │  (14sp, On-Primary-Container)         │
-  │  hpad: 16dp               │
-  └───────────────────────────┘
+## Section 2 — When to use
+- Subheading: "When to use"  (20px, 600)
+- Bullet list:
+  · To emphasize the single most important, most used action on a screen
+  · For actions that create content, such as writing, adding or taking a photo
+  · For a key action that must stay reachable while scrolling
 
 ---
 
-## 섹션 4 — Anatomy
-- 소제목: "Anatomy"  (20px, 600)
-- Extended FAB를 크게 그리고 번호 레이블 연결:
-  1. Container — Primary Container 배경, corner 16dp, elevation 3
+## Section 3 — Variants
+- Subheading: "Variants"  (20px, 600)
+- Place 4 variants side by side, gap 20px
+
+  ┌─ FAB (Standard) ────────┐
+  │  56×56dp                │
+  │  bg: Primary Container  │
+  │  (Primary Cont.)        │
+  │  corner: 16dp           │
+  │  shadow: level 3        │
+  │  + icon 24dp            │
+  │  (On-Primary-Container) │
+  └─────────────────────────┘
+
+  ┌─ Small FAB ────────────┐
+  │  40×40dp               │
+  │  bg: Primary Container │
+  │  corner: 12dp          │
+  │  shadow: level 3       │
+  │  + icon 24dp           │
+  └────────────────────────┘
+
+  ┌─ Large FAB ────────────┐
+  │  96×96dp               │
+  │  bg: Primary Container │
+  │  corner: 28dp          │
+  │  shadow: level 3       │
+  │  + icon 36dp           │
+  └────────────────────────┘
+
+  ┌─ Extended FAB ────────────────┐
+  │  height: 56dp                 │
+  │  bg: Primary Container        │
+  │  corner: 16dp                 │
+  │  shadow: level 3              │
+  │  leading: + icon 24dp         │
+  │  label: "New message"         │
+  │  (14sp, On-Primary-Container) │
+  │  hpad: 16dp                   │
+  └───────────────────────────────┘
+
+---
+
+## Section 4 — Anatomy
+- Subheading: "Anatomy"  (20px, 600)
+- Draw the Extended FAB large and connect numbered labels:
+  1. Container — Primary Container background, corner 16dp, elevation 3
   2. Icon — 24dp, On-Primary-Container
-  3. Label — 14sp, On-Primary-Container (Extended만 해당)
+  3. Label — 14sp, On-Primary-Container (Extended only)
   4. Shadow — elevation 3 (dp3)
-  5. State layer — hover/pressed 오버레이
+  5. State layer — hover/pressed overlay
 
 ---
 
-## 섹션 5 — Specs
-- 소제목: "Specs"  (20px, 600)
-- 테이블:
-  | 속성              | Small | FAB  | Large | Extended |
+## Section 5 — Specs
+- Subheading: "Specs"  (20px, 600)
+- Table:
+  | Property              | Small | FAB  | Large | Extended |
   |------------------|-------|------|-------|----------|
   | Size             | 40dp  | 56dp | 96dp  | 56dp H   |
   | Corner radius    | 12dp  | 16dp | 28dp  | 16dp     |
   | Icon size        | 24dp  | 24dp | 36dp  | 24dp     |
   | Elevation        | dp3   | dp3  | dp3   | dp3      |
-  | Color            | Primary Container 모두 동일 |
+  | Color            | Primary Container for all |
 
 ---
 
-## 섹션 6 — Responsive
-- 소제목: "Responsive"  (20px, 600)
-- 세 박스 가로 배치 (너비 균등):
+## Section 6 — Responsive
+- Subheading: "Responsive"  (20px, 600)
+- Three boxes side by side (equal width):
 
-  ┌─ Mobile / compact ─────────┐
-  │  우하단 FAB 또는 Extended FAB│
-  │  → FloatingActionButton    │
-  └─────────────────────────────┘
+  ┌─ Mobile / compact ─────────────────┐
+  │  FAB or Extended FAB, bottom right │
+  │  → FloatingActionButton            │
+  └────────────────────────────────────┘
 
-  ┌─ Tablet / medium ──────────┐
-  │  Extended FAB, NavRail 위  │
+  ┌─ Tablet / medium ────────────────┐
+  │  Extended FAB, above NavRail     │
   │  → FloatingActionButton.extended │
-  └─────────────────────────────┘
+  └──────────────────────────────────┘
 
-  ┌─ Desktop / expanded ───────┐
-  │  Extended FAB, 사이드 고정  │
+  ┌─ Desktop / expanded ─────────────┐
+  │  Extended FAB, fixed to the side │
   │  → FloatingActionButton.extended │
-  └─────────────────────────────┘
+  └──────────────────────────────────┘
 
 ---
 
-## 섹션 7 — Component
-- 소제목: "Component"  (20px, 600)
-- 이 "Floating Action Button Guide" 프레임 안에 아래 컴포넌트들을 그리고, 각각 리유저블 컴포넌트로 등록한다
-- 컴포넌트 4개를 가로 나란히 배치, gap 24px:
+## Section 7 — Component
+- Subheading: "Component"  (20px, 600)
+- Draw the components below inside this "Floating Action Button Guide" frame and register each one as a reusable component
+- Place 4 components side by side, gap 24px:
 
-  FAB/Small — 소형:
-  · 컴포넌트 이름: "FAB/Small"
-  · 크기: 40×40dp, corner: 12dp
-  · 배경: Primary Container, 아이콘: 24dp, On-Primary-Container
+  FAB/Small — small:
+  · Component name: "FAB/Small"
+  · Size: 40×40dp, corner: 12dp
+  · Background: Primary Container, icon: 24dp, On-Primary-Container
   · Elevation: Level 3
 
-  FAB/Default — 표준:
-  · 컴포넌트 이름: "FAB/Default"
-  · 크기: 56×56dp, corner: 16dp
-  · 배경: Primary Container, 아이콘: 24dp, On-Primary-Container
+  FAB/Default — standard:
+  · Component name: "FAB/Default"
+  · Size: 56×56dp, corner: 16dp
+  · Background: Primary Container, icon: 24dp, On-Primary-Container
   · Elevation: Level 3
 
-  FAB/Large — 대형:
-  · 컴포넌트 이름: "FAB/Large"
-  · 크기: 96×96dp, corner: 28dp
-  · 배경: Primary Container, 아이콘: 36dp, On-Primary-Container
+  FAB/Large — large:
+  · Component name: "FAB/Large"
+  · Size: 96×96dp, corner: 28dp
+  · Background: Primary Container, icon: 36dp, On-Primary-Container
   · Elevation: Level 3
 
-  FAB/Extended — 텍스트 포함:
-  · 컴포넌트 이름: "FAB/Extended"
-  · 높이: 56dp, 가변 너비, corner: 16dp
-  · 배경: Primary Container, leading 아이콘 24dp + 레이블 14sp, On-Primary-Container
-  · 수평 패딩: 16dp, Elevation: Level 3
+  FAB/Extended — with text:
+  · Component name: "FAB/Extended"
+  · Height: 56dp, variable width, corner: 16dp
+  · Background: Primary Container, leading icon 24dp + label 14sp, On-Primary-Container
+  · Horizontal padding: 16dp, Elevation: Level 3
 
 
 ---
 
-## 섹션 8 — Flutter Widget
-- 소제목: "Flutter Widget"  (20px, 600)
-- 코드 박스 (background surfaceContainerHighest, radius 8px, padding 16px):
+## Section 8 — Flutter Widget
+- Subheading: "Flutter Widget"  (20px, 600)
+- Code box (background surfaceContainerHighest, radius 8px, padding 16px):
   FloatingActionButton(onPressed: () {}, child: Icon(Icons.add))
   FloatingActionButton.small(onPressed: () {}, child: Icon(Icons.add))
   FloatingActionButton.large(onPressed: () {}, child: Icon(Icons.add))
@@ -218,11 +218,11 @@
 ## Flutter Usage
 
 ```dart
-import 'package:flutter_design/flutter_design.dart';
+import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
-// Standard FAB — Primary (기본)
+// Standard FAB — Primary (default)
 FloatingActionButton(
   elevation: AppElevation.level2,          // 3dp resting
   highlightElevation: AppElevation.level3, // 6dp pressed
@@ -272,24 +272,24 @@ FloatingActionButton.extended(
   ),
   onPressed: () {},
   icon: Icon(Icons.add, size: AppIconSize.md),
-  label: const Text('추가하기'),
+  label: const Text('Add'),
 )
 
-// FAB 색상 변형 — Secondary / Tertiary / Surface
+// FAB color variants — Secondary / Tertiary / Surface
 FloatingActionButton(
-  backgroundColor: cs.secondaryContainer, // Secondary 변형
+  backgroundColor: cs.secondaryContainer, // Secondary variant
   foregroundColor: cs.onSecondaryContainer,
   onPressed: () {},
   child: const Icon(Icons.edit),
 )
 FloatingActionButton(
-  backgroundColor: cs.tertiaryContainer,  // Tertiary 변형
+  backgroundColor: cs.tertiaryContainer,  // Tertiary variant
   foregroundColor: cs.onTertiaryContainer,
   onPressed: () {},
   child: const Icon(Icons.star),
 )
 FloatingActionButton(
-  backgroundColor: cs.surface,            // Surface 변형
+  backgroundColor: cs.surface,            // Surface variant
   foregroundColor: cs.primary,
   onPressed: () {},
   child: const Icon(Icons.add),

@@ -112,10 +112,7 @@ flutter:
 // preload at app startup
 Future<void> precacheSvgs(BuildContext context) async {
   await Future.wait([
-    precachePicture(
-      ExactAssetPicture(SvgPicture.svgStringDecoderBuilder, 'assets/icons/logo.svg'),
-      context,
-    ),
+    const SvgAssetLoader('assets/icons/logo.svg').loadBytes(context),
   ]);
 }
 ```
