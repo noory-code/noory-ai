@@ -847,6 +847,14 @@ class StageGuardTest(unittest.TestCase):
                 "cd /tmp & # note\nrm -rf .stage",
                 'echo "$(echo "a #b")"; rm -rf .stage',
                 "ls # it's here\nrm -rf .stage # it's gone",
+                'echo x > "$1/$S"; rm -rf .stage',
+                "(true; rm -rf .stage)",
+                "(rm -rf .stage)",
+                "for i in 1; do rm -rf .stage; done",
+                "A=1 rm -rf .stage",
+                'D=.stage; rm -rf "$D"',
+                'D=.stage; (true; rm -rf "$D")',
+                'D=.stage; find "$D" -delete',
             ):
                 with self.subTest(command=command):
                     payload = {
@@ -3042,6 +3050,27 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a loop over a pattern in an outside folder": (
                     f'for f in {scratch}/*; do echo x > "$f"; done',
+                    "",
+                ),
+                "a positional parameter before a variable": (
+                    'name=z; for d in lib src; do set -- $d; echo x > "$1/$name.py"; done',
+                    "Scope boundary crossed: $1/$name.py.",
+                ),
+                "a cd into a positional parameter": (
+                    'S=a; cd "$1/$S"; mkdir "$1/$S"; echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an earlier project value that a read may keep": (
+                    f'S={root}/lib/a.py; cd {scratch}; read S < n; echo x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a dated name in an outside folder": (
+                    f'cd {scratch} && N=rep-$(date +%F).txt && ls > "$N"',
+                    "",
+                ),
+                "a base name in an outside folder": (
+                    f'cd {scratch}; for f in *.txt; do n=$(basename "$f" .txt); '
+                    'mv "$f" "$n.bak"; done',
                     "",
                 ),
                 "a delete in a subshell": (

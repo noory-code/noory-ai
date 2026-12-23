@@ -125,7 +125,7 @@ and is left out only when all of them land outside the workspace:
   `NAME[i]=`. So does a name that nothing defines.
 - What `read`, or a loop over a substitution, puts in a variable is read as a name in the folder
   the shell is in, and so is `NAME=$(pwd)` when no `cd` follows it. `$PWD` is that folder, and
-  `$(mktemp)` is a path in the temporary folder.
+  `$(mktemp)` is a path in the temporary folder, and `$(date …)` or `$(basename …)` is a name.
 - A `cp`, `mv`, `tee`, `sed -i`, or `rm` inside a quoted `$(…)` is not a target; a redirect is.
 - `eval`, `trap`, a sourced file, and a variable in the middle of an operand are not followed.
 

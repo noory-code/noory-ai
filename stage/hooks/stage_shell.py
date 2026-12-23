@@ -655,7 +655,9 @@ VARIABLE_SETTERS = {"read", "unset", "mapfile", "readarray", "getopts", "let"}
 COMMAND_OPENERS = {"if", "then", "elif", "else", "while", "until", "do", "{", "(", "!", "time"}
 COMPOUND_WORDS = {"do", "done", "then", "fi", "case", "esac", "{", "}"}
 # `mktemp` without a template or a folder of its own, which makes a path in the temporary folder.
-MKTEMP_RE = re.compile(r"\$\(mktemp(?: -[dqu]+| --directory)*\)|`mktemp(?: -[dqu]+| --directory)*`")
+MKTEMP_RE = re.compile(r"\$\(mktemp(?: -[dqu]+| --directory)*\)")
+# Commands that print a name without a folder.
+NAME_OUTPUT_RE = re.compile(r"\$\((date|basename|whoami|hostname|uname|uuidgen)(?: [^()`]*)?\)")
 UNREAD_NAME = "\ue00f"  # stands for the `$` of a value that names its own variable
 SHELL_FOLDER_RE = re.compile(
     r"^(?P<name>[A-Za-z_]\w*)=(?:\$\(pwd\)|`pwd`|\$PWD(?!\w)|\$\{PWD\})(?=/|$)"
@@ -795,22 +797,28 @@ def _with_shell_folder(words: list[str]) -> list[str]:
     ]
 
 
-def _with_temporary_folders(words: list[str]) -> list[str]:
-    """The words of a group with each `$(mktemp …)` replaced by a path in the temporary folder."""
+def _with_known_outputs(words: list[str]) -> list[str]:
+    """The words of a group with the substitutions whose output is known in kind read as that.
+
+    `$(mktemp)` gives a path in the temporary folder, and `$(date …)` or `$(basename …)` a name
+    without a folder. A substitution that the tokenizer split is joined first.
+    """
 
     result: list[str] = []
     index = 0
     while index < len(words):
         word, taken = words[index], 1
-        if "$(mktemp" in word or "`mktemp" in word:
-            for size in range(1, 4):
-                joined, found = MKTEMP_RE.subn(
-                    lambda _match: f"{tempfile.gettempdir()}/mktemp",
-                    " ".join(words[index : index + size]),
-                )
-                if found and ".." not in joined:
-                    word, taken = joined, size
-                    break
+        if "$(" in word:
+            while word.count("(") > word.count(")") and index + taken < len(words):
+                word = f"{word} {words[index + taken]}"
+                taken += 1
+            read = NAME_OUTPUT_RE.sub(lambda m: f"{UNREAD_NAME}{m.group(1)}", word)
+            if ".." not in read:
+                read = MKTEMP_RE.sub(lambda _m: f"{tempfile.gettempdir()}/mktemp", read)
+            if read == word:
+                word, taken = words[index], 1
+            else:
+                word = read
         result.append(word)
         index += taken
     return result
@@ -838,7 +846,7 @@ def _variable_values(command: str) -> list[VariableValues]:
 
     entries = _command_entries(command)
     if "TMPDIR=" not in command:
-        entries = [(separator, _with_temporary_folders(group)) for separator, group in entries]
+        entries = [(separator, _with_known_outputs(group)) for separator, group in entries]
     if not _runs_out_of_order(
         [(separator, _with_shell_folder(group)) for separator, group in entries]
     ):
@@ -886,7 +894,8 @@ def _variable_values(command: str) -> list[VariableValues]:
         timeline.append(dict(values))
         following = entries[index + 1][0] if index + 1 < len(entries) else "\n"
         for name, value in _group_assignments(group):
-            if following in {"|", "&"} or separator in {"||", "|"}:
+            maybe_unset = value == f"./${name}"  # `read` may fail and keep the earlier value
+            if maybe_unset or following in {"|", "&"} or separator in {"||", "|"}:
                 values[name] = merged(before(values, name), read(value))
                 continue
             if separator == "&&":
@@ -906,9 +915,10 @@ def expand_variable_operand(operand: str, values: VariableValues) -> list[str]:
     text = operand
     if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
         text = text[1:-1]  # non-POSIX shlex keeps the quotes
-    if not LEADING_SHELL_VARIABLE_RE.match(text):
+    if not SHELL_VARIABLE_RE.match(text):
         return [operand]
     forms = [""]
+    as_written = False
     position = 0
     for match in SHELL_VARIABLE_RE.finditer(text):
         name = match.group("braced") or match.group("bare")
@@ -929,8 +939,6 @@ def expand_variable_operand(operand: str, values: VariableValues) -> list[str]:
         position = match.end()
         if len(forms) > MAX_VARIABLE_FORMS:
             return [operand]
-    if not position:
-        return [operand]  # `$1` and its kin
     expanded = [form + text[position:] for form in forms if form]
     return list(dict.fromkeys(expanded + ([operand] if as_written or not expanded else [])))
 
@@ -1163,8 +1171,14 @@ def _deletes_stage(command: str, workspace_root: Path | None) -> bool:
             for anchor in anchors
         )
 
-    for anchors, name, raw_group in _command_groups(command, workspace_root):
-        group = [_restore_sentinels(tok) for tok in raw_group]
+    groups = _command_groups(command, workspace_root)
+    for (anchors, name, raw_group), values in zip(groups, _variable_values(command)):
+        name, raw_group = _inner_command(name, raw_group)
+        group = [
+            form
+            for tok in raw_group
+            for form in expand_variable_operand(_without_group_end(_restore_sentinels(tok)), values)
+        ]
         flags = [tok for tok in group[1:] if tok.startswith("-") or tok.startswith("/")]
         # Path operands = anything not a `-` flag. A leading `/` is an ABSOLUTE
         # PATH on Unix (`/ws/.stage`), not a flag — Windows switches like `/s`
@@ -1372,8 +1386,7 @@ class _TargetList:
         self.expansions: dict[str, list[str]] = {}
 
     def add(self, raw: str, anchors: list[Path], values: VariableValues) -> None:
-        if raw.endswith(")") and raw.count(")") > raw.count("("):
-            raw = raw[:-1]  # the end of a subshell: `(rm x)`
+        raw = _without_group_end(raw)
         # Keep `..` intact (see collect_explicit_paths) for symlink-safe resolve.
         text = clean_path_text(raw)
         if not text:
@@ -1381,7 +1394,7 @@ class _TargetList:
         written = self._anchored(text, anchors)
         # A variable the hook cannot read may name the project from any folder, so its target
         # stays relative, which the callers read as a project path.
-        unread = LEADING_SHELL_VARIABLE_RE.match(text) is not None
+        unread = SHELL_VARIABLE_RE.match(text) is not None
         expanded = [
             [form] if unread and form == text else self._anchored(form, anchors)
             for form in expand_variable_operand(text, values)
@@ -1408,6 +1421,12 @@ class _TargetList:
         if absolute or not anchors:
             return [text]
         return [str(anchor / text) for anchor in anchors]
+
+
+def _without_group_end(word: str) -> str:
+    """An operand without the parenthesis that ends its subshell: `(rm x)`."""
+
+    return word[:-1] if word.endswith(")") and word.count(")") > word.count("(") else word
 
 
 def _inner_command(name: str, raw_group: list[str]) -> tuple[str, list[str]]:

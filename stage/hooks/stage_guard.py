@@ -678,6 +678,16 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
     if not path.is_absolute():
         # Relative targets name workspace paths, whatever the hook process's cwd is.
         path = workspace_root / path
+    fixed = _folder_before_a_pattern(path)
+    if fixed is not None:
+        # `../*/x` may name the project itself. Windows cannot resolve a path that holds a `*`.
+        if ".." in path.parts[len(fixed.parts) :]:
+            return False
+        try:
+            root, fixed = workspace_root.resolve(), fixed.resolve()
+        except (OSError, RuntimeError):
+            return False
+        return not is_relative_to(root, fixed) and not is_relative_to(fixed, root)
     try:
         resolved = path.resolve()
     except (OSError, RuntimeError):
@@ -685,11 +695,7 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
     if sys.platform == "win32" and path.name.lower() == "nul":
         return True
     try:
-        root = workspace_root.resolve()
-        fixed = _folder_before_a_pattern(path)
-        if fixed is not None and is_relative_to(root, fixed.resolve()):
-            return False  # `../*/x` may name the project itself
-        return not is_relative_to(resolved, root)
+        return not is_relative_to(resolved, workspace_root.resolve())
     except (OSError, RuntimeError):
         return False
 

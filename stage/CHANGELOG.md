@@ -22,7 +22,9 @@
   `then`, `{`, `(`, or `NAME=value` now counts as a target too.
 - See a command that follows a line ending in `&&`, `||`, `|`, or `&`, a comment that holds a
   quote, or a closing backtick (`W-00000477`). The shell parser joined it to the command before,
-  so `true &&` with `rm -rf .stage` on the next line passed the `.stage` delete gate.
+  so `true &&` with `rm -rf .stage` on the next line passed the `.stage` delete gate. The gate
+  now also sees a delete behind `do`, `then`, `(`, or `NAME=value`, and one through a variable the
+  command assigns (`D=.stage; rm -rf "$D"`).
 
 - Merge the pending-decision index without editing a row (`W-00000474`, DE-00000122). Two
   branches that each recorded a decision stopped `git merge` on `.stage/decisions/index.md`. The
