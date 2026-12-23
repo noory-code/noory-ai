@@ -30,6 +30,9 @@
 - `README.md`: the feedback links led to a missing page, and the text promised a weekly automatic
   version check that has never run in this repository. The links work and the text says to run the
   script by hand.
+- `README.md`: part of it was in Korean, and it did not say what happens after installing, how to use a
+  skill, or what paused development means for someone who has the plugin. It is all in English, answers
+  those, and says that some samples are behind the current packages.
 
 ## [1.3.0] — 2026-07-12
 
@@ -43,11 +46,11 @@
 
 ### Fixed
 - `.github/workflows/check-skill-versions.yml`: script call and PR-trigger path pointed at deleted `scripts/check-skill-versions.sh`; now call `python3 scripts/check-skill-versions.py` (the CI job was broken since the 1.2.1 Python migration)
-- `CONTRIBUTING.md`: stale "35개 스킬" count corrected to 34 (32 package skills + `help` + `update-flutter-skills`)
-- `CONTRIBUTING.md`: replaced two vague "필요시" ("if needed") phrases with explicit conditions
+- `CONTRIBUTING.md`: stale "35 skills" count corrected to 34 (32 package skills + `help` + `update-flutter-skills`)
+- `CONTRIBUTING.md`: replaced two vague "if needed" phrases with explicit conditions
 - `CONTRIBUTING.md`: SKILL.md structure section now links to `scaffold/template/SKILL.md` as the canonical template instead of duplicating it in prose
 - `README.md`: skills table now lists the `help` skill under Meta (previously undocumented)
-- `METRICS.md`: removed the "액션 아이템" checkbox list (status tracker embedded in doc body); action items now tracked in GitHub Issues
+- `METRICS.md`: removed the "Action items" checkbox list (status tracker embedded in doc body); action items now tracked in GitHub Issues
 
 ---
 
@@ -77,7 +80,7 @@
 ### Fixed
 - Move `skills/template/` to `scaffold/template/` so unfilled placeholder is not loaded as an active skill
 - Fix help skill description and body: "33 packages" → "32 packages"
-- Translate all 35 SKILL.md changelog entries from Korean to English (`초기 릴리스` → `Initial release`)
+- Translate all 35 SKILL.md changelog entries from Korean to English (now "Initial release")
 
 ---
 
