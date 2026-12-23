@@ -4,6 +4,11 @@
 The pending index is derived whole from the pending records and their work cards. The
 official index keeps its hand-written rows; this command owns only its title column, which
 it fills from each record's heading so a reader can find a decision by topic (DE-00000100).
+
+The pending index merges with `merge=union`, so two branches that each add a decision leave
+both rows, and a changed row twice; run this command after the merge and the table is written
+again from the records. Where git stopped on the file instead, the conflict markers inside
+the table are rewritten with it (DE-00000122).
 """
 
 from __future__ import annotations
@@ -48,6 +53,12 @@ RENDERED_HEADERS = {
     "en": "| Decision | Title | Decision status | Owner record | Owner status | Link |",
     "ko": "| 결정 | 제목 | 결정 상태 | 소유 항목 | 소유 항목 상태 | 링크 |",
 }
+
+
+# A line git writes around the two sides of a conflict (`|||||||` opens the base in diff3 style).
+CONFLICT_MARKER = re.compile(r"(?:<{7}|={7}|>{7}|\|{7})(?: .*)?")
+# The two markers that cannot be anything else in a Markdown file.
+CONFLICT_EDGE = re.compile(r"(?:<{7}|>{7})(?: .*)?")
 
 
 class IndexFormatError(ValueError):
@@ -193,7 +204,10 @@ def render_index(
         end = position + 2
         while end < len(lines):
             stripped = lines[end].strip()
-            if not (stripped.startswith("|") and stripped.endswith("|")):
+            is_row = stripped.startswith("|") and stripped.endswith("|")
+            # A conflict git left between rows belongs to the table: both sides are rows this
+            # command writes again from the records.
+            if not is_row and not CONFLICT_MARKER.fullmatch(lines[end].rstrip("\r\n")):
                 break
             end += 1
         newline = "\r\n" if line.endswith("\r\n") else "\n"
@@ -203,6 +217,12 @@ def render_index(
             "decisions/index.md must contain exactly one recognized pending-decision table"
         )
     start, end, language, newline = candidates[0]
+    kept = lines[:start] + lines[end:]
+    if any(CONFLICT_EDGE.fullmatch(kept_line.rstrip("\r\n")) for kept_line in kept):
+        raise IndexFormatError(
+            "decisions/index.md holds git conflict markers outside the pending-decision table; "
+            "resolve that part by hand, then run this command again"
+        )
     rendered = render_table(stage_root, language, excluded_ids).replace("\n", newline)
     return "".join(lines[:start]) + rendered + "".join(lines[end:])
 

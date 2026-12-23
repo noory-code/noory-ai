@@ -124,8 +124,10 @@ One table to recognize every artifact family fast. Read this before creating any
 Every family follows the same shape — `index` (view) + individual records + `_template.md`. Copy the family's `_template.md` to create a record; never invent a new frontmatter shape.
 
 The pending-decision index is a derived view. Refresh it after decision or linked-work lifecycle
-changes; the command preserves prose outside its recognized table and refuses an unfamiliar table
-instead of overwriting it:
+changes, and after a merge that brought in another branch's decision (the file merges with
+`merge=union`, DE-00000122). The command preserves prose outside its recognized table, rewrites
+git conflict markers that sit inside the table, and refuses an unfamiliar table or a conflict
+marker outside the table instead of overwriting it:
 
 ```bash
 python3 stage/scripts/refresh_decision_index.py --project-root .

@@ -407,6 +407,11 @@ button ignores `merge=union` and refuses two branches that each add a changelog 
 merges cleanly (DE-00000091). `close_pm_card.py finish` has already done this for a closed PM
 session's card when the base branch has not moved since.
 
+The pending-decision index (`.stage/decisions/index.md`) merges with `merge=union` too
+(DE-00000122). It is the one union file whose rows change and disappear, so the merged table can
+hold a row twice or in the wrong order. `refresh_decision_index.py` writes the table again from
+the records, and the audit reports an index nobody refreshed as DECISION004.
+
 ```yaml
 before_the_merge_button:
   - `git fetch origin`; check out the pull request's branch at its pushed head (another
@@ -416,6 +421,14 @@ before_the_merge_button:
     then: push nothing
   - if: git stops on a conflict
     then: resolve it and commit the merge (DE-00000107); do not press the button to find out
+  - if: the conflict is in `.stage/decisions/index.md` (a checkout whose `.gitattributes` lacks
+      the `merge=union` line for it)
+    then: edit no row; run the command of the next step, which writes the table again with the
+      conflict markers inside it, then `git add .stage/decisions/index.md` and commit the merge
+  - after a merge that was not `Already up to date.`, run
+    `python3 stage/scripts/refresh_decision_index.py --project-root .`
+  - if: it prints `Pending-decision index refreshed`
+    then: commit `.stage/decisions/index.md` alone, as its own commit after the merge commit
   - if: the branch holds a release commit and the merge brought a card's changelog entry
     then: run `release_plugin.py <plugin-directory> --check-released` and move each entry it
       names to `## Unreleased`

@@ -19,7 +19,8 @@ failure shows before the close review.
 refuses a card that lacks a `## Sessions` cost tail, a verify session's `- Observed` line, or the
 `Follow-up candidates:` line (DE-00000116), then closes the card with its review
 (`close_work.py --archive`, reading the squash commit's paths),
-commits the close, merges `origin/<base>`, and pushes the current branch. When the review
+commits the close, merges `origin/<base>`, writes the pending-decision index again when the
+merge left it stale (DE-00000122), and pushes the current branch. When the review
 command needs the Codex companion and none is installed, a card whose `environment` is `cloud`
 is reviewed by `claude_review_companion.py` and the card says so; any other card stops.
 
@@ -46,6 +47,7 @@ sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(STAGE_PLUGIN / "skills" / "stage-retrospective"))
 import close_work  # noqa: E402
 import codex_companion  # noqa: E402
+import refresh_decision_index  # noqa: E402
 from lifecycle_paths import v4_lifecycle_paths  # noqa: E402
 from stage_paths import (  # noqa: E402
     load_review_config,
@@ -321,6 +323,28 @@ def push(root: Path) -> None:
         time.sleep(2 ** (attempt + 1))
 
 
+def refresh_pending_index(root: Path, base: str, trailers: list[str]) -> None:
+    """Write the pending-decision index again after the merge of `origin/<base>`, and commit it.
+
+    The index merges with `merge=union`, so a merge that brought in another branch's decision
+    leaves both sides' rows, a changed row twice (DE-00000122).
+    """
+    index = Path(".stage") / refresh_decision_index.INDEX_RELATIVE
+    if not (root / index).is_file():
+        return
+    try:
+        changed = refresh_decision_index.refresh_index(root)
+    except (OSError, refresh_decision_index.IndexFormatError) as error:
+        raise Stop(f"origin/{base} is merged, but the pending-decision index cannot be written "
+                   f"again: {error}. Fix {index.as_posix()}, run `python3 "
+                   "stage/scripts/refresh_decision_index.py --project-root .`, commit, then "
+                   "push") from error
+    if changed:
+        commit(root, f"docs(stage): refresh the pending-decision index after merging {base}",
+               trailers, index.as_posix())
+        print(f"refreshed {index.as_posix()} after the merge and committed it", flush=True)
+
+
 def finish(root: Path, item: str, promotion: str, trailers: list[str], base: str,
            environ: dict[str, str], home: Path) -> int:
     path, fields, work_item = read_card(root, item)
@@ -371,6 +395,7 @@ def finish(root: Path, item: str, promotion: str, trailers: list[str], base: str
         raise Stop(f"`git merge origin/{base}` stopped on a conflict; resolve it and commit the "
                    "merge (`operations/cloud-execution.md`, \"Merge a pull request\"), then push:\n"
                    f"{merged.stdout.strip()}")
+    refresh_pending_index(root, base, trailers)
     push(root)
     return 0
 

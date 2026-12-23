@@ -7,6 +7,14 @@
 # closed cards in 13 of 18 cases). The active, review, and planned work lists are
 # therefore not files at all; Stage derives them from card status.
 #
+# One list that deletes rows carries the attribute all the same (DE-00000122): the
+# pending-decision index. `refresh_decision_index.py` writes its table again from the
+# records, and the audit (DECISION004) compares the two, so a row the union merge
+# brought back or kept twice does not stay unseen. After every merge that brings in
+# another branch's decision, run
+# `python3 stage/scripts/refresh_decision_index.py --project-root .` and commit the file
+# when the command prints `refreshed`.
+#
 # GitHub's merge button ignores this attribute. Before merging any pull request, merge the
 # base branch into the pull request branch with git and push; do it always, not only when
 # the button reports a conflict (stage/operations/cloud-execution.md, "Merge a pull request").
@@ -16,3 +24,6 @@ CHANGELOG.md merge=union
 
 # Official archive indexes: archiving only appends a row.
 .stage/official/**/archive/index.md merge=union
+
+# Pending-decision index: union keeps both sides' rows; the refresh command rewrites the table.
+.stage/decisions/index.md merge=union
