@@ -41,9 +41,35 @@ class ManifestTest(unittest.TestCase):
     def test_plugin_ships_the_style_and_nothing_that_runs(self) -> None:
         # The style reaches the model through Claude Code's own output-style loader. A hook left
         # behind would put the same text into the session a second time.
-        for absent in ("hooks", "src", "scripts", "skills", "styles", ".codex-plugin"):
+        for absent in (
+            "hooks",
+            "hooks.json",
+            "commands",
+            "agents",
+            "src",
+            "scripts",
+            "skills",
+            "styles",
+            ".mcp.json",
+            ".lsp.json",
+            ".codex-plugin",
+        ):
             with self.subTest(path=absent):
                 self.assertFalse((PLUGIN_ROOT / absent).exists())
+
+        # A manifest can also declare a hook or a server inline, with no file beside it.
+        manifest = load_json(PLUGIN_ROOT / ".claude-plugin" / "plugin.json")
+        metadata = {
+            "name",
+            "version",
+            "description",
+            "homepage",
+            "repository",
+            "license",
+            "author",
+            "keywords",
+        }
+        self.assertLessEqual(set(manifest), metadata)
 
     def test_one_style_ships(self) -> None:
         shipped = sorted(path.name for path in (PLUGIN_ROOT / "output-styles").glob("*.md"))
@@ -138,6 +164,7 @@ class RulesTest(unittest.TestCase):
 
         for rule in (
             "Do not state guesses as facts",
+            "Preserve the supplied facts, quantities, actors, conditions, and uncertainty",
             "compose in the reader's language",
             "Use the\nreader's stated knowledge",
             "shorten by cutting repetition",
@@ -389,6 +416,15 @@ class GraderPatternTest(unittest.TestCase):
                     self.assertEqual(pattern, "\N{EM DASH}")
                 elif fields["match"] == "not_contains":
                     self.assertIn(path.relative_to(PLUGIN_ROOT / "evals").as_posix(), self.CASES)
+
+    def test_the_style_active_grader_needs_the_style_name(self) -> None:
+        fields, pattern = self.grader(
+            PLUGIN_ROOT / "evals" / "style-active" / "graders" / "names-plainly.md"
+        )
+        self.assertEqual((fields["match"], fields["flags"]), ("contains", "i"))
+        self.assertRegex("Plainly", re.compile(pattern, re.IGNORECASE))
+        # The prompt asks for this answer when no output style is loaded.
+        self.assertNotRegex("없음", re.compile(pattern, re.IGNORECASE))
 
     def test_graders_catch_their_shape_and_pass_ordinary_korean(self) -> None:
         for name, (caught, passed) in self.CASES.items():
