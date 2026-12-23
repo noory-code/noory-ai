@@ -3162,10 +3162,6 @@ class StageGuardTest(unittest.TestCase):
                     f': "${{S:={scratch}/run}}"; echo x > "$S.log"',
                     "",
                 ),
-                "a prefix that may be empty before a project path": (
-                    f'if ls; then S={scratch}; fi; echo x > "${{S}}{root.as_posix()}/lib/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
-                ),
                 "a write in an outside folder in a subshell": (
                     f'(cd {scratch} && echo x > a.py)',
                     "",
@@ -3432,6 +3428,11 @@ class StageGuardTest(unittest.TestCase):
                     "Scope boundary crossed: lib/a.py.",
                 ),
             }
+            if os.name != "nt":  # on Windows no path can have a prefix before its drive
+                cases["a prefix that may be empty before a project path"] = (
+                    f'if ls; then S={scratch}; fi; echo x > "$S{root.as_posix()}/lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                )
             for label, (command, expected) in cases.items():
                 with self.subTest(case=label):
                     self.assertEqual(
