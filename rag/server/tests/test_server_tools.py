@@ -478,3 +478,10 @@ def test_missing_fields_are_named_together_with_the_expected_ones(project: Path)
     r = srv.tool_rebalance_commit(merges=[{"keep": "a", "drop_id": "b"}])
     assert r["ok"] is False
     assert "missing field 'keep_id'" in r["error"]
+
+
+# ------------------------------------------------------ search before the setup
+
+
+def test_search_before_the_setup_names_the_next_step(project: Path) -> None:
+    assert "/rag:init-rag" in srv.tool_search("anything")["error"]

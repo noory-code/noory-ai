@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from ..domain.models import SourceSpec
 
@@ -21,7 +21,13 @@ DEFAULT_EMBED_DIM = 384
 MAX_EXPAND_DEPTH = 4
 
 
-class _SourceSpecJSON(BaseModel):
+class _Section(BaseModel):
+    # Unknown fields are kept apart, so that ``validate_dict`` can name them.
+    # ``load`` ignores them: an existing file must stay readable.
+    model_config = ConfigDict(extra="allow")
+
+
+class _SourceSpecJSON(_Section):
     path: str
     recursive: bool = True
     include: list[str] = Field(
@@ -48,13 +54,13 @@ class _SourceSpecJSON(BaseModel):
         )
 
 
-class _EmbeddingJSON(BaseModel):
+class _EmbeddingJSON(_Section):
     provider: Literal["local"] = "local"
     model: str = DEFAULT_EMBED_MODEL
     dim: int = Field(DEFAULT_EMBED_DIM, ge=1)
 
 
-class _ChunkingJSON(BaseModel):
+class _ChunkingJSON(_Section):
     target_tokens: int = Field(400, ge=1)
     max_tokens: int = Field(800, ge=1)
     min_tokens: int = Field(100, ge=1)
@@ -68,12 +74,12 @@ class _ChunkingJSON(BaseModel):
         return self
 
 
-class _GraphJSON(BaseModel):
+class _GraphJSON(_Section):
     expand_depth: int = Field(2, ge=0, le=MAX_EXPAND_DEPTH)
     community_algo: Literal["leiden"] = "leiden"
 
 
-class _SettingsJSON(BaseModel):
+class _SettingsJSON(_Section):
     sources: list[_SourceSpecJSON] = Field(default_factory=list)
     embedding: _EmbeddingJSON = Field(default_factory=_EmbeddingJSON)
     chunking: _ChunkingJSON = Field(default_factory=_ChunkingJSON)
@@ -177,7 +183,7 @@ def _cap_expand_depth(raw: Any) -> None:
 
 def load(settings_file: Path) -> Settings:
     if not settings_file.exists():
-        raise SettingsError(f"settings file not found: {settings_file}")
+        raise SettingsError(f"settings not found: {settings_file}; run /rag:init-rag")
     try:
         raw = json.loads(settings_file.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
@@ -197,8 +203,22 @@ def save(settings_file: Path, settings: Settings) -> None:
     )
 
 
+def _unknown_fields(s: _SettingsJSON) -> list[str]:
+    sections: list[tuple[str, _Section]] = [
+        ("", s),
+        *((f"sources[{i}].", source) for i, source in enumerate(s.sources)),
+        ("embedding.", s.embedding),
+        ("chunking.", s.chunking),
+        ("graph.", s.graph),
+    ]
+    return [prefix + name for prefix, sec in sections for name in sec.model_extra or {}]
+
+
 def validate_dict(data: dict[str, Any]) -> Settings:
     try:
-        return _from_pydantic(_SettingsJSON.model_validate(data))
+        parsed = _SettingsJSON.model_validate(data)
     except ValidationError as e:
         raise SettingsError(str(e)) from e
+    if unknown := _unknown_fields(parsed):
+        raise SettingsError(f"unknown field: {', '.join(unknown)}")
+    return _from_pydantic(parsed)

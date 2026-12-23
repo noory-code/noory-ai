@@ -97,6 +97,11 @@
   without a question.
 - Fix a relative path for `/rag:rag-export` and `/rag:rag-import`. On Claude Code, `backup.tar.gz` was
   written to and looked for in the plugin's own folder. It now means a file in your project.
+- `/rag:rag-search` and the other commands now name `/rag:init-rag` when rag is not set up in the
+  project. They showed only the path of a missing settings file.
+- `rag_set_settings` refuses a field it does not know and names it. A typing error such as `excludes`
+  was dropped without a word, and the exclusion with it. An existing `settings.json` with such a field
+  still loads.
 
 All notable changes to this plugin are documented here.
 

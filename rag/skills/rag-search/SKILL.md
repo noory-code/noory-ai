@@ -24,6 +24,8 @@ Takes a natural-language query, gets vector top-k + graph-expansion results via 
    - `chunks`: top K by ascending distance
    - `entities`: entities linked to the chunks
    - `subgraph`: N-hop expansion around the entities
+   - If the error is `settings not found`, guide the user to `/rag:init-rag`, then stop.
+   - If the response has a `warning`, show it to the user as is.
 
 3. **Re-ranking · refinement (the active AI session)**:
    - Beyond distance, quickly judge whether the chunk body semantically matches the query and adjust the priority
