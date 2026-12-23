@@ -24,6 +24,7 @@ After walking `sources` in `.noory/rag/settings.json`, it processes only the fil
    - If all three are empty, print "No changes. Index is up to date." and exit.
 
 3. **Handle deletions**: call `rag_delete_file(path)` for each item in `removed`.
+   - If `removed` has 10 or more files, or as many files as `files` in `rag_stats()`, confirm first with the host question tool: "N indexed files are not in this project. Delete them from the index?" This is the normal state after `/rag:rag-import`, because a snapshot does not contain the source files. On no, skip this step.
 
 4. **Handle additions/changes**: iterate the `added + changed` list. For each file:
 

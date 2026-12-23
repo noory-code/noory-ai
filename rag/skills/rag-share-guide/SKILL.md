@@ -63,7 +63,9 @@ Me:  /rag:rag-export ~/Downloads/team-rag-2026-05-22.tar.gz
      → upload to S3 / Google Drive / GitHub Release / internal file server
 
 Colleague: after receiving, `/rag:rag-import ~/Downloads/team-rag-2026-05-22.tar.gz`
-     → automatic validation of the embedding model/dim/version; the existing .noory/rag/ is backed up to .noory/rag.bak-<ts>/
+     → automatic validation of the embedding model/dim/version; the existing index is backed up to .noory/rag.bak-<ts>/
+     → the snapshot has no source files; `/rag:rag-reindex` deletes indexed files that are missing
+       from the project, so do not run it unless the same files are in place
 ```
 
 Pro: no first reindex needed / Con: depends on one external store + version management being outside git.

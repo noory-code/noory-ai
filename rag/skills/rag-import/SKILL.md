@@ -16,7 +16,7 @@ metadata:
 
 1. **Input path**: extract the tarball path from the user's utterance. If absent, the host question tool. Confirm it exists.
 
-2. **Pre-backup notice**: if the current `.noory/rag/` is not empty, confirm "The existing index will be backed up to `.noory/rag.bak-<ts>/` then replaced. Proceed?".
+2. **Pre-backup notice**: if the current `.noory/rag/` is not empty, confirm "The existing index and settings.json will be backed up to `.noory/rag.bak-<ts>/` then replaced. raw/, probes and feedback stay as they are. Proceed?".
 
 3. **Call**: `rag_import(in_path=<path>, mode="replace")`.
    - If the response is `ok=false`, show the error message (embedding model/dimension/version mismatch, etc.) to the user as-is. Coping guidance:
@@ -33,7 +33,9 @@ metadata:
       backup:      .noory/rag.bak-<ts>/ (deletable if not needed)
    ```
 
-5. **Next-step suggestion**: "To reflect changes, run `/rag:rag-reindex` (if the source material changed after the snapshot)."
+5. **Next step**: a snapshot does not contain the source files. Call `rag_diff_files()`:
+   - `removed` is not empty → those files are in the imported index but not in this project. Tell the user: "Search works now. N source files are not on this machine. Do not run `/rag:rag-reindex` until you have placed them at the same paths: it deletes missing files from the index."
+   - `removed` is empty and `added` or `changed` is not → suggest `/rag:rag-reindex`.
 
 ## Safeguards
 

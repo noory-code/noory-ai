@@ -545,6 +545,8 @@ def tool_import(in_path: str, mode: str = "replace") -> dict[str, Any]:
             expected_model = header.embedding_model
             expected_dim = header.embedding_dim
 
+        # Close the open databases first: Windows refuses to move files in use.
+        _State.reset()
         header = snap.import_snapshot(
             src,
             paths.state_dir,

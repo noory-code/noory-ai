@@ -292,3 +292,24 @@ def test_diff_of_one_source_does_not_report_other_sources_as_removed(project: Pa
     assert r["ok"] is True, r
     assert r["changed"] == ["docs/api/a.md"]
     assert r["removed"] == ["docs/gone.md"]
+
+
+# ------------------------------------------------ import closes open handles
+
+
+def test_import_closes_the_container_before_replacing_files(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _configure(project)
+    container = srv._State.get()
+    events: list[str] = []
+    monkeypatch.setattr(container, "close", lambda: events.append("close"))
+
+    def import_spy(*args: Any, **kwargs: Any) -> Any:
+        events.append("import")
+        raise srv.snap.IncompatibleSnapshotError("stop here")
+
+    monkeypatch.setattr(srv.snap, "import_snapshot", import_spy)
+    r = srv.tool_import(str(project / "snap.tar.gz"))
+    assert r["ok"] is False
+    assert events == ["close", "import"]

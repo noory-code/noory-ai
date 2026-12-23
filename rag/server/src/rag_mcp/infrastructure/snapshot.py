@@ -4,6 +4,7 @@ A snapshot bundles ``vec.db``, ``graph/``, ``manifest.json`` and ``settings.json
 together with a ``snapshot.json`` header that records the embedding model,
 dimension, and plugin version. ``import_snapshot`` verifies the header and
 refuses to apply when the model/dim disagrees with the destination settings.
+It replaces those four members only and moves the previous ones to a backup.
 """
 
 from __future__ import annotations
@@ -13,13 +14,14 @@ import shutil
 import tarfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from ..domain.models import FileDiff
 
 SNAPSHOT_FORMAT_VERSION = 1
 HEADER_NAME = "snapshot.json"
+INDEX_MEMBERS = ("vec.db", "graph", "manifest.json", "settings.json")
 
 
 @dataclass(frozen=True)
@@ -75,7 +77,7 @@ def export_snapshot(
         import io
 
         tar.addfile(info, io.BytesIO(header_bytes))
-        for member in ("vec.db", "graph", "manifest.json", "settings.json"):
+        for member in INDEX_MEMBERS:
             src = state_dir / member
             if src.exists():
                 tar.add(src, arcname=member)
@@ -96,6 +98,27 @@ def read_header(in_path: Path) -> SnapshotHeader:
         embedding_dim=int(data.get("embedding", {}).get("dim", 0)),
         plugin_version=str(data.get("plugin_version", "")),
         stats=dict(data.get("stats", {})),
+    )
+
+
+def _index_entries(state_dir: Path) -> list[Path]:
+    """The files an import replaces: snapshot members plus database side files
+    (``vec.db-journal``, ``graph.wal``). Everything else in the state dir
+    (``raw/``, probes, feedback) is the user's and is not part of a snapshot."""
+    return [
+        p
+        for p in sorted(state_dir.iterdir())
+        if p.name in INDEX_MEMBERS or p.name.startswith(("vec.db-", "graph."))
+    ]
+
+
+def _is_index_member(member: tarfile.TarInfo) -> bool:
+    parts = PurePosixPath(member.name).parts
+    return (
+        (member.isfile() or member.isdir())
+        and bool(parts)
+        and parts[0] in INDEX_MEMBERS
+        and ".." not in parts
     )
 
 
@@ -134,23 +157,35 @@ def import_snapshot(
     if mode == "merge":
         raise IncompatibleSnapshotError("merge mode not yet supported in v0.1")
 
-    backup: Path | None = None
-    if state_dir.exists():
-        backup = state_dir.with_suffix(
-            state_dir.suffix + ".bak-" + datetime.now(UTC).strftime("%Y%m%d%H%M%S")
-        )
-        shutil.move(str(state_dir), str(backup))
+    replaced = _index_entries(state_dir) if state_dir.exists() else []
+    backup = state_dir.with_suffix(
+        state_dir.suffix + ".bak-" + datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+    )
+    if replaced:
+        backup.mkdir()
+        # The backup sits outside the ignored state dir and holds document text.
+        (backup / ".gitignore").write_text("*\n", encoding="utf-8")
 
     state_dir.mkdir(parents=True, exist_ok=True)
+    moved: list[Path] = []
     try:
+        for entry in replaced:
+            shutil.move(str(entry), str(backup / entry.name))
+            moved.append(entry)
         with tarfile.open(in_path, "r:gz") as tar:
-            members = [m for m in tar.getmembers() if m.name != HEADER_NAME]
+            members = [m for m in tar.getmembers() if _is_index_member(m)]
             tar.extractall(path=state_dir, members=members, filter="data")
     except Exception:
-        if backup is not None and backup.exists():
-            if state_dir.exists():
-                shutil.rmtree(state_dir)
-            shutil.move(str(backup), str(state_dir))
+        if len(moved) == len(replaced):  # extraction started: drop its partial output
+            for entry in _index_entries(state_dir):
+                if entry.is_dir():
+                    shutil.rmtree(entry)
+                else:
+                    entry.unlink()
+        for entry in moved:
+            shutil.move(str(backup / entry.name), str(entry))
+        if replaced:
+            shutil.rmtree(backup, ignore_errors=True)
         raise
     return header
 

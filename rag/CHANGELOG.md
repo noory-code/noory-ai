@@ -18,6 +18,14 @@
   all other sources as `removed`, so `/rag:rag-remove-source` deleted the rest of the index and left
   the source it was asked to remove. `removed` now holds only files under that source, and the skill
   counts files from the manifest and deletes only those no remaining source covers.
+- Fix `/rag:rag-import` taking the user's own files away: it moved the whole `.noory/rag/` directory,
+  including `raw/`, probes and feedback, into a backup described as deletable. It now replaces only
+  the index files and `settings.json`, and closes the open databases first, which Windows needs to
+  move them. The backup directory carries its own `.gitignore`, so its document text no longer shows
+  up in `git status`.
+- Fix the advice to run `/rag:rag-reindex` after an import. A snapshot has no source files, so on a
+  machine without them the reindex deleted the index that was just imported. The import skill now
+  says so, and the reindex skill asks before a deletion of 10 or more files or of the whole index.
 
 All notable changes to this plugin are documented here.
 
