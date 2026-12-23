@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -40,13 +41,34 @@ def _slugify(title: str, max_len: int = 60) -> str:
 # ---------------------------------------------------------------------------
 
 
+# Files that keep a .bak copy of their last good content
+_CRITICAL_FILENAMES = {"config.json", "progress.json"}
+
+
+def _parse_json_file(path: Path) -> dict[str, Any] | list[Any]:
+    """Parse a JSON file. Raises ValueError if it is not valid UTF-8 JSON."""
+    result: dict[str, Any] | list[Any] = json.loads(path.read_text(encoding="utf-8-sig"))
+    return result
+
+
+def _backup_path(path: Path) -> Path:
+    return path.with_suffix(path.suffix + ".bak")
+
+
 def _read_json(path: Path) -> dict[str, Any] | list[Any]:
     if not path.exists():
         return {}
     try:
-        result: dict[str, Any] | list[Any] = json.loads(path.read_text(encoding="utf-8"))
-        return result
-    except json.JSONDecodeError as e:
+        return _parse_json_file(path)
+    except ValueError as e:
+        backup_path = _backup_path(path)
+        if path.name in _CRITICAL_FILENAMES and backup_path.exists():
+            try:
+                result = _parse_json_file(backup_path)
+                logger.warning("JSON parse error (file: %s, error: %s), using the backup", path, e)
+                return result
+            except (OSError, ValueError):
+                pass
         logger.warning("JSON parse error (file: %s, error: %s), returning empty dict", path, e)
         return {}
 
@@ -57,7 +79,8 @@ def _atomic_write_text(path: Path, content: str, encoding: str = "utf-8") -> Non
     Protects the original file if the write fails due to a full disk, permission error, etc.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    # Unique per write: the MCP server and a background run write the same files
+    tmp_path = path.with_name(f".{uuid.uuid4().hex}.tmp")
     try:
         tmp_path.write_text(content, encoding=encoding)
         os.replace(str(tmp_path), str(path))
@@ -68,14 +91,25 @@ def _atomic_write_text(path: Path, content: str, encoding: str = "utf-8") -> Non
 
 
 def _write_json(path: Path, data: dict[str, Any] | list[Any]) -> None:
-    """Write JSON data to a file (creates a .bak backup before overwriting)."""
-    # Create backup before overwriting critical files
-    critical_filenames = {"config.json", "progress.json"}
-    if path.exists() and path.name in critical_filenames:
-        backup_path = path.with_suffix(path.suffix + ".bak")
+    """Write JSON data to a file.
+
+    Critical files get a .bak copy first. A file that does not parse is kept as
+    *.corrupt-<timestamp> instead, so neither it nor a good .bak is overwritten.
+    """
+    if path.exists():
         try:
-            backup_path.write_bytes(path.read_bytes())
-            logger.debug("Backup created: %s", backup_path)
+            backup_path: Path | None = None
+            try:
+                _parse_json_file(path)
+                if path.name in _CRITICAL_FILENAMES:
+                    backup_path = _backup_path(path)
+            except ValueError:
+                ts = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+                backup_path = path.with_name(f"{path.name}.corrupt-{ts}")
+                logger.warning("Unreadable JSON kept as %s", backup_path)
+            if backup_path is not None:
+                backup_path.write_bytes(path.read_bytes())
+                logger.debug("Backup created: %s", backup_path)
         except OSError as e:
             logger.warning("Backup failed (file: %s, error: %s)", path, e)
 
@@ -383,6 +417,14 @@ class HistoryRepository:
         """Save a cycle result to history."""
         self._paths.history_dir.mkdir(parents=True, exist_ok=True)
         path = self._paths.history_dir / f"cycle-{cycle_num:04d}.json"
+        if path.exists():
+            # The cycle counter restarted (progress.json lost): never overwrite old history
+            numbers = [
+                int(m.group(1))
+                for f in self.list_files()
+                if (m := re.fullmatch(r"cycle-(\d+)\.json", f.name))
+            ]
+            path = self._paths.history_dir / f"cycle-{max(numbers) + 1:04d}.json"
         _write_json(path, data)
         return path
 

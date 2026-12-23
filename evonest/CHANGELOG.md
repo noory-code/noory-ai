@@ -14,6 +14,15 @@ All notable changes to Evonest are documented here.
   repository `CLAUDE.md` gives for a release branch failed on this plugin (`W-00000462`,
   DE-00000117).
 
+### Fixed
+
+- A half-written `progress.json` no longer resets the project to cycle 0. Reads now fall back to
+  `progress.json.bak`, a file that does not parse is kept as `<name>.corrupt-<timestamp>` instead
+  of being overwritten, and a restarted cycle counter no longer overwrites old
+  `history/cycle-NNNN.json` files.
+- Two processes writing the same data file (the MCP server and a background run) no longer fail with
+  `FileNotFoundError`: each write uses its own temporary file.
+
 ## [1.2.1] — 2026-11-20
 
 ### Fixed

@@ -6,9 +6,7 @@ Never construct .noory/evonest/ paths manually elsewhere.
 
 from __future__ import annotations
 
-import json
 import logging
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -28,25 +26,12 @@ from evonest.core.repositories import (
     ProposalRepository,
     ScoutRepository,
     StimulusRepository,
+    _atomic_write_text,
+    _read_json,
+    _write_json,
 )
 
 logger = logging.getLogger("evonest")
-
-
-def _atomic_write_text(path: Path, content: str, encoding: str = "utf-8") -> None:
-    """Perform an atomic write to the file using a temp file and rename.
-
-    Protects the original file if the write fails due to a full disk, permission error, etc.
-    """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_suffix(path.suffix + ".tmp")
-    try:
-        tmp_path.write_text(content, encoding=encoding)
-        os.replace(str(tmp_path), str(path))
-    except Exception:
-        if tmp_path.exists():
-            tmp_path.unlink()
-        raise
 
 
 class ProjectState:
@@ -271,31 +256,11 @@ class ProjectState:
 
     def read_json(self, path: Path) -> dict[str, Any] | list[Any]:
         """Read and parse a JSON file. Returns empty dict if missing or corrupt."""
-        import json
-
-        if not path.exists():
-            return {}
-        try:
-            data: dict[str, Any] | list[Any] = json.loads(path.read_text(encoding="utf-8"))
-            return data
-        except json.JSONDecodeError as e:
-            logger.warning("JSON parse error (file: %s, error: %s), returning empty dict", path, e)
-            return {}
+        return _read_json(path)
 
     def write_json(self, path: Path, data: dict[str, Any] | list[Any]) -> None:
         """Write data as pretty-printed JSON (creates a .bak backup for critical files)."""
-        # Create backup before overwriting critical files
-        critical_filenames = {"config.json", "progress.json"}
-        if path.exists() and path.name in critical_filenames:
-            backup_path = path.with_suffix(path.suffix + ".bak")
-            try:
-                backup_path.write_bytes(path.read_bytes())
-                logger.debug("Backup created: %s", backup_path)
-            except OSError as e:
-                logger.warning("Backup failed (file: %s, error: %s)", path, e)
-
-        content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-        _atomic_write_text(path, content, encoding="utf-8")
+        _write_json(path, data)
 
     def read_text(self, path: Path) -> str:
         """Read a text file. Returns empty string if missing."""

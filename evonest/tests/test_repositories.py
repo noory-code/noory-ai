@@ -1,5 +1,6 @@
 """Tests for domain repositories."""
 
+import threading
 from pathlib import Path
 
 import pytest
@@ -375,3 +376,75 @@ def test_history_list_sorted(paths: EvonestPaths) -> None:
     files = repo.list_files()
     names = [f.name for f in files]
     assert names == ["cycle-0001.json", "cycle-0002.json", "cycle-0003.json"]
+
+
+# ---------------------------------------------------------------------------
+# Data loss on unreadable or concurrently written files
+# ---------------------------------------------------------------------------
+
+
+def test_corrupt_progress_is_restored_from_backup(paths: EvonestPaths) -> None:
+    """A half-written progress.json must not restart the counters at zero."""
+    repo = ProgressRepository(paths)
+    repo.write({"total_cycles": 29})
+    repo.write({"total_cycles": 30})
+    paths.progress_path.write_text('{"total_cyc', encoding="utf-8")
+
+    assert repo.read() == {"total_cycles": 29}
+
+
+def test_write_over_corrupt_json_keeps_the_old_content(paths: EvonestPaths) -> None:
+    progress = ProgressRepository(paths)
+    progress.write({"total_cycles": 29})
+    progress.write({"total_cycles": 30})
+    paths.progress_path.write_text('{"total_cyc', encoding="utf-8")
+    progress.write({"total_cycles": 31})
+    backup = paths.root / "progress.json.bak"
+    assert '"total_cycles": 29' in backup.read_text(encoding="utf-8")
+
+    backlog = BacklogRepository(paths)
+    paths.backlog_path.write_text('{"items": [{"title": "mine"', encoding="utf-8")
+    backlog.write({"items": []})
+    kept = list(paths.root.glob("backlog.json.corrupt-*"))
+    assert len(kept) == 1
+    assert "mine" in kept[0].read_text(encoding="utf-8")
+
+
+def test_read_json_that_is_not_utf8(paths: EvonestPaths) -> None:
+    paths.backlog_path.write_bytes('{"items": ["한글"]}'.encode("cp949"))
+    assert BacklogRepository(paths).read() == {}
+
+
+def test_concurrent_writes_do_not_share_a_temp_file(paths: EvonestPaths) -> None:
+    repo = ScoutRepository(paths)
+    errors: list[Exception] = []
+
+    def write(n: int) -> None:
+        for _ in range(100):
+            try:
+                repo.write({"findings": ["x" * n * 1000]})
+            except Exception as e:
+                errors.append(e)
+
+    threads = [threading.Thread(target=write, args=(n,)) for n in (1, 2, 3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    # Windows may refuse a replace while another thread holds the file open
+    assert [e for e in errors if not isinstance(e, PermissionError)] == []
+    assert repo.read()["findings"]
+    assert list(paths.root.glob("*.tmp")) + list(paths.root.glob(".*.tmp")) == []
+
+
+def test_history_never_overwrites_an_old_cycle(paths: EvonestPaths) -> None:
+    repo = HistoryRepository(paths)
+    for i in range(1, 4):
+        repo.save_cycle(i, {"run": "old"})
+
+    saved = [repo.save_cycle(i, {"run": "new"}).name for i in (1, 2)]
+
+    assert saved == ["cycle-0004.json", "cycle-0005.json"]
+    assert len(repo.list_files()) == 5
+    assert "old" in (paths.history_dir / "cycle-0001.json").read_text(encoding="utf-8")
