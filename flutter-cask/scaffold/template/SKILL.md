@@ -28,7 +28,7 @@ flutter pub add {{PACKAGE_NAME}}
 ```dart
 import 'package:{{PACKAGE_NAME}}/{{PACKAGE_NAME}}.dart';
 
-// 기본 사용 예제
+// basic usage example
 ```
 
 ---
@@ -45,7 +45,7 @@ import 'package:{{PACKAGE_NAME}}/{{PACKAGE_NAME}}.dart';
 
 | File | Description |
 |------|------|
-| [example.md](references/example.md) | 상세 사용법 및 추가 예제 |
+| [example.md](references/example.md) | Detailed usage and more examples |
 
 ---
 

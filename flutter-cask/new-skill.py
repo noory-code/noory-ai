@@ -62,7 +62,7 @@ def main() -> int:
     print(f"   1. Edit {skill_dir}/SKILL.md with package-specific details")
     print("   2. Add code examples to Quick Reference section")
     print("   3. Update Common Issues table with real issues")
-    print("   4. (Optional) Create references/ directory for additional docs")
+    print("   4. Create references/ for additional docs, or delete the References section")
     print("\nSee CONTRIBUTING.md for skill structure guidelines")
 
     return 0
