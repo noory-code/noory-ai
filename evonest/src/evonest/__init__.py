@@ -36,7 +36,7 @@ def configure_logging(
         handler = logging.StreamHandler(sys.stderr)
     else:
         # Treat as file path
-        handler = logging.FileHandler(Path(output))
+        handler = logging.FileHandler(Path(output), encoding="utf-8")
 
     # Configure formatter
     if format_type == "json":
@@ -70,14 +70,9 @@ def configure_logging(
     logger.propagate = False
 
 
-_CLI_COMMANDS = {
-    "init", "run", "status", "history", "progress", "config", "identity", "backlog",
-    "analyze", "improve", "evolve", "personas",
-}
-
-
 def main() -> None:
-    """Entry point: run MCP server by default, CLI if subcommand given."""
+    """Entry point: the MCP server without arguments, the CLI with any."""
+    serving = len(sys.argv) == 1
     # Load logging config from settings file (if it exists)
     try:
         from evonest.core.config import EvonestConfig
@@ -87,22 +82,22 @@ def main() -> None:
         configure_logging(
             level=config.logging.level,
             format_type=config.logging.format,
-            output=config.logging.output,
+            # The server answers on stdout, so a log line there would break the protocol.
+            output="stderr"
+            if serving and config.logging.output == "stdout"
+            else config.logging.output,
         )
     except Exception:
         # Use default config on settings load failure
         configure_logging()
 
-    if len(sys.argv) > 1 and (
-        sys.argv[1] in _CLI_COMMANDS or sys.argv[1] in ("--help", "-h", "--version")
-    ):
-        from evonest.cli import cli_main
-
-        if sys.argv[1] == "--version":
-            print(f"evonest {__version__}")
-            return
-        cli_main()
-    else:
+    if serving:
         from evonest.server import serve
 
         serve()
+    elif sys.argv[1] == "--version":
+        print(f"evonest {__version__}")
+    else:
+        from evonest.cli import cli_main
+
+        cli_main()

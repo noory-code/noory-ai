@@ -12,6 +12,8 @@ from pathlib import Path
 
 from evonest.core.data_root import has_data_root
 
+_BACKLOG_ACTIONS = ["list", "add", "remove", "prune"]
+
 
 def cli_main() -> None:
     """CLI entry point."""
@@ -22,12 +24,16 @@ def cli_main() -> None:
             stream.reconfigure(errors="replace")
 
     # Logging setup — EVONEST_LOG_LEVEL=DEBUG to enable debug output
-    log_level = os.environ.get("EVONEST_LOG_LEVEL", "WARNING").upper()
+    log_level = os.environ.get("EVONEST_LOG_LEVEL", "").upper()
     logging.basicConfig(
         level=getattr(logging, log_level, logging.WARNING),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         datefmt="%H:%M:%S",
     )
+    if log_level:
+        # The evonest logger has its own level and handler, from the project's config.
+        evonest_logger = logging.getLogger("evonest")
+        evonest_logger.setLevel(getattr(logging, log_level, evonest_logger.level))
 
     parser = argparse.ArgumentParser(
         prog="evonest",
@@ -195,7 +201,7 @@ def cli_main() -> None:
         "action",
         nargs="?",
         default="list",
-        choices=["list", "add", "remove", "prune"],
+        choices=_BACKLOG_ACTIONS,
         help="Action to perform",
     )
     bl_p.add_argument("--title", help="Title for add action")
@@ -487,6 +493,11 @@ def _dispatch(args: argparse.Namespace) -> None:
 
     elif args.command == "backlog":
         from evonest.core.backlog import manage_backlog
+
+        # Both positionals are optional, so argparse reads the action in `evonest backlog add` as
+        # the project. A directory of that name still counts as the project.
+        if args.project in _BACKLOG_ACTIONS and not Path(args.project).is_dir():
+            args.action, args.project = args.project, None
 
         # Infer 'add' when --title is provided but action defaults to 'list'
         if args.title and args.action == "list":

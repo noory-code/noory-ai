@@ -183,6 +183,70 @@ def test_cli_backlog_prune(tmp_project: Path) -> None:
     assert "Pruned" in result.stdout
 
 
+def test_cli_unknown_command_is_an_error() -> None:
+    """A typo used to start the MCP server, which waits for input without a word."""
+    result = subprocess.run(
+        [sys.executable, "-m", "evonest", "anaylze"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+    assert result.returncode == 2
+    assert "invalid choice: 'anaylze'" in result.stderr
+
+
+def test_cli_backlog_action_without_a_project(tmp_project: Path) -> None:
+    """`evonest backlog add` uses the project of the working directory."""
+    for args, expected in (
+        (["add", "--title", "From cwd"], "Added"),
+        (["list"], "From cwd"),
+    ):
+        result = subprocess.run(
+            [sys.executable, "-m", "evonest", "backlog", *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=30,
+            cwd=str(tmp_project),
+        )
+        assert result.returncode == 0, result.stderr
+        assert expected in result.stdout
+
+
+def test_cli_log_level_from_the_environment(tmp_project: Path) -> None:
+    """EVONEST_LOG_LEVEL wins over the INFO level of the config."""
+    no_agent = {**os.environ, "PATH": "", "EVONEST_LOG_LEVEL": "CRITICAL"}
+    result = subprocess.run(
+        [sys.executable, "-m", "evonest", "analyze", str(tmp_project)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+        env=no_agent,
+    )
+    assert result.returncode == 0
+    assert result.stderr == ""
+
+
+def test_server_never_logs_to_stdout(tmp_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import evonest
+
+    (tmp_project / ".noory" / "evonest" / "config.json").write_text(
+        '{"logging": {"output": "stdout"}}', encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_project)
+    monkeypatch.setattr(sys, "argv", ["evonest"])
+    with (
+        patch("evonest.server.serve") as serve,
+        patch("evonest.configure_logging") as configure,
+    ):
+        evonest.main()
+    serve.assert_called_once()
+    assert configure.call_args[1]["output"] == "stderr"
+
+
 def test_resolve_project_explicit() -> None:
     """_resolve_project returns the explicit path unchanged."""
     from evonest.cli import _resolve_project
