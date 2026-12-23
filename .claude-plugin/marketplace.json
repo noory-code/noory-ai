@@ -3,27 +3,27 @@
   "owner": {
     "name": "noory-code"
   },
-  "description": "Claude Code plugins and MCP servers maintained by noory-code.",
+  "description": "Claude Code plugins by noory-code. Each installs on its own; the paused ones say so in their description.",
   "plugins": [
     {
       "name": "evonest",
       "source": "./evonest",
-      "description": "Autonomous code evolution engine — observe, plan, execute, verify"
+      "description": "20 specialist personas review your codebase and propose improvements. Run the ones you want, or let it work through full cycles; a change that fails your build or test commands is reverted."
     },
     {
       "name": "flutter-cask",
       "source": "./flutter-cask",
-      "description": "Development paused. Flutter package guide skills — 33 packages for mobile development"
+      "description": "Development paused. Reference guides that teach your coding agent 32 common Flutter packages: usage patterns, best practices, and code examples."
     },
     {
       "name": "pencil-m3-flutter",
       "source": "./pencil_m3_flutter",
-      "description": "Development paused. Flutter Material Design 3 design system automation — init, design, seed color, logo via Pencil MCP"
+      "description": "Development paused. Sets up a Material Design 3 library in the Pencil design app and generates the matching Flutter theme from one seed color. Needs the Pencil MCP server."
     },
     {
       "name": "rag",
       "source": "./rag",
-      "description": "Development paused. Project-scoped GraphRAG — local sentence-transformers embeddings + sqlite-vec + Kuzu graph, no external API keys"
+      "description": "Development paused. Search your project's documents by meaning, with a local index (sqlite-vec vectors and a Kuzu graph) and local embeddings. No API key."
     },
     {
       "name": "stage",
@@ -33,7 +33,7 @@
     {
       "name": "plainly",
       "source": "./plainly",
-      "description": "A plain-language output style for Claude Code, applied while the plugin is enabled"
+      "description": "Makes Claude Code write plainly and honestly, in your language: direct answers, no repeated summary, unverified claims marked. An output style that applies while the plugin is enabled."
     }
   ]
 }
