@@ -182,7 +182,7 @@ AI와 일하다 보면 자주 부딪히는 제약이 네 가지 있습니다. 1�
 
 지시를 고친 게 정말 나아진 건지 보려면, 채팅창 두 개에 고치기 전과 후를 각각 넣어 비교하는 게 가장 쉽습니다. 이렇게 하세요.
 
-- 기록이 남지 않는 **새 대화**를 두 개 열어, 하나에는 원래 지시, 하나에는 고친 지시를 넣으세요. 앱이 이전 대화를 기억하는 기능을 켜 두었다면, 그 영향이 섞이지 않게 꺼 두거나 임시 대화를 쓰세요.
+- 기록이 남지 않는 **새 대화**를 두 개 열어, 하나에는 원래 지시, 하나에는 고친 지시를 넣으세요. 앱이 이전 대화를 기억하는 기능을 켜 두었다면, 그 영향이 섞이지 않게 꺼 두거나 임시 대화를 쓰세요. 임시 대화가 기존 기억까지 빼 주는지는 앱마다 다르니 A.7의 표를 보세요.
 - 입력은 **오답 노트에 모아 둔 사례**를 그대로 쓰세요. 매번 새 입력을 넣으면 지시 차이인지 입력 차이인지 알 수 없어요.
 - 한 번에 **한 줄만** 바꾸세요(5장).
 
@@ -203,7 +203,7 @@ AI와 일하다 보면 자주 부딪히는 제약이 네 가지 있습니다. 1�
 
 ## A.7 대화를 이어 가는 법
 
-본문 8장의 이어 가는 기록을 지금 앱에서 쓰는 방법입니다. 앱 기능은 2026년 12월 23일에 Claude 도움말에서 확인했어요. 다른 회사 앱은 확인하지 못했으니, 이름과 동작이 다를 수 있습니다.
+본문 8장의 이어 가는 기록을 지금 앱에서 쓰는 방법입니다. 앱 기능은 2026년 12월 23일에 Claude, ChatGPT, Gemini의 공식 도움말에서 확인했어요. 바로 아래 표와 설명은 Claude 기준이고, 세 앱에서 이름과 동작이 갈리는 곳은 "앱마다 다른 곳"에 따로 적었습니다.
 
 ### 무엇을 어디에 둘까
 
@@ -215,6 +215,20 @@ AI와 일하다 보면 자주 부딪히는 제약이 네 가지 있습니다. 1�
 | **내 문서** | 정한 것의 원본, 동료와 함께 볼 것 | 앱을 바꿔도 남습니다. 중요한 결정은 여기에 |
 
 기억 기능에서 알아 둘 것이 셋 있습니다. Claude 기준으로 설정에서 기억을 열어 읽고 고칠 수 있고, **대화를 지워도 그 대화에서 나온 기억은 지워지지 않습니다.** 남기고 싶지 않은 이야기는 기록되지 않는 대화(시크릿 대화)에서 하세요.
+
+### 앱마다 다른 곳
+
+같은 기능도 앱마다 이름이 다르고, 지웠을 때 일어나는 일도 다릅니다. 메뉴 이름은 영어 도움말에 적힌 그대로라, 한국어 화면에서는 다르게 보일 수 있어요.
+
+| | Claude | ChatGPT | Gemini |
+| --- | --- | --- | --- |
+| **자료와 지시를 묶어 두는 곳** | 프로젝트 | 프로젝트 | 노트북 (차례로 열리는 중) |
+| **기억을 보고 고치는 곳** | Settings > Your Claude | Settings > Personalization > Memory | Settings > Personal Intelligence에서 켜고 끄고, 틀린 내용은 대화에서 바로잡기 |
+| **대화를 지우면 기억은** | 남는다. 기억에서 따로 지운다 | 따로 저장된 기억은 남는다. 기억과 대화를 둘 다 지운다 | 그 내용이 든 대화를 모두 지우면 지워진다. 반영에 시간이 조금 걸린다 |
+| **기록이 남지 않는 대화** | 시크릿 대화 (incognito chat) | 임시 채팅 (temporary chat) | 임시 채팅 (temporary chat) |
+| **프로젝트 안의 기억** | 프로젝트마다 따로 있다. 계정 기억을 함께 쓸지 끌 수 있다 | 프로젝트 전용 기억을 고를 수 있다. 공유한 프로젝트는 늘 전용 | 확인하지 못함 |
+
+기억의 영향 없이 답을 받고 싶을 때(A.6의 나란히 비교) 조심할 곳이 하나 있습니다. ChatGPT의 임시 채팅은 새 기억을 만들지 않지만, 따로 고르지 않으면 **이미 있는 기억은 씁니다.** 시작할 때 Unpersonalized를 고르세요. Claude는 새 대화를 시작할 때 + 메뉴에서 그 대화만 기억을 끌 수 있어요.
 
 ### 그대로 쓰는 문장 네 개
 
@@ -249,7 +263,7 @@ AI와 일하다 보면 자주 부딪히는 제약이 네 가지 있습니다. 1�
 
 ## 근거
 
-이 부록에서 기댄 자료입니다. Anthropic 문서는 2026년 12월 20일에 다시 확인했고, 나머지는 12월 12일에 확인한 자료예요.
+이 부록에서 기댄 자료입니다. Anthropic 문서는 2026년 12월 23일에 다시 확인했고, 나머지는 12월 12일에 확인한 자료예요.
 
 - Anthropic, Prompting best practices: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Zheng 외, 시스템 프롬프트 페르소나 효과 연구 (EMNLP Findings 2024): https://aclanthology.org/2024.findings-emnlp.888/
@@ -261,6 +275,11 @@ A.7은 2026년 12월 23일에 아래 문서로 확인했어요.
 
 - Claude 도움말, 기억과 지난 대화 검색: https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context
 - Claude 도움말, 사용량과 길이 한계 (긴 대화 자동 요약, 프로젝트): https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work
+- OpenAI 도움말, Memory in ChatGPT: https://help.openai.com/en/articles/8590148-memory-in-chatgpt
+- OpenAI 도움말, Projects in ChatGPT: https://help.openai.com/en/articles/10169521-projects-in-chatgpt
+- Gemini 앱 도움말, 지난 대화의 기억: https://support.google.com/gemini/answer/16598469
+- Gemini 앱 도움말, Use Gemini Apps (임시 채팅): https://support.google.com/gemini/answer/13275745
+- Gemini 앱 도움말, 노트북: https://support.google.com/gemini/answer/16972047
 
 ---
 
