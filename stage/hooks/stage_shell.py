@@ -816,6 +816,8 @@ MKTEMP_NAME = "tmp.XXXXXXXXXX"  # stands for the name mktemp picks
 # Commands that print a name without a folder.
 NAME_OUTPUT_RE = re.compile(r"\$\((date|basename|whoami|hostname|uname|uuidgen)(?: [^()`]*)?\)")
 ARITHMETIC_RE = re.compile(r"\$\(\([^()]*\)\)")
+# A default value the hook takes as written: a plain path, on Windows with its drive and `~1`.
+DEFAULT_VALUE_RE = re.compile(r"[\w./-]+|[A-Za-z]:[\w./\\~-]+")
 UNREAD_NAME = "\ue00f"  # stands for the `$` of a value that names its own variable
 SHELL_FOLDER_RE = re.compile(
     r"^(?P<name>[A-Za-z_]\w*)=(?:\$\(pwd\)|`pwd`|\$PWD(?!\w)|\$\{PWD\})(?=/|$)"
@@ -931,7 +933,7 @@ def _set_by_default(words: list[str]) -> list[tuple[str, str | None]]:
     """The variables that `${NAME:=value}` in any word sets when they are empty."""
 
     return [
-        (m.group("name"), m.group("value") if re.fullmatch(r"[\w./-]+", m.group("value")) else None)
+        (m.group("name"), m.group("value") if DEFAULT_VALUE_RE.fullmatch(m["value"]) else None)
         for word in words
         for m in DEFAULT_ASSIGNMENT_RE.finditer(word)
     ]
