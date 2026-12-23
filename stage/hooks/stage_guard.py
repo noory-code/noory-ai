@@ -62,12 +62,14 @@ from stage_roadmap_gate import (  # noqa: E402
     reattribution_blocker,
 )
 from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
+    VariableValues,
+    _command_entries,
     _command_groups,
     _restore_sentinels,
+    _variable_values,
     command_deletes_stage,
-    expand_leading_variable,
+    expand_variable_operand,
     interpreter_inline_stage_write,
-    note_assignments,
     shell_mutation_targets,
     shell_tokens,
 )
@@ -615,13 +617,13 @@ def git_runs_outside_workspace(command: str, workspace_root: Path) -> bool:
         root = workspace_root.resolve()
     except (OSError, RuntimeError):
         return False
-    known: dict[str, str | None] = {}
 
-    def enter(current: Path | None, operand: str) -> Path | None:
+    def enter(current: Path | None, operand: str, values: VariableValues) -> Path | None:
         if current is None:
             return None
-        text = expand_leading_variable(operand, known)
-        if "$" in text or "`" in text:
+        forms = expand_variable_operand(operand, values)
+        text = forms[0]
+        if len(forms) > 1 or "$" in text or "`" in text:
             return None
         try:
             path = Path(text).expanduser()
@@ -631,24 +633,24 @@ def git_runs_outside_workspace(command: str, workspace_root: Path) -> bool:
 
     current: Path | None = root
     git_dirs: list[Path | None] = []
-    for _anchors, name, group in _command_groups(command, None):
-        note_assignments(group, known)
+    timeline = _variable_values(_command_entries(command))
+    for (_anchors, name, group), values in zip(_command_groups(command, None), timeline):
         tokens = [_restore_sentinels(token) for token in group]
         operands = [token for token in tokens[1:] if token != "--" and not token.startswith("-")]
         if name == "cd":
             if "-" in tokens[1:]:
                 current = None  # `cd -` returns to a directory the report cannot see
             elif len(operands) == 1:
-                current = enter(current, operands[0])
+                current = enter(current, operands[0], values)
             elif not operands:
-                current = enter(current, "~")
+                current = enter(current, "~", values)
             continue
         if name != "git":
             continue
         directory = current
         for index, token in enumerate(tokens[1:-1], start=1):
             if token == "-C":
-                directory = enter(directory, tokens[index + 1])
+                directory = enter(directory, tokens[index + 1], values)
         git_dirs.append(directory)
     return bool(git_dirs) and all(
         directory is not None and not is_relative_to(directory, root) for directory in git_dirs

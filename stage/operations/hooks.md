@@ -106,13 +106,22 @@ expanded the way a target is (below), and a `cd` joined to the commands around i
 read as taken for the rest of that chain, since a later `&&` command runs only if the `cd` did.
 When the chain ends at `;` or a newline, or meets `||`, `|`, or `&`, the folder from before the
 `cd` counts again. The `.stage` delete gate keeps every possible folder. A shell target that
-starts with a variable is expanded to the value the variable has where the command uses it: the
-last `NAME=value` assignment before that point (a command of its own, or after `export`), or else
-the hook's environment. An assignment after the write does not count, and neither does
-`NAME=value command`, which sets the variable for that command's environment alone. A variable
-neither defines, or whose assigned value itself names a variable or a substitution, stays in the
-report as written. The
-report leaves out every target that lands outside the workspace — devices (`/dev/…`, `NUL` on
+starts with a variable is judged under every value the variable may hold where the command uses it,
+and is left out only when all of them land outside the workspace:
+
+- In a command that runs once from start to end, that is the last assignment before that point (a
+  command of its own, or after `export`), or else the hook's environment. An assignment after `&&`,
+  `||`, or `|` may not have run, so the earlier value counts too, except in the rest of its own
+  `&&` chain.
+- With a loop, a condition, a function, or a group, the order of the text is not the order things
+  run in, so every value the command assigns anywhere counts.
+- `NAME=value command` sets the variable for that command's environment alone and does not count.
+- A value the hook cannot read keeps the target in the report as written: one that names a variable
+  or a substitution, an array, `NAME+=`, `NAME[i]=`, and what `read`, `unset`, or a `for` puts in
+  the name. So does a name that nothing defines.
+- `eval`, a sourced file, and a variable in the middle of an operand are not followed.
+
+The report leaves out every target that lands outside the workspace — devices (`/dev/…`, `NUL` on
 Windows), temporary files, notes, paths that start with `~`, and other folders — because scope plans project files and the
 registration gate does not govern those paths either. Commit targets are left out the same way when
 every `git` in the command runs outside the workspace, following each `cd` as taken and `git -C

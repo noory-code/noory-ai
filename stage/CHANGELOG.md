@@ -16,6 +16,9 @@
   redirect glued to its operand after a `cd` (`cd src && S=/tmp/x && echo x >"$S/a.md"`), a folder
   operand with a trailing slash, and a home path written `~/notes.txt` were reported as project
   files. `NAME=value command` no longer changes how that command's own operands are read.
+  A target is left out only when every value the variable may hold lands outside the project: a
+  value the hook cannot read, or one a loop, a condition, or a function may bring back, keeps the
+  target in the report and at the gate.
 
 - Merge the pending-decision index without editing a row (`W-00000474`, DE-00000122). Two
   branches that each recorded a decision stopped `git merge` on `.stage/decisions/index.md`. The

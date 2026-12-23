@@ -2943,6 +2943,66 @@ class StageGuardTest(unittest.TestCase):
                     f'S={scratch} # scratch folder\necho x > "$S/a.md"',
                     "",
                 ),
+                "a later value whose expansion holds a space is unknown": (
+                    f'S={scratch}/x; S=${{T// /_}}.py; echo x > "$S"',
+                    "Scope boundary crossed: $S.",
+                ),
+                "an appended variable beside the assignment": (
+                    f'S={scratch}/x; S=lib/a.py T+=foo; echo x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a value appended to the variable is unknown": (
+                    f'S={scratch}; S+=/../a.py; echo x > "$S"',
+                    "Scope boundary crossed: $S.",
+                ),
+                "a value a later pass of a loop uses": (
+                    f'S={scratch}/x; for i in 1 2; do echo x > "$S"; S=lib/a.py; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a value a function uses when it is called": (
+                    f'S={scratch}; w() {{ echo x > "$S/a.py"; }}; S=lib; w',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value that a condition may skip": (
+                    f'S=lib; false && S={scratch}; echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value set only in a subshell": (
+                    f'S=lib; (S={scratch}; true); echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a value read at run time is unknown": (
+                    f'S={scratch}; read -r S < names.txt; echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a loop variable is unknown": (
+                    f'S={scratch}; for S in lib src; do echo x > "$S/a.py"; done',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a cd whose folder may be the project": (
+                    f'S={scratch}; S=${{T// /_}}lib; cd "$S" && echo x > a.py',
+                    "Scope boundary crossed: a.py.",
+                ),
+                "a second variable that leads back into the project": (
+                    f'D={root.parent}; P={root.name}; echo x > "$D/$P/lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a quoted tilde is a file name": (
+                    'echo x > "~"',
+                    "Scope boundary crossed: ~.",
+                ),
+                "one outside value inside a loop": (
+                    f'S={scratch}; for i in 1 2; do echo x > "$S/$i.md"; done',
+                    "",
+                ),
+                "one outside value inside a function": (
+                    f'S={scratch}; w() {{ echo x > "$S/a.md"; }}; w',
+                    "",
+                ),
+                "the latest of two values in order": (
+                    f'S=lib; ls "$S"; S={scratch}; echo x > "$S/a.md"',
+                    "",
+                ),
                 "an assignment for one command's environment changes no operand": (
                     f'S=lib/a.py; S={scratch}/x echo hi > "$S"',
                     "Scope boundary crossed: lib/a.py.",
