@@ -22,8 +22,9 @@
 - Fix samples that ran but did the wrong thing: `flutter-in-app-purchase` bought its own example
   subscriptions as consumables; `flutter-local-notifications` left out the Android receivers, so
   scheduled notifications never appeared, and never set the local time zone, so a daily 9:00 fired at
-  9:00 UTC; the `flutter-talker` observer sent no `Exception` to Crashlytics; the Crashlytics and Performance debug-mode samples crashed before `runApp`; the
-  `flutter-riverpod` fetch sample returned a `List<dynamic>`.
+  9:00 UTC; the `flutter-talker` observer sent no `Exception` to Crashlytics; the Crashlytics and
+  Performance debug-mode samples crashed before `runApp`; the `flutter-riverpod` fetch sample
+  returned a `List<dynamic>`.
 - Fix wrong advice: `flutter-admob` named a method that does not exist (`addTestDeviceIds()`), and
   `flutter-package-info` said web is not supported.
 - `README.md`: the feedback links led to a missing page, and the text promised a weekly automatic
