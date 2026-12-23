@@ -33,6 +33,9 @@ All notable changes to Evonest are documented here.
 - An agent CLI that is present but cannot start is reported as a failed phase. It raised an error
   after the working tree had been stashed. On Windows, the `.cmd` files npm installs for `claude`
   and `codex` are found.
+- A notification whose text holds a quote now appears on macOS and Windows. The text was pasted into
+  AppleScript or PowerShell source, so a quote broke the notification, and a commit message written
+  by the model could run a command on the machine.
 
 ## [1.2.1] — 2026-11-20
 
