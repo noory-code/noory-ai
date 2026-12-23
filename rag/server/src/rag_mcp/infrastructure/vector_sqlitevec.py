@@ -41,8 +41,8 @@ class SqliteVecIndex:
         if not hasattr(sqlite3.Connection, "enable_load_extension"):
             raise RuntimeError(
                 "this Python cannot load SQLite extensions, which the index needs "
-                f"({sys.base_prefix}). Delete the .venv folder in the rag plugin's server directory "
-                "and restart: uv then installs a Python that can."
+                f"({sys.base_prefix}). Delete the .venv folder in the rag plugin's server "
+                "directory and restart: uv then installs a Python that can."
             )
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(self.db_path))
