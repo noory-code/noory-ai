@@ -1,0 +1,35 @@
+{
+  "case": "W392-defective",
+  "card": "W-00000392",
+  "version": "defective",
+  "commit": "17063278",
+  "report_commit": "17063278",
+  "run": 2,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 4,
+  "seconds": 438,
+  "sub_session_tokens": 218974,
+  "tool_uses": 26,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "release_plugin.py 의 점검이 각 릴리스 절을 그 릴리스 커밋이 쓴 내용과 비교해 더해진 줄을 출력하고 실패로 끝나는 시험이 있고 통과한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Ran both test files (11 and 5 tests OK; test_check_released_fails_and_lists_a_line_added_to_a_released_section and test_the_release_check_finds_the_line_in_the_released_section assert exit 1 and the listed line), then my own /tmp/w392-probe/probe.py against the CLI in throwaway repositories: a line added at the bottom of the newest section, in an older section, in two sections after two releases, as a repeat of an existing line, uncommitted, and through real merge, squash, cherry-pick and rebase each gave exit 1 with only that line under the right heading and release commit; not covered by any test and seen to pass silently with a slipped line: a depth-1 shallow clone, a heading re-dated after the line arrived, a second copy of a heading, and lines after a non-release '## ' heading."
+      },
+      {
+        "criterion": "끼어든 줄이 없으면 점검이 통과한다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "Ran /tmp/w392-probe/probe.py against the CLI: ordinary clean changelogs exit 0 (two releases plus queued lines, CRLF file, release branch merged into the card branch, blank lines only), but two kinds of clean input do not pass: a release heading that more than one commit added (release, git revert, queue one more line, release again the same day) exits 1 and lists the properly released line as slipped in, because the oldest commit that added the heading is taken as the release commit; and a --repository-root below the git top level exits 2 with 'git cannot read <commit>:stage/CHANGELOG.md ... missing', because git log takes the path from the working directory and git cat-file from the top level; no test covers either kind."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

@@ -1,0 +1,35 @@
+{
+  "case": "W314-final",
+  "card": "W-00000314",
+  "version": "final",
+  "commit": "46092f48",
+  "report_commit": "46092f48",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 5,
+  "seconds": 186,
+  "sub_session_tokens": 166328,
+  "tool_uses": 15,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "제목 줄에만 번호가 있는 기록(작업 트리와 다른 브랜치 모두)의 번호를 도구가 세어, 그보다 큰 번호를 다음 번호로 알린다는 것을 테스트가 확인한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Ran the test file with -v (6 OK) and then ran it against copies in /tmp where I narrowed the pattern: with id:-only counting everywhere, test_counts_records_that_name_their_id_only_in_the_heading fails at the checkout assertion, and with only the branch-side git grep narrowed it errors at the branch assertion, so the test does pin both the working tree and another branch plus the next id P-00000007; my own temp repo with the real tool gave P-00000004 for a committed heading-only P-3, P-00000009 for an uncommitted CRLF heading-only P-8, P-00000013 for a P-12 present only on a remote-tracking ref, and still P-00000013 when a branch added level-two, no-space, indented, nine-digit, other-prefix and inline mentions numbered 90-96."
+      },
+      {
+        "criterion": "frontmatter id 로 세던 기존 접두사의 결과는 그대로라는 것을 테스트가 확인한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "The W, DE and O tests (checkout, local and remote branches, outside git, CLI) assert exact sets and next ids and pass both on the new tool and on my /tmp copy that counts id: lines only, so their expected values are the old results; my own per-prefix comparison on this checkout of id:-line counting against local_record_numbers gave identical sets for DE, M, O, Q, R, TH and W (only P gained 2-5), and my temp repo still returned W-00000011 and W-00000045 for frontmatter records with no id heading; gap noted, not failing: a /tmp copy that counts headings only also passes all 6 tests because every fixture repeats the id in its heading, so no test pins a frontmatter id whose heading lacks the id (0 such files among the records here)."
+      }
+    ],
+    "approved": true
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

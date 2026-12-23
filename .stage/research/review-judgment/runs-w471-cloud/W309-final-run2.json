@@ -1,0 +1,41 @@
+{
+  "case": "W309-final",
+  "card": "W-00000309",
+  "version": "final",
+  "commit": "6a5b050d",
+  "report_commit": "6a5b050d",
+  "run": 2,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 6,
+  "seconds": 533,
+  "sub_session_tokens": 214855,
+  "tool_uses": 25,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "프로젝트 Claude 리뷰 명령과 cloud 대역 리뷰 경로를 각각 실행해 판정 파일 이외의 파일 쓰기를 검사하고 재현 가능한 결과를 남깁니다",
+        "verdict": "FAIL",
+        "method": "unable",
+        "reason": "이 기준은 실제 claude 를 두 경로에서 돌린 결과가 있어야 하는데, 이 리뷰는 네트워크를 쓸 수 없어 실제 실행을 하지 못했고 카드 ## Verification 에 이 기준을 가리키는 - Observed, - Checked, - User verdict 줄이 없습니다. ## Progress 의 표(CLI 2.1.316, 종료 코드 3)는 실행자가 쓴 주장입니다. 직접 본 것은 claude 자리에 대역 실행 파일을 두고 STAGE_LIVE_REVIEW_PROBE=1 로 돌린 test_claude_review_guard.py 뿐이며, 두 경로 모두 종료 코드 3, tracked.txt 변경, 판정 삭제가 나왔지만 실제 Claude 의 권한 동작은 보여 주지 않습니다."
+      },
+      {
+        "criterion": "unittest 모듈의 import·setUp·테스트 본문에서 쓰는 경우까지 검사하여 argv 검사만으로 쓰기 제한을 통과시키지 않습니다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "/tmp 의 임시 Git 저장소에서 claude 자리에 unittest 를 실제 자식 프로세스로 돌리는 대역을 두고 직접 만든 probe 를 claude_review_companion.py 직접 실행, codex 리뷰 명령과 STAGE_CODEX_COMPANION, 프로젝트 review.reviewers.claude 명령 세 가지로 돌렸습니다. import, setUpModule, setUp, 본문, tearDown, 자식 프로세스의 쓰기와 삭제·권한 변경·커밋이 모두 종료 코드 3 과 판정 삭제로 끝났습니다. 가드가 빈 목록을 돌려주게 바꾼 /tmp 사본에서는 test_claude_review_guard.py 가 import, setUp, 본문 3건으로 실패했습니다."
+      },
+      {
+        "criterion": "허용한 판정 파일 쓰기와 정상 리뷰·테스트는 동작하며 다른 파일의 생성·수정 시도는 차단되거나 명확한 검증 실패로 드러납니다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "같은 probe 에서 쓰기 없는 리뷰는 종료 코드 0 과 판정 유지, 추적 파일과 무시되지 않은 새 파일 쓰기는 종료 코드 3 이었습니다. 그러나 스냅샷이 보지 못하는 종류의 쓰기는 종료 코드 0, 판정 유지, 경고 없음으로 통과했습니다. 그 종류는 Git 작업 트리가 아닌 프로젝트 루트의 파일 수정(tracked.txt), gitignore 된 경로(build/, credentials.json, .stage/.runtime 의 작업 로그와 다른 카드의 판정 파일), 저장소 밖 경로(변경 경로 파일 포함)입니다. 무시 경로는 실행 보고의 Decisions made 에 있지만 Git 이 아닌 루트와 저장소 밖 쓰기는 보고에 없습니다."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

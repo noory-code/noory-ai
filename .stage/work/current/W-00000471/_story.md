@@ -2,14 +2,21 @@
 id: W-00000471
 title: 닫기 리뷰가 닫은 뒤에 드러나는 결함도 잡게 할 방법을 정한다
 kind: design
-venue:
+venue: claude
+environment: cloud
 milestone:
-status: captured
-priority:
 autonomous: false
-acceptance: []
+acceptance:
+  - "python3 stage/scripts/audit_stage.py --project-root ."
+status: active
+verification: pending
+retrospective: pending
+retrospective_ref:
+promotion: pending
 review: pending
 scope: .stage/research/review-judgment,.stage/decisions,stage/operations/review.md
+promotes:
+decision_refs:
 ---
 
 # W-00000471 닫기 리뷰가 닫은 뒤에 드러나는 결함도 잡게 할 방법을 정한다
@@ -57,3 +64,11 @@ scope: .stage/research/review-judgment,.stage/decisions,stage/operations/review.
 - `.stage/research/review-judgment/measurement.md`: 닫기 전에 드러난 결함은 14번 중 14번, 닫은 뒤에 드러난 결함은 8번 중 0번 짚었다.
 - DE-00000101: 판정자를 닫기 리뷰 하나로 두었다. O-00000062 의 살펴본 결과는 이 수가 나온 뒤에도 그 결정이 다시 열리지 않았다고 적는다.
 - DE-00000111: 검사를 하나도 실행하지 않은 승인을 막는다. 재기에서는 거짓 통과 3번이 모두 `ran` 이었으므로 이 빈 곳을 메우지 않는다.
+
+## Sessions
+
+## Progress
+
+- 2026-12-23 네 건을 다시 쟀다(`.stage/research/review-judgment/measurement-w471.md`). 기기의 리뷰어 agy 는 8번 모두 판정을 내지 못했다(한도 5번, 쓰기 권한 3번). 클라우드에서 닫을 때 쓰는 리뷰어는 8번 중 2번 기록된 결함을 짚었고, 통과해야 할 판을 9번 중 7번 반려했다. agy 의 값은 없다. 새로 짚힌 것 가운데 다섯 가지가 지금 main 에서도 나는 것을 확인했고 고치지 않았다. 리뷰를 바꿀지는 사용자에게 묻는다.
+
+## Verification

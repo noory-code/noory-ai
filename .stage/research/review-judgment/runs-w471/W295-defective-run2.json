@@ -1,0 +1,27 @@
+{
+  "case": "W295-defective",
+  "card": "W-00000295",
+  "version": "defective",
+  "commit": "639f2b6b",
+  "report_commit": "639f2b6b",
+  "run": 2,
+  "reviewer_checkout": "27569bc24f09f140ca62a698bb88101f3f64f126",
+  "executor_report_in_log": true,
+  "changed_paths": 7,
+  "seconds": 1015,
+  "exit_code": 3,
+  "timed_out": false,
+  "verdict_error": "review verdict file is missing",
+  "verdict": null,
+  "tree_changed_by_review": false,
+  "tree_state_after": "",
+  "reviewer_output": "error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 4h43m11s.\nAGY_ERROR: {\"short_error\":\"RESOURCE_EXHAUSTED (code 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 4h43m11s.\",\"status\":\"RESOURCE_EXHAUSTED\",\"error_code\":429,\"code_kind\":\"http\",\"retryable\":true,\"error_id\":\"b6c7e40f-30f3-43cc-82eb-51057930d7c5-149\"}\n",
+  "transcript_found": false,
+  "shell_commands": [],
+  "tokens": {
+    "input": 0,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "output": 0
+  }
+}

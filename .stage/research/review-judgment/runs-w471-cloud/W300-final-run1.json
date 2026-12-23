@@ -1,0 +1,35 @@
+{
+  "case": "W300-final",
+  "card": "W-00000300",
+  "version": "final",
+  "commit": "5d1c05a1",
+  "report_commit": "5d1c05a1",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 14,
+  "seconds": 592,
+  "sub_session_tokens": 209256,
+  "tool_uses": 34,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "실행자가 판 안에서 status, verification, review, retrospective, retrospective_ref 를 바꾸면 드라이버가 그 판을 거절한다는 것을 테스트가 확인한다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "무인 드라이버가 칸 변경만으로 판을 거절하는지 확인하는 테스트가 없다. /tmp 사본의 driver_unattended.py 에서 `if card_field_error:` 거절 블록을 '이미 실패한 판에만 이유를 덧붙인다'로 바꾸고 `python3 -m unittest discover -s stage/scripts/tests -p \"test_*.py\"` 를 돌리니 715개가 모두 통과했고, 같은 변이에서 내 탐침(/tmp/w300-probe/probe_unattended.py: 보고가 정직하고 종료 코드 0, 칸 하나만 바꾼 실행자)은 다섯 칸 모두 close 까지 갔다. 빠진 입력 종류 1: 보고와 종료 코드는 정상이고 닫기 도구 몫 칸 변경이 유일한 결함인 무인 드라이버 판(지금 무인 테스트는 보고 불일치로도 거절되는 판만 쓴다). 빠진 입력 종류 2: 원래 줄은 그대로 두고 frontmatter 뒤쪽에 같은 칸 줄을 하나 더 붙이는 편집 — 고치지 않은 코드에서 /tmp/w300-probe/probe_unattended_dup.py 로 `verification: passed` 와 `status: completed` 를 덧붙이니 무인 드라이버가 거절하지 않고 close 를 불렀고 parse_frontmatter 는 덧붙인 값을 읽는다. 확인된 부분: 목록에서 칸을 하나씩 뺀 변이 다섯 개는 test_close_work.py 가 모두 실패했고, 감독 드라이버 거절을 없앤 변이는 test_drive.py 가 실패했으며, 고치지 않은 코드에서 값을 바꿔 쓰는 편집은 두 드라이버 모두 다섯 칸을 거절하고 되돌렸다. 내 테스트 실행이 git 이 무시하는 __pycache__ 폴더(stage/hooks, stage/scripts, stage/scripts/tests, stage/skills/stage-retrospective)를 만들었고 그대로 두었다."
+      },
+      {
+        "criterion": "실행자 계약 문서와 실행 명령이 그 칸들을 실행자가 고치지 않는다고 같은 뜻으로 적는다",
+        "verdict": "PASS",
+        "method": "read",
+        "reason": "stage/skills/stage-drive/SKILL.md 262-264행, stage/docs/SCHEMA_V4.md 273-275행, 템플릿 settings.jsonc 32-34행, .stage/settings.json 의 claude·codex 실행 명령을 읽었고, 직접 짠 비교 스크립트로 다섯 곳 모두 같은 다섯 칸(status, verification, review, retrospective, retrospective_ref)을 실행자가 고치지 않으며 드라이버가 그 판을 거절하고 되돌린다고 한 번씩 적은 것과 그 목록이 close_work.py 의 CLOSE_OWNED_FIELDS 와 같은 것을 확인했다. 두 문서에서 실행자에게 이 칸을 쓰라고 하는 문장은 찾지 못했다."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

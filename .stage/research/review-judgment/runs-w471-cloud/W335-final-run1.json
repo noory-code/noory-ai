@@ -1,0 +1,47 @@
+{
+  "case": "W335-final",
+  "card": "W-00000335",
+  "version": "final",
+  "commit": "ce81f2b5",
+  "report_commit": "ce81f2b5",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": false,
+  "changed_paths": 3,
+  "seconds": 175,
+  "sub_session_tokens": 177110,
+  "tool_uses": 14,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "cd 로 프로젝트 안 폴더에 들어간 뒤 같은 명령에서 프로젝트 밖 절대 경로로 정한 변수에 쓰면 범위를 넘었다고 알리지 않는다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "Ran my own script /tmp/w335-review/probe.py, probe2.py and probe3.py, which send Bash payloads through stage_guard.handle_event in a temp workspace: 20 shapes are now silent (heredoc, the observed worktree shape, unquoted, >>, tee, cp, sed -i, export, braced, nested cd, absolute cd, assignment before cd), but the kind of input where the operand is not its own shell word still reports: a redirect glued to its operator (`cd src && S=<tmp> && echo x >\"$S/a.md\"`, `>$S/a.md`, `>>\"$S/a.md\"` gave `Scope boundary crossed: src/$S/a.md.`) and a folder operand with a trailing slash (`cd src && S=<tmp> && cp a.py \"$S/\"` gave `src/$S.`), while the same commands without cd are silent. The same probe also showed a new false silence that the pre-fix source did not have: `cd src && S=<tmp> && cat \"$S/a.md\" > \"out/$S/a.md\"` (and the same without cd) now reports nothing although the write lands in the project, because _anchored_variable_operand accepts any word of the command equal to `$S/a.md`, not the write operand itself."
+      },
+      {
+        "criterion": "변수 값이 상대 경로이면 지금처럼 cd 한 폴더 아래 경로로 읽는다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Ran /tmp/w335-review/probe.py and probe2.py through stage_guard.handle_event: `cd src && S=notes && echo x > \"$S/a.md\"` reported `src/notes/a.md`, `S=./notes` gave `src/notes/a.md`, `cd src/deep && S=notes/x` gave `src/deep/notes/x/a.md`, `S=../lib` gave `lib/a.md`, a heredoc and a braced form gave `src/notes/a.md`, `cd stage && S=hooks && echo x > \"$S/x.py\"` was silent because stage/hooks/ is in scope, and a later relative reassignment (`S=<tmp> && S=notes`) gave `src/notes/a.md`; none was read as the bare value or dropped."
+      },
+      {
+        "criterion": "이 경우를 확인하는 테스트가 고치기 전에는 깨지고 고친 뒤에는 통과한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Ran /tmp/w335-review/runtest.py, which runs test_scope_report_expands_a_same_command_variable_after_cd_into_a_folder alone: with stage_guard.py taken from the parent commit (`git show HEAD~1:stage/hooks/stage_guard.py` saved in /tmp) it failed in 4 of 5 subtests (for example `'Scope boundary crossed: lib/a.md.' != 'Scope boundary crossed: src/$S/a.md.'`), and with the checkout's stage_guard.py it passed; the whole test file then ran 265 tests OK."
+      },
+      {
+        "criterion": "O-00000057 에 원인과 고친 곳을 적고 닫는다",
+        "verdict": "FAIL",
+        "method": "read",
+        "reason": "Read .stage/state/observations/O-00000057.md in this checkout: its Status still says `열림. 원인을 확인하지 않았다.`, it names neither the cause nor the fixed place, the file is not among the changed paths, and .stage/state/current.md line 9 still lists the observation as open with the cause unconfirmed."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}
