@@ -18,7 +18,7 @@ promotion: pending
 review: pending
 scope: .gitattributes,stage/scripts/refresh_decision_index.py,stage/operations/cloud-execution.md,.stage/operations/parallel-sessions.md
 promotes:
-decision_refs:
+decision_refs: DE-00000122
 ---
 
 # W-00000474 두 세션이 결정을 하나씩 적으면 대기 중 결정 목록에서 충돌한다
