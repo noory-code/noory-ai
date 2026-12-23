@@ -1,7 +1,9 @@
 """Tests for domain repositories."""
 
 import threading
+from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -20,6 +22,7 @@ from evonest.core.repositories import (
     ScoutRepository,
     StimulusRepository,
 )
+from evonest.core.state import ProjectState
 
 
 @pytest.fixture
@@ -487,3 +490,14 @@ def test_proposal_filename_keeps_a_korean_title(
 
     long_name = Path(proposal_repo.add("x", title="가" * 300, persona_id="architect")).name
     assert len(long_name.encode("utf-8")) < 200
+
+
+def test_two_files_of_the_same_moment_are_both_kept(tmp_project: Path) -> None:
+    """The Windows clock can stand still between two calls."""
+    state = ProjectState(tmp_project)
+    with patch("evonest.core.repositories.datetime") as clock:
+        clock.now.return_value = datetime(2026, 1, 1, tzinfo=UTC)
+        for add in (state.add_decision, state.add_stimulus):
+            assert add("first") != add("second")
+    assert sorted(state.consume_decisions()) == ["first", "second"]
+    assert sorted(state.consume_stimuli()) == ["first", "second"]

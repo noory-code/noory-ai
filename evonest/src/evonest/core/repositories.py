@@ -389,17 +389,17 @@ class StimulusRepository:
         """Save a stimulus file and return its path."""
         self._paths.stimuli_dir.mkdir(parents=True, exist_ok=True)
         ts = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
-        path = self._paths.stimuli_dir / f"stimulus-{ts}.md"
+        path = _unused_path(self._paths.stimuli_dir / f"stimulus-{ts}.md")
         # Path traversal prevention: verify the resolved path is inside stimuli_dir
         try:
             resolved_path = path.resolve()
             resolved_dir = self._paths.stimuli_dir.resolve()
             if not resolved_path.is_relative_to(resolved_dir):
                 logger.warning("Path traversal attempt blocked: %s", path)
-                path = self._paths.stimuli_dir / f"stimulus-{ts}.md"
+                path = _unused_path(self._paths.stimuli_dir / f"stimulus-{ts}.md")
         except (ValueError, OSError):
             logger.warning("Path validation failed, using safe default path: %s", path)
-            path = self._paths.stimuli_dir / f"stimulus-{ts}.md"
+            path = _unused_path(self._paths.stimuli_dir / f"stimulus-{ts}.md")
         _atomic_write_text(path, content)
         return str(path)
 
@@ -436,7 +436,7 @@ class DecisionRepository:
         """Save a decision file and return its path."""
         self._paths.decisions_dir.mkdir(parents=True, exist_ok=True)
         ts = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
-        path = self._paths.decisions_dir / f"decision-{ts}.md"
+        path = _unused_path(self._paths.decisions_dir / f"decision-{ts}.md")
         _atomic_write_text(path, content)
         return str(path)
 

@@ -45,6 +45,8 @@ All notable changes to Evonest are documented here.
   run, and appears in progress and history.
 - Stimuli and decisions go back to their directory when the cycle that took them fails before using
   them.
+- Two decisions or stimuli added in the same moment are both kept. On Windows, whose clock moves in
+  steps, the second one overwrote the first.
 - An `analyze` run whose agent failed says so. It ended with "Analyze complete: 0 proposals".
 - `evonest status` no longer says "Running: yes" after a crashed run.
 - An observe answer with wrong JSON types or a code fence inside a string no longer ends the run or
