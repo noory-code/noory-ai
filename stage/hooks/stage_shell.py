@@ -683,6 +683,7 @@ SHELL_ASSIGNMENT_RE = re.compile(
 )
 # An assignment inside a substitution or a group that shares a word with other text.
 NESTED_ASSIGNMENT_RE = re.compile(r"[({`;\s](?P<name>[A-Za-z_]\w*)(?:\[[^\]]*\])?\+?=")
+DEFAULT_ASSIGNMENT_RE = re.compile(r"\$\{(?P<name>[A-Za-z_]\w*):?=(?P<value>[^}]*)\}")
 SHELL_VARIABLE_RE = re.compile(r"\$(?:\{(?P<braced>\w+)\}|(?P<bare>[A-Za-z_]\w*))")
 SHELL_NAME_RE = re.compile(r"^[A-Za-z_]\w*$")
 ASSIGNMENT_COMMANDS = {"export", "declare", "readonly", "local", "typeset"}
@@ -788,16 +789,28 @@ def _listed(word: str, name: str) -> list[str]:
     """The values one listed word gives the loop variable `name`.
 
     A pattern also gives the paths it matches now, since one of them may be a link to the project.
-    With too many to look at, or in a folder the hook may not know, a match stays unread.
+    With too many to look at, over several folders, or in a folder the hook may not know, a match
+    stays unread.
     """
 
     plain = os.path.expanduser(word)
     if not re.search(r"[*?\[]", plain):
         return [plain]
-    if not os.path.isabs(plain) or re.search(r"\*\*|[{(]", plain):
+    folders = [part for part in Path(plain).parts if re.search(r"[*?\[]", part)]
+    if not os.path.isabs(plain) or len(folders) > 1 or re.search(r"\*\*|[{(\0]", plain):
         return [plain, f"./${name}"]
     found = list(itertools.islice(glob.iglob(plain), MAX_MATCHES + 1))
     return [plain, f"./${name}"] if len(found) > MAX_MATCHES else [plain, *found]
+
+
+def _set_by_default(words: list[str]) -> list[tuple[str, str | None]]:
+    """The variables that `${NAME:=value}` in any word sets when they are empty."""
+
+    return [
+        (m.group("name"), m.group("value") if re.fullmatch(r"[\w./-]+", m.group("value")) else None)
+        for word in words
+        for m in DEFAULT_ASSIGNMENT_RE.finditer(word)
+    ]
 
 
 def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
@@ -1120,7 +1133,7 @@ def _variable_values(command: str) -> list[VariableValues]:
                     found.append((match.group("name"), _assigned_value(match)))
                     word = match.group("value")
                 found += [(m.group("name"), None) for m in NESTED_ASSIGNMENT_RE.finditer(word)]
-            for name, value in found:
+            for name, value in found + _set_by_default(words):
                 if name not in seen:
                     seen[name] = dict.fromkeys(value for value in before({}, name) if value)
                     first[name] = position
@@ -1147,6 +1160,8 @@ def _variable_values(command: str) -> list[VariableValues]:
         timeline.append(dict(values))
         if not followed[index]:
             timeline[-1].setdefault("PWD", [".", None])
+        for name, value in _set_by_default([_restore_sentinels(token) for token in group]):
+            values[name] = merged([known for known in before(values, name) if known], [value])
         following = entries[index + 1][0] if index + 1 < len(entries) else "\n"
         for name, value in _group_assignments(group):
             latest[name] = read(value)
@@ -1164,14 +1179,15 @@ def _variable_values(command: str) -> list[VariableValues]:
 
 
 def expand_variable_operand(
-    operand: str, values: VariableValues, for_cd: bool = False
+    operand: str, values: VariableValues, for_cd: bool = False, for_delete: bool = False
 ) -> list[str]:
     """What an operand `$NAME/rest` or `${NAME}/rest` may name, given the variables' values.
 
     A name the command does not assign is read from the hook's environment. A form the hook
     cannot expand stays as written. For a cd that reads as failed, so the shell is kept where it
     was — the fail-closed reading the tracker already applies. So does a cd to an empty value,
-    which moves the shell nowhere.
+    which moves the shell nowhere. For a delete, `"$NAME/"` with an empty value would be `/`, which
+    no command means, so that form is left out.
     """
 
     text = operand
@@ -1181,8 +1197,7 @@ def expand_variable_operand(
         return [operand]
 
     def drop_root(forms: list[str], following: str) -> list[str]:
-        # `"$NAME/a"` with an empty value is `/a`, a slip outside the project and no real target.
-        if text.startswith("$") and following.startswith("/"):
+        if for_delete and text.startswith("$") and following.startswith("/"):
             return [form for form in forms if form]
         return forms
 
@@ -1239,6 +1254,13 @@ def _command_entries(command: str) -> list[tuple[str, list[str]]]:
     return entries
 
 
+def _closed_subshells(group: list[str]) -> int:
+    """How many subshells the words of a group close."""
+
+    words = [_restore_sentinels(word) for word in group]
+    return sum(max(0, word.count(")") - word.count("(")) for word in words)
+
+
 def _command_groups(
     command: str,
     workspace_root: Path | None = None,
@@ -1278,8 +1300,12 @@ def _command_groups(
     groups: list[tuple[list[Path], str, list[str]]] = []
     held: list[Path] = []  # anchors from before a cd taken inside the current && chain
     start_names = _names_of_start_folder(entries)
+    outer: list[list[Path]] = []  # the anchors each open subshell started with
     for index, (separator, raw_group) in enumerate(entries):
         values = timeline[index] if expand_variables else {}
+        for _ in range(_closed_subshells(entries[index - 1][1]) if index else 0):
+            if outer:  # a cd inside a subshell moves nothing after it
+                tracker.anchors = _dedup_dirs(outer.pop() + tracker.anchors)
         if held and separator != "&&":
             # The chain ended or branched, and it may have stopped before the cd.
             tracker.anchors = _dedup_dirs(held + tracker.anchors)
@@ -1297,6 +1323,11 @@ def _command_groups(
         group = group[head:]
         head_name = Path(_restore_sentinels(group[0])).name.lower()
         name = POWERSHELL_CWD.get(head_name, head_name)
+        opening = _restore_sentinels(raw_group[0])
+        if opening.startswith("("):
+            outer += [list(tracker.anchors)] * max(1, opening.count("(") - opening.count(")"))
+        inside = [word for word in [opening.lstrip("("), *raw_group[1:]] if word]
+        enters = opening.startswith("(") and inside[:1] == ["cd"]
         # cwd-changing groups are consumed into the tracker but still yielded
         # (with their PRE-change anchors): a redirect on the cd itself
         # (`cd build > log`) writes where the shell was.
@@ -1328,8 +1359,12 @@ def _command_groups(
                             continue
                         cursor = cursor.parent if segment == ".." else cursor / segment
                         tracker.created.add(cursor)
-        if name in {"cd", "pushd", "popd"} and workspace_root is not None:
+        if (name in {"cd", "pushd", "popd"} or enters) and workspace_root is not None:
             groups.append((list(tracker.anchors), name, group))
+            if enters:
+                if _closed_subshells(raw_group):
+                    continue  # `(cd a)` moves nothing
+                name, group, separator = "cd", inside, ""  # the first command of its subshell
             positional = [_restore_sentinels(t) for t in _strip_redirections(list(group[1:]))]
             if name == "cd" and _cd_has_unknown_option(positional):
                 continue  # bash rejects the option → cwd unchanged
@@ -1472,7 +1507,7 @@ def _deletes_stage(command: str, workspace_root: Path | None) -> bool:
             if tok and not word:
                 continue  # a lone `)` ends a subshell and names no folder
             # The word as written stays judged beside what it may name.
-            group += dict.fromkeys([word, *expand_variable_operand(word, values)])
+            group += dict.fromkeys([word, *expand_variable_operand(word, values, for_delete=True)])
         flags = [tok for tok in group[1:] if tok.startswith("-") or tok.startswith("/")]
         # Path operands = anything not a `-` flag. A leading `/` is an ABSOLUTE
         # PATH on Unix (`/ws/.stage`), not a flag — Windows switches like `/s`

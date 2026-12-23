@@ -874,6 +874,8 @@ class StageGuardTest(unittest.TestCase):
                 f'P=x/y; [ -n "$NO_X" ] && P=$NO_X; rm -rf "{root}/$P/../.stage"',
                 'if [ -n "$NO_X" ]; then P=/tmp/; fi; rm -rf "${P}.stage"',
                 f'R=$PWD; cd {root.parent}; cd "$R"; rm -rf .stage',
+                f"(cd {root.parent} && ls) && rm -rf .stage",
+                f"( ls; cd {root.parent} ); rm -rf .stage",
             ):
                 with self.subTest(command=command):
                     payload = {
@@ -886,10 +888,13 @@ class StageGuardTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
             root, out = Path(tmp), Path(other).as_posix()
             self.write_stage_file(root, "index.md", "# Stage\n")
+            (root / "lib").mkdir()
             for command in (
                 f"( cd {out} && rm -rf build )",
                 f'S={out}; ( true && rm -rf "$S/x" )',
                 "( ls && rm -rf build )",
+                "(cd lib && find . -name '*.o' -delete)",
+                "( cd lib; find . -name '*.o' -delete )",
                 'for d in build dist; do rm -rf "$d/"; done',
                 f'for d in {out}/a {out}/b; do find "$d/" -name x -delete; done',
                 'if ls; then D=build; else D=dist; fi; rm -rf "$D/"',
@@ -3144,6 +3149,31 @@ class StageGuardTest(unittest.TestCase):
                     'echo x > "$PWD/~/a.py"',
                     "Scope boundary crossed: ~/a.py.",
                 ),
+                "a default value for a variable a branch may set": (
+                    f'if [ -n "$NO_X" ]; then S={scratch}; fi; : "${{S:=lib}}"; '
+                    'echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside default value": (
+                    f': "${{S:={scratch}/run}}"; echo x > "$S.log"',
+                    "",
+                ),
+                "a prefix that may be empty before a project path": (
+                    f'if ls; then S={scratch}; fi; echo x > "$S{root.as_posix()}/lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a write in an outside folder in a subshell": (
+                    f'(cd {scratch} && echo x > a.py)',
+                    "",
+                ),
+                "a write after a subshell that changed the folder": (
+                    f'(cd {scratch} && ls) && echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd back in a subshell": (
+                    f'cd {scratch}; (cd "$OLDPWD" && echo x > lib/a.py)',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
                 "a function between an assignment and its use": (
                     f'S={scratch}/run; w () {{ ls; }}; w > "$S.log"',
                     "",
@@ -3338,7 +3368,7 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "the shell's own folder after a cd in a subshell": (
                     f'(\n  cd {scratch}\n  ls\n)\necho x > "$PWD/lib/a.py"',
-                    "Scope boundary crossed: $PWD/lib/a.py.",
+                    "Scope boundary crossed: lib/a.py, $PWD/lib/a.py.",
                 ),
                 "a copy over lines that PowerShell continues": (
                     "cp a.py `\n -Force `\n lib/b.py",

@@ -118,8 +118,7 @@ and is left out only when all of them land outside the workspace:
   counts. A loop variable takes the listed words, and for a pattern in an absolute folder also the
   paths it matches now, since one may be a link to the project.
 - A variable that only a branch, a loop, a function, a subshell, or the far side of `&&` sets may be
-  empty after it, so `${P}lib/a.py` may be `lib/a.py`; `$P/a.py` is then a slip outside the
-  project and is left out. Right behind `then`, `do`, `{`, or `(` it is taken so inside that block
+  empty after it, so `${P}lib/a.py` may be `lib/a.py`. `${P:=lib}` sets it. Right behind `then`, `do`, `{`, or `(` it is taken so inside that block
   too. A `cd` to an empty value leaves the shell where it was.
 - A part of the path that the hook cannot read, such as `*`, `{a,b}`, or a second variable, may
   stand for any name, over several folders where it can hold a slash: `../*/a.md` counts as a
@@ -135,7 +134,8 @@ and is left out only when all of them land outside the workspace:
   `$(date …)` or `$(basename …)` is a name. After a second `cd` the hook may not know that
   folder, so both stay in the report as written.
 - A `cd` to `$OLDPWD`, to `~-`, or to a variable that took `$PWD` or `$(pwd)` before the first `cd`
-  may lead back, so the folder it names counts beside the one the shell was in.
+  may lead back, so the folder it names counts beside the one the shell was in. A `cd` that opens
+  a subshell, `(cd lib && …)`, moves that subshell alone.
 - `NAME=$(mktemp)` is a path in the temporary folder, unless the command sets `TMPDIR`. A `cd` there
   may fail, so the folder before it counts too.
 - A `cp`, `mv`, `tee`, `sed -i`, or `rm` inside a quoted `$(…)` is not a target; a redirect is.
