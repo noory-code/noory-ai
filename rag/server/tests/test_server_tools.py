@@ -271,3 +271,148 @@ def test_untouched_settings_keep_container_cached(project: Path) -> None:
     c1 = srv._State.get()
     c2 = srv._State.get()
     assert c1 is c2
+
+
+# ------------------------------------------------ partial diff of one source
+
+
+def test_diff_of_one_source_does_not_report_other_sources_as_removed(project: Path) -> None:
+    payload = _settings_payload()
+    payload["sources"] = [{"path": "docs/"}, {"path": "docs/api/"}, {"path": "notes/"}]
+    r = srv.tool_set_settings(payload)
+    assert r["ok"], r
+    for rel in ("docs/api/a.md", "notes/b.md"):
+        (project / rel).parent.mkdir(parents=True, exist_ok=True)
+        (project / rel).write_text("text", encoding="utf-8")
+    manifest = project / ".noory" / "rag" / "manifest.json"
+    indexed = ("docs/api/a.md", "docs/gone.md", "docs-old/c.md", "notes/b.md")
+    manifest.write_text(json.dumps({"hashes": {p: "h" for p in indexed}}), encoding="utf-8")
+
+    r = srv.tool_diff_files(source_path="docs/")
+    assert r["ok"] is True, r
+    assert r["changed"] == ["docs/api/a.md"]
+    assert r["removed"] == ["docs/gone.md"]
+
+
+# ------------------------------------------------ import closes open handles
+
+
+def test_import_closes_the_container_before_replacing_files(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _configure(project)
+    container = srv._State.get()
+    events: list[str] = []
+    monkeypatch.setattr(container, "close", lambda: events.append("close"))
+
+    def import_spy(*args: Any, **kwargs: Any) -> Any:
+        events.append("import")
+        raise srv.snap.IncompatibleSnapshotError("stop here")
+
+    monkeypatch.setattr(srv.snap, "import_snapshot", import_spy)
+    r = srv.tool_import(str(project / "snap.tar.gz"))
+    assert r["ok"] is False
+    assert events == ["close", "import"]
+
+
+# ----------------------------------- databases deleted while the server runs
+
+
+def test_index_deleted_on_disk_is_rebuilt_without_a_restart(project: Path) -> None:
+    """What /rag:rag-clear does: the files go away under a running server."""
+    _configure(project)
+    _inject_fake_embedder()
+    rel = ".noory/rag/raw/a.md"
+    (project / rel).write_text("# A", encoding="utf-8")
+    payload: dict[str, Any] = {
+        "file": rel,
+        "chunks": [{"text": "alpha"}],
+        "entities": [{"id": "a", "name": "A", "chunk_indices": [0]}],
+    }
+    assert srv.tool_upsert_chunks(**payload)["ok"]
+    state = project / ".noory" / "rag"
+    container = srv._State.get()
+    container.close()  # Windows cannot delete open files
+    if os.name != "nt":
+        assert srv.tool_stats()["chunks"] == 1  # reopened, as in a live session
+    for name in ("vec.db", "graph", "graph.wal", "manifest.json"):
+        (state / name).unlink(missing_ok=True)
+
+    stats = srv.tool_stats()
+    assert (stats["chunks"], stats["entities"]) == (0, 0)
+    assert srv.tool_upsert_chunks(**payload)["ok"]
+    srv._State.reset()
+    stats = srv.tool_stats()
+    assert (stats["chunks"], stats["entities"]) == (1, 1)
+
+
+# ------------------------------------------------ links that leave the project
+
+
+def test_link_to_a_file_outside_the_project_does_not_stop_indexing(
+    project: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    _configure(project)
+    raw = project / ".noory" / "rag" / "raw"
+    (raw / "a.md").write_text("# A", encoding="utf-8")
+    outside = tmp_path_factory.mktemp("elsewhere") / "shared.md"
+    outside.write_text("shared", encoding="utf-8")
+    try:
+        (raw / "link.md").symlink_to(outside)
+    except OSError:
+        pytest.skip("this system does not allow creating symbolic links")
+
+    r = srv.tool_diff_files()
+    assert r["added"] == [".noory/rag/raw/a.md"]
+    assert ".noory/rag/raw/link.md" in r["warning"]
+
+
+def test_source_that_is_a_link_outside_the_project_does_not_stop_indexing(
+    project: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    payload = _settings_payload()
+    payload["sources"] = [{"path": ".noory/rag/raw/"}, {"path": "shared/"}]
+    assert srv.tool_set_settings(payload)["ok"]
+    (project / ".noory" / "rag" / "raw" / "a.md").write_text("# A", encoding="utf-8")
+    outside = tmp_path_factory.mktemp("elsewhere")
+    (outside / "b.md").write_text("shared", encoding="utf-8")
+    try:
+        (project / "shared").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("this system does not allow creating symbolic links")
+    manifest = project / ".noory" / "rag" / "manifest.json"
+    manifest.write_text(json.dumps({"hashes": {"notes/gone.md": "h"}}), encoding="utf-8")
+
+    r = srv.tool_diff_files()
+    assert r["added"] == [".noory/rag/raw/a.md"]
+    assert "shared" in r["warning"]
+
+    r = srv.tool_diff_files(source_path="shared/")
+    assert (r["added"], r["changed"], r["removed"]) == ([], [], [])
+    assert "shared" in r["warning"]
+
+
+# ------------------------------------------- embedding change over an index
+
+
+def test_set_settings_warns_when_the_embedding_changes_under_an_index(project: Path) -> None:
+    _configure(project)
+    other = _settings_payload()
+    other["embedding"] = {**other["embedding"], "model": "another-model"}
+
+    assert "warning" not in srv.tool_set_settings(other)  # nothing is indexed yet
+    manifest = project / ".noory" / "rag" / "manifest.json"
+    manifest.write_text(json.dumps({"hashes": {"a.md": "h"}}), encoding="utf-8")
+    assert "warning" not in srv.tool_set_settings(other)  # same embedding
+
+    r = srv.tool_set_settings(_settings_payload())
+    assert r["ok"] is True, r
+    assert "another-model" in r["warning"]
+    assert "rag-clear" in r["warning"]
+    assert srv.tool_get_settings()["settings"]["embedding"]["model"] == "fake"
+
+
+def test_set_settings_still_repairs_a_settings_file_it_cannot_read(project: Path) -> None:
+    _configure(project)
+    (project / ".noory" / "rag" / "settings.json").write_bytes(b"\xb0\xa1")
+    assert srv.tool_set_settings(_settings_payload()) == {"ok": True}

@@ -35,10 +35,11 @@ git push -u origin <me>/rag-data
 
 Your colleague:
 ```bash
-git fetch && git checkout <me>/rag-data
-# raw/ is added to their project
-/rag:rag-reindex             # the embeddings/graph are rebuilt on their own machine
+git fetch
+git checkout <me>/rag-data
 ```
+
+`raw/` is now in their project. They run `/rag:rag-reindex`, which builds the index on their own machine.
 
 Pro: the index is deterministic per machine, so it matches / Con: the first reindex takes time.
 
@@ -63,7 +64,9 @@ Me:  /rag:rag-export ~/Downloads/team-rag-2026-05-22.tar.gz
      → upload to S3 / Google Drive / GitHub Release / internal file server
 
 Colleague: after receiving, `/rag:rag-import ~/Downloads/team-rag-2026-05-22.tar.gz`
-     → automatic validation of the embedding model/dim/version; the existing .noory/rag/ is backed up to .noory/rag.bak-<ts>/
+     → automatic validation of the embedding model/dim/version; the existing index is backed up to .noory/rag.bak-<ts>/
+     → the snapshot has no source files; `/rag:rag-reindex` deletes indexed files that are missing
+       from the project, so do not run it unless the same files are in place
 ```
 
 Pro: no first reindex needed / Con: depends on one external store + version management being outside git.

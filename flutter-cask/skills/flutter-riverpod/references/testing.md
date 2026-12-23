@@ -66,7 +66,8 @@ testWidgets('Shows todo list', (tester) async {
   );
 });
 
-class MockTodoList extends _$TodoList {
+// extend the notifier itself: _$TodoList is private to its own file
+class MockTodoList extends TodoList {
   @override
   Future<List<Todo>> build() async {
     return [
@@ -152,11 +153,12 @@ testWidgets('Shows loading', (tester) async {
   expect(find.byType(CircularProgressIndicator), findsOneWidget);
 });
 
-class _LoadingTodoList extends _$TodoList {
+class _LoadingTodoList extends TodoList {
   @override
-  Future<List<Todo>> build() async {
-    await Future.delayed(const Duration(days: 1));  // loading forever
-    return [];
+  Future<List<Todo>> build() {
+    // loading forever; Completer is in dart:async
+    // (Future.delayed would fail the test with a pending timer)
+    return Completer<List<Todo>>().future;
   }
 }
 ```

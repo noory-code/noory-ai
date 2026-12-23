@@ -66,9 +66,12 @@ final json = user.toJson();
 
 // pattern matching
 switch (state) {
-  StateLoading() => print('loading'),
-  StateData(:final value) => print(value),
-  StateError(:final e) => print(e),
+  case StateLoading():
+    print('loading');
+  case StateData(:final value):
+    print(value);
+  case StateError(:final e):
+    print(e);
 }
 ```
 

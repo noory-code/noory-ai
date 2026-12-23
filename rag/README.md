@@ -1,97 +1,175 @@
-# rag — Local GraphRAG plugin for Claude Code and Codex
+# rag
 
-> **Development paused.** No new features or releases are planned. The plugin has no recorded
-> use, and the proposal that would have extended it was withdrawn. Existing installs keep
-> working, and the code stays in this repository.
+> **Development paused.** No new features or releases are planned. The plugin still installs and
+> runs. See [What "paused" means for you](#what-paused-means-for-you) before you depend on it.
 
-Per-project RAG. Runs **vector + graph (GraphRAG) hybrid** search locally with no external API key. First-class support on **both macOS · Windows**.
+rag lets Claude Code or Codex answer questions from your project's own documents (notes, PDFs,
+images), by meaning rather than by exact words, and shows which file each answer came from.
 
-## One-line concept
+You put documents in a folder and ask for them to be indexed. After that you can ask "who approves
+large refunds?" and get the answer even if the document says "sign-off" and never "approve".
+If you only have a few short files, you do not need this: ask your assistant to read them.
 
-The active Claude Code or Codex session chunks and extracts entities from PDFs, notes, and documents placed in `.noory/rag/raw/` → the MCP server computes local embeddings and stores everything in sqlite-vec + Kuzu → it provides semantic search only when explicitly invoked. **A built-in evaluation flow lets you register the questions users frequently ask (probes) to measure and tune index quality.**
+## Before you install
 
-```mermaid
-flowchart LR
-  raw[.noory/rag/raw material] --> skill[rag-reindex skill]
-  skill --> agent[Active AI session<br/>chunk · entity extraction]
-  agent --> mcp[rag MCP server]
-  mcp --> vec[(sqlite-vec<br/>vec.db)]
-  mcp --> graph[(Kuzu<br/>graph/)]
-  query[rag-search / rag-evaluate] --> mcp
-  mcp --> result[search · evaluation result]
-```
+| | |
+|---|---|
+| **Systems** | Mac with Apple silicon (macOS 14+), Windows x64, Linux x64 or arm64. Intel Macs are not supported: PyTorch, which rag needs, has no build for them. |
+| **Needed first** | [`uv`](https://docs.astral.sh/uv/), a Python package manager. It fetches a suitable Python (3.11–3.13) itself. |
+| **Download, once** | Python packages: about 170 MB on a Mac, 240 MB on Windows, **2.2 GB on Linux** (PyTorch's Linux build includes GPU libraries). Embedding model: about 490 MB. They take more room once unpacked. |
+| **Keys and accounts** | None beyond your Claude Code or Codex account. |
+| **Usage** | Your assistant reads every document in full to index it, which counts toward your plan or API usage like any other reading. Start with a small folder. |
 
-- **Embedding**: local `intfloat/multilingual-e5-small` (Korean OK, 384 dimensions, ~120MB download on first use)
-- **Image-content search**: Claude turns screenshots/diagrams/scanned documents into descriptive text and indexes them identically to text material (not visual similarity — search the *meaning inside* the picture)
-- **Importing external documents**: use installed official connectors (Confluence · Drive · Notion) to scrape documents into local storage and index them — rag holds no keys, it only uses them (`/rag:rag-fetch-external`)
-- **Vector DB**: `sqlite-vec` → `.noory/rag/vec.db`
-- **Graph DB**: embedded `Kuzu` → `.noory/rag/graph/`
-- **No automation**: operates only when the user invokes a slash skill
-- **Share policy**: `.noory/rag/` is gitignored by default. Sharing is explicit opt-in (`/rag:rag-share-guide`). Personal evaluation questions (`probes.json`) are automatically excluded from sharing.
-- **OS compatibility**: the code uses only stdlib (`pathlib` / `os.environ`), and every native dependency has a win_amd64 wheel.
+Install `uv`:
+
+| OS | Command |
+|---|---|
+| macOS | `brew install uv` |
+| Windows (PowerShell) | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
+| Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 
 ## Install
 
-### Claude Code
+Claude Code, then restart it:
 
 ```text
 /plugin marketplace add noory-code/noory-ai
-/plugin marketplace update noory-ai
 /plugin install rag@noory-ai
 ```
 
-### Codex
+Codex, then start a new session:
 
 ```text
 codex plugin marketplace add noory-code/noory-ai
 codex plugin add rag@noory-ai
 ```
 
-### Prerequisite: `uv` (Python package manager)
+### If the first start times out
 
-| OS | Install command |
-|---|---|
-| **macOS** | `brew install uv` |
-| **Windows (PowerShell)** | `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
-| **Linux** | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+The Python packages are downloaded when the server first starts, and the model at the first indexing
+or search. Claude Code gives a server 30 seconds to start. Codex gives it 10, and 60 for each tool
+call. So the first start, and on Codex the first indexing, can fail while the download is still
+running. Do both downloads in a terminal instead, in the `server/` folder of the installed plugin.
+Claude Code keeps plugins under `~/.claude/plugins/cache/` and Codex under `~/.codex/plugins/cache/`
+(on Windows, `~` is your user folder, such as `C:\Users\you`):
 
-- Python 3.11–3.13 is managed automatically by uv
-- About 500MB of disk (dependencies + embedding model)
+```text
+uv run python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-small')"
+```
 
-### Recommended: MCP timeout env
-
-rag has MCP operations that can take a while, such as the first dependency install, embedding-model download, and bulk indexing. Set a generous timeout in the `env` of your Claude Code project settings (`.claude/settings.json`).
+Then restart, or in Claude Code open `/mcp` and choose Reconnect. On Claude Code you can also allow
+more time in `.claude/settings.json`:
 
 ```json
-{
-  "env": {
-    "MCP_TIMEOUT": "60000",
-    "MCP_TOOL_TIMEOUT": "120000"
-  }
-}
+{ "env": { "MCP_TIMEOUT": "600000" } }
 ```
 
-These values are Claude/MCP client timeout settings. The `env` in `rag/.mcp.json` serves a different purpose — it passes `RAG_PROJECT_ROOT` to the MCP server process.
+#### More time on Codex
 
-## Quick start
+Do this only if rag still times out after the downloads, for example on a slow computer. Codex
+[documents](https://developers.openai.com/codex/config-reference) no way to change the time limits
+of a server that comes with a plugin, only of one you define yourself. So turn off the plugin's
+server and define the same one in `~/.codex/config.toml`, with the full path of the `server` folder
+from above between the single quotes:
 
-Up to a basic search (4 steps):
+```toml
+[plugins."rag@noory-ai".mcp_servers.rag]
+enabled = false
 
-```text
-/rag:init-rag           # creates .noory/rag/ + raw/ + settings.json, auto-updates .gitignore
-# (place PDFs/notes/material directly in .noory/rag/raw/)
-/rag:rag-reindex        # Claude chunks and extracts entities, then stores
-/rag:rag-search "What is the project's authentication flow?"
+[mcp_servers.rag-local]
+command = "uv"
+args = ["run", "--project", '/full/path/to/rag/server', "python", "-m", "rag_mcp"]
+env = { RAG_PROJECT_ROOT_FROM_CWD = "1" }
+startup_timeout_sec = 600
+tool_timeout_sec = 600
 ```
 
-Up to quality measurement/tuning (+2 steps, recommended):
+Start Codex in your project folder, because rag uses the folder it was started in. Correct the path
+if you update the plugin, and delete both blocks if you remove it.
 
-```text
-/rag:rag-probe-add      # register 3-5 frequently asked questions (e.g. "auth flow", "payment state diagram")
-/rag:rag-evaluate       # batch-run the registered questions + Claude diagnoses weaknesses · proposes tuning
+## First use
+
+The commands below are for Claude Code. On Codex, ask in words: "set up rag", "reindex rag",
+"rag search who approves large refunds".
+
+1. In your project, run `/rag:init-rag`. It creates `.noory/rag/` and offers to add it to `.gitignore`.
+2. Save this as `.noory/rag/raw/refunds.md`:
+
+   ```markdown
+   # Refunds
+   Customers can return an order within 30 days.
+   Refunds over $500 need sign-off from the finance lead.
+   ```
+
+3. Run `/rag:rag-reindex`. Run it again whenever documents change; it handles only the changed ones.
+4. Run `/rag:rag-search "Who approves large refunds?"`. The answer should look roughly like this:
+
+   ```text
+   Refunds over $500 need sign-off from the finance lead.
+   Evidence: .noory/rag/raw/refunds.md:0
+   ```
+
+   The number after the file is the passage within it, counted from 0.
+
+To index a folder you already have, such as `docs/`, run `/rag:rag-add-source docs/`. The files stay
+where they are. Markdown, text, PDF and image files are indexed by default.
+
+To check quality, save the questions you ask most with `/rag:rag-probe-add` (rag calls them
+*probes*), then run `/rag:rag-evaluate` to see which ones the index answers badly.
+
+## Where your data goes
+
+- **On your disk:** the index, including the full text of the indexed passages, is in `.noory/rag/`
+  inside your project. Keep that folder out of git unless you mean to share it.
+- **To your AI provider:** your Claude Code or Codex session reads the documents to index them, and
+  reads the passages it finds to answer you. Their content goes to that provider exactly as if you
+  had asked it to read the files. Do not index what you would not show it.
+- **To anyone else:** nothing. Vectors are computed on your machine. The server itself contacts only
+  Hugging Face, for the embedding model, and `uv` contacts PyPI for the packages.
+
+A file made by `/rag:rag-export` contains the document text too, so share it with the same care.
+
+## Remove it
+
+1. In each project, delete `.noory/rag/` and any `.noory/rag.bak-*` folder. `.noory/rag/raw/` holds
+   documents you put there yourself, so move out anything you still need first.
+2. Claude Code: `/plugin uninstall rag@noory-ai`. Codex: run
+   `/plugins`, open rag and choose Uninstall plugin.
+3. To free the disk space, delete `models--intfloat--multilingual-e5-small` in
+   `~/.cache/huggingface/hub/` and run `uv cache clean`, which empties `uv`'s download cache for all
+   your projects (they download again when needed).
+
+To empty the index but keep the documents and settings, run `/rag:rag-clear` instead.
+
+## What "paused" means for you
+
+- What you install today keeps working, but do not expect new features, or fixes for new problems.
+- One part is itself discontinued: [Kuzu](https://github.com/kuzudb/kuzu), the graph database, was
+  archived by its makers. The versions rag uses are pinned, so this changes nothing today, but rag
+  will not follow to Python 3.14.
+- Your documents stay ordinary files. If you stop using rag you lose only the index.
+
+## How it works
+
+Your assistant splits each document into passages and notes the things it names (people, services,
+terms) and how they are related. The server stores the passages as vectors, which finds text with a
+similar meaning, and the named things as a graph, which finds what is connected to it. Using both is
+called GraphRAG. Nothing runs in the background.
+
+```mermaid
+flowchart LR
+  raw[Your documents] --> agent[Claude Code or Codex<br/>splits text, names entities]
+  agent --> mcp[rag server<br/>on your machine]
+  mcp --> vec[(Vectors<br/>sqlite-vec)]
+  mcp --> graph[(Graph<br/>Kuzu)]
+  query[Your question] --> mcp
+  mcp --> result[Passages and related entities]
+  result --> answer[Answer with sources]
 ```
 
-Detailed usage: `/rag:rag-help`. Team sharing: `/rag:rag-share-guide`.
+Images are indexed by a description your assistant writes, so you search for what a picture shows,
+not for similar pictures. The model, `intfloat/multilingual-e5-small`, is multilingual: a question in
+one language can find a document in another.
 
 ## The 20 skills
 
@@ -118,40 +196,18 @@ Detailed usage: `/rag:rag-help`. Team sharing: `/rag:rag-share-guide`.
 | `/rag:rag-probe-remove` | remove a question |
 | `/rag:rag-evaluate` | evaluate index quality with registered questions |
 
-## Architecture
+## Files in `.noory/rag/`
 
 ```
-rag/
-├── .claude-plugin/plugin.json   # Claude Code manifest
-├── .codex-plugin/plugin.json    # Codex manifest (preserves workspace cwd for the MCP server)
-├── .mcp.json                # MCP server registration (uv run)
-├── server/
-│   ├── pyproject.toml
-│   ├── src/rag_mcp/
-│   │   ├── domain/          # models + ports (0 dependencies)
-│   │   ├── application/     # use cases (indexing/search/rebalancing)
-│   │   ├── infrastructure/  # adapters (sqlite-vec / Kuzu / sentence-transformers / FS)
-│   │   ├── container.py     # DI wiring
-│   │   ├── server.py        # MCP interface adapter
-│   │   └── __main__.py      # python -m rag_mcp [--probe]
-│   └── tests/               # 134 tests (unit + integration simulation + protocol + probe/evaluate + feedback)
-└── skills/                  # 20 user-invocable skills
-```
-
-Design principles: Clean Architecture, SOLID (DIP), SSOT (domain model), YAGNI, KISS, Fail-Fast.
-
-## The `.noory/rag/` directory created at the usage site
-
-```
-.noory/rag/                    # entirely gitignored
-├── raw/                    # 🟢 the user places material directly (PDF, MD, TXT, MDX, images PNG/JPG/GIF/WebP)
-├── settings.json           # source · embedding · chunking policy (shareable, share-guide target)
-├── probes.json             # 🔒 personal evaluation questions (not shared)
-├── feedback.json           # 🔒 personal 👍/👎 search feedback (not shared)
-├── manifest.json           # file hashes (for change detection)
-├── vec.db                  # sqlite-vec
-├── graph/                  # Kuzu DB
-└── cache/                  # temporary
+.noory/rag/
+├── raw/             # your documents (Markdown, text, PDF, PNG/JPG/GIF/WebP)
+├── settings.json    # sources, embedding model, passage size
+├── probes.json      # your saved test questions (never in an export)
+├── feedback.json    # your 👍/👎 on results (never in an export)
+├── manifest.json    # file hashes, to see what changed
+├── vec.db           # vectors and passage text (sqlite-vec)
+├── graph            # entities and relations (Kuzu)
+└── cache/           # temporary
 ```
 
 ## Snapshot format
@@ -170,17 +226,12 @@ The header (`snapshot.json`) of the tarball produced by `/rag:rag-export`:
 
 On `rag-import`, it is rejected if any one of these mismatches: `format_version`, `embedding.model`, `embedding.dim`, `plugin_version` major.
 
-## External API key policy
+## For contributors
 
-**Zero.** Every LLM task (semantic chunking, entity/relation extraction, community summarization, alias adjudication, query re-ranking, **evaluation-result diagnosis**) is **performed directly by the active Claude Code or Codex session when the user invokes a skill**. The MCP server handles only deterministic, local work: file walk · hashing, local embedding computation, sqlite-vec / Kuzu storage, Leiden community detection, probe batch search.
-
-## OS compatibility
-
-- Operates on **both macOS · Windows** via the same code path (Linux is effectively compatible too).
-- Paths/env vars use only `pathlib` + `os.environ`, with 0 platform branching.
-- Claude Code passes the project root explicitly via `RAG_PROJECT_ROOT`. Codex launches with `uv run --project`, which selects the plugin environment without changing the workspace cwd, and explicitly enables the cwd contract with `RAG_PROJECT_ROOT_FROM_CWD=1`.
-- For long MCP operations, the Claude settings `env` `MCP_TIMEOUT=60000`, `MCP_TOOL_TIMEOUT=120000` settings are recommended. These are separate from the `RAG_*` server env in `.mcp.json`.
-- Every native dependency (sqlite-vec, kuzu, igraph, leidenalg, numpy) provides a win_amd64 wheel.
+The server is in `server/` (`domain/` models and ports, `application/` use cases, `infrastructure/`
+adapters, `server.py` the MCP tools) and the workflows are in `skills/`. In `server/`, run
+`uv sync --extra dev`, then `uv run pytest -m "not slow"`. `uv run python -m rag_mcp --probe` prints
+the tools the server offers.
 
 ## License
 

@@ -106,11 +106,47 @@ expanded the way a target is (below), and a `cd` joined to the commands around i
 read as taken for the rest of that chain, since a later `&&` command runs only if the `cd` did.
 When the chain ends at `;` or a newline, or meets `||`, `|`, or `&`, the folder from before the
 `cd` counts again. The `.stage` delete gate keeps every possible folder. A shell target that
-starts with a variable is expanded from a `NAME=value`
-assignment earlier in the same command (in command-word position, optionally after `export`), or
-else from the hook's environment; a variable neither defines stays in the report as written. The
-report leaves out every target that lands outside the workspace — devices (`/dev/…`, `NUL` on
-Windows), temporary files, notes, and other folders — because scope plans project files and the
+starts with a variable is judged under every value the variable may hold where the command uses it,
+and is left out only when all of them land outside the workspace:
+
+- In a command that runs once from start to end, that is the last assignment before that point (a
+  command of its own, or after `export`), or else the hook's environment. An assignment after `&&`,
+  `||`, or `|` may not have run, so the earlier value counts too, except in the rest of its own
+  `&&` chain.
+- With a loop, a condition, a function, a group, a substitution, or a job in the background, the
+  order of the text is not the order things run in, so every value the command assigns anywhere
+  counts. A loop variable takes the listed words, and for a pattern in an absolute folder also the
+  paths it matches now, since one may be a link to the project.
+- A variable that only a branch, a loop, a function, a subshell, or the far side of `&&` sets may be
+  empty after it, so `${P}lib/a.py` may be `lib/a.py`. `${P:=lib}` sets it. Right behind `then`,
+  `do`, or `{` it is taken so inside that block too. A `cd` to an empty value leaves the shell
+  where it was.
+- A part of the path that the hook cannot read, such as `*`, `{a,b}`, or a second variable, may
+  stand for any name, over several folders where it can hold a slash: `../*/a.md` counts as a
+  project path, and `/tmp/x/*` does not.
+- A command with a comment is read twice, with the comment's words and without them, and the
+  targets of both readings count. The `.stage` delete gate judges both readings too.
+- `NAME=value command` sets the variable for that command's environment alone and does not count.
+- A value the hook cannot read keeps the target in the report as written, from whatever folder the
+  command writes: one that names a variable or a substitution, an array, `NAME+=`, and
+  `NAME[i]=`. So does a name that nothing defines.
+- What `read`, or a loop over a substitution, puts in a variable is read as a name in the folder
+  the shell is in, and so is `NAME=$(pwd)` when no `cd` follows it. `$PWD` is that folder, and
+  `$(date …)` or `$(basename …)` is a name. After a second `cd` the hook may not know that
+  folder, so both stay in the report as written.
+- A `cd` to `$OLDPWD`, to `~-`, or to a variable that took `$PWD` or `$(pwd)` before the first `cd`
+  may lead back, so the folder it names counts beside the one the shell was in.
+- A command with a subshell is taken apart: `a; (b; c) > d` is judged as `a; : > d` and as
+  `a; b; c`, so a `cd` or an assignment in a subshell counts there alone. The `.stage` gates judge
+  the same texts. A command that also holds a heredoc, `((…))`, `case`, or a function is judged
+  whole.
+- `NAME=$(mktemp)` is a path in the temporary folder, unless the command sets `TMPDIR`. A `cd` there
+  may fail, so the folder before it counts too.
+- A `cp`, `mv`, `tee`, `sed -i`, or `rm` inside a quoted `$(…)` is not a target; a redirect is.
+- `eval`, `trap`, a sourced file, and a variable in the middle of an operand are not followed.
+
+The report leaves out every target that lands outside the workspace — devices (`/dev/…`, `NUL` on
+Windows), temporary files, notes, paths that start with `~`, and other folders — because scope plans project files and the
 registration gate does not govern those paths either. Commit targets are left out the same way when
 every `git` in the command runs outside the workspace, following each `cd` as taken and `git -C
 <dir>`; a `cd -` or a directory named through an unknown variable counts as inside. These

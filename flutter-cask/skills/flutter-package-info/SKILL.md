@@ -128,7 +128,7 @@ ListTile(
 | Issue | Fix |
 |------|------|
 | Unexpected build number | Use pubspec.yaml version format: 1.0.0+1 |
-| Not working on web | Web is not supported; use fallback values |
+| Empty values on web | The values come from `version.json` in the web build; make sure the server serves it |
 | Slow loading | Load once at app startup and cache the result |
 | Test failure | Use a mock or an integration test |
 

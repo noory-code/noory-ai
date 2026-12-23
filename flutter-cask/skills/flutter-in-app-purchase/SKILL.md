@@ -81,8 +81,8 @@ Future<List<ProductDetails>> loadProducts() async {
 Future<void> buyProduct(ProductDetails product) async {
   final purchaseParam = PurchaseParam(productDetails: product);
 
-  if (product.id.contains('subscription')) {
-    // subscription product
+  if (product.id.startsWith('premium_')) {
+    // subscription product (premium_monthly, premium_yearly)
     await _iap.buyNonConsumable(purchaseParam: purchaseParam);
   } else {
     // consumable product

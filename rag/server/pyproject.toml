@@ -4,7 +4,7 @@ version = "0.3.0"
 description = "Local GraphRAG MCP server for the noory-ai `rag` plugin (no API keys required)"
 requires-python = ">=3.11,<3.14"
 dependencies = [
-  "mcp>=1.2.0",
+  "mcp>=1.2.0,<2",
   "anyio>=4.4.0",
   "pydantic>=2.7.0",
   "sqlite-vec>=0.1.6",
@@ -32,6 +32,11 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rag_mcp"]
+
+[tool.uv]
+# sqlite-vec is a loadable SQLite extension. The Python installers from python.org for macOS, and the
+# system Python there, are built without support for those, so use the Python uv downloads.
+python-preference = "only-managed"
 
 [tool.pytest.ini_options]
 markers = [

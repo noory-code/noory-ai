@@ -19,6 +19,7 @@ from stage_record_ids import (
     RESERVED_FIELD,
     IdReserver,
     git_output,
+    grep_records_on_ref,
     id_line_re,
     record_numbers_only,
     record_paths,
@@ -105,16 +106,8 @@ def next_from_card(project_root: Path, prefix: str, card: Path) -> str | None:
     for ref in refs_text.split() if code == 0 else ():
         if ref.endswith("/HEAD"):
             continue
-        code, matches = git_output(
-            project_root,
-            "grep",
-            "-h",
-            "-I",
-            "-E",
-            rf"^(id:[[:space:]]*|#[[:space:]]+){prefix}-[0-9]{{8}}",
-            ref,
-            "--",
-            ".stage",
+        code, matches = grep_records_on_ref(
+            project_root, rf"^(id:[[:space:]]*|#[[:space:]]+){prefix}-[0-9]{{8}}", ref
         )
         if code == 0:
             named.update(int(number) for number in pattern.findall(matches))

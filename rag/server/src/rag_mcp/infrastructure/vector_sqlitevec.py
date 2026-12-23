@@ -6,14 +6,16 @@ Schema (created on first connect):
   vec_chunks vec0(embedding float[<dim>])     -- rowid mirrors chunks.id
 
 ``add_file`` is destructive-then-insert: prior rows for the same ``rel_path``
-are deleted before the new chunks are inserted. This keeps the upsert path
-simple and avoids stale vector ↔ row mismatches.
+are deleted before the new chunks are inserted, in one transaction, so a failed
+insert leaves the previous chunks searchable. This keeps the upsert path simple
+and avoids stale vector ↔ row mismatches.
 """
 
 from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from ..domain.models import ChunkData, SearchHit
+from .paths import file_identity
 
 
 class SqliteVecIndex:
@@ -28,12 +31,19 @@ class SqliteVecIndex:
         self.db_path = db_path
         self.dim = int(dim)
         self._conn: sqlite3.Connection | None = None
+        self._opened: tuple[int, int] | None = None
 
     # -------------------------------------------------------------- lifecycle
 
     def _connect(self) -> sqlite3.Connection:
         import sqlite_vec
 
+        if not hasattr(sqlite3.Connection, "enable_load_extension"):
+            raise RuntimeError(
+                "this Python cannot load SQLite extensions, which the index needs "
+                f"({sys.base_prefix}). Delete the .venv folder in the rag plugin's server "
+                "directory and restart: uv then installs a Python that can."
+            )
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(self.db_path))
         conn.enable_load_extension(True)
@@ -44,9 +54,12 @@ class SqliteVecIndex:
 
     @property
     def conn(self) -> sqlite3.Connection:
+        if self._conn is not None and file_identity(self.db_path) != self._opened:
+            self.close()  # deleted or replaced on disk: the open handle is a dead file
         if self._conn is None:
             self._conn = self._connect()
             self._init_schema(self._conn)
+            self._opened = file_identity(self.db_path)
         return self._conn
 
     def close(self) -> None:
@@ -86,19 +99,23 @@ class SqliteVecIndex:
 
     # ----------------------------------------------------------------- writes
 
+    @staticmethod
+    def _delete_rows(conn: sqlite3.Connection, rel_path: str) -> int:
+        ids = [
+            int(r[0])
+            for r in conn.execute(
+                "SELECT id FROM chunks WHERE rel_path = ?", (rel_path,)
+            ).fetchall()
+        ]
+        if ids:
+            qmarks = ",".join("?" * len(ids))
+            conn.execute(f"DELETE FROM vec_chunks WHERE rowid IN ({qmarks})", ids)
+            conn.execute(f"DELETE FROM chunks WHERE id IN ({qmarks})", ids)
+        return len(ids)
+
     def delete_file(self, rel_path: str) -> int:
         with self._txn() as conn:
-            ids = [
-                int(r[0])
-                for r in conn.execute(
-                    "SELECT id FROM chunks WHERE rel_path = ?", (rel_path,)
-                ).fetchall()
-            ]
-            if ids:
-                qmarks = ",".join("?" * len(ids))
-                conn.execute(f"DELETE FROM vec_chunks WHERE rowid IN ({qmarks})", ids)
-                conn.execute(f"DELETE FROM chunks WHERE id IN ({qmarks})", ids)
-            return len(ids)
+            return self._delete_rows(conn, rel_path)
 
     def add_file(
         self,
@@ -112,9 +129,9 @@ class SqliteVecIndex:
             raise ValueError(
                 f"embedding shape mismatch: got {embeddings.shape}, expected (N, {self.dim})"
             )
-        self.delete_file(rel_path)
         ids: list[int] = []
         with self._txn() as conn:
+            self._delete_rows(conn, rel_path)
             for idx, (chunk, vec) in enumerate(zip(chunks, embeddings)):
                 cur = conn.execute(
                     "INSERT INTO chunks(rel_path, chunk_idx, text, meta_json) VALUES (?, ?, ?, ?)",

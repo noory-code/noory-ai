@@ -5,6 +5,28 @@
 
 ## Unreleased
 
+- See ids used on other branches whatever the user's git config is (`W-00000477`). With
+  `grep.lineNumber`, `grep.column`, `color.ui=always`, or `color.grep=always`,
+  `stage_record_ids.py` and `--from-card` found no id on any branch and handed out a used one
+  without a message. The scan now fixes the output format of its `git grep`.
+- Read a shell variable where the command uses it, for the scope report and the registration gate
+  (`W-00000477`). `S=src/a.py && echo x > "$S" && S=/tmp/x` was judged by the later value, so a
+  project write went unreported, and passed the registration gate with no open work.
+  `cat "$S/a.md" > "out/$S/a.md"` after a `cd` went unreported too. In the other direction, a
+  redirect glued to its operand after a `cd` (`cd src && S=/tmp/x && echo x >"$S/a.md"`), a folder
+  operand with a trailing slash, and a home path written `~/notes.txt` were reported as project
+  files. `NAME=value command` no longer changes how that command's own operands are read.
+  A target is left out only when every value the variable may hold lands outside the project: a
+  value the hook cannot read, or one a loop, a condition, or a function may bring back, keeps the
+  target in the report and at the gate. A `cp`, `mv`, `tee`, `sed -i`, or `rm` behind `do`,
+  `then`, `{`, `(`, or `NAME=value` now counts as a target too.
+  A write into a folder that `T=$(mktemp -d)` made is no longer reported.
+- See a command that follows a line ending in `&&`, `||`, `|`, or `&`, a comment that holds a
+  quote, or a closing backtick (`W-00000477`). The shell parser joined it to the command before,
+  so `true &&` with `rm -rf .stage` on the next line passed the `.stage` delete gate. The gate
+  now also sees a delete behind `do`, `then`, `(`, or `NAME=value`, and one through a variable the
+  command assigns (`D=.stage; rm -rf "$D"`).
+
 - Merge the pending-decision index without editing a row (`W-00000474`, DE-00000122). Two
   branches that each recorded a decision stopped `git merge` on `.stage/decisions/index.md`. The
   file now carries `merge=union`: `init_stage.py` adds

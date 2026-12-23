@@ -6,11 +6,18 @@ on:
     branches: [main]
     paths:
       - "plainly/**"
+      - ".claude-plugin/**"
       - ".github/workflows/plainly.yml"
   pull_request:
     paths:
       - "plainly/**"
+      - ".claude-plugin/**"
       - ".github/workflows/plainly.yml"
+
+# A newer push to a pull request makes the older run useless, and macOS runners are few.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   test:
