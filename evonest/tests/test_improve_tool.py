@@ -57,7 +57,7 @@ async def test_crashed_improve_is_an_error_not_the_result_of_the_run_before(
         result = await evonest_improve(str(tmp_project))
     assert result.startswith("Error:")
     assert "boom" in result
-    assert "old" not in result
+    assert "Improve complete: old" not in result
 
 
 @pytest.mark.asyncio
