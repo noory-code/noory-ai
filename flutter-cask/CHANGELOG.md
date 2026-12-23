@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Plugin description: Codex users did not see that development is paused. Both hosts now show it,
+  followed by what the plugin does in plain words.
 - Pause development. No new features or releases are planned; the plugin stays installable and
   its code stays in the repository.
 
