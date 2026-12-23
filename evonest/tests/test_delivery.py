@@ -93,6 +93,24 @@ async def _improve(project: Path, edit: Edit = _edit_app, **kwargs: object) -> s
         return await run_improve(str(project))
 
 
+@pytest.mark.asyncio
+async def test_evolve_says_why_its_changes_were_reverted(git_project: Path) -> None:
+    _verify_with(git_project, "raise SystemExit(1)")
+    assert (await _evolve(git_project)).startswith("Error: tests: FAILED\n")
+
+    # The first cycle passes, the second does not.
+    _verify_with(git_project, "import sys; sys.exit(len(open('app.py').read()) > 50)")
+
+    def edit(project: Path) -> None:
+        with (project / "app.py").open("a", encoding="utf-8") as file:
+            file.write("# a line of 25 characters\n")
+
+    with _agent(git_project, edit):  # type: ignore[attr-defined]
+        result = await run_cycles(str(git_project), cycles=2, no_meta=True, no_scout=True)
+    assert result.startswith("Evonest complete: 1/2 cycles succeeded\n1 cycle(s) failed.")
+    assert "The last one: tests: FAILED" in result
+
+
 # ── The user's own work ──────────────────────────────────
 
 

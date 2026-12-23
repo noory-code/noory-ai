@@ -190,7 +190,7 @@ async def run_cycles(
     total_cycles = len(persona_queue)
     completed = 0
     notes: list[str] = []
-    agent_errors: list[str] = []  # one per cycle that ended before Execute
+    failures: list[str] = []  # why each failed cycle did
 
     state.log(f"Evonest starting ({total_cycles} cycles, model={config.model})")
 
@@ -255,7 +255,7 @@ async def run_cycles(
                 )
                 state.log(f"  ERROR: Observe produced no output. Skipping cycle.{stderr_detail}")
                 notify(f"Evonest [{proj_name}] — ⚠️ Skipped", "Observe produced no output")
-                agent_errors.append(f"Observe failed: {observe_result.stderr[:300] or 'no output'}")
+                failures.append(f"Observe failed: {observe_result.stderr[:300] or 'no output'}")
                 update_progress(
                     state, False, mutation["persona_id"], mutation["adversarial_id"], []
                 )
@@ -274,7 +274,7 @@ async def run_cycles(
                 stderr_detail = f" stderr: {plan_result.stderr[:300]}" if plan_result.stderr else ""
                 state.log(f"  ERROR: Plan produced no output. Skipping cycle.{stderr_detail}")
                 notify(f"Evonest [{proj_name}] — ⚠️ Skipped", "Plan produced no output")
-                agent_errors.append(f"Plan failed: {plan_result.stderr[:300] or 'no output'}")
+                failures.append(f"Plan failed: {plan_result.stderr[:300] or 'no output'}")
                 update_progress(
                     state, False, mutation["persona_id"], mutation["adversarial_id"], []
                 )
@@ -337,13 +337,17 @@ async def run_cycles(
             notes += [note for note in delivery.notes if note not in notes]
             if _finish_cycle(state, cycle, cycle_start, mutation, delivery):
                 completed += 1
+            elif delivery.status == "failed":
+                failures.append(delivery.reason)
 
             duration = int(time.time() - cycle_start)
             state.log(f"  Cycle {cycle} complete ({duration}s)")
 
     summary = f"Evonest complete: {completed}/{total_cycles} cycles succeeded"
-    if agent_errors and len(agent_errors) == total_cycles:
-        summary = f"Error: {agent_errors[-1]}\n{summary}"
+    if failures and not completed:
+        summary = f"Error: {failures[-1]}\n{summary}"
+    elif failures:
+        summary += f"\n{len(failures)} cycle(s) failed. The last one: {failures[-1]}"
     summary += "".join(f"\nNote: {note}" for note in notes)
     state.log(summary)
     return summary
