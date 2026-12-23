@@ -42,6 +42,8 @@ All notable changes to Evonest are documented here.
 - Logs and lock files are no longer committed when a project keeps `.noory/evonest/` in Git. The log
   holds error output of your tests, which can include a password. If yours are tracked already:
   `git rm -r --cached .noory/evonest/logs`.
+- A project with a file named `HEAD` works. Every cycle failed there and left your uncommitted
+  changes in `git stash`.
 - A run is refused while another one of the same project is starting. When a host sent two calls at
   once, or the second one came while the first still collected the test list, both answered
   "started", the second emptied the log of the first, and `improve` answered with lines of that log.

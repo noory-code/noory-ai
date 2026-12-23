@@ -113,7 +113,7 @@ def _git(
 def _git_on(project: Path, files: Iterable[str], *args: str) -> None:
     """Run a git command on exactly these files, however they are named and however many."""
     if names := "".join(f"{f}\0" for f in files):
-        _git(project, "--literal-pathspecs", *args, *_PATHS_FROM_STDIN, input_text=names)
+        _git(project, "--literal-pathspecs", *args, *_PATHS_FROM_STDIN, "--", input_text=names)
 
 
 def _split(output: str) -> list[str]:
@@ -417,7 +417,7 @@ def _restore_changes(project: Path, checkpoint: Checkpoint) -> list[str]:
     files = _split(_git(project, *names, f"{stash}^1", stash))
     files += _split(_git(project, *names, f"{stash}^1", f"{stash}^2"))
     # A failed `stash apply` leaves conflict markers, but never touches a file that has changes.
-    dirty = set(_split(_git(project, *names, "HEAD")))
+    dirty = set(_split(_git(project, *names, "HEAD", "--")))
     committed = set(_in_commit(project, files))
     clean = {f for f in files if f not in dirty and (f in committed or not _exists(project / f))}
     for options in (("--index",), ()):  # --index also restores what was staged

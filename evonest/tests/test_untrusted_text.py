@@ -145,6 +145,16 @@ async def test_logs_are_not_committed_with_the_data(git_project: Path) -> None:
     assert not [f for f in files if "/logs/" in f or f.endswith("lock")]
 
 
+async def test_a_file_named_like_a_revision(git_project: Path) -> None:
+    (git_project / "HEAD").write_text("x\n", encoding="utf-8")
+    git(git_project, "add", "HEAD")
+    git(git_project, "commit", "-q", "-m", "a file named HEAD")
+    (git_project / "other.py").write_text("mine\n", encoding="utf-8")
+    assert "1/1" in await _evolve(git_project)
+    assert (git_project / "other.py").read_text(encoding="utf-8") == "mine\n"
+    assert not git(git_project, "stash", "list")
+
+
 def _link(path: Path, target: Path) -> None:
     try:
         path.symlink_to(target)
