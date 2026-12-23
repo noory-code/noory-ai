@@ -831,6 +831,11 @@ class StageGuardTest(unittest.TestCase):
                 "ls # it's here\nrm -rf .stage",
                 "T=`date`; rm -rf .stage",
                 "T=`date`\nrm -rf .stage",
+                "echo $(date)#t; rm -rf .stage",
+                "echo $((1+2))#t; rm -rf .stage",
+                "ls a\\ #b; rm -rf .stage",
+                "echo ${X:-a #b}; rm -rf .stage",
+                "cd /tmp & # note\nrm -rf .stage",
             ):
                 with self.subTest(command=command):
                     payload = {
@@ -3000,8 +3005,32 @@ class StageGuardTest(unittest.TestCase):
                     f'S={scratch}; for S in lib notes; do echo x > "$S/a.py"; done',
                     "Scope boundary crossed: lib/a.py, notes/a.py.",
                 ),
-                "a loop variable from a substitution is unknown": (
-                    f'cd {scratch}; for S in $(ls); do echo x > "$S"; done',
+                "a loop variable from a substitution names a file here": (
+                    'cd src; for S in $(ls); do echo x > "$S"; done',
+                    "Scope boundary crossed: src/$S.",
+                ),
+                "names read in an outside folder": (
+                    f'cd {scratch}; while read -r f; do echo x > "$f"; done < names.txt',
+                    "",
+                ),
+                "a temporary file from mktemp": (
+                    'cd src && T=$(mktemp -d) && echo x > "$T/a.md"',
+                    "",
+                ),
+                "a mark inside a word is no comment": (
+                    'S=lib; echo $(date +%s)#x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a redirect inside a value before a command": (
+                    'S=lib; OUT="$(echo hi > $S/a.py)" LC_ALL=C true',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd in the background before a comment": (
+                    f'cd {scratch} & # note\necho x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a variable read behind an unreadable value": (
+                    f"S={scratch}/x; IFS=$'\\n' read -r S <<< lib/a.py; echo x > \"$S\"",
                     "Scope boundary crossed: $S.",
                 ),
                 "a loop over names in an outside folder": (

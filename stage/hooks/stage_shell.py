@@ -6,6 +6,7 @@ import os
 import re
 import shlex
 import sys
+import tempfile
 from pathlib import Path
 from typing import Optional
 
@@ -127,6 +128,8 @@ def normalize_shell_control(command: str) -> str:
     pending_delims: list[tuple[str, bool]] = []
     arith_depth = 0  # `$((` nesting — a `<<` inside is a shift, not a heredoc
     in_backticks = False
+    brace_depth = 0  # `${` nesting — a `#` inside is part of the expansion
+    escaped_until = 0  # len(out) right after an escaped character, which ends no word
     index = 0
     length = len(command)
     while index < length:
@@ -154,7 +157,15 @@ def normalize_shell_control(command: str) -> str:
             out.append(char)
             index += 1
             continue
-        if char == "#" and not arith_depth and (not out or out[-1][-1] in " \t;&|()"):
+        if command[index : index + 2] == "${":
+            brace_depth += 1
+            out.append("${")
+            index += 2
+            continue
+        if char == "}" and brace_depth:
+            brace_depth -= 1
+        starts_word = not out or (out[-1][-1] in " \t;&|" and escaped_until != len(out))
+        if char == "#" and starts_word and not arith_depth and not brace_depth:
             line_end = command.find("\n", index)
             index = length if line_end == -1 else line_end
             continue
@@ -166,11 +177,13 @@ def normalize_shell_control(command: str) -> str:
                 continue
             if nxt in _SENTINELS:  # escaped operator is a literal, not a separator
                 out.append(_SENTINELS[nxt])
+                escaped_until = len(out)
                 index += 2
                 continue
             in_backticks = char == "`"
             out.append(char)
             out.append(nxt)
+            escaped_until = len(out) if char == "\\" else 0
             index += 2
             continue
         if command[index : index + 3] == "$((":
@@ -618,6 +631,8 @@ VARIABLE_SETTERS = {"read", "unset", "mapfile", "readarray", "getopts", "let"}
 # Words that may stand before a command, and that end or join the parts of a compound command.
 COMMAND_OPENERS = {"if", "then", "elif", "else", "while", "until", "do", "{", "(", "!", "time"}
 COMPOUND_WORDS = {"do", "done", "then", "fi", "case", "esac", "{", "}"}
+# `mktemp` without a template or a folder of its own, which makes a path in the temporary folder.
+MKTEMP_RE = re.compile(r"\$\(mktemp(?: -[dqu]+| --directory)*\)|`mktemp(?: -[dqu]+| --directory)*`")
 MAX_VARIABLE_FORMS = 32
 
 # The values each variable may hold at one point of a command; None is a value the hook cannot read.
@@ -664,6 +679,8 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
         words.pop(0)
     if not words or (wrapped and SHELL_ASSIGNMENT_RE.match(words[0])):
         return []  # `command NAME=value` looks for a program of that name
+    if words[0] == "local":
+        return []  # an error outside a function, and a function is read by _variable_values
     declares = words[0] in ASSIGNMENT_COMMANDS
     found: list[tuple[str, str | None]] = []
     opaque = False
@@ -672,15 +689,18 @@ def _group_assignments(raw_group: list[str]) -> list[tuple[str, str | None]]:
         if match:
             opaque = opaque or _opaque_value(match.group("value"))
             found.append((match.group("name"), None if opaque else _assigned_value(match)))
-        elif not declares and not opaque:
-            return _set_by_command(words[index:])
+        elif not declares:
+            if not opaque:
+                return _set_by_command(words[index:])
+            found += _set_by_command(words[index:])
     return found
 
 
 def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
     """The variables a command such as `read NAME` or `for NAME in a b` sets.
 
-    A loop variable takes the listed words; every other value is unknown.
+    A loop variable takes the listed words. Any other value is unknown and read as a name in the
+    folder the shell is in, because such a command most often lists or reads names.
     """
 
     if words[0] in {"for", "select"}:
@@ -694,7 +714,7 @@ def _set_by_command(words: list[str]) -> list[tuple[str, str | None]]:
         names = [re.split(r"[+\-*/%&|^<>=\[]", word, maxsplit=1)[0] for word in words[1:]]
     else:
         return []
-    return [(name, None) for name in names if SHELL_NAME_RE.match(name)]
+    return [(name, f"./${name}") for name in names if SHELL_NAME_RE.match(name)]
 
 
 def _runs_out_of_order(entries: list[tuple[str, list[str]]]) -> bool:
@@ -722,6 +742,27 @@ def _quotes_a_tilde(command: str) -> bool:
     return re.search(r"['\"\\]~", command) is not None
 
 
+def _with_temporary_folders(words: list[str]) -> list[str]:
+    """The words of a group with each `$(mktemp …)` replaced by a path in the temporary folder."""
+
+    result: list[str] = []
+    index = 0
+    while index < len(words):
+        word, taken = words[index], 1
+        if "$(mktemp" in word or "`mktemp" in word:
+            for size in range(1, 4):
+                joined, found = MKTEMP_RE.subn(
+                    lambda _match: f"{tempfile.gettempdir()}/mktemp",
+                    " ".join(words[index : index + size]),
+                )
+                if found and ".." not in joined:
+                    word, taken = joined, size
+                    break
+        result.append(word)
+        index += taken
+    return result
+
+
 def _variable_values(command: str) -> list[VariableValues]:
     """The values each variable may hold where each group of `_command_entries` runs.
 
@@ -743,6 +784,8 @@ def _variable_values(command: str) -> list[VariableValues]:
         return [value, None] if home_like and value and value.startswith(home) else [value]
 
     entries = _command_entries(command)
+    if "TMPDIR=" not in command:
+        entries = [(separator, _with_temporary_folders(group)) for separator, group in entries]
     home_like = _quotes_a_tilde(command)
     home = os.path.expanduser("~")
     if _runs_out_of_order(entries):
@@ -844,7 +887,7 @@ def _command_entries(command: str) -> list[tuple[str, list[str]]]:
         if _is_separator(token):
             if simple:
                 entries.append((previous_separator, simple))
-            elif previous_separator in {"&&", "||", "|"}:
+            elif previous_separator in {"&&", "||", "|", "&"}:
                 continue  # a line may end with an operator and a comment
             simple = []
             previous_separator = token
@@ -1338,9 +1381,9 @@ def _write_targets(command: str, workspace_root: Path) -> _TargetList:
     groups = _command_groups(command, workspace_root, expand_variables=True, follow_and_chains=True)
     timeline = _variable_values(command)
     for (anchors, name, raw_group), values in zip(groups, timeline):
-        name, raw_group = _inner_command(name, raw_group)
         for target in _output_redirect_targets(raw_group):
             targets.add(target, anchors, values)
+        name, raw_group = _inner_command(name, raw_group)
         positional = [_restore_sentinels(t) for t in _strip_redirections(list(raw_group[1:]))]
         operands = _positional_operands(positional)
         if name in {"cp", "mv"} and len(operands) >= 2:
