@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.1 — 2026-12-24
+
 - Plugin description: Codex users did not see that development is paused. Both hosts now show it,
   followed by what the plugin does in plain words.
 - Pause development. No new features or releases are planned; the plugin stays installable and
