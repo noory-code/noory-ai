@@ -10,12 +10,13 @@ acceptance:
   - "python3 stage/scripts/release_plugin.py stage --check-released"
   - "python3 -m unittest discover -s stage/hooks/tests -q"
   - "python3 -m unittest discover -s tests -q"
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000478
-promotion: pending
-review: pending
+promotion: not_applicable
+review: passed
 scope: stage/CHANGELOG.md,stage/.claude-plugin,stage/.codex-plugin,stage/.antigravity-plugin
 promotes:
 decision_refs:
@@ -90,3 +91,7 @@ Work not done: Not merged, because merging publishes it and that needs the user'
 - Reviewer traces at close 2026-12-24: ignored files written 40 (stage/scripts/__pycache__/audit_close_evidence.cpython-313.pyc, stage/scripts/__pycache__/audit_model_tier.cpython-313.pyc, stage/scripts/__pycache__/audit_stage.cpython-313.pyc, stage/scripts/__pycache__/close_pm_card.cpython-313.pyc, stage/scripts/__pycache__/close_record.cpython-313.pyc, stage/scripts/__pycache__/codex_companion.cpython-313.pyc, stage/scripts/__pycache__/drive.cpython-313.pyc, stage/scripts/__pycache__/drive_parallel.cpython-313.pyc, stage/scripts/__pycache__/driver_environment.cpython-313.pyc, stage/scripts/__pycache__/driver_git.cpython-313.pyc, +30 more)
 
 - Review at close 2026-12-24 by claude-subagent: rejected (1 PASS ran, 2 FAIL ran, 3 PASS ran)
+
+- Checks at close 2026-12-24: 3 passed — `python3 stage/scripts/release_plugin.py stage --check-released`; `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 -m unittest discover -s tests -q`
+- Review at close 2026-12-24 by claude-subagent: approved (1 PASS ran, 2 PASS ran, 3 PASS ran)
+- Load at close 2026-12-24: attempts 3, review FAIL rounds 2, repeated findings unknown, driver rounds 0, driver failures 0 (timed out 0)

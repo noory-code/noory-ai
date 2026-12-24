@@ -392,3 +392,4 @@
 | W-00000471 | completed | [items/W-00000471/_story.md](items/W-00000471/_story.md) | 닫기 리뷰가 닫은 뒤에 드러나는 결함도 잡게 할 방법을 정한다 |
 | W-00000472 | completed | [items/W-00000472/_story.md](items/W-00000472/_story.md) | 질문 게이트(B3)를 남길지 뺄지 빼 본 결과로 정한다 |
 | W-00000473 | completed | [items/W-00000473/_story.md](items/W-00000473/_story.md) | 영향 자리를 세는 표(A4, B7)를 남길지 뺄지 빼 본 결과로 정한다 |
+| W-00000478 | completed | [items/W-00000478/_story.md](items/W-00000478/_story.md) | Stage 0.73.0 을 릴리스한다 |
