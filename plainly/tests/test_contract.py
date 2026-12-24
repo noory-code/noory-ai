@@ -181,6 +181,17 @@ class RulesTest(unittest.TestCase):
                 self.assertNotIn(escape, body)
 
 
+class ReadmeTest(unittest.TestCase):
+    def test_the_stated_size_is_near_the_style_files(self) -> None:
+        readme = (PLUGIN_ROOT / "README.md").read_text(encoding="utf-8")
+        stated = {
+            int(size.replace(",", "")) for size in re.findall(r"bout ([\d,]+) characters", readme)
+        }
+        self.assertEqual(len(stated), 1)
+        size = len(split_frontmatter(STYLE.read_text(encoding="utf-8"))[1])
+        self.assertLess(abs(stated.pop() - size), 700)
+
+
 class KoreanGuidanceTest(unittest.TestCase):
     def body(self) -> str:
         return split_frontmatter(STYLE.read_text(encoding="utf-8"))[1]
