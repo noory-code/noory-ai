@@ -5,7 +5,7 @@ user-invocable: true
 metadata:
   type: action
   version: v1.0.0
-  plugin_version: "0.3.0"
+  plugin_version: "0.3.1"
 ---
 
 # init-rag — rag initial setup
