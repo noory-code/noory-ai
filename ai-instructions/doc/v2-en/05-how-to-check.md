@@ -1,4 +1,4 @@
-<!-- English draft. Made from ../v2/05-how-to-check.md at commit acdc6967. Words and voice: terms-and-voice.md -->
+<!-- English draft. Made from ../v2/05-how-to-check.md at commit c5d758c7. Words and voice: terms-and-voice.md -->
 # Chapter 5. How to check
 
 ### In this chapter
@@ -35,7 +35,7 @@ Never mind how many lines you wrote, or which items you filled in. What counts i
 | --- | --- |
 | Analyze this in detail | For each of the three products, give the percentage change from last month and one reason for it |
 | Make it easy to read | Write it so that a new hire seeing this for the first time can understand it without any other material. Spell out each abbreviation the first time it appears |
-| Give me some good ideas | Give me only ideas I could take straight into next week's meeting and carry out on a budget of $1,000 |
+| Give me some good ideas | Give me only ideas I could carry out in two weeks on a budget of $1,000. For each one, add what it would cost and the first step |
 
 The instructions on the right are longer, but that isn't what makes them good. They're good because when the result comes in, you can **point to what's wrong**: "the percentage is missing", "this abbreviation isn't spelled out". What you can point to, you can fix. And what you can fix comes out right from the start next time.
 
@@ -98,11 +98,11 @@ The most common trap in changing instructions is **fixing one problem and creati
 
 A mistake log guards against this. The idea is simple.
 
-1. When a result is wrong, save the case, including the input.
+1. When a result is wrong, save the case, including the input. Put in one or two that came out well, too.
 2. Each time you change the instructions, run the saved cases again.
 3. See whether what used to be wrong is now right, and whether what used to be right still is.
 
-Developers will recognize this as a regression test. But you don't have to be a developer to do it. Five failed inputs saved in a notes app are enough.
+Developers will recognize this as a regression test. But you don't have to be a developer to do it. Three or four inputs that went wrong and one or two that came out well, saved in a notes app, are enough. Answers vary a little even for the same input, so if the instructions matter, run each case two or three times.
 
 ### One thing at a time
 

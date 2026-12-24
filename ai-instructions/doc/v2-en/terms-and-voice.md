@@ -13,7 +13,7 @@ The book's argument turns on a small set of words that have to mean the same thi
 | 지시, 지시문 | **instructions** | English uses one word for the act and the text. Where the difference matters: "giving instructions" for the act, "a set of instructions" or "a line in your instructions" for the text. "Prompt" appears only where the Korean says 프롬프트. | Firm |
 | 원칙 / 요령 | **principle** / **technique** | A 요령 works today and has a shelf life. "Trick" and "hack" look down on it, and chapter 1 says plainly that techniques are worth using. "Tip" is too small. | Open. Runner-up: "know-how", closer in warmth, but it has no plural and no singular. |
 | 정보 / 결정 | **information** / **decision** | The book's last distinction. Never swap in "data", "facts" or "choice" for variety. | Firm |
-| a sentence is one of 결정, 요령, 정보; the book's advice is one of 원칙, 요령 | a sentence carries a **decision**, a **technique** or **information**; a piece of the book's advice is a **principle** or a **technique** | The Korean on main still calls some sentences 원칙 as well, so one word does two jobs. A proposed revision of the Korean keeps them apart, and English has the words for it already. | Rests on a revision of the Korean that isn't on main yet. The chapters follow main for now, so they still say "principle" for sentences. |
+| a sentence is one of 결정, 요령, 정보; the book's advice is one of 원칙, 요령 | a sentence carries a **decision**, a **technique** or **information**; a piece of the book's advice is a **principle** or a **technique** | Two different sortings, so "principle" is never used for a sentence in someone's instructions. | Firm |
 | 지시에 남긴다 | **keep in the instructions** | 남기다 is what is left after the rest has been taken out. "Put in" would lose that. | Firm |
 | 도구로 강제한다 | **enforce with a tool** | "Enforce" covers both halves the book means, blocking and checking. | Firm |
 | 모델에게 맡긴다 | **leave to the model** | Korean uses 맡기다 both for giving someone a job and for not interfering. English has to split them. "Leave to the model" is only for the third box. | Firm |
@@ -29,8 +29,10 @@ The book's argument turns on a small set of words that have to mean the same thi
 | 멈추고 묻는다 | **stop and ask** | | Firm |
 | 대신 할 일 | **what to do instead** | | Firm |
 | 받는 쪽 | **who receives it** | A person or a program, so not "the reader" or "the audience". 받는 쪽이 정한다 becomes "depends on who receives it", because "the receiver decides" sounds as if they were asked. | Firm |
+| 진짜 선은 첫 질문을 건너뛴다 | a real line **skips the first question** | Chapter 6. | Firm |
+| 임시 | **provisional** | A choice made because nobody was there to ask. | Firm |
 | 추정 (a label on a claim) | **unconfirmed** when the evidence is weak, **inferred** when the model worked it out | An "estimate" in English is a number. | Firm |
-| 칸 | **box** | The three places a sentence can go. The preface says "places", and chapter 6 names them boxes. No other use of "box". | Firm |
+| 칸 | **box** | The three places a sentence can go. No other use of "box". | Firm |
 | 재작업 비율 | **rework rate** | | Firm |
 | 오답 노트 | **mistake log** | A Korean student's notebook of the questions they got wrong. The word has no English twin, the habit does. | Firm |
 
@@ -87,9 +89,9 @@ The rule: **keep what a reader anywhere can picture without help, and change onl
 
 | Where | Korean | English | Why |
 | --- | --- | --- | --- |
-| 1.2, 2.3 | Seoul branch, Busan branch, the whole country | kept | Two cities and a country. The point is widening scope, and it survives if the reader has never heard of Busan. |
+| 1.2, 2.3 | Seoul, Busan, the whole country | kept | Two cities and a country. The point is widening scope, and it survives if the reader has never heard of Busan. |
 | 4.2 | "customers in their 30s in the Seoul area" | kept | Same. |
-| 1.2, 1.3, 4.1, 5.2, 6.1, 6 table | limits of 500 and 300 characters (글자) | 200 and 100 words | Korean counts characters, English counts words. The numbers are rough equivalents. Nothing in the argument depends on the exact figure. |
+| 1.2, 4.1, 5.2, 6.1, 6 table | limits of 500 and 300 characters (글자) | 200 and 100 words | Korean counts characters, English counts words. The numbers are rough equivalents. Nothing in the argument depends on the exact figure. |
 | 5.1 | a budget of 1 million won (100만 원) | $1,000 | The reader only needs "a small, fixed budget". A won figure would send them to a converter. |
 | 1, opening | good with Excel (엑셀) | good with spreadsheets | Avoids a brand the point doesn't need. |
 | 1.3, 2, 3 | 팀장님 (a respectful title for a team lead) | your manager | English has no title to carry. |

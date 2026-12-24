@@ -1,5 +1,5 @@
 <!--
-English draft. Made from ../v2/index.md at commit acdc6967.
+English draft. Made from ../v2/index.md at commit c5d758c7.
 For whoever edits this file, human or AI:
 - Korean in ../v2/ is the original. Don't change the Korean from here.
 - The first line of every chapter file names the Korean commit it was made from. To bring a chapter up to date, read `git diff <that commit> origin/main -- ai-instructions/doc/v2/<file>`, apply the change, and update the line.
@@ -88,3 +88,17 @@ The main chapters sort those standards into four questions. What do you **want**
 - [Appendix B. How to do it in 2026, as a developer](../v2/appendix-b-developers-2026.md)
 - [Appendix C. Instructions shared by several people](../v2/appendix-c-shared-instructions.md)
 - [Appendix D. Looking after an organization's context](../v2/appendix-d-organization-context.md)
+
+---
+
+## Where to start
+
+Chapters 7 to 9 and the appendixes are in Korean for now.
+
+| You are | Suggested order |
+| --- | --- |
+| Reading this for the first time | Preface, chapter 1, chapters 2 to 5, then 6, 7, 8 and 9, then the appendix that fits you |
+| Looking for something to use right away | Preface, chapter 1, appendix A or B. When you get stuck, back to the main chapters |
+| Sending instructions out to several places (a team, or several AIs) | Preface, chapters 1, 3 and 7, appendix C (developers, on to appendix B.5) |
+| Carrying long work forward with AI | Preface, chapters 1 and 8, appendix A.7 or B.10 |
+| Sharing the same decisions across several jobs or teams | Preface, chapters 1, 8 and 9, appendix D |

@@ -1,4 +1,4 @@
-<!-- English draft. Made from ../v2/03-what-matters-more.md at commit acdc6967. Words and voice: terms-and-voice.md -->
+<!-- English draft. Made from ../v2/03-what-matters-more.md at commit c5d758c7. Words and voice: terms-and-voice.md -->
 # Chapter 3. What matters more
 
 ### In this chapter
@@ -68,9 +68,9 @@ In this form, though, it's only half as useful as it could be. The rules are the
 
 Adding the reason improves two things.
 
-First, the model can follow what you meant even where the rule doesn't quite fit. A model that knows only "conclusion first" will make up an awkward conclusion when there isn't one yet. A model that knows "because the reader's time matters" can write "There is no conclusion yet" on the first line.
+The first is what we saw in chapter 2, when we added a reason to the format. Where the rule doesn't fit, the model is less lost. A model that knows only "conclusion first" will make up an awkward conclusion when there isn't one yet. A model that knows "because the reader's time matters" can write "There is no conclusion yet" on the first line.
 
-Second, whoever edits these instructions later can tell whether a rule is safe to delete. A rule with no reason attached can't be deleted by anyone. It just stays, and rules like it pile up, followed by people who don't know why.
+The second is that whoever edits these instructions later can tell whether a rule is safe to delete. A rule with no reason attached can't be deleted by anyone. It just stays, and rules like it pile up, followed by people who don't know why.
 
 ---
 
@@ -112,7 +112,7 @@ Say two teams in the same company have goals that run into each other.
 - Finance wants to cut AI costs by 30%.
 - Marketing wants the content it makes with AI to score 4.5 out of 5 for quality.
 
-Use a cheap model and the cost drops, but so does the quality. Use a good one and the quality rises, but so does the cost. The first thing to look at is **the order of the company's core values**. If this company puts customer trust ahead of saving money, a compromise follows from that order. Content that customers use to decide on a purchase, like product comparisons, gets the good model. Light content, like social posts, gets the cheap one.
+Use a cheap model and the cost drops, but so does the quality. Use a good one and the quality rises, but so does the cost. The first thing to look at is **the order of the company's core values**. If this company puts customer trust ahead of saving money, a compromise follows from that order. Content that customers use to decide on a purchase, like product comparisons, gets the good model. Light content, like social posts, gets the cheap one. Because the company had settled what comes first, it could also see where to split.
 
 It sounds like a story about organizations, but it applies just as well to a single page of instructions. Values collide there all the time. And when they do, there are roughly three things you can do.
 
@@ -122,7 +122,7 @@ It sounds like a story about organizations, but it applies just as well to a sin
 | **Settle it by case** | When the answer depends on the situation | "A if customers will use it to make a decision, B if it's a light notice" |
 | **Have it ask** | When it's hard to settle ahead of time, or there is a lot to lose if it goes wrong | "If the two collide, don't decide alone. Tell me what the options are first" |
 
-The third is especially important. A model doesn't stop at a fork. It picks a path somehow, and presents the result in confident sentences. So it's easy to go by without ever knowing there was a fork. **One line, "if they collide, tell me",** takes a judgment the model was making in silence and puts it in front of you.
+The third is especially important. Rather than stop at a fork, a model often picks a path and presents the result in confident sentences. So it's easy to go by without ever knowing there was a fork. **One line, "if they collide, tell me",** takes a judgment the model was making in silence and puts it in front of you. It won't catch the forks the model passes without noticing. But which forks you want to settle yourself is your part to say, however good models get.
 
 Which way to choose depends on what you lose if it's wrong. If a mistake is easy to fix, write down the order and let the model take it from there. If it's hard to undo, have it ask. This is where the chapter touches the next one, on what must not happen.
 
@@ -138,7 +138,7 @@ Which way to choose depends on what you lose if it's wrong. If a mistake is easy
 | If there is more than one standard, write whose is final | Principle | Main chapters |
 | For values that collide, settle on one of the three: by order, by case, or ask | Principle | Main chapters |
 | Roles such as "like an expert with ten years of experience" | Technique | Appendix A |
-| Resolving conflicts between the goals of several jobs across an organization | Shared instructions | Appendix C |
+| Resolving conflicts between the goals of several jobs across an organization | A method to follow | Appendix C |
 
 This doesn't mean roles are always useless. Sometimes a role still earns its place, for example when **the role is the result**, as with a partner for interview practice. That isn't "judge it this way" but "make me this", so it belongs under "what you want" in chapter 2.
 
@@ -153,7 +153,7 @@ Suppose you wrote "accuracy comes before brevity". Now suppose that making the r
 This objection is right. So please read the chapter's advice this way.
 
 - **The reason comes before the order.** A model that knows the reason doesn't follow the order mechanically. It can weigh things in the light of that reason.
-- Where the line is clear, **write the line**. "If the report runs over two pages, move the detailed evidence to an appendix."
+- Where a number can settle it, **write the number**. "If the report runs over two pages, move the detailed evidence to an appendix."
 - Where the weighing is hard and there is a lot to lose, **have it ask**. That is the third way in 3.4.
 
 And one thing remains. That you can't settle on a single order **is no reason to write nothing**. If you write nothing, the weighing still happens. It just happens by the model's standards instead of yours.

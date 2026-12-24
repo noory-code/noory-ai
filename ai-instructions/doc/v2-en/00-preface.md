@@ -1,4 +1,4 @@
-<!-- English draft. Made from ../v2/00-preface.md at commit acdc6967. Words and voice: terms-and-voice.md -->
+<!-- English draft. Made from ../v2/00-preface.md at commit c5d758c7. Words and voice: terms-and-voice.md -->
 # Preface: What stays when the model changes
 
 > **This is a draft of the English edition.** The preface and chapters 1 to 6 are in English so far. The [contents page](index.md) links to the Korean for the rest.
@@ -15,10 +15,11 @@ So I put the parts that hadn't aged at the center and wrote the book again from 
 
 ## What this book claims
 
-The book starts from a single claim. Before that, let's agree on two words.
+The book starts from a single claim. Before that, let's agree on a few words.
 
 - **The model** is the AI that reads what you write and answers, inside a chat app or a tool you use at work.
 - **Instructions** are what you write for the model when you give it a job. One line typed into a chat and forgotten is a set of instructions. So is a long text you save and use again and again. People often call them prompts.
+- **A tool**, when I say "enforce with a tool", is anything that blocks or checks without having to be asked. Sharing permissions, document templates and spreadsheet formulas all count.
 
 Here is the claim.
 
@@ -26,7 +27,7 @@ Here is the claim.
 
 By standards I mean the ones you judge by.
 
-Every sentence you could write in a set of instructions ends up in one of three places.
+Every sentence you could write in a set of instructions ends up in one of three boxes.
 
 ```mermaid
 flowchart LR
@@ -48,25 +49,25 @@ Chapter 6 goes into how to draw these boundaries. To draw them, you first need t
 
 ## Techniques and principles
 
-This book sorts its contents into two kinds.
+The advice in this book comes in two kinds.
 
 - **Principles** stay when the model changes. They are what people and organizations have always needed when one person gives work to another. They are in the main chapters.
 - **Techniques** are ways of doing it that work well with the models and tools we have now. They are very useful, and they expire. So they are in the appendixes, with a date on them.
 
-There is a simple question for telling which kind a sentence is.
+One question tells them apart. You can put the same question to any sentence in your own instructions.
 
 > **"If the model were twice as smart and could look up everything I have, would it still need this sentence?"**
 
-If it would, the sentence is a principle. "The CFO is going to read this report, so start with costs" is one. What comes first is yours to decide.
+Try it on a sentence from a set of instructions. If the model would still need it, the sentence carries **a decision of yours**. "The CFO is going to read this report, so start with costs" does. What comes first is yours to decide.
 
 The sentences it wouldn't need fall into two groups, depending on why.
 
 - **Sentences a smarter model wouldn't need** are techniques. "Think step by step" is one.
 - **Sentences a model wouldn't need if it could look things up** are information. "Our fiscal year starts in April" is one. As long as the model can't see where that is written, you have to tell it. Once it can, you can delete the line. But suppose each department has written down a different meaning for "customer". Which meaning to use this time is not information. It's a decision.
 
-Take both groups away, and what is left is **your decisions**. What this book calls principles are ways of keeping those decisions in your instructions.
+So the sentences in a set of instructions sort into three: **decisions, techniques and information**. What stays when the model changes is the decisions, and the ways of keeping those decisions properly in your instructions are what this book calls principles.
 
-"Could look up everything" doesn't mean you should show the model everything. What you have on file includes decisions that have since changed, and ideas somebody floated and never settled. Writing down what was decided, and what has changed, is also your part. Chapter 8 is about that.
+"Could look up everything" doesn't mean you should show the model everything. What you have on file includes decisions that have since changed, and ideas somebody floated and never settled. Writing down what was decided, and what has changed, is also your part. A decision you'll use once goes straight into the instructions. One you'll use again and again goes into a document, and the instructions point to it. Chapters 8 and 9 are about that.
 
 This sorting is itself a hypothesis, of course. Some of what I call principles today may turn out, in a few years, to have been techniques. So rather than ask you to memorize a list of principles, this book tries to leave you with **a question you can use to sort them yourself**.
 
@@ -98,7 +99,7 @@ The main chapters are for both. You need standards whether or not you write code
 | Chapter 9. Context shared across jobs | How different kinds of work, and organizations, can use the same decisions | Everyone |
 | Appendix A | How to do it today without code (dated) | People who don't code |
 | Appendix B | How to do it today as a developer (dated) | Developers |
-| Appendix C | Instructions shared by several people: seven steps to follow from start to finish | People who work in teams |
+| Appendix C | Instructions shared by several people: seven steps to follow from start to finish | People whose instructions go out to several places |
 | Appendix D | Looking after an organization's context: managing decisions that many jobs share | People responsible for a team or an organization |
 
 Chapters 2 to 5 take the four questions that belong in your instructions, one at a time.
@@ -116,7 +117,8 @@ If you can answer these four, you already have the skeleton of your instructions
 
 - **If this is your first time**, read the main chapters in order from chapter 1. Chapter 6 only works once you know the four questions, and chapter 7 is for when you share your instructions with someone else, or with yourself three months from now. Chapters 8 and 9 are for work that doesn't end with one set of instructions, and for jobs that are tangled up with each other.
 - **If you need something you can use right away**, read chapter 1 and skip to the appendix that fits you. When you get stuck, come back to the main chapters.
-- **If your team looks after instructions together**, read chapters 1, 3 and 7, then go to appendix C. If several jobs lean on the same decisions, read on to chapter 9 and appendix D.
+- **If you carry long work forward with AI**, read chapters 1 and 8, then go to appendix A.7 (B.10 if you're a developer).
+- **If your instructions go out to several places** (you work in a team, or you use several AIs), read chapters 1, 3 and 7, then go to appendix C. If several jobs lean on the same decisions, read chapters 8 and 9 and appendix D as well.
 - **When you read an appendix**, look at the date. If something in it is no longer needed with the model you use, the book isn't wrong. The technique has reached the end of its life.
 
 ---

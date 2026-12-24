@@ -1,4 +1,4 @@
-<!-- English draft. Made from ../v2/02-what-you-want.md at commit acdc6967. Words and voice: terms-and-voice.md -->
+<!-- English draft. Made from ../v2/02-what-you-want.md at commit c5d758c7. Words and voice: terms-and-voice.md -->
 # Chapter 2. What you want
 
 ### In this chapter
@@ -89,7 +89,7 @@ Once the output is settled, the input comes into view. There are roughly two kin
 - This customer is our biggest account.
 - In the meeting everyone called it "plan A", but its official name is the "pricing revision".
 
-However smart the model is, it has no way of knowing what is in your head, or how things stand in your company, unless it's written in what you gave it. This unwritten material is what goes missing from instructions most often. The reverse is also true. If something is already written in material the model can see, you don't need to write it again. There are two exceptions. If the same word is used with different meanings in different files, you need to say which meaning applies this time (chapter 7). And if old decisions and new ones sit side by side, you need to say which one still stands (chapter 8).
+However smart the model is, it has no way of knowing what is in your head, or how things stand in your company, unless it's written in what you gave it. This unwritten material is what goes missing from instructions most often. The reverse is also true. If something is already written in material the model can see, you don't need to write it again. But if the same word is used with different meanings in different files, you do need to say which meaning applies this time (chapter 7). And if a decision has changed recently, check that the change is written down somewhere in the material. If it isn't written anywhere, the model is likely to follow the old decision (chapter 8).
 
 > **A question to check with**: if I gave only this material to a stranger, could they make the result I want? If not, what else would I have to tell them?
 
@@ -124,7 +124,7 @@ Sentences you can use as they are, for different situations, are in appendix A.3
 
 ## Sorting principles from techniques
 
-Here is this chapter, sorted once more with the question from the preface.
+Here is this chapter's advice, sorted with the question from the preface. Every chapter from here on has a table like this, except chapter 6. **Principle** means advice kept in the main chapters. **Technique** means advice kept in the appendixes, with a date. **Tool** means a job for a setting, not for instructions.
 
 | Content | Kind | Where |
 | --- | --- | --- |
@@ -136,10 +136,10 @@ Here is this chapter, sorted once more with the question from the preface.
 | When it's hard to put into words, show an example | Principle | Main chapters |
 | How many examples to use, and how to pick them | Technique | Appendix A |
 | Sample sentences for each kind of question | Technique | Appendix A |
-| Enforcing a format a program can read (JSON schema) | Enforce with a tool | Appendix B |
+| Enforcing a format a program can read (JSON schema) | Tool | Appendix B |
 | Using headings to keep material and instructions apart | Technique | Appendix A |
 
-One row in the table says "enforce with a tool". A JSON schema is an agreement that pins down the names of the fields and the kinds of values, so that a program can read the result. Many tools today simply won't let the model produce output that breaks it. So this isn't something to ask for in your instructions. It's a job for a tool, and that is why it's in appendix B, for developers. Chapter 6 looks closely at how to tell the two apart.
+One row in the table says "tool". A JSON schema is an agreement that pins down the names of the fields and the kinds of values, so that a program can read the result. Many tools today simply won't let the model produce output that breaks it. So this isn't something to ask for in your instructions. It's a job for a tool, and that is why it's in appendix B, for developers. Chapter 6 looks closely at how to tell the two apart.
 
 ---
 

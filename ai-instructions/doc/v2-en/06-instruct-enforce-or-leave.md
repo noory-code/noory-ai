@@ -1,4 +1,4 @@
-<!-- English draft. Made from ../v2/06-instruct-enforce-or-leave.md at commit acdc6967. Words and voice: terms-and-voice.md -->
+<!-- English draft. Made from ../v2/06-instruct-enforce-or-leave.md at commit c5d758c7. Words and voice: terms-and-voice.md -->
 # Chapter 6. Instruct, enforce, or leave it?
 
 ### In this chapter
@@ -17,7 +17,7 @@ The first manuscript, the one I mentioned in the preface, had this sentence in i
 
 What this book is trying to say was already there. But at the time I took "constraint" to mean only the weaknesses of the model. It lost the middle of a long text, it made up facts, and it gave a different answer each time you asked. Over a year or so those weaknesses shrank quite a bit, and the fixes meant to cover them went stale along with them.
 
-This chapter applies the same thought from another direction. It doesn't ask about the model's weaknesses. It asks **where each sentence belongs**. The preface named three places a sentence can go. From here on I'll call them boxes.
+This chapter applies the same thought from another direction. It doesn't ask about the model's weaknesses. It asks **where each sentence belongs**. The preface introduced three boxes.
 
 - **Keep in the instructions**: the standards that are yours to set
 - **Enforce with a tool**: rules that must hold and that a machine can block or check
@@ -29,11 +29,13 @@ Chapters 2 to 5 were about what goes into the first box. This one is about drawi
 
 ## 6.1 Where does this sentence go?
 
-Take one sentence from your instructions and ask two questions, in order. Whatever is left after both is what belongs in the instructions.
+Take one sentence from your instructions and ask two questions, in order. Whatever is left after both is what belongs in the instructions. The exception is **the real lines** you picked out in chapter 4. They skip the first question and go straight to the second.
 
 ```mermaid
 flowchart TD
-    A[A sentence in your instructions] --> Q1{Would the model do this without the sentence?}
+    A[A sentence in your instructions] --> Q0{Is it a real line that must not be crossed?}
+    Q0 -->|Yes| Q2
+    Q0 -->|No| Q1{Would the model do this without the sentence?}
     Q1 -->|Yes| M[Leave it to the model: delete it]
     Q1 -->|No| Q2{Can a tool block it or check it?}
     Q2 -->|Yes| T[Enforce it with a tool]
@@ -45,7 +47,9 @@ flowchart TD
 
 The first thing to ask is **whether the sentence is doing any work**. "Think step by step." "Answer like an expert." "Use correct grammar." Take sentences like these out, and today's models mostly do it anyway. In that case the sentence goes in the box you leave to the model. In other words, **you can delete it**.
 
-How do you know? Don't guess. Check. Take the sentence out and run the cases you collected in chapter 5 again. If the results stay the same, delete it.
+How do you know? Don't guess. Check. Take the sentence out and run the cases you collected in chapter 5 again. Answers vary a little even for the same instructions, so run each case two or three times. If you still can't see a difference, delete it.
+
+This is why the real lines are kept out of this question. Take out "don't delete customer data", and five runs will probably go fine. But a model crosses the line on rare occasions (4.4), and something rare doesn't show up in a handful of runs. That the line held five times doesn't mean it will hold the sixth.
 
 ### Second question: can a tool block it or check it?
 
@@ -56,11 +60,23 @@ If the sentence can't simply go, the next question is **whether there is some wa
 
 If either one works, the sentence is a candidate for moving to a tool. Especially if breaking the rule **can't be undone**, asking isn't enough. Look for a tool first.
 
+If you can't block it, **at least make it possible to undo**. Keeping a separate copy of the original, or turning on version history for a document, is also a tool at work. The more you can undo, the more you can leave to the model.
+
 Some lines can't be blocked by a tool. "Don't promise refunds" is one, because it's crossed with words. Keep a line like that in the instructions, and as we saw in chapter 4, write down what to do instead and where to stop and ask.
 
 ### What's left is the instructions
 
 What gets past both questions, **a sentence that changes the result when you take it out, and that no tool can block or check,** belongs in the instructions. Most of the answers to the four questions in chapters 2 to 5 end up here. What you want, what matters more, where the line is, and what you'd have to see to say it went well.
+
+Information the model can't look up yet stays here too, since the result changes without it. But it's a sentence to delete on the day the model can see that material.
+
+In chapter 1 we sorted sentences into decisions, techniques and information. There we were asking **why a sentence is needed**. Here we're asking **where to put it**. There is another difference. The preface's question is about the models to come, and the first question here is about the model you use now. So a technique that will be unnecessary someday still stays here if it helps today. The two connect like this.
+
+| How we sorted it in chapter 1 | The box it usually goes in |
+| --- | --- |
+| Decision | Keep it in the instructions. If you use it again and again and have written it in a document, point to the document (chapters 8 and 9). A tool takes the part a machine can block or check |
+| Information | If the model can look it up, delete it. While it can't, or if it is the reason for a decision, keep it in the instructions |
+| Technique | If the result stays the same without it, delete it. If it still helps, keep it, and try taking it out again when the model changes |
 
 ### What stays even after a rule moves to a tool
 
@@ -80,7 +96,7 @@ This note doesn't do the tool's job. It only says **why** the tool does it. And 
 
 ## 6.2 What "a tool" means if you don't write code
 
-"Enforce it with a tool" sounds familiar to a developer. Tests, permissions, automatic checks, a confirmation step before something runs: they already have these within reach. Appendix B covers how.
+"Enforce it with a tool" sounds familiar to a developer. Tests, permissions, automatic checks, a confirmation step before something runs: they already have these within reach. Appendix B lists the tools there are.
 
 If you don't write code, this box may look empty. But you have more tools than you think. You just haven't been calling them tools.
 
@@ -91,7 +107,7 @@ If you don't write code, this box may look empty. But you have more tools than y
 | The format has to be the same every time | A document form, input rules in a spreadsheet, a fixed template file |
 | The numbers must not be wrong | Recalculate the totals with a spreadsheet formula and compare with the original |
 | Only certain material may be used | Upload only that material to the AI, or connect only that folder |
-| Everyone has to give the same number for the same word | Count it once, in one sheet, and have everyone take it from that cell |
+| Everyone has to give the same number for the same word (chapter 7) | Count it once, in one sheet, and have everyone take it from that cell |
 
 The idea is the same. **Don't ask. Make it so that it can't be done any other way.** One permission on a share button is often surer than ten lines of instructions.
 
@@ -117,6 +133,8 @@ What a line **costs** is more than you might expect.
 - **It divides weight.** As we saw in chapter 4, the more prohibitions there are, the lighter each one becomes.
 - **It adds to what has to be maintained.** Someday, for every line, somebody will have to judge: "can I delete this?" A line without a reason makes that judgment impossible.
 
+A line you worked hard on doesn't necessarily do anything. A 2026 study tested the instruction files people give to AI coding tools. Even files written by hand didn't clearly raise the success rate, and they did raise the cost (appendix B.10). There is no evidence yet that instructions written the way this book suggests are an exception. So don't take the book's word for it. Measure.
+
 If a line does more than it costs, keep it. If not, delete it. This weighing can come out differently every time the model changes. So it isn't something you settle once. It has to be **a habit**.
 
 ---
@@ -137,7 +155,7 @@ If the boundaries keep moving, what will be left in the instructions box at the 
 
 - **What** are you trying to do with this work?
 - When good things collide, **which do you put first**?
-- **Who** answers for the lines that must not be crossed?
+- **What** do you make a line that must not be crossed, and who answers for it?
 - **What** would you have to see to say it went well?
 
 Yes, the four questions from chapters 2 to 5. However much a model learns to find and read on its own, the answers to these have to come from you. They aren't information. They are **decisions**.
@@ -180,7 +198,7 @@ And if it's still wrong, the next edition can fix it. That is how this one came 
 
 ## In short
 
-- Ask two questions of every sentence. **Would the model do this anyway? Can a tool block it or check it?** What is left after both is your instructions.
+- Ask two questions of every sentence. **Would the model do this anyway? Can a tool block it or check it?** What is left after both is your instructions. Don't use the first question to delete a real line. Take it straight to the second.
 - Even when a rule moves to a tool, keep **the reason and the standard to check against** in the instructions. The tool can count, but the model has to know how many words it gets.
 - You have tools even if you don't write code. **View-only sharing, saving as a draft, forms, formulas.**
 - Neither "long" nor "short" is a principle. **Weigh what each line does against what it costs.**
@@ -193,8 +211,8 @@ And if it's still wrong, the next edition can fix it. That is how this one came 
 
 This is the last exercise on polishing a single set of instructions. Take out the one you use most right now.
 
-1. Ask the two questions from 6.1 of every sentence, and put each one in one of the three boxes.
-2. Delete the sentences in the "model" box and compare the results, using the cases you collected in chapter 5. If nothing changed, leave them deleted.
+1. Pick out the real lines first and set them aside. Ask the two questions from 6.1 of the rest, and put each sentence in one of the three boxes.
+2. Delete the sentences in the "model" box one at a time, and compare the results each time, using the cases you collected in chapter 5. If nothing changed, leave them deleted.
 3. Pick one sentence in the "tool" box, and look for a way to block it with an app or a setting you already use. If you can block it completely, replace the sentence with one line giving the reason. If you can only check it, keep the standard where it is.
 4. Mark which of the four questions each sentence in the "instructions" box answers. If one of the questions has nothing, that is the next sentence to write.
 

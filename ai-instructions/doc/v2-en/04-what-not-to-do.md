@@ -1,4 +1,4 @@
-<!-- English draft. Made from ../v2/04-what-not-to-do.md at commit acdc6967. Words and voice: terms-and-voice.md -->
+<!-- English draft. Made from ../v2/04-what-not-to-do.md at commit c5d758c7. Words and voice: terms-and-voice.md -->
 # Chapter 4. What must not happen
 
 ### In this chapter
@@ -39,7 +39,7 @@ All four sit under the name "constraints". Look again, and they are quite differ
 | No speculation | How to treat claims with weak evidence | Chapter 3. What matters more |
 | No personal information | A line that hurts someone when it's crossed, and the crossing can't be undone | This chapter |
 
-Break any of the other three, and all that happens is that you don't like the result. You ask for it to be written again. Personal information is different. Once a report with personal information in it has been shared, there is no way to undo it.
+Break any of the other three, and you can still ask for a rewrite before it goes out. Personal information is different. Once a report with personal information in it has been shared, there is no way to undo it.
 
 When this book says "what must not happen", it means only things like that one. Two questions tell them apart.
 
@@ -106,6 +106,14 @@ You can't write down every case ahead of time. So there is one more thing worth 
 
 You are making the less harmful mistake the default. It's the same idea as an elevator that stops by itself when the power fails. If leaving something out turns out to be wrong, you can put it back. If putting it in turns out to be wrong, that is hard to undo.
 
+### When there is nobody to ask
+
+When a scheduled task runs by itself before dawn, "ask me" doesn't work. For jobs like that, decide what to do instead of asking.
+
+> If you need my okay and nobody is there to answer, do this. If the step can be undone, take the less harmful option and mark it "provisional". If it can't be undone, or it reaches someone else, don't do it. Write down what needs deciding, and stop.
+
+And settle **who will look at that note, and when**. If nobody does, the work that stopped just disappears.
+
 ---
 
 ## 4.4 Lines that instructions alone can't protect
@@ -122,7 +130,7 @@ If a line really **must not be crossed even once**, don't trust it to instructio
 | No email goes out without approval | "Ask me before you send" | Put a confirmation step before sending |
 | Nothing outside this folder may be touched | "Use only this folder" | Open only that folder |
 
-In security, giving only as much permission as the job needs is called "least privilege". Strictly speaking, it has nothing to do with writing better instructions. It is **a way of not having to rely on them**. Which lines to move to a tool is the subject of chapter 6, and the actual settings, for developers, are in appendix B.
+In security, giving only as much permission as the job needs is called "least privilege". Strictly speaking, it has nothing to do with writing better instructions. It is **a way of not having to rely on them**. Which lines to move to a tool is the subject of chapter 6, and the kinds of tools developers can use are in appendix B.
 
 That doesn't make instructions useless. Fewer lines can be blocked by a tool than you might think, and most still have to rest on instructions and judgment. But knowing **which lines are safe with instructions alone, and which aren't,** is the last principle of this chapter.
 
@@ -154,7 +162,7 @@ A model that gets instructions full of prohibitions turns cautious. If it isn't 
 This objection is right, and it's why 4.1 matters.
 
 - **Write only the real lines as prohibitions.** Write the rest as preferences, and leave them to the model's judgment.
-- **Put stops only in front of steps that can't be undone.** Don't make it ask every time about work that can be undone, like drafting, analyzing and tidying up.
+- **Put stops only in front of steps that can't be undone or that reach someone else.** Don't make it ask every time about work that can be undone and that only you see, like drafting, analyzing and tidying up.
 - **Try cutting the list from time to time.** If each prohibition has its reason next to it, you can check whether the reason still holds. If the reason no longer applies, delete the prohibition.
 
 A good list of prohibitions isn't long. It's short enough for every item to carry weight.
