@@ -18,7 +18,7 @@ retrospective: completed
 retrospective_ref: R-00000479
 promotion: not_applicable
 review: pending
-scope: stage/hooks/stage_work.py,stage/hooks/tests,stage/scripts/audit_stage.py,stage/scripts/tests,stage/skills/stage-audit/SKILL.md,stage/AGENTS.md,stage/CHANGELOG.md,.stage/
+scope: stage/hooks/stage_work.py,stage/hooks/stage_roadmap.py,stage/hooks/tests,stage/scripts/audit_stage.py,stage/scripts/stage_records.py,stage/scripts/start_work.py,stage/scripts/tests,stage/skills/stage-retrospective/close_work.py,stage/skills/stage-audit/SKILL.md,stage/AGENTS.md,stage/CHANGELOG.md,.stage/
 promotes:
 decision_refs:
 ---
@@ -37,11 +37,12 @@ decision_refs:
 ### Included
 
 - 감사가 `decision_refs` 를 읽는 세 자리와, 훅·시작·등록·닫기가 함께 쓰는 `resolve_decision_record`.
+- 마일스톤의 `decision_refs` 에 적힌 결정 번호가 아닌 값. 그 이름의 파일이 있어도 `CHAIN001` 로 보고한다.
+- 목록으로 적은 `decision_refs`.
 - `stage/AGENTS.md` 를 `evonest/AGENTS.md` 와 같은 짧은 안내로 바꾼다.
 
 ### Excluded
 
-- 마일스톤의 `decision_refs`. 이미 예외를 잡아 `CHAIN001` 로 보고한다.
 - 결정 번호가 아닌 값이 있는 카드의 시작과 닫기를 거부하는 것. 없는 결정을 적은 카드도 지금 거부하지 않고 감사가 잡는다.
 
 ## Success criteria
@@ -60,8 +61,15 @@ decision_refs:
 - `WORK014`(파일이 없음)를 쓰지 않고 `WORK031` 을 새로 두었다. 파일을 찾을 일이 아니라 값을 바꾸거나 본문 링크로 옮길 일이라 할 일이 다르다.
 - `stage/AGENTS.md` 에만 있던 내용은 없었다. 시험, 훅, 매니페스트 가운데 이 파일의 내용을 읽는 것도 없다(2e38873b).
 - 닫지 않았다. `review.stages.implementation` 이 정한 리뷰 명령은 agy 를 부르는데 이 컨테이너에 agy 가 없다. 독립 리뷰가 남아 `review: pending` 이다.
+- 2026-12-24 독립 리뷰가 막았고 471bc827 에서 고쳤다. 새 시험은 고치기 전에 실패하는 것을 먼저 확인했다. 열린 파일이 닫기를 막는 시험만 고치기 전에도 통과했고, 그 동작을 지키려고 두었다.
+  - 결정 번호가 아닌 값이 `decisions/pending/<값>.md` 로 풀려서, 그 파일에 `authorizes: venue_exception` 이 있으면 등록·시작·닫기의 venue 관문을 통과했다. 이제 `decision_ref_id` 하나를 명령, 로드맵, 감사가 함께 쓰고, 번호가 아니면 파일이 있어도 없는 기록이다. 그 이름의 파일이 `status: open` 이면 닫기는 여전히 막는다.
+  - `decision_refs` 를 목록이나 `[]` 로 적으면 감사와 시작이 멈췄고, 닫기는 목록의 열린 결정을 보지 못하고 닫았다. `parse_frontmatter` 한 곳에서 쉼표 형식으로 바꾼다.
+  - 긴 문장이 경로가 되어 시작이 "File name too long" 으로 멈췄다. 번호가 아닌 값은 경로가 되지 않는다.
+  - 감사 안내문이 `WORK031` 의 범위를 넓게 적었다. 안내문에 맞춰 `W-` 번호, URL, 다른 이름의 파일 경로도 `WORK031` 로 보고한다.
+  - 마일스톤을 뺀 근거가 틀렸다. 그 이름의 파일이 있으면 마일스톤이 그 결정으로 열리고 닫혔고, 긴 값에는 감사가 멈췄다. 같은 판정을 쓰게 해 범위에 넣었다.
 
 ## Verification
 
 - Checked 2026-12-24 on Linux (클라우드 컨테이너) at 2e38873b: `python3 -m unittest discover -s stage/scripts/tests -p test_malformed_decision_refs.py` 6개 통과, `-p test_audit_stage.py` 139개 통과, `python3 -m unittest discover -s tests -q` 21개 통과, `python3 stage/scripts/audit_stage.py --project-root .` 오류 0건.
 - 전체 시험: hooks 는 통과했다. scripts 1154개는 새 시험 하나만 실패했는데, 시험이 만든 설정에 venue 하나가 빠진 탓이라 시험을 고쳤고 그 파일만 다시 돌려 통과했다. 전체를 다시 돌리지는 않았다.
+- Checked 2026-12-24 on Linux (클라우드 컨테이너) at 471bc827, 리뷰를 고친 뒤: `test_malformed_decision_refs.py` 11개 통과(Python 3.13, 3.9), `test_audit_stage.py` 139개 통과, scripts 전체 1159개 통과(2개 건너뜀), hooks 전체 523개 통과(2개 건너뜀), `tests` 21개 통과, 저장소 감사 오류 0건. Windows 에서는 돌리지 않았다.
