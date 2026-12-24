@@ -30,8 +30,12 @@ PROJECT_ROOT_FROM_CWD_ENV = "RAG_PROJECT_ROOT_FROM_CWD"
 CLAUDE_PROJECT_DIR_ENV = "CLAUDE_PROJECT_DIR"
 
 
+# What the server writes in the state directory, with the side files of the two databases.
+_STATE_FILES = ("settings.json", "probes.json", "feedback.json", "manifest.json", "vec.db", "graph")
+
+
 class RagPathsConfigError(RuntimeError):
-    """Raised when neither the explicit cwd arg nor any expected env var is set."""
+    """Raised when the project root is not known, or its state directory cannot be used."""
 
 
 def _resolve_project_root(cwd: Path | str | None) -> Path:
@@ -48,6 +52,11 @@ def _resolve_project_root(cwd: Path | str | None) -> Path:
         f"or opt into the verified Codex cwd contract with "
         f"${PROJECT_ROOT_FROM_CWD_ENV}=1."
     )
+
+
+def is_network_path(text: str) -> bool:
+    """A Windows path on another computer (``\\\\host\\share``). Looking at one connects to it."""
+    return text.replace("\\", "/").startswith("//")
 
 
 def file_identity(path: Path) -> tuple[int, int] | None:
@@ -80,6 +89,13 @@ class RagPaths:
     def from_cwd(cls, cwd: Path | str | None = None) -> RagPaths:
         root = _resolve_project_root(cwd)
         state = root / STATE_DIR_NAME
+        for path in state.iterdir() if state.is_dir() else ():
+            # The directory itself may be a link.
+            if path.name.lower().startswith(_STATE_FILES) and path.is_symlink():
+                raise RagPathsConfigError(
+                    f"{path} is a symbolic link. The index writes this file, so what it points "
+                    "to would be changed. Delete the link, or replace it with the file."
+                )
         return cls(
             project_root=root,
             state_dir=state,

@@ -20,6 +20,10 @@ from evonest.core.repositories import _atomic_write_text, _update_lock, _when_fr
 
 logger = logging.getLogger("evonest")
 
+# Aliases, dated names, `opus[1m]`, and the names and ARNs of Bedrock and Vertex. The name becomes
+# an argument on the agent's command line.
+_MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*")
+
 
 def _strip_jsonc_comments(text: str) -> str:
     """Remove // line comments from a JSON string (JSONC support).
@@ -248,6 +252,8 @@ class EvonestConfig:
             raise ValueError(
                 f"observe_mode must be one of 'auto', 'quick', 'deep', got '{self.observe_mode}'"
             )
+        if not _MODEL_NAME.fullmatch(self.model):
+            raise ValueError(f"model must be a model name such as 'sonnet', got '{self.model}'")
         if self.max_cycles_per_run < 1:
             raise ValueError(f"max_cycles_per_run must be >= 1, got {self.max_cycles_per_run}")
         valid_levels = set(self.levels.keys()) | {"quick", "standard", "deep"}

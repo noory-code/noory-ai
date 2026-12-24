@@ -7,6 +7,18 @@
 
 - Remove two functions in the hooks that nothing called: `targets_root` in `stage_guard.py` and
   `load_schema_version` in `stage_paths.py` (`W-00000479`). No gate changes.
+## 0.73.1 — 2026-12-24
+
+### Security
+
+- How Stage finds and starts other programs, such as Git and Node.js, is stricter. They must be on `PATH`.
+- The Git calls of the hooks do less work. A Git LFS filter set for one repository only
+  (`git lfs install --local`) does not run for them, so the commit gate can count such a file as changed.
+  A filter from plain `git lfs install` runs as before.
+
+### Changed
+
+- The skills name Stage's scripts by the plugin's folder, `<stage-plugin-root>`, in every command.
 
 ## 0.73.0 — 2026-12-24
 

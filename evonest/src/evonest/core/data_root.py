@@ -17,6 +17,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from evonest.core.programs import read_git
+
 LEGACY_DIRNAME = ".evonest"
 # Ignore ONLY our subtree. `.noory/` is SHARED with plugins whose artifacts
 # are source-of-truth data (e.g. plot canvases) — a blanket `.noory/` ignore
@@ -32,7 +34,11 @@ def evonest_data_root(project: Path, *, create: bool = False) -> Path:
     directories — read paths stay side-effect-free."""
     new_root = project / ".noory" / "evonest"
     legacy = project / LEGACY_DIRNAME
+    if create:
+        refuse_foreign_links(project, new_root)
     if legacy.is_dir() and not new_root.exists():
+        # Before the move: Git does not know the links under their new path.
+        refuse_foreign_links(project, legacy)
         new_root.parent.mkdir(exist_ok=True)
         shutil.move(str(legacy), str(new_root))
         _carry_gitignore_intent(project)
@@ -72,27 +78,30 @@ _WRITTEN_IN_PLACE = (
 )
 
 
+def came_with_project(project: Path, path: Path) -> bool:
+    """True when Git tracks the path, or cannot say that it does not.
+
+    The name is matched without case, as macOS and Windows file systems find it.
+    """
+    name = path.relative_to(project).as_posix()
+    tracked = read_git(project, "ls-files", "-z", "--", f":(icase){name}", timeout=30)
+    return tracked.returncode != 0 or bool(tracked.stdout)
+
+
 def refuse_foreign_links(project: Path, root: Path) -> None:
     """Raise ValueError when the data root holds a symbolic link that came with the repository.
 
     A cloned project can ship `logs/current.log` as a link to a file in the user's home
     directory, and the next run would overwrite that file. A link the user made is not in Git.
     """
-    for name in _WRITTEN_IN_PLACE:
-        path = root / name
+    for path in (project / ".noory", root, *(root / name for name in _WRITTEN_IN_PLACE)):
         if not path.is_symlink():
             continue
         try:
-            tracked = subprocess.run(
-                ["git", "ls-files", "-z", "--", str(path)],
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                cwd=project,
-                timeout=30,
-            )
+            foreign = came_with_project(project, path)
         except (OSError, subprocess.SubprocessError) as exc:
             raise ValueError(f"{path} is a symbolic link, and Git cannot say whose: {exc}") from exc
-        if tracked.returncode != 0 or tracked.stdout:
+        if foreign:
             raise ValueError(
                 f"{path} is a symbolic link that came with the project. Evonest writes there, so "
                 "the file or directory it points to would be changed. Delete the link first."

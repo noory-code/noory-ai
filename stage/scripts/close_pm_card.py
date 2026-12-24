@@ -54,6 +54,7 @@ from stage_paths import (  # noqa: E402
     resolve_independent_review_command,
     resolve_review_command,
 )
+from stage_programs import program  # noqa: E402
 from stage_record_paths import record_path  # noqa: E402
 from stage_work import GATE_FIELD_DEFAULTS, item_from_fields, parse_frontmatter  # noqa: E402
 
@@ -73,7 +74,7 @@ class Stop(Exception):
 
 def git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
-        ["git", *args],
+        [program("git"), *args],
         cwd=root,
         capture_output=True,
         text=True,

@@ -5,7 +5,7 @@ user-invocable: true
 metadata:
   type: action
   version: v1.0.0
-  plugin_version: "0.3.1"
+  plugin_version: "0.3.2"
 ---
 
 # rag-probe-remove — remove an evaluation question
