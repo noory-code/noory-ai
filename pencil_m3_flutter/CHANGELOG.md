@@ -102,6 +102,15 @@
   56 high; Material 3 says 64. Flutter's own default is 56, so the notes give `AppBar(toolbarHeight: 64)`.
 - `pencil/material-design-guide.lib.pen`, `pencil/guide/text-fields.md`: the sample amount was in Korean won and
   the sample phone number Korean. They are a euro amount and a made-up UK number.
+- Pencil has become pen.dev, and the links led to `pencil.ai`, which is not its address. Its MCP server is still
+  called `pencil`, but newer versions have other tools: `pmf-init` said "Cannot connect to Pencil" although it was
+  running. The skills now name the new tools beside the old ones. Taken from the pen.dev documentation of
+  December 2026, not tried in the app.
+- `pmf-init`: run a second time, it copied the plugin's library over the app's own, with every component, color
+  and logo in it, and replaced the `design` skill with its project rules. It keeps both now.
+- `README.md`: says what to do on Windows, where Python often has no `python3`, in an app that already has a
+  theme, and without Pencil, and gives the virtual environment as three commands. `pmf-init` told the user
+  only to run `pip install`, which Homebrew, Debian and Ubuntu refuse.
 
 ## 1.1.0 — 2026-07-12
 

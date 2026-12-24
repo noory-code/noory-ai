@@ -106,7 +106,7 @@ first use.
 
 ### [Pencil M3 Flutter](pencil_m3_flutter/) — Flutter Material Design 3 Automation
 
-Connects the [Pencil](https://pencil.ai) design app with Claude Code or Codex: it creates a Material
+Connects the [Pencil](https://www.pen.dev) design app with Claude Code or Codex: it creates a Material
 Design 3 library for your app, generates the matching Flutter theme code from one seed color, and
 adds a skill for designing screens.
 

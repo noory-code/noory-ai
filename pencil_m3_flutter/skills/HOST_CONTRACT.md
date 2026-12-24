@@ -11,5 +11,20 @@ Apply these mappings before executing any Pencil M3 Flutter skill.
   content to both locations.
 - Claude Code plugin management uses `/plugin ...`; Codex plugin management uses
   `codex plugin ...` in a terminal.
+- If `python3` is missing or only opens the Microsoft Store (Windows), run the same commands with
+  `python` or `py -3`.
+- Pencil is now called pen.dev. Its MCP server is still named `pencil`, but newer versions have other
+  tools. If a tool that a workflow names does not exist, call `read_skill` first for the exact syntax,
+  then use:
+
+  | Named in the workflow | In newer versions |
+  |---|---|
+  | `get_editor_state` | `get_app_state` |
+  | `get_variables`, `set_variables` | `execute` with `GetVariables`, `SetVariables` |
+  | `batch_get` | `execute` with `Get` |
+  | `batch_design`: `I`, `U`, `D`, `G(id, "ai", prompt)` | `execute` with `Insert`, `Update`, `Delete`, `Generate("ai", id, prompt)` |
+  | `get_screenshot` | `execute` with `TakeScreenshot([id])` |
+  | `find_empty_space_on_canvas` | `execute` with `FindEmptySpace` |
+
 - When reconnecting Pencil, use the active host's MCP management surface and start a new session if
   that host requires it.
