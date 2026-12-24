@@ -818,6 +818,99 @@ class StageGuardTest(unittest.TestCase):
                 result = stage_guard.handle_event("pre-tool-use", payload)
                 self.assertEqual(decision(result), "deny", command)
 
+    def test_files_named_through_a_substitution_stay_targets(self):
+        for command in (
+            "sed -i s/a/b/ $(grep -rl a .stage/official/work)",
+            "cp a.md $(ls -d .stage/official/work)",
+        ):
+            with self.subTest(command=command):
+                payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+                targets = stage_guard.mutation_targets(payload, "Bash", Path("/ws"))[2]
+                found = [Path(t).as_posix() for t in targets]
+                self.assertTrue(
+                    any(t.endswith("/ws/.stage/official/work") for t in found), found
+                )
+
+    def test_a_mark_in_a_heredoc_message_does_not_hide_a_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            command = 'git commit -m "$(cat <<\'EOF\'\nfix: read "issue #12" right\nEOF\n)" src/a.py'
+            payload = {"tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}}
+            result = stage_guard.handle_event("pre-tool-use", payload)
+            self.assertEqual(decision(result), "deny")
+
+    def test_a_line_end_a_comment_or_a_backtick_does_not_hide_a_stage_delete(self):
+        # Each of these joined the delete to the command before it, so the gate never saw it.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            for command in (
+                "true &&\nrm -rf .stage",
+                "false ||\n\n  rm -rf .stage",
+                "true && # then clean\nrm -rf .stage",
+                "sleep 1 &\nrm -rf .stage",
+                "ls # it's here\nrm -rf .stage",
+                "T=`date`; rm -rf .stage",
+                "T=`date`\nrm -rf .stage",
+                "echo $(date)#t; rm -rf .stage",
+                "echo $((1+2))#t; rm -rf .stage",
+                "ls a\\ #b; rm -rf .stage",
+                "echo ${X:-a #b}; rm -rf .stage",
+                "cd /tmp & # note\nrm -rf .stage",
+                'echo "$(echo "a #b")"; rm -rf .stage',
+                "ls # it's here\nrm -rf .stage # it's gone",
+                'echo x > "$1/$S"; rm -rf .stage',
+                "(true; rm -rf .stage)",
+                "(rm -rf .stage)",
+                "for i in 1; do rm -rf .stage; done",
+                "A=1 rm -rf .stage",
+                "rm `\n -r `\n .stage",
+                "find .stage \\( -type f -o -type d \\) -delete",
+                'rm -rf ")" .stage',
+                'D=.stage; rm -rf "$D"',
+                'D=.stage; (true; rm -rf "$D")',
+                'D=.stage; find "$D" -delete',
+                f'P=x/y; [ -n "$NO_X" ] && P=$NO_X; rm -rf "{root}/$P/../.stage"',
+                'if [ -n "$NO_X" ]; then P=/tmp/; fi; rm -rf "${P}.stage"',
+                f'R=$PWD; cd {root.parent}; cd "$R"; rm -rf .stage',
+                f"(cd {root.parent} && ls) && rm -rf .stage",
+                f"( ls; cd {root.parent} ); rm -rf .stage",
+                f"(cd {root.parent} && (ls)); rm -rf .stage",
+                f"(\ncd {root.parent}\ncd {root}\ncase x in\n  a) ls ;;\nesac\nrm -rf .stage\n)",
+                "(" * 600 + "ls" + ")" * 600 + "; rm -rf .stage",
+                f'(cd {root.parent} && grep "print(" a); rm -rf .stage',
+            ):
+                with self.subTest(command=command):
+                    payload = {
+                        "tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}
+                    }
+                    result = stage_guard.handle_event("pre-tool-use", payload)
+                    self.assertEqual(decision(result), "deny")
+
+    def test_a_delete_elsewhere_is_not_a_stage_delete(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+            root, out = Path(tmp), Path(other).as_posix()
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            (root / "lib").mkdir()
+            for command in (
+                f"( cd {out} && rm -rf build )",
+                f'S={out}; ( true && rm -rf "$S/x" )',
+                "( ls && rm -rf build )",
+                "(cd lib && find . -name '*.o' -delete)",
+                "( cd lib; find . -name '*.o' -delete )",
+                'for d in build dist; do rm -rf "$d/"; done',
+                f'for d in {out}/a {out}/b; do find "$d/" -name x -delete; done',
+                'if ls; then D=build; else D=dist; fi; rm -rf "$D/"',
+                'T=`mktemp -d`; (cd "$T" && ls); rm -rf "$T/"',
+            ):
+                with self.subTest(command=command):
+                    payload = {
+                        "tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}
+                    }
+                    result = stage_guard.handle_event("pre-tool-use", payload)
+                    self.assertNotIn("deleting `.stage`", reason(result) if result else "")
+
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
     def test_symlink_parent_into_past_hits_promotion_gate(self):
         # P28: a symlink whose target is .stage must not let a scoped work item
@@ -1103,6 +1196,15 @@ class StageGuardTest(unittest.TestCase):
                     self.assertEqual(decision(result), "allow", reason(result))
             refused = {
                 "value inside the project": f'S={root}/src && echo x > "$S/a.py"',
+                "project value from a substitution after an outside value": (
+                    f'S={scratch}; S=$(git rev-parse --show-toplevel)/src; echo x > "$S/a.py"'
+                ),
+                "project value with a trailing comment after an outside value": (
+                    f'S={scratch}/x; S={root}/src/a.py # note\necho x > "$S"'
+                ),
+                "outside value assigned only after the write": (
+                    f'S={root}/src/a.py && echo x > "$S" && S={scratch}/x'
+                ),
                 "variable the hook cannot expand": 'echo x > "$STAGE_TEST_UNSET_GATE/a.py"',
             }
             os.environ.pop("STAGE_TEST_UNSET_GATE", None)
@@ -2879,6 +2981,590 @@ class StageGuardTest(unittest.TestCase):
                             root, {"tool_name": "Bash", "tool_input": {"command": command}}
                         ),
                     )
+
+    def test_scope_report_reads_a_variable_where_the_command_uses_it(self):
+        # A target used to be matched back to the command's words after the parse, which read a
+        # later assignment, missed a redirect glued to its operand, and took another word for
+        # the operand (W-00000471, measurement-w471.md).
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            (root / "src").mkdir(exist_ok=True)
+            cases = {
+                "redirect glued to its operand after cd": (
+                    f'cd src && S={scratch} && echo x >"$S/a.md"',
+                    "",
+                ),
+                "append glued to its operand after cd": (
+                    f'cd src && S={scratch} && echo x >>"$S/a.md"',
+                    "",
+                ),
+                "folder operand with a trailing slash after cd": (
+                    f'cd src && S={scratch} && cp a.py "$S/"',
+                    "",
+                ),
+                "home folder written with a tilde": ("echo x > ~/notes.txt", ""),
+                "assigned an outside path only after the write": (
+                    f'S=lib/a.py && echo x > "$S" && S={scratch}/x',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "one variable used under two values": (
+                    f'S={scratch}/x && echo x > "$S" && S=lib/a.py && echo x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a read operand does not stand for the write operand": (
+                    f'cd src && S={scratch} && cat "$S/a.md" > "out/$S/a.md"',
+                    "Scope boundary crossed: src/out/$S/a.md.",
+                ),
+                "a later value from a substitution of several words is unknown": (
+                    f'S={scratch}; S=$(git rev-parse --show-toplevel)/lib; echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a later value from backticks of several words is unknown": (
+                    f'S={scratch}; S=`git rev-parse --show-toplevel`/lib; echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a later array value is unknown": (
+                    f'S={scratch}; S=(lib src); echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a later value with a trailing comment": (
+                    f'S={scratch}/x; S=lib/a.py # note\necho x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value with a trailing comment": (
+                    f'S={scratch} # scratch folder\necho x > "$S/a.md"',
+                    "",
+                ),
+                "a later value whose expansion holds a space is unknown": (
+                    f'S={scratch}/x; S=${{T// /_}}.py; echo x > "$S"',
+                    "Scope boundary crossed: $S.",
+                ),
+                "an appended variable beside the assignment": (
+                    f'S={scratch}/x; S=lib/a.py T+=foo; echo x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a value appended to the variable is unknown": (
+                    f'S={scratch}; S+=/../a.py; echo x > "$S"',
+                    "Scope boundary crossed: $S.",
+                ),
+                "a value a later pass of a loop uses": (
+                    f'S={scratch}/x; for i in 1 2; do echo x > "$S"; S=lib/a.py; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a value a function uses when it is called": (
+                    f'S={scratch}; w() {{ echo x > "$S/a.py"; }}; S=lib; w',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value that a condition may skip": (
+                    f'S=lib; false && S={scratch}; echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value set only in a subshell": (
+                    f'S=lib; (S={scratch}; true); echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a value read at run time is unknown": (
+                    f'S={scratch}; read -r S < names.txt; echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a loop variable takes the listed words": (
+                    f'S={scratch}; for S in lib notes; do echo x > "$S/a.py"; done',
+                    "Scope boundary crossed: lib/a.py, notes/a.py.",
+                ),
+                "a loop variable from a substitution names a file here": (
+                    'cd src; for S in $(ls); do echo x > "$S"; done',
+                    "Scope boundary crossed: src/$S.",
+                ),
+                "names read in an outside folder": (
+                    f'cd {scratch}; while read -r f; do echo x > "$f"; done < names.txt',
+                    "",
+                ),
+                "a temporary file from mktemp": (
+                    f'cd {scratch} && T=$(mktemp -d) && echo x > "$T/a.md"',
+                    "",
+                ),
+                "a copy into a folder from mktemp": (
+                    'T=$(mktemp -d); cp -r lib "$T/"',
+                    "",
+                ),
+                "a cd to a folder from mktemp may fail": (
+                    'T=$(mktemp -d); cd "$T"; echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "mktemp in a folder the command names": (
+                    'export TMPDIR=lib; T=$(mktemp -d); echo x > "$T/a.py"',
+                    "Scope boundary crossed: $T/a.py.",
+                ),
+                "a variable only a branch sets may be empty": (
+                    f'if [ -n "$NO_X" ]; then S={scratch}/; fi; echo x > "${{S}}lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a variable only the far side of && sets may be empty": (
+                    f'[ -n "$NO_X" ] && S={scratch}/; echo x > "${{S}}lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a variable set before the loop that uses it is not empty": (
+                    f'S={scratch}/run; for i in 1 2; do ls; done > "${{S}}.log"',
+                    "",
+                ),
+                "a chain that goes on into a loop keeps what it set": (
+                    f'ls && S={scratch}/run && for i in 1 2; do ls > "${{S}}.log"; done',
+                    "",
+                ),
+                "the shell's own folder after a cd back through a variable": (
+                    f'R=$PWD; cd {scratch}; ls; cd "$R"; echo x > "$PWD/lib/a.py"',
+                    "Scope boundary crossed: $PWD/lib/a.py, lib/a.py.",
+                ),
+                "a cd back through a variable": (
+                    f'R=$(pwd); cd {scratch}; ls; cd "$R/lib"; echo x > a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd back through OLDPWD": (
+                    f'cd {scratch}; ls; cd "$OLDPWD"; echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "the shell's own folder after a cd the hook cannot follow": (
+                    f'cd {scratch}; read -r d < d.txt; cd "$d"; echo x > "$PWD/lib/a.py"',
+                    "Scope boundary crossed: $PWD/lib/a.py.",
+                ),
+                "numbered files in the folder above": (
+                    f'for i in $(seq 3); do echo x > "{root.parent}/$i.txt"; done',
+                    "",
+                ),
+                "an assignment before export": (
+                    f'S={scratch}; S=lib export S; echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an export behind another assignment": (
+                    f'S={scratch}; X=1 export S=lib; echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a loop over many names in an outside folder": (
+                    f'cd {scratch}; for f in {" ".join(f"n{i}" for i in range(60))}; '
+                    'do echo x > "$f"; done',
+                    "",
+                ),
+                "a folder named ~ here": (
+                    "echo x > ./~/a.py",
+                    "Scope boundary crossed: ~/a.py.",
+                ),
+                "a folder named ~ in the shell's own folder": (
+                    'echo x > "$PWD/~/a.py"',
+                    "Scope boundary crossed: ~/a.py.",
+                ),
+                "a default value for a variable a branch may set": (
+                    f'if [ -n "$NO_X" ]; then S={scratch}; fi; : "${{S:=lib}}"; '
+                    'echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside default value": (
+                    f': "${{S:={scratch}/run}}"; echo x > "$S.log"',
+                    "",
+                ),
+                "a write in an outside folder in a subshell": (
+                    f'(cd {scratch} && echo x > a.py)',
+                    "",
+                ),
+                "a write after a subshell that changed the folder": (
+                    f'(cd {scratch} && ls) && echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a redirect behind a subshell that changed the folder": (
+                    f'S=lib; (cd {scratch} && ls) > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a write after a subshell in a subshell": (
+                    f'(cd {scratch} && (ls)); echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a write after a subshell with a quoted parenthesis": (
+                    f'(cd {scratch} && grep "print(" a); echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a value a loop sets after the subshell that uses it": (
+                    f'S={scratch}; for i in 1 2; do (echo x > "$S/a.py"); S=lib; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a case in a subshell": (
+                    f'S={scratch}\n(\n  S=lib\n  case "$1" in\n    a) ls ;;\n  esac\n'
+                    '  echo x > "$S/a.py"\n)',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a function whose body is a subshell": (
+                    f'S={scratch}\nw ()\n(\n  echo x > "$S/a.py"\n)\nS=lib\nw',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd to a pattern in the project": (
+                    f'cd {scratch}; cd {root.as_posix()}/sr*; echo x > a.py',
+                    "Scope boundary crossed: src/a.py.",
+                ),
+                "a cd back after one that may not have run": (
+                    f'cd {scratch} || cd -; cd -; echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd back in a subshell": (
+                    f'cd {scratch}; (cd "$OLDPWD" && echo x > lib/a.py)',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a function between an assignment and its use": (
+                    f'S={scratch}/run; w () {{ ls; }}; w > "$S.log"',
+                    "",
+                ),
+                "a variable only a subshell sets may be empty": (
+                    f'(S={scratch}/); echo x > "${{S}}lib/a.py"',
+                    "Scope boundary crossed: ${S}lib/a.py.",
+                ),
+                "a quoted mark in a branch opens no block": (
+                    f"if false; then S={scratch}/; sed 's/$(X/y/' a; fi; "
+                    'echo x > "${S}lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "one of two values each side of a test sets": (
+                    f'[ -d x ] && S={scratch}/a || S={scratch}/b; echo x > "${{S}}lib/a.py"',
+                    "",
+                ),
+                "a value inside a path that may be unreadable": (
+                    f'S=../x; [ -n "$NO_X" ] && S=$NO_X; echo x > "{root}/$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "a mark inside a word is no comment": (
+                    'S=lib; echo $(date +%s)#x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd in the background before a comment": (
+                    f'cd {scratch} & # note\necho x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a variable read behind an unreadable value": (
+                    f"S={scratch}/x; IFS=$'\\n' read -r S <<< lib/a.py; echo x > \"$S\"",
+                    "Scope boundary crossed: $S.",
+                ),
+                "a loop over a pattern that holds no link to the project": (
+                    f'for f in {scratch}/*; do echo x > "$f"; done',
+                    "",
+                ),
+                "a loop over outside files": (
+                    f'for f in {scratch}/a {scratch}/b; do cp a.py "$f"; done',
+                    "",
+                ),
+                "an outside file from each branch": (
+                    f'if ls; then S={scratch}/a; else S={scratch}/b; fi; cp a.py "$S"',
+                    "",
+                ),
+                "a cd through a loop variable in a subshell": (
+                    f'for d in {scratch}/a {scratch}/b; do\n(\ncd "$d"\nls\n)\ndone\n'
+                    'S=lib; echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a cd through two variables in a subshell": (
+                    f'OUT={scratch}; NAME=a\n(\ncd "$OUT/$NAME"\nls\n)\n'
+                    'S=lib; cp a.txt "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a file named like the end of a subshell": (
+                    'rm ")" lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a positional parameter before a variable": (
+                    'name=z; for d in lib src; do set -- $d; echo x > "$1/$name.py"; done',
+                    "Scope boundary crossed: $1/$name.py.",
+                ),
+                "a cd into a positional parameter": (
+                    'S=a; cd "$1/$S"; mkdir "$1/$S"; echo x > lib/a.py',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an earlier project value that a read may keep": (
+                    f'S={root}/lib/a.py; cd {scratch}; read S < n; echo x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a dated name in an outside folder": (
+                    f'cd {scratch} && N=rep-$(date +%F).txt && ls > "$N"',
+                    "",
+                ),
+                "a base name in an outside folder": (
+                    f'cd {scratch}; for f in *.txt; do n=$(basename "$f" .txt); '
+                    'mv "$f" "$n.bak"; done',
+                    "",
+                ),
+                "a copy in a subshell with a space before its end": (
+                    f'( S=lib; cp {scratch}/a.txt "$S/a.py" )',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a copy in a subshell whose output is redirected": (
+                    f'( S=lib; cp {scratch}/a.txt "$S/a.py" ) 2>/dev/null',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a copy in a subshell that feeds a pipe": (
+                    "( true; cp a.txt lib/a.py ) 2>&1 | tail",
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a number in a name in an outside folder": (
+                    f'cd {scratch}; n=$((1+2)); echo x > "$n.txt"',
+                    "",
+                ),
+                "listed names in a folder above the project": (
+                    f"for f in a b; do ls > {root.parent}/$f.txt; done",
+                    "",
+                ),
+                "an edit in a subshell that is one command": (
+                    "( sed -i s/x/y/ lib/a.py )",
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a loop over paths through a variable": (
+                    f'S={root}/lib; cd {scratch}; for f in "$S"/*.py; do echo x > "$f"; done',
+                    "Scope boundary crossed: $f.",
+                ),
+                "a delete in a subshell": (
+                    '(rm -f lib/a.py)',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a loop over names in an outside folder": (
+                    f'cd {scratch}; for f in a b; do echo x > "$f.md"; done',
+                    "",
+                ),
+                "a cd whose folder may be the project": (
+                    f'S={scratch}; S=${{T// /_}}lib; cd "$S" && echo x > a.py',
+                    "Scope boundary crossed: a.py.",
+                ),
+                "a second variable that leads back into the project": (
+                    f'D={root.parent}; P={root.name}; echo x > "$D/$P/lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a quoted tilde is a file name": (
+                    'echo x > "~"',
+                    "Scope boundary crossed: ~.",
+                ),
+                "an assignment on the line after an operator": (
+                    f'S={scratch}/x; true &&\nS=lib/a.py &&\necho x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value on the line before the write": (
+                    f'S={scratch} &&\necho x > "$S/a.md"',
+                    "",
+                ),
+                "an assignment inside a comment": (
+                    f'S=lib/a.py # it was; S={scratch}/x\necho x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a backtick that ends before the separator": (
+                    f'S={scratch}/x; S=lib/a.py T=`date +%s`; echo x > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a loop behind another word": (
+                    f'S={scratch}/x; time for i in 1 2; do echo x > "$S"; S=lib/a.py; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an arithmetic loop without a space": (
+                    f'S={scratch}/x; for((i=0;i<2;i++)); do echo x > "$S"; S=lib/a.py; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a function written with spaces": (
+                    f'S={scratch}; w ( ) {{ echo x > "$S/a.py"; }}; S=lib; w',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an outside value set only in the background": (
+                    f'S=lib; S={scratch} && true & echo x > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "an unreadable value used from an outside folder": (
+                    f'S=$(git rev-parse --show-toplevel); cd {scratch}; echo x > "$S/a.py"',
+                    "Scope boundary crossed: $S/a.py.",
+                ),
+                "the shell's own folder after cd": (
+                    'cd src; echo x > "$PWD/a.md"',
+                    "Scope boundary crossed: src/a.md.",
+                ),
+                "the shell's own folder kept in a variable": (
+                    f'cd {scratch} && R=$(pwd) && echo x > "$R/a.md"',
+                    "",
+                ),
+                "the project folder kept in a variable": (
+                    'cd src && R=$(pwd) && echo x > "$R/a.md"',
+                    "Scope boundary crossed: src/$R/a.md.",
+                ),
+                "a write between two comments that hold a quote": (
+                    'S=lib # it\'s here\necho x > "$S/a.py" # it\'s there',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "the project folder kept in a variable before a cd": (
+                    f'R=$(pwd); cd {scratch}; echo x > "$R/a.md"',
+                    "Scope boundary crossed: $R/a.md.",
+                ),
+                "a home folder the command sets": (
+                    f'HOME={root}; echo x > ~/lib/a.py',
+                    "Scope boundary crossed: ~/lib/a.py.",
+                ),
+                "a mark inside quotes nested in a substitution": (
+                    'S=lib; echo "$(echo "fix #12")" > "$S/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "the shell's own folder after a cd in a subshell": (
+                    f'(\n  cd {scratch}\n  ls\n)\necho x > "$PWD/lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "a copy over lines that PowerShell continues": (
+                    "cp a.py `\n -Force `\n lib/b.py",
+                    "Scope boundary crossed: lib/b.py.",
+                ),
+                "a copy inside a loop": (
+                    'S=lib; for f in a b; do cp $f "$S/a.py"; done',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+                "one outside value inside a loop": (
+                    f'S={scratch}; for i in 1 2; do echo x > "$S/$i.md"; done',
+                    "",
+                ),
+                "one outside value inside a function": (
+                    f'S={scratch}; w() {{ echo x > "$S/a.md"; }}; w',
+                    "",
+                ),
+                "the latest of two values in order": (
+                    f'S=lib; ls "$S"; S={scratch}; echo x > "$S/a.md"',
+                    "",
+                ),
+                "an assignment for one command's environment changes no operand": (
+                    f'S=lib/a.py; S={scratch}/x echo hi > "$S"',
+                    "Scope boundary crossed: lib/a.py.",
+                ),
+            }
+            if os.name != "nt":  # on Windows no path can have a prefix before its drive
+                cases["a prefix that may be empty before a project path"] = (
+                    f'if ls; then S={scratch}; fi; echo x > "$S{root.as_posix()}/lib/a.py"',
+                    "Scope boundary crossed: lib/a.py.",
+                )
+            for label, (command, expected) in cases.items():
+                with self.subTest(case=label):
+                    self.assertEqual(
+                        expected,
+                        self.scope_message(
+                            root, {"tool_name": "Bash", "tool_input": {"command": command}}
+                        ),
+                    )
+
+    @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
+    def test_scope_report_follows_a_link_that_a_loop_lists(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            (root / "lib").mkdir()
+            other = os.path.realpath(scratch)  # macOS keeps temporary folders behind a link
+            (Path(other) / "link").symlink_to(root / "lib")
+            for command, expected in (
+                (f'for d in {other}/*; do echo x > "$d/a.py"; done', "lib/a.py"),
+                (f'for d in {other}/li*; do cp a.py "$d"; done', f"{other}/link"),
+            ):
+                with self.subTest(command=command):
+                    self.assertEqual(
+                        f"Scope boundary crossed: {expected}.",
+                        self.scope_message(
+                            root, {"tool_name": "Bash", "tool_input": {"command": command}}
+                        ),
+                    )
+
+    def test_scope_report_keeps_a_pattern_that_may_name_the_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            root.mkdir()
+            self.write_purpose_reminder_fixture(root)
+            above = Path(tmp).as_posix()
+            for command in (
+                'for d in ../*; do echo x > "$d/a.md"; done',
+                f'for d in {above}/pro*; do echo x > "$d/a.md"; done',
+                f'for d in {above}/{{other,project}}; do echo x > "$d/a.md"; done',
+                f"cp a.md {above}/*/a.md",
+                f'D="{above}/$(basename "$PWD")"; echo x > "$D/a.md"',
+                'R=../$(basename "$PWD"); echo x > "$R/lib/a.md"',
+                'R=$PWD/../../x/project/lib; echo x > "$R/a.md"',
+                f'D={above}; echo x > "$D/$NAME/a.md"',
+            ):
+                with self.subTest(command=command):
+                    payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+                    self.assertIn("Scope boundary crossed: ", self.scope_message(root, payload))
+
+    def test_a_pattern_is_matched_against_the_project_folder(self):
+        root = Path(tempfile.gettempdir()).resolve() / "ws" / "project"
+        above = root.parent.parent.as_posix()
+        for target, outside in (
+            ("*/project/a.md", False),
+            ("ws/*", False),
+            ("*", True),
+            ("ws/*.md", True),
+            ("*/other/a.md", True),
+            ("{out,ws/project}/a.md", False),
+            ("{out/lib,ws/project/lib}/a.md", False),
+            ("{out/a,ws/project/lib/a}.py", False),
+            ("**/a.py", False),
+            ("{out,other}/a.md", True),
+            ("ws/{other,project}/a.md", False),
+            ("$NAME/a.md", False),
+            ("ws/pro$NAME", False),
+            ("ws/other/$NAME/a.md", True),
+            ("ws/$date.txt", True),
+            ("ws/$(cat name)/a.md", False),
+            ("out/$(cat $(ls))/a.md", True),
+            ("ws/$(cat $(ls))/a.md", False),
+            ("ws/[[:lower:]]*/a.md", False),
+            ("ws/[!]x]roject/a.md", False),
+            ("ws/!(other)/a.md", False),
+            ("ws/@(other|project)/a.md", False),
+            ("out/!(other)/a.md", True),
+        ):
+            with self.subTest(target=target):
+                self.assertEqual(
+                    outside, stage_guard.outside_report_target(f"{above}/{target}", root)
+                )
+
+    def test_registration_gate_keeps_a_pattern_that_may_name_the_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            root.mkdir()
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            above = Path(tmp).as_posix()
+            for command, expected in (
+                ('for d in ../*; do echo x > "$d/a.py"; done', "deny"),
+                (f'D={above}/$(basename "$PWD"); rm -rf "$D/.stage"', "deny"),
+                (f'D={above}/$(basename "$PWD"); rm -rf "$D/build"', "deny"),
+                (f'D={above}/other; echo x > "$D/$NAME.py"', None),
+                (f'cd {above} && N=$(date +%s).txt && ls > "$N"', None),
+                (f"for f in lib/*.py; do cp $f {above}/out/$(basename $f); done", None),
+            ):
+                with self.subTest(command=command):
+                    payload = {
+                        "tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}
+                    }
+                    result = stage_guard.handle_event("pre-tool-use", payload)
+                    self.assertEqual(expected, decision(result) if result else None)
+
+    @unittest.skipIf(os.name == "nt", "the Windows tokenizer splits a quote inside a word")
+    def test_a_redirect_inside_a_value_before_a_command_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            command = 'S=lib; OUT="$(echo hi > $S/a.py)" LC_ALL=C true'
+            self.assertEqual(
+                "Scope boundary crossed: lib/a.py.",
+                self.scope_message(root, {"tool_name": "Bash", "tool_input": {"command": command}}),
+            )
+
+    def test_a_value_the_hook_cannot_read_hides_the_environment_value(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            with patch.dict(os.environ, {"STAGE_TEST_OUT": scratch}):
+                self.assertEqual(
+                    "Scope boundary crossed: $STAGE_TEST_OUT/a.py.",
+                    self.scope_message(
+                        root,
+                        {
+                            "tool_name": "Bash",
+                            "tool_input": {
+                                "command": 'STAGE_TEST_OUT="$(git rev-parse HEAD)"; '
+                                'echo x > "$STAGE_TEST_OUT/a.py"'
+                            },
+                        },
+                    ),
+                )
 
     def test_posix_device_paths_are_outside_the_report_even_without_a_drive(self):
         with tempfile.TemporaryDirectory() as tmp:

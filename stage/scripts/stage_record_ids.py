@@ -145,6 +145,29 @@ def git_output(
     return proc.returncode, os.fsdecode(proc.stdout)
 
 
+def grep_records_on_ref(project_root: Path, pattern: str, ref: str) -> tuple[int, str]:
+    """Matching `.stage/` lines of one branch, printed as the records hold them.
+
+    The callers read ids at the start of a line, so the output must not carry what a user's
+    git config can add in front of it: a line number, a column, or color codes.
+    """
+
+    return git_output(
+        project_root,
+        "grep",
+        "--no-line-number",
+        "--no-column",
+        "--no-color",
+        "-h",
+        "-I",
+        "-E",
+        pattern,
+        ref,
+        "--",
+        ".stage",
+    )
+
+
 def branch_record_numbers(project_root: Path, prefix: str) -> dict[int, set[str]]:
     """Map each number used on a local or remote-tracking branch to those branches."""
 
@@ -157,16 +180,10 @@ def branch_record_numbers(project_root: Path, prefix: str) -> dict[int, set[str]
     pattern = id_line_re(prefix)
     found: dict[int, set[str]] = {}
     for ref in refs:
-        code, matches = git_output(
+        code, matches = grep_records_on_ref(
             project_root,
-            "grep",
-            "-h",
-            "-I",
-            "-E",
             rf"^((id:[[:space:]]*|#[[:space:]]+){prefix}-[0-9]{{8}}|{RESERVED_FIELD}:.*{prefix}-[0-9]{{8}})",
             ref,
-            "--",
-            ".stage",
         )
         if code not in (0, 1):  # 1 means no match on this branch
             continue

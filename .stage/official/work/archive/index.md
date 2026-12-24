@@ -388,3 +388,4 @@
 | W-00000475 | completed | [items/W-00000475/_story.md](items/W-00000475/_story.md) | Stage 0.72.0 을 릴리스하고 Stage 작업을 매듭짓는다 |
 | W-00000476 | completed | [items/W-00000476/_story.md](items/W-00000476/_story.md) | 규칙 후보 목록을 R-00000470 까지 반영한다 |
 | W-00000474 | completed | [items/W-00000474/_story.md](items/W-00000474/_story.md) | 두 세션이 결정을 하나씩 적으면 대기 중 결정 목록에서 충돌한다 |
+| W-00000477 | completed | [items/W-00000477/_story.md](items/W-00000477/_story.md) | 다른 브랜치의 번호와 명령 안 변수 경로를 잘못 읽던 결함 다섯을 고친다 |
