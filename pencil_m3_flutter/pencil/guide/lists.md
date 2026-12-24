@@ -245,12 +245,10 @@ ListView.builder(
 )
 
 // Insert a Divider
-Column(
-  children: ListTile.divideTiles(
-    context: context,
-    tiles: items.map((item) => ListTile(title: Text(item))),
-  ).toList(),
-)
+...ListTile.divideTiles(
+  context: context,
+  tiles: items.map((item) => ListTile(title: Text(item))),
+),
 
 // CheckboxListTile
 CheckboxListTile(

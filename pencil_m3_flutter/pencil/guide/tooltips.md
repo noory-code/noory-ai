@@ -220,7 +220,7 @@ Tooltip(
     icon: Icon(Icons.favorite_border),
     onPressed: () {},
   ),
-)
+),
 
 // Rich Tooltip
 Tooltip(

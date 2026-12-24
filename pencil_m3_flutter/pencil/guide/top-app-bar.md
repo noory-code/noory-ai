@@ -231,7 +231,7 @@ AppBar(
   title: const Text('Page title'),
   leading: IconButton(
     icon: const Icon(Icons.arrow_back),
-    onPressed: () => Navigator.of(context).pop(),
+    onPressed: () => context.pop(),
   ),
   actions: [
     IconButton(icon: const Icon(Icons.search), onPressed: () {}),
@@ -245,7 +245,7 @@ AppBar(
   title: const Text('Page title'),
   leading: IconButton(
     icon: const Icon(Icons.arrow_back),
-    onPressed: () => Navigator.of(context).pop(),
+    onPressed: () => context.pop(),
   ),
 )
 
@@ -288,7 +288,7 @@ CustomScrollView(
       title: const Text('Page title'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back),
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () => context.pop(),
       ),
       actions: [
         IconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
@@ -305,7 +305,7 @@ CustomScrollView(
       title: const Text('Details'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back),
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () => context.pop(),
       ),
       actions: [
         IconButton(icon: const Icon(Icons.share), onPressed: () {}),
