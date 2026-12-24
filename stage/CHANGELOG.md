@@ -11,6 +11,8 @@
   with the value and what to write instead, and goes on. `start_work.py`, `close_work.py`, and
   `--decision` stopped the same way; they now treat such a value as a decision record that does not
   exist.
+- **`stage/AGENTS.md` points to `stage/CLAUDE.md`** (`W-00000479`). It was a copy that had lost a
+  rule.
 
 ## 0.73.0 — 2026-12-24
 
