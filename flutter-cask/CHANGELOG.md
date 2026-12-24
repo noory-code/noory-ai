@@ -92,7 +92,7 @@
 - `flutter-in-app-purchase` (in_app_purchase 3.3.2): the sample completed a purchase while the server was still
   checking it. `flutter-admob` (google_mobile_ads 9.3.0): a banner that failed to load stayed on the page.
 - Firebase guides (firebase_core 5.3.0): `initializeApp` passes the options that `flutterfire configure` writes;
-  without them it fails on the web and on desktop.
+  without them it fails on the web and on Windows.
 - `flutter-geolocator` (geolocator 14.2.0), `flutter-melos` (melos 8.11.1) and `flutter-fvm` (fvm 4.4.0): replace a
   deprecated parameter and an outdated iOS key, old version numbers, and a Homebrew address that has moved.
 - Checked and unchanged: firebase_analytics 13.2.0, firebase_performance 0.12.3, cached_network_image 4.1.2,
