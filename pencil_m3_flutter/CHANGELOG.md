@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+## 1.1.1 — 2026-12-24
+
 - Plugin description: it names pen.dev, the new name of Pencil, and says that Python 3 is needed.
 - Plugin description: Codex users did not see that development is paused. Both hosts now show it,
   followed by what the plugin does in plain words.

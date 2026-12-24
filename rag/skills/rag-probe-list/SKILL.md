@@ -5,7 +5,7 @@ user-invocable: true
 metadata:
   type: read
   version: v1.0.0
-  plugin_version: "0.3.0"
+  plugin_version: "0.3.1"
 ---
 
 # rag-probe-list — view registered probes

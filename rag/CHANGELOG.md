@@ -4,6 +4,8 @@ All notable changes to this plugin are documented here.
 
 ## Unreleased
 
+## [0.3.1] — 2026-12-24
+
 - Plugin description: it says what the plugin does and what it downloads, without the names of its parts.
 - The MCP server starts with `python -P` on both hosts, so its code is loaded from the plugin only,
   whatever the open project contains.
