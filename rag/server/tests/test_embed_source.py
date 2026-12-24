@@ -30,3 +30,24 @@ def test_model_names_and_folders_elsewhere_are_accepted(
     monkeypatch.chdir(project)
     _refuse_model_from_project("intfloat/multilingual-e5-small")
     _refuse_model_from_project(str(tmp_path / "models"))
+
+
+def test_a_model_in_the_project_is_refused_wherever_the_server_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project, plugin = tmp_path / "project", tmp_path / "plugin"
+    (project / "model").mkdir(parents=True)
+    plugin.mkdir()
+    monkeypatch.chdir(plugin)
+    with pytest.raises(ValueError, match="inside this project"):
+        _refuse_model_from_project(str(project / "model"), project)
+    _refuse_model_from_project(str(tmp_path), project)
+
+
+@pytest.mark.parametrize("name", ["//host/share/model", "\\\\host\\share\\model"])
+def test_a_model_on_another_computer_is_refused(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    monkeypatch.setattr(Path, "exists", lambda path: pytest.fail("looked at the path"))
+    with pytest.raises(ValueError, match="another computer"):
+        _refuse_model_from_project(name)
