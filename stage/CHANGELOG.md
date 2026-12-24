@@ -5,55 +5,62 @@
 
 ## Unreleased
 
-- See ids used on other branches whatever the user's git config is (`W-00000477`). With
-  `grep.lineNumber`, `grep.column`, `color.ui=always`, or `color.grep=always`,
-  `stage_record_ids.py` and `--from-card` found no id on any branch and handed out a used one
-  without a message. The scan now fixes the output format of its `git grep`.
-- Read a shell variable where the command uses it, for the scope report and the registration gate
-  (`W-00000477`). `S=src/a.py && echo x > "$S" && S=/tmp/x` was judged by the later value, so a
-  project write went unreported, and passed the registration gate with no open work.
-  `cat "$S/a.md" > "out/$S/a.md"` after a `cd` went unreported too. In the other direction, a
-  redirect glued to its operand after a `cd` (`cd src && S=/tmp/x && echo x >"$S/a.md"`), a folder
-  operand with a trailing slash, and a home path written `~/notes.txt` were reported as project
-  files. `NAME=value command` no longer changes how that command's own operands are read.
-  A target is left out only when every value the variable may hold lands outside the project: a
-  value the hook cannot read, or one a loop, a condition, or a function may bring back, keeps the
-  target in the report and at the gate. A `cp`, `mv`, `tee`, `sed -i`, or `rm` behind `do`,
-  `then`, `{`, `(`, or `NAME=value` now counts as a target too.
-  A write into a folder that `T=$(mktemp -d)` made is no longer reported.
-- See a command that follows a line ending in `&&`, `||`, `|`, or `&`, a comment that holds a
-  quote, or a closing backtick (`W-00000477`). The shell parser joined it to the command before,
-  so `true &&` with `rm -rf .stage` on the next line passed the `.stage` delete gate. The gate
-  now also sees a delete behind `do`, `then`, `(`, or `NAME=value`, and one through a variable the
-  command assigns (`D=.stage; rm -rf "$D"`).
+## 0.73.0 — 2026-12-24
 
-- Keep hooks inside the project's own runtime folders. Hooks now reach `.stage/.runtime/` only
-  through `hooks/stage_runtime_paths.py`, which uses a folder when it is a real folder and a file
-  when it is a regular file, never a symlink or a Windows junction. When a path is refused the hook
-  carries on without that feature: Stop says which path kept the session summary from being saved,
-  and the promotion gate names the path. A `.stage` that is itself a link still works when it stays
-  inside the project, or when it leaves the project and git does not track it; a tracked `.stage`
-  link out of the project no longer gets any runtime state.
-- Handle every click in the Stage Board through one listener. Buttons and cards name their action
-  and carry record values as data attributes, so text from a record is shown or looked up and is
-  never part of code.
-- Answer `ui/server.py --web` requests only when they name `localhost`, `127.0.0.1`, or `[::1]`,
-  and answer `/api/` only to the board page or a directly opened address. With `--host` set to
-  another address, open the board through one of those three names.
-- Say in `README.md` that closing, reviewing, and driving work run commands the project wrote down,
-  so they belong in projects you trust.
-- Give the GitHub workflows a read-only repository token.
-- Merge the pending-decision index without editing a row (`W-00000474`, DE-00000122). Two
-  branches that each recorded a decision stopped `git merge` on `.stage/decisions/index.md`. The
-  file now carries `merge=union`: `init_stage.py` adds
-  `.stage/decisions/index.md merge=union` to the project's `.gitattributes` (run it again in an
-  existing project to gain the line). A union merge can keep a row twice or out of order, so
-  `operations/cloud-execution.md`, "Merge a pull request", runs `refresh_decision_index.py` after
-  the base branch is merged, `close_pm_card.py finish` does the same and commits the index
-  before it pushes, and `land_run.py` writes the index again inside its landing merge. In a checkout without the line git still stops; `refresh_decision_index.py`
-  then rewrites the conflict markers inside the table together with its rows. Before, it left
-  them below the table and the audit passed. A conflict marker outside the table now stops the
-  command and shows as DECISION004.
+### Behaviour to know about
+
+- **More commands that delete `.stage` are stopped** (`W-00000477`). The delete gate missed a delete
+  on the line after one that ends in `&&`, `||`, `|`, or `&`; after a comment that holds a quote;
+  after a closing backtick; behind `do`, `then`, `(`, or `NAME=value`; and through a variable that
+  the same command sets (`D=.stage; rm -rf "$D"`). A delete through a variable that the command sets
+  only on some paths (`if [ -d x ]; then OUT=build; fi; rm -rf "$PWD/$OUT"`) is stopped too: when
+  the variable is empty, it deletes the project. The gate does not see every such delete: with
+  nothing in the command that sets `OUT`, `rm -rf "$PWD/$OUT"` passes it. It can also stop a safe
+  one, such as a delete in the same branch, loop, or function that sets the variable. Set the
+  variable before that block, or write `"$PWD/${OUT:?}"`.
+- **More shell writes count as project writes** in the scope report and at the registration gate
+  (`W-00000477`). A variable is read with the value it has where the command uses it:
+  `S=src/a.py && echo x > "$S" && S=/tmp/x` was judged by the later value and passed with no open
+  work. A `cp`, `mv`, `tee`, `sed -i`, or `rm` behind `do`, `then`, `{`, `(`, or `NAME=value` counts
+  too. When the hook cannot tell which value a variable has, the write stays in the report and at
+  the gate.
+- **Run `init_stage.py` once more in an existing project** to stop merge conflicts in the
+  pending-decision index (`W-00000474`, DE-00000122). It adds
+  `.stage/decisions/index.md merge=union` to `.gitattributes` and keeps your other lines. Until
+  then git still stops on that file when two branches each recorded a decision, and
+  `refresh_decision_index.py` clears the conflict.
+- **A `.stage` link that leaves the project gets no runtime state when git tracks the link.** An
+  untracked one, and one that stays inside the project, work as before.
+- **The Stage Board server (`ui/server.py --web`) answers only to `localhost`, `127.0.0.1`, or
+  `[::1]`.** With `--host 0.0.0.0`, open the board through `localhost` or `127.0.0.1`. With `--host`
+  set to one other address of the machine, the board no longer opens.
+
+### Security
+
+- Hooks stay inside the project's own runtime folders. They use `.stage/.runtime/` only when it is a
+  real folder with regular files, never through a symlink or a Windows junction. When a path is
+  refused the hook carries on without that feature: Stop says which path kept the session summary
+  from being saved, and the promotion gate names the path.
+- Text from a record is never run as code in the Stage Board, and the board server answers `/api/`
+  only to the board page or a directly opened address.
+- `README.md` says that closing, reviewing, and driving work run commands the project wrote down, so
+  use them only in projects you trust.
+
+### Fixed
+
+- New record ids no longer repeat an id another branch uses (`W-00000477`). With `grep.lineNumber`,
+  `grep.column`, `color.ui=always`, or `color.grep=always` in the git config, `stage_record_ids.py`
+  and `--from-card` found no id on any branch and handed out a used one without a message.
+- Files outside the project are no longer reported as project writes (`W-00000477`): a write into a
+  folder made with `T=$(mktemp -d)`, a home path such as `~/notes.txt`, a folder operand with a
+  trailing slash, and a redirect glued to its operand after a `cd`
+  (`cd src && S=/tmp/x && echo x >"$S/a.md"`). `NAME=value command` no longer changes how that
+  command's own operands are read.
+- A merge keeps the pending-decision index complete and in order (`W-00000474`). A union merge can
+  keep a row twice, so the merge steps in `operations/cloud-execution.md`, `land_run.py`, and
+  `close_pm_card.py finish` rebuild the index after a merge. `refresh_decision_index.py` left
+  conflict markers below the table and the audit passed; it now takes markers inside the table out
+  when it rebuilds the rows. A marker outside the table stops the command and shows as DECISION004.
 
 ## 0.72.0 — 2026-12-22
 
