@@ -195,19 +195,3 @@ class SqliteVecIndex:
         ).fetchone()[0]
         chunks = self.conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
         return {"files": int(files), "chunks": int(chunks)}
-
-    def get_chunk(self, chunk_id: int) -> SearchHit | None:
-        row = self.conn.execute(
-            "SELECT id, rel_path, chunk_idx, text, meta_json FROM chunks WHERE id = ?",
-            (chunk_id,),
-        ).fetchone()
-        if row is None:
-            return None
-        return SearchHit(
-            chunk_id=int(row["id"]),
-            rel_path=row["rel_path"],
-            chunk_idx=int(row["chunk_idx"]),
-            text=row["text"],
-            meta=json.loads(row["meta_json"] or "{}"),
-            distance=0.0,
-        )

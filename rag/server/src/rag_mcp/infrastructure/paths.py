@@ -101,9 +101,6 @@ class RagPaths:
         if not gitkeep.exists():
             gitkeep.write_text("", encoding="utf-8")
 
-    def state_exists(self) -> bool:
-        return self.state_dir.exists() and self.settings_file.exists()
-
     def ensure_project_gitignore(self) -> bool:
         """Append `.noory/rag/` to the project root .gitignore if missing.
 

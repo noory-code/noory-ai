@@ -7,6 +7,8 @@ All notable changes to this plugin are documented here.
 - Dependencies: the server no longer lists `anyio` and `networkx`, which its code never imported; other
   packages still install them. The `dev` extra drops `pytest-asyncio` and `reportlab`, and the lock file
   loses `pillow` and `charset-normalizer` with them (`W-00000479`).
+- Remove three functions that nothing called: `state_exists`, `diff_after_restore` and `get_chunk`
+  (`W-00000479`). No tool changes.
 
 ## [0.3.1] — 2026-12-24
 

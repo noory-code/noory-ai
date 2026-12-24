@@ -20,8 +20,6 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from ..domain.models import FileDiff
-
 SNAPSHOT_FORMAT_VERSION = 1
 HEADER_NAME = "snapshot.json"
 INDEX_MEMBERS = ("vec.db", "graph", "manifest.json", "settings.json")
@@ -214,13 +212,3 @@ def import_snapshot(
             shutil.rmtree(backup, ignore_errors=True)
         raise
     return header
-
-
-def diff_after_restore(prior: dict[str, str], restored: dict[str, str]) -> FileDiff:
-    """Convenience helper to report what changed after an import."""
-    added = sorted(p for p in restored if p not in prior)
-    removed = sorted(p for p in prior if p not in restored)
-    changed = sorted(
-        p for p in restored if p in prior and prior[p] != restored[p]
-    )
-    return FileDiff(added=tuple(added), changed=tuple(changed), removed=tuple(removed))
