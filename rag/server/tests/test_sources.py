@@ -78,3 +78,12 @@ def test_walk_matches_extensions_in_any_case(tmp_path: Path) -> None:
     # A set: Windows sorts paths without regard to case, so the order differs there.
     found = {fs.rel_to_project(p) for p in fs.walk([src])}
     assert found == {"raw/IMG_1.JPG", "raw/SCAN.PDF", "raw/note.md"}
+
+
+def test_a_source_on_another_computer_is_refused_without_a_look(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sources = FilesystemSources(tmp_path)
+    monkeypatch.setattr(Path, "resolve", lambda path: pytest.fail("looked at the path"))
+    with pytest.raises(ValueError, match="escapes project root"):
+        sources.walk([SourceSpec(path="//host/share")])

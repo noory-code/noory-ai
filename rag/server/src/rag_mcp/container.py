@@ -57,7 +57,9 @@ class Container:
 
     @classmethod
     def wire(cls, paths: RagPaths, settings: Settings) -> Container:
-        embedder: EmbedderPort = SentenceTransformersEmbedder(settings.embedding.model)
+        embedder: EmbedderPort = SentenceTransformersEmbedder(
+            settings.embedding.model, project_root=paths.project_root
+        )
         vector: VectorIndexPort = SqliteVecIndex(paths.vec_db, dim=settings.embedding.dim)
         graph: GraphIndexPort = KuzuGraphIndex(paths.graph_dir)
         manifest: ManifestPort = JsonManifest(paths.manifest_file)

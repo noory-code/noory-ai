@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ..domain.models import SourceSpec
 from .manifest_json import hash_file
+from .paths import is_network_path
 
 
 @lru_cache(maxsize=256)
@@ -115,6 +116,10 @@ class FilesystemSources:
         seen: set[Path] = set()
         out: list[Path] = []
         for source in sources:
+            if is_network_path(source.path) and not (
+                self.project_root / source.path
+            ).is_relative_to(self.project_root):
+                raise ValueError(f"source path escapes project root: {source.path}")
             if _is_link_out(source, self.project_root):
                 self.skipped_links.append(Path(source.path).as_posix())
                 continue
