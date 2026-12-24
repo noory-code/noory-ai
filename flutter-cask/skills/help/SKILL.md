@@ -19,8 +19,13 @@ metadata:
 
 flutter-cask gives the active Claude Code or Codex session immediate access to usage patterns, best practices, and code examples for common Flutter packages. Each skill is a curated reference — mention the package name or use case and the active agent will apply the right patterns.
 
-Development is paused. The guides date from March 2026, so a sample can be behind the version that
-`flutter pub add` installs; if one does not compile, check the package's changelog on pub.dev.
+Development is paused. The samples were last compared with the packages' documentation in December 2026, so
+one can be behind the version that `flutter pub add` installs; if it does not compile, check the package's
+changelog on pub.dev.
+
+Projects made with Flutter 3.50 or later import Material widgets from `package:material_ui/material_ui.dart`,
+older ones from `package:flutter/material.dart`. Use the one the project uses, never both: they are separate
+classes, and a guide says so where a package accepts only one.
 
 ## Skills by Category
 

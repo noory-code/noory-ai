@@ -47,7 +47,9 @@ python3 -c "import materialyoucolor; print('ok')"
 
 - `ok` output → proceed to next verification
 - ImportError → **stop**:
-  > "Please run pip install materialyoucolor and try again."
+  > "Please run `python3 -m pip install materialyoucolor` and try again. If pip answers
+  > `externally-managed-environment`, use a virtual environment: the plugin's README.md shows how,
+  > under Requirements."
 
 #### A-3. Verify Python Script Files Exist
 
@@ -97,6 +99,10 @@ Ask the user to confirm three items with selectable options. Provide a recommend
 Copy `material-design-guide.lib.pen` to create an app-specific library file.
 Creating an empty file would lack M3 components/variables, so the copy method must be used.
 
+If `<save_path>/<appname>-design-guide.lib.pen` already exists, this app was set up before. **Do not copy
+over it**: that would delete the components, colors and logo the user has in it. Keep the file, say so,
+and go on with 2-2. Copy again only if the user asks for a fresh library; then rename the old file first.
+
 ### 2-1. Copy File (Pencil not required)
 
 ```bash
@@ -119,13 +125,15 @@ Verify Pencil is running before opening the file:
 mcp__pencil__get_editor_state()
 ```
 
+Newer versions of Pencil have `mcp__pencil__get_app_state()` instead.
+
 - Response success → proceed to 2-3
-- Failure → **stop**:
+- Neither tool exists, or the call fails → **stop**:
   > "Cannot connect to Pencil MCP. Please check the following:
-  > 1. Verify that the Pencil app is running
-  > 2. Check server status in Pencil → Settings → MCP Server
-  > 3. Reconnect the Pencil MCP server with the active host's MCP management surface
-  > Please run this skill again after connecting."
+  > 1. Pencil (now pen.dev) is installed (https://www.pen.dev/downloads) and running
+  > 2. Your agent is turned on in Pencil under Settings → MCP
+  > 3. `pencil` is in your agent's MCP server list (`/mcp` in Claude Code); restart the agent if not
+  > Your library file is already in place. Run this skill again after connecting; it keeps the file."
 
 ### 2-3. Open File in Pencil
 
@@ -150,11 +158,13 @@ Include the `--barrel <appname>_ui` option to also generate a barrel file:
 - `tokens.dart` — Spacing / Radius / Elevation etc.
 - `<appname>_ui.dart` — barrel file (imports all 4 above at once)
 
-> `theme.dart` uses the `google_fonts` package. It must be added to the project `pubspec.yaml`:
-> ```yaml
-> dependencies:
->   google_fonts: ^6.2.1
-> ```
+> `theme.dart` uses the `google_fonts` package. Add it in the Flutter project, in the version that fits
+> the app's Material library:
+> - `pubspec.yaml` lists `material_ui` (the template of Flutter 3.50 and later): `flutter pub add google_fonts`
+> - it does not: `flutter pub add "google_fonts:<9.0.0"`. Version 9 works only with `material_ui`.
+>
+> If `gen_dart.py` stops with `these files were not made by this script`, the folder holds the app's own
+> files. Ask the user for another Flutter lib path.
 
 After completion, report: `✓ Seed color + Dart code generation complete. Next: logo setup`
 
@@ -182,6 +192,10 @@ python3 -c "import pathlib,re; print('workspace project' if re.search('(?m)^work
 
 Create a project-specific `design` skill file based on `pencil-m3-flutter:design-guide`.
 This skill's role: **user request → output prompt text to paste into the Pencil AI chat**.
+
+If one of the two files below already exists, do not replace it without asking. If an earlier run made it
+(its title is `# Design — <appname>`), keep its `## Project-Specific Rules` section as it is. If it is
+another skill of the user's, ask for a different name for the new one.
 
 Generate the file content once, then write the same content to both host discovery paths:
 

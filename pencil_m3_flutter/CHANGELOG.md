@@ -85,6 +85,32 @@
   `$onInverseSurface`, `Switch/On/WithIcon`, `Switch/Off/WithIcon`, and the `Focused` text fields.
 - `README.md`: it dated the last feature work to March 2026, but Codex support came in July. It also says
   what to do when `pip` refuses to install the package.
+- `gen_dart.py`: the theme did not compile in a project made with Flutter 3.50 or later. Such projects use the
+  `material_ui` package, whose `ThemeData` is another class than the one in `package:flutter/material.dart`.
+  The generated files now import `material_ui` if the app's `pubspec.yaml` lists it. The `README.md` and
+  `pmf-init` say which `google_fonts` goes with which: version 9 needs `material_ui` (checked against
+  material_ui 1.14.0 and google_fonts 9.0.0).
+- `gen_dart.py`: in a folder that already held the app's own `theme.dart` or `tokens.dart`, such as the
+  suggested `lib/core/theme/`, it replaced them without a word. It now stops, writes nothing and names them.
+- `pencil/material-design-guide.lib.pen`: Pencil showed other colors than the Flutter code had. 79 palette
+  colors had up to 5 values left over from earlier seeds; Pencil shows the last one, the Dart files used the
+  first. For example, `primary` was `#B12362` in Pencil and `#B3006A` in Flutter. Each color has one value now.
+  `pmf-change-seed-color` says how to set the leftover values in a library made earlier.
+- `pencil/material-design-guide.lib.pen`: the segmented buttons were called `seg2comp`, `seg3comp` and
+  `seg4comp`, so the names in the guide found nothing. They are `SegmentedButtons/2Segments` and so on.
+- `pencil/material-design-guide.lib.pen`, `pencil/guide/top-app-bar.md`: the small and centered app bars were
+  56 high; Material 3 says 64. Flutter's own default is 56, so the notes give `AppBar(toolbarHeight: 64)`.
+- `pencil/material-design-guide.lib.pen`, `pencil/guide/text-fields.md`: the sample amount was in Korean won and
+  the sample phone number Korean. They are a euro amount and a made-up UK number.
+- Pencil has become pen.dev, and the links led to `pencil.ai`, which is not its address. Its MCP server is still
+  called `pencil`, but newer versions have other tools: `pmf-init` said "Cannot connect to Pencil" although it was
+  running. The skills now name the new tools beside the old ones. Taken from the pen.dev documentation of
+  December 2026, not tried in the app.
+- `pmf-init`: run a second time, it copied the plugin's library over the app's own, with every component, color
+  and logo in it, and replaced the `design` skill with its project rules. It keeps both now.
+- `README.md`: says what to do on Windows, where Python often has no `python3`, in an app that already has a
+  theme, and without Pencil, and gives the virtual environment as three commands. `pmf-init` told the user
+  only to run `pip install`, which Homebrew, Debian and Ubuntu refuse.
 
 ## 1.1.0 — 2026-07-12
 

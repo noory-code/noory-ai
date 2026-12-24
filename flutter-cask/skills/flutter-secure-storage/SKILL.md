@@ -24,23 +24,19 @@ flutter pub add flutter_secure_storage
 
 ## Platform Setup
 
-### Android (android/app/build.gradle)
+### Android (android/app/build.gradle.kts)
 
-```groovy
+```kotlin
 android {
-    defaultConfig {
-        minSdkVersion 18  // minimum API 18
-    }
+    compileSdk = 37  // the plugin needs it; the default of Flutter 3.50 is 36
 }
 ```
 
-### iOS (ios/Runner/Info.plist) — optional
+The minimum Android version is API 24, which is also Flutter's own minimum. iOS needs no setup.
 
-```xml
-<!-- to preserve data after app deletion -->
-<key>SecAttrAccessible</key>
-<string>kSecAttrAccessibleAfterFirstUnlock</string>
-```
+> **Updating an app that has data stored with a version before 10:** release version 10 first
+> (`flutter_secure_storage: ^10.0.0`), which moves the data to the new format. Version 11 cannot read the
+> old one.
 
 ---
 
@@ -70,12 +66,14 @@ await storage.deleteAll();
 final allKeys = await storage.readAll();
 ```
 
-### Android Options (EncryptedSharedPreferences)
+### Android Options
 
 ```dart
+// the defaults encrypt with AES-GCM and a key in the Android Keystore;
+// encryptedSharedPreferences no longer exists
 const storage = FlutterSecureStorage(
   aOptions: AndroidOptions(
-    encryptedSharedPreferences: true,  // recommended for API 23+
+    storageNamespace: 'my_app',  // optional; changing it later hides the values saved before
   ),
 );
 ```
@@ -85,9 +83,9 @@ const storage = FlutterSecureStorage(
 ```dart
 const storage = FlutterSecureStorage(
   iOptions: IOSOptions(
+    // readable in the background after the first unlock; the default is `unlocked`.
+    // first_unlock_this_device also keeps the values out of a move to a new device
     accessibility: KeychainAccessibility.first_unlock,
-    // to retain data after app reinstall:
-    // accessibility: KeychainAccessibility.first_unlock_this_device,
   ),
 );
 ```
@@ -143,11 +141,11 @@ if (hasToken) {
 
 | Issue | Fix |
 |------|------|
-| Android minSdk error | Set minSdkVersion to 18 or above |
+| Android build fails with a `compileSdk` error | Set `compileSdk = 37` |
 | Returns null | Returns null when the key does not exist; handle defaults explicitly |
-| Data lost after app reinstall | Check the iOS accessibility option |
+| Old values after reinstalling on iOS | The Keychain outlives the app; call `deleteAll()` on the first start |
 | Slow performance | Use Hive for large data; store tokens only in secure storage |
-| Web not supported | Use a localStorage fallback or separate handling |
+| Web | Values are kept encrypted in localStorage; works only on HTTPS or localhost |
 
 ---
 

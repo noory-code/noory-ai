@@ -133,7 +133,7 @@ class SkillTest(unittest.TestCase):
 class GuideNameTest(unittest.TestCase):
     def test_component_names_exist_in_the_library(self) -> None:
         library = {node.get("name") for node in nodes(LIBRARY) if node.get("reusable")}
-        for name in ("switch.md", "text-fields.md"):
+        for name in ("segmented-buttons.md", "switch.md", "text-fields.md"):
             text = (PLUGIN_ROOT / "pencil" / "guide" / name).read_text(encoding="utf-8")
             named = set(re.findall(r'Component name: "([^"]+)"', text))
             with self.subTest(guide=name):

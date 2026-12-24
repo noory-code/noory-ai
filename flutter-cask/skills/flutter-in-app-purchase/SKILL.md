@@ -94,7 +94,7 @@ Future<void> buyProduct(ProductDetails product) async {
 ### Handle Purchase Updates
 
 ```dart
-void _handlePurchaseUpdates(List<PurchaseDetails> purchases) {
+Future<void> _handlePurchaseUpdates(List<PurchaseDetails> purchases) async {
   for (final purchase in purchases) {
     switch (purchase.status) {
       case PurchaseStatus.pending:
@@ -103,8 +103,8 @@ void _handlePurchaseUpdates(List<PurchaseDetails> purchases) {
 
       case PurchaseStatus.purchased:
       case PurchaseStatus.restored:
-        // verify on the server, then enable features
-        _verifyAndDeliver(purchase);
+        // verify on the server and enable features before the purchase is completed below
+        await _verifyAndDeliver(purchase);
         break;
 
       case PurchaseStatus.error:
@@ -118,7 +118,7 @@ void _handlePurchaseUpdates(List<PurchaseDetails> purchases) {
 
     // complete the purchase (required!)
     if (purchase.pendingCompletePurchase) {
-      _iap.completePurchase(purchase);
+      await _iap.completePurchase(purchase);
     }
   }
 }
@@ -184,6 +184,7 @@ class SubscriptionPage extends StatelessWidget {
 
 | Issue | Fix |
 |------|------|
+| The same subscription appears several times (Android) | Google Play returns one entry per base plan and offer; choose by `basePlanId` |
 | Products not showing | Check store product registration status and review completion |
 | Cannot test | Use sandbox or test accounts |
 | Receipt verification | Always verify on the server; do not trust the client |

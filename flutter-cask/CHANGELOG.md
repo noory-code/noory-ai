@@ -64,6 +64,45 @@
 - `CONTRIBUTING.md`: it asked for descriptions of 50 characters or fewer, which 7 guides did not meet; the
   limit is 70. `update-flutter-skills` said to raise a skill's version and `CONTRIBUTING.md` said not to;
   both now say to leave it and to add a line to `CHANGELOG.md`.
+- Bring samples that no longer compile in line with the packages `flutter pub add` installs today. Read
+  against their documentation, not compiled:
+  - `flutter-go-router` (go_router 18.2.1, go_router_builder 4.5.5): the route classes lacked the generated
+    mixin, so `go()` and `push()` stopped with an error.
+  - `flutter-local-notifications`, `flutter-firebase-messaging` (flutter_local_notifications 23.2.0,
+    firebase_messaging 17.2.0): `show`, `zonedSchedule`, `initialize` and `cancel` take named arguments. The
+    Android settings without which the build fails were missing, and so was the request for the permissions.
+  - `flutter-riverpod`, `flutter-connectivity`, `flutter-firebase-crashlytics` (flutter_riverpod 3.5.0,
+    connectivity_plus 7.3.2, firebase_crashlytics 6.2.0): `valueOrNull` is gone, and a `ProviderObserver`
+    gets one context argument.
+  - `flutter-freezed` (freezed 4.0.3): a field of an `@unfreezed` class cannot be marked `final`.
+  - `flutter-quill` (flutter_quill 11.6.0): `configurations` is `config`, read-only mode moved to the
+    controller, and the localization delegate was missing.
+  - `flutter-secure-storage` (flutter_secure_storage 11.2.0): `encryptedSharedPreferences` is gone, and Android
+    needs `compileSdk` 37. The guide says how to update an app without losing what users have stored.
+  - `flutter-pinput` (pinput 7.0.0, smart_auth 4.0.1): reading the SMS code on Android works another way.
+  - `flutter-share` (share_plus 13.3.1): `Share.shareWithResult` is gone; all samples use `SharePlus`.
+- `flutter-hive`: `hive_generator` cannot be installed next to today's freezed, riverpod_generator or
+  json_serializable. The guide uses Hive CE, the maintained continuation (hive_ce 2.26.2).
+- `flutter-go-router`, `flutter-google-fonts`, `flutter-pinput`, `flutter-talker`: say which version to install in an
+  app that still imports `package:flutter/material.dart`. The newest ones need the `material_ui` package that
+  Flutter 3.50 projects use (google_fonts 9.0.0, talker_flutter 5.4.1). The test guides import it too, because
+  `find.byType(ElevatedButton)` finds nothing when test and app use different libraries.
+- `flutter-webview` (webview_flutter 4.14.1): the setup lowered the app's minimum Android version to 19, which
+  stops the build. No setup is needed.
+- `flutter-in-app-purchase` (in_app_purchase 3.3.2): the sample completed a purchase while the server was still
+  checking it. `flutter-admob` (google_mobile_ads 9.3.0): a banner that failed to load stayed on the page.
+- Firebase guides (firebase_core 5.3.0): `initializeApp` passes the options that `flutterfire configure` writes;
+  without them it fails on the web and on Windows.
+- `flutter-geolocator` (geolocator 14.2.0), `flutter-melos` (melos 8.11.1) and `flutter-fvm` (fvm 4.4.0): replace a
+  deprecated parameter and an outdated iOS key, old version numbers, and a Homebrew address that has moved.
+- Checked and unchanged: firebase_analytics 13.2.0, firebase_performance 0.12.3, cached_network_image 4.1.2,
+  shimmer 4.0.0, flutter_svg 2.6.0, image_picker 1.2.4, package_info_plus 10.2.2, quick_actions 1.1.1,
+  flutter_screenutil 5.9.3.
+- `README.md`, `help`: say when the samples were last checked, and what a project made with Flutter 3.50 or later
+  does differently.
+- Remove `flutter-cask/.github/`: GitHub reads workflows and issue templates only from the root of a repository,
+  so these never ran or appeared. `README.md` and `METRICS.md` no longer point to them.
+- `scripts/check-skill-versions.py` looks up `hive_ce` for the Hive guide.
 
 ## [1.3.0] — 2026-07-12
 

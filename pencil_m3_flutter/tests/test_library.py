@@ -56,6 +56,14 @@ class LibraryTextTest(unittest.TestCase):
             # AppBar and the macOS AppIcon.appiconset folder are not ours
             self.assertLessEqual(set(used) - {"AppBar", "AppIcon"}, declared, owner)
 
+    def test_every_palette_color_has_one_value(self) -> None:
+        """Pencil shows the last value whose theme matches; the Dart code is made from the first."""
+        variables = json.loads(LIBRARY.read_text(encoding="utf-8"))["variables"]
+        palette = re.compile(r"(primary|secondary|tertiary|neutral|neutralVariant|error)/\d+|seed")
+        names = [name for name in variables if palette.fullmatch(name)]
+        self.assertEqual(len(names), 90)
+        self.assertEqual([n for n in names if len(variables[n]["value"]) != 1], [])
+
     def test_token_comments_state_the_real_value(self) -> None:
         tokens = token_values()
         wrong = []

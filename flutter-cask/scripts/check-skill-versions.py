@@ -22,7 +22,7 @@ PACKAGE_MAP: dict[str, str] = {
     "flutter-riverpod": "flutter_riverpod",
     "flutter-freezed": "freezed",
     "flutter-go-router": "go_router",
-    "flutter-hive": "hive",
+    "flutter-hive": "hive_ce",
     "flutter-secure-storage": "flutter_secure_storage",
     "flutter-firebase-analytics": "firebase_analytics",
     "flutter-firebase-crashlytics": "firebase_crashlytics",

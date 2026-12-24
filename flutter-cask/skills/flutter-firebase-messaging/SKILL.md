@@ -29,6 +29,9 @@ flutter pub add flutter_local_notifications  # for foreground notification displ
 - Firebase project configured
 - `flutterfire configure` has been run
 - iOS: APNs certificate or key registered in Firebase
+- iOS, if `ios/Runner/` has a `SceneDelegate.swift`: call
+  `FLTFirebaseMessagingPlugin.configureNotificationCenterDelegate()` in `AppDelegate.swift`, inside
+  `application(_:didFinishLaunchingWithOptions:)` before `super`
 
 ---
 
@@ -98,16 +101,17 @@ Future<void> checkInitialMessage() async {
 // main.dart (must be a top-level function)
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'firebase_options.dart';  // made by `flutterfire configure`
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   print('Background message: ${message.messageId}');
 }
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   runApp(MyApp());
 }
@@ -120,11 +124,12 @@ Future<void> showLocalNotification(RemoteMessage message) async {
   final notification = message.notification;
   if (notification == null) return;
 
+  // set up flutter_local_notifications first: see the flutter-local-notifications guide
   await FlutterLocalNotificationsPlugin().show(
-    notification.hashCode,
-    notification.title,
-    notification.body,
-    NotificationDetails(
+    id: notification.hashCode,
+    title: notification.title,
+    body: notification.body,
+    notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
         'fcm_channel',
         'FCM Notifications',
