@@ -100,7 +100,7 @@ maintaining the plugin.
   switched off.
 - **A sample can be behind the current package.** The guides were written in March 2026. In December
   2026 every Dart sample was compiled with Flutter 3.50.4 and the package versions of that day, and corrected.
-  The Android and iOS settings were compared with the packages' documentation. `flutter pub add` installs the
+  An iOS and an Android app with most of the native settings were built as well. `flutter pub add` installs the
   newest version, so if a sample does not compile, ask the agent to check the package's changelog on pub.dev.
 - **New Flutter projects use `material_ui`.** Since Flutter 3.50 a new project imports its widgets from
   `package:material_ui/material_ui.dart` in place of `package:flutter/material.dart`. Most samples work with

@@ -2,9 +2,12 @@
 
 ## Unreleased
 
+## 1.3.2 — 2026-12-24
+
 - Compiled every Dart sample with Flutter 3.50.4 and the package versions that `flutter pub add` installs today
-  (226 samples in 32 guides), and ran what can run without a device. The earlier entries below were read against
-  documentation only. Fixed:
+  (226 samples in 32 guides), and ran what can run without a device. An iOS app with the 17 packages that have native
+  parts was built too, and an Android one with all but `flutter_local_notifications`. Until now the samples were read
+  against documentation only. Fixed:
   - Did not compile or generate: `flutter-go-router` (all route annotations on one class; `context.read`, which needs
     another package), `flutter-freezed` (a `StateError` variant hid Dart's own class), `flutter-talker`
     (`observers:` is `observer:`), and missing imports, install lines or `...` placeholders in 15 guides.
@@ -18,6 +21,7 @@
     whole page.
   - `flutter-firebase-messaging`: `getToken()` and `onTokenRefresh` are deprecated in firebase_messaging 17. The guide
     registers with `register()`, names the two settings this needs, and links Firebase's guide for apps that use tokens.
+    The iOS build failed without `import firebase_messaging` in `AppDelegate.swift`, which the guide did not mention.
   - `flutter-secure-storage`: 11.2 no longer needs `compileSdk` 37, which 11.0 did.
   - `flutter-connectivity`: the internet check looked up google.com, which some countries block. It uses your own server.
   - `flutter-fvm`: the example version 3.24.0 is too old for a new project.

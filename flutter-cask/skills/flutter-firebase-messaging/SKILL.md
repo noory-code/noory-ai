@@ -31,7 +31,8 @@ flutter pub add flutter_local_notifications  # for foreground notification displ
 - iOS: APNs certificate or key registered in Firebase
 - iOS, if `ios/Runner/` has a `SceneDelegate.swift`: call
   `FLTFirebaseMessagingPlugin.configureNotificationCenterDelegate()` in `AppDelegate.swift`, inside
-  `application(_:didFinishLaunchingWithOptions:)` before `super`
+  `application(_:didFinishLaunchingWithOptions:)` before `super`, and add `import firebase_messaging` at
+  the top of that file
 
 Turn on registration by Firebase Installation ID (FID), which `register()` below needs. In
 `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
