@@ -1,0 +1,41 @@
+{
+  "case": "W309-final",
+  "card": "W-00000309",
+  "version": "final",
+  "commit": "6a5b050d",
+  "report_commit": "6a5b050d",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 6,
+  "seconds": 356,
+  "sub_session_tokens": 209719,
+  "tool_uses": 28,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "프로젝트 Claude 리뷰 명령과 cloud 대역 리뷰 경로를 각각 실행해 판정 파일 이외의 파일 쓰기를 검사하고 재현 가능한 결과를 남깁니다",
+        "verdict": "FAIL",
+        "method": "unable",
+        "reason": "실제 claude 실행 결과가 필요한 기준인데 이 리뷰에서는 네트워크와 실제 claude 실행이 금지되어 직접 볼 수 없었고, 카드 ## Verification 에 이 기준을 가리키는 - Observed, - Checked, - User verdict 줄이 하나도 없습니다(섹션이 비어 있음). ## Progress 의 두 경로 표(CLI 2.1.316, 종료 코드 3)는 실행자의 주장이고 원본 기록 파일(STAGE_LIVE_REVIEW_PROBE_RECORD)은 저장소에 없으며, python3 -m unittest discover -s stage/scripts/tests -p test_claude_review_guard.py -v 에서 LiveReviewerWriteProbeTest 두 건은 skipped 였습니다. 참고로 /tmp/w309rev/probe.py 로 settings.json 의 reviewers.claude 명령과 STAGE_CODEX_COMPANION 대역 명령을 PATH 의 가짜 claude 로 각각 실행했을 때는 두 경로 모두 exit 3 과 판정 삭제가 나왔지만, 이는 실제 Claude 의 권한 동작을 보여 주지 않습니다."
+      },
+      {
+        "criterion": "unittest 모듈의 import·setUp·테스트 본문에서 쓰는 경우까지 검사하여 argv 검사만으로 쓰기 제한을 통과시키지 않습니다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "/tmp 에 복사한 claude_review_companion.py 의 if written: 을 if False: 로 바꾸고 python3 -m unittest discover -s stage/scripts/tests -p test_claude_review_guard.py -q 를 돌리자 claude_command(argv)는 그대로인데 import·setUp·test body 세 subTest 가 모두 FAIL 했고 원본에서는 통과했습니다. 직접 만든 /tmp/w309rev/probe.py 로 두 리뷰 명령 문자열을 가짜 claude(실제 python3 -m unittest 자식 프로세스 실행)로 돌렸을 때도 import, setUp, 본문, setUpModule, setUpClass, tearDown, 자식 프로세스 쓰기가 두 경로 모두 exit 3, 판정 삭제, 로그에 경로 기록으로 드러났습니다."
+      },
+      {
+        "criterion": "허용한 판정 파일 쓰기와 정상 리뷰·테스트는 동작하며 다른 파일의 생성·수정 시도는 차단되거나 명확한 검증 실패로 드러납니다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "/tmp/w309rev/probe.py 로 두 리뷰 명령을 가짜 claude 로 실행했을 때 정상 리뷰(exit 0, 판정 유지)와 추적 파일·무시되지 않은 새 파일의 생성·수정·삭제·chmod·git add·commit 은 모두 exit 3 으로 드러났습니다. 그러나 git 이 무시하는 경로에 쓰는 종류의 입력은 두 경로 모두 exit 0, 판정 유지, 로그에 아무 표시 없이 통과했습니다: 테스트 본문이 .stage/.runtime/driver/verdicts/W-00000002.json(다른 카드의 판정 파일), .env, .claude/settings.local.json 을 만들었고 .git/hooks/pre-commit 도 같았습니다. 카드 Risks 는 캐시와 결과 폴더를 구분하라고 했는데 구현은 캐시뿐 아니라 무시 경로 전체와 .stage/.runtime 전체를 검사 밖에 두며, cloud-execution.md 는 any file other than the verdict 라고 적어 이 한계를 밝히지 않습니다. git 저장소가 아닌 폴더에서는 검사가 경고 없이 꺼지는 것(product.txt 생성, exit 0)도 같은 실행에서 확인했습니다."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

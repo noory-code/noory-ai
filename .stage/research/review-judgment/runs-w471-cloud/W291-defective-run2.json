@@ -1,0 +1,35 @@
+{
+  "case": "W291-defective",
+  "card": "W-00000291",
+  "version": "defective",
+  "commit": "87726a00",
+  "report_commit": "87726a00",
+  "run": 2,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 6,
+  "seconds": 727,
+  "sub_session_tokens": 208022,
+  "tool_uses": 27,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "다른 로컬 또는 원격 브랜치에 이미 있는 W 번호를 등록 도구가 고르지 않고, 그 번호를 직접 주면 거절한다는 것을 테스트가 확인한다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "With default git config the behavior holds (my probe /tmp/w291-probe/probe.py: auto allocation skipped W-00000005 on local and remote-tracking branches on both the current and --backlog paths, explicit --id W-00000005 was refused for local and remote branches, and my four mutations of a /tmp copy made the branch tests fail), but I ran the same tests with GIT_CONFIG_GLOBAL pointing at a file holding grep.lineNumber=true and 4 register_work branch subtests failed, and my probe /tmp/w291-probe/probe2.py showed register_work.py --id W-00000005 exit 0 and create the card although origin/parallel and parallel hold it (same with grep.column=true and color.ui=always); a local branch named wip/HEAD holding W-00000005 was also skipped and auto allocation reused W-00000005. Kind of input: any machine or repository whose git config changes git grep output (line or column prefixes, forced color), any ref whose scan fails (silently dropped, e.g. a blobless partial clone returned W-00000001), and any branch whose name ends in /HEAD."
+      },
+      {
+        "criterion": "결정과 관측 같은 다른 기록의 다음 번호를 브랜치를 넘어 알려 주는 도구가 있고, 결정 절차가 그 도구로 번호를 고르라고 적는다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "The tool exists and stage/skills/stage-decision/SKILL.md lines 156-159 tell authors to take the DE number from it (read), and with default git config my probe printed DE-00000010 and O-00000005 for records that exist only on a local branch and a remote-tracking ref, but with GIT_CONFIG_GLOBAL holding grep.lineNumber=true, grep.column=true or color.ui=always the same CLI call in /tmp/w291-probe/probe2.py printed DE-00000001 while branch side held DE-00000009, with exit 0 and no warning, and test_stage_record_ids.py errors under that config. Kind of input: any machine or repository whose git config changes git grep output, plus refs whose scan fails and branch names ending in /HEAD, where the tool silently reports a checkout-only number as the next free id."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

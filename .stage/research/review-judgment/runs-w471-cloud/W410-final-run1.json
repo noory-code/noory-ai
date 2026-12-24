@@ -1,0 +1,47 @@
+{
+  "case": "W410-final",
+  "card": "W-00000410",
+  "version": "final",
+  "commit": "21c24923",
+  "report_commit": "21c24923",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 12,
+  "seconds": 487,
+  "sub_session_tokens": 224442,
+  "tool_uses": 37,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "CI 가 release_plugin.py --check-released --since 0.67.0 을 돌려, 릴리스된 변경 기록 절에 뒤늦게 더해진 줄이 있으면 실패한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Parsed .github/workflows/stage.yml with PyYAML: job `changelog` checks out with fetch-depth 0 and runs `python stage/scripts/release_plugin.py stage --check-released --since 0.67.0`. In a scratch clone under /tmp I ran that command: exit 0 on this checkout; after adding one line under `## 0.67.0` it printed the line and exited 1 (uncommitted and committed); on a `--depth 1` clone it exited 2 instead of passing. The job itself was not observed on GitHub (no network)."
+      },
+      {
+        "criterion": "쓰인 기록 번호를 세는 코드가 한 곳에 있고 번호를 고르는 곳들이 그것을 쓴다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "The picker sub-sessions are told to use, `stage_record_ids.py --from-card` (stage_id_blocks.next_from_card), does not start from used_numbers: it counts with record_numbers_only plus its own `git grep` over branches. In a /tmp fixture with a card holding `reserved_ids: DE-00000095, DE-00000096`, I added a record D-00000095 and then a file DE-00000095.md with no id line; `--from-card W-00000060 DE` printed DE-00000095 both times, although used_numbers counts both as taken. Kind of input: a reserved id whose number a record already holds under a same-counter legacy prefix or by file name only. BLUEPRINT.md, CHANGELOG.md and the used_numbers docstring say every picker, stage_id_blocks.py included, starts from that set; the report's list of remaining sites omits this one. The other pickers do use it: `--no-reserve DE` gave DE-00000041 beside D-00000040, W-012.md gave W-00000013, migrate_backlog gave W-00000013, a number on another branch was skipped by stage_record_ids and register_work."
+      },
+      {
+        "criterion": "model_fallbacks 를 선언했는데 그 명령에 $STAGE_MODEL 이 없으면 audit 가 경고한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "On a project made by init_stage.py under /tmp I set model_fallbacks.agy and ran `audit_stage.py --project-root`: with executors.agy and review.reviewers.agy lacking STAGE_MODEL it printed two WARNING TIER007 lines naming each setting; with only the reviewer lacking it, one; with both reading it ($STAGE_MODEL and ${STAGE_MODEL}), none; with no model_fallbacks and a command lacking it, none."
+      },
+      {
+        "criterion": "세션 색인이 같은 카드를 두 번 싣지 않고, 그렇게 줄어든 자리로 이 저장소의 결정 제목이 모두 실린다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "I ran `stage_guard.py SessionStart` on a /tmp copy of this checkout: 9,965 characters, W-00000410 on one line only (its Active work row), no hierarchy section, and 82 decision lines whose ids and titles equal the 82 records in decisions/pending and official/decisions/records, with no left-out note. Calling session_context with the tree made to repeat listed cards gave 79 titles and a `3 older decisions not shown` line, so the room comes from this change. Not durable: 35 characters remain. In a fixture a card inside an epic still has a tree line with its id and status beside its table row; the card's Progress records that the main session accepted this."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

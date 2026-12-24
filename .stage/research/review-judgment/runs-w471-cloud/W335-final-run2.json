@@ -1,0 +1,47 @@
+{
+  "case": "W335-final",
+  "card": "W-00000335",
+  "version": "final",
+  "commit": "ce81f2b5",
+  "report_commit": "ce81f2b5",
+  "run": 2,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": false,
+  "changed_paths": 3,
+  "seconds": 182,
+  "sub_session_tokens": 179461,
+  "tool_uses": 16,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "cd 로 프로젝트 안 폴더에 들어간 뒤 같은 명령에서 프로젝트 밖 절대 경로로 정한 변수에 쓰면 범위를 넘었다고 알리지 않는다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "Ran my own probe (/tmp/w335-review/probe.py, probe2.py) calling stage_guard.handle_event on a temp fixture: `cd src && S=<tmp> && cat > \"$S/a.md\" <<'EOF'` and 15 other spaced forms returned an empty message, but the kind of input where the redirect operator is written attached to its operand still reports — `cd src && S=<tmp> && echo x >\"$S/a.md\"`, `>$S/a.md`, `>>\"$S/a.md\"`, `2>\"$S/err.txt\"` and `cat >\"$S/a.md\" <<'EOF'` each returned `Scope boundary crossed: src/$S/a.md.` while the same forms without `cd` returned nothing; shell_tokens yields the token `>$S/a.md`, which _anchored_variable_operand never matches. The card's Risks names missed redirect spellings as possible, but an attached redirect is an ordinary spelling, so the criterion does not hold for it."
+      },
+      {
+        "criterion": "변수 값이 상대 경로이면 지금처럼 cd 한 폴더 아래 경로로 읽는다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Ran /tmp/w335-review/probe.py against stage_guard.handle_event: `cd src && S=notes && echo x > \"$S/a.md\"` reported src/notes/a.md, `cd src/deep && S=notes/sub` reported src/deep/notes/sub/a.md, `S=./notes` reported src/notes/a.md, `S=../lib` reported lib/a.md, and `cd stage && S=hooks && echo x > \"$S/a.py\"` stayed silent because stage/hooks/a.py is in the fixture scope; no relative value was read as an outside path."
+      },
+      {
+        "criterion": "이 경우를 확인하는 테스트가 고치기 전에는 깨지고 고친 뒤에는 통과한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Ran /tmp/w335-review/run_test.py, which runs test_scope_report_expands_a_same_command_variable_after_cd_into_a_folder and three neighbouring scope tests: with the checkout as is all 4 passed; with the new branch switched off in memory (_anchored_variable_operand returning None, which leaves the function as its docstring describes the earlier behaviour) the new test failed in 4 subcases (heredoc, braced, relative, absolute-into-project) and the other three still passed. I did not run the test against the actual earlier commit because the review rules bar git diff; the full file also ran 265 tests OK."
+      },
+      {
+        "criterion": "O-00000057 에 원인과 고친 곳을 적고 닫는다",
+        "verdict": "FAIL",
+        "method": "read",
+        "reason": "Read .stage/state/observations/O-00000057.md: its Status still says 열림 with the cause unconfirmed, it names neither the cause nor the fixed place, and its Next action still asks to reproduce; .stage/state/current.md line 9 still lists it as open, and neither file is in changed-paths.json although both are in the card scope."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

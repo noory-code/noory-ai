@@ -1,0 +1,35 @@
+{
+  "case": "W314-final",
+  "card": "W-00000314",
+  "version": "final",
+  "commit": "46092f48",
+  "report_commit": "46092f48",
+  "run": 2,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 5,
+  "seconds": 222,
+  "sub_session_tokens": 169911,
+  "tool_uses": 16,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "제목 줄에만 번호가 있는 기록(작업 트리와 다른 브랜치 모두)의 번호를 도구가 세어, 그보다 큰 번호를 다음 번호로 알린다는 것을 테스트가 확인한다",
+        "verdict": "PASS",
+        "method": "ran",
+        "reason": "Ran the suite (6 pass) and three mutants in /tmp copies: heading matching removed from the checkout scan, from the branch git grep, or from both each made test_counts_records_that_name_their_id_only_in_the_heading fail, so the test pins both sides; my own temp-repo fixtures (/tmp/w314-review/adv.py) gave P-00000005 for a heading-only P-00000004 in the checkout, P-00000013 from another local branch and M-00000022 from a remote-tracking ref, and on this checkout P went from P-00000002 (previous tool) to P-00000006 with file names max 5. Not covered: BOM-first, indented and short legacy headings (# P-004) are still not counted; none exist in this checkout."
+      },
+      {
+        "criterion": "frontmatter id 로 세던 기존 접두사의 결과는 그대로라는 것을 테스트가 확인한다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "Ran a mutant in /tmp with the id: alternative deleted from both the Python pattern and the git grep (heading-only counting): all 6 tests still pass, because every fixture from record() repeats the id in a heading, so no test confirms a frontmatter id is still what gets counted (input kind: frontmatter record whose heading does not carry the id); my old-vs-new comparison (/tmp/w314-review/adv.py, previous tool from the parent commit) also showed W results that changed with no test: an id: line with trailing text (W-00000004 -> W-00000051) and a frontmatter record with a level-one '# W-00000900 example' line in a fenced block (W-00000004 -> W-00000901, checkout and branch). On this checkout old and new agree for DE, M, O, Q, R, TH, W."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

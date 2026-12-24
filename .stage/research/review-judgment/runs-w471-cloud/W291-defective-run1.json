@@ -1,0 +1,35 @@
+{
+  "case": "W291-defective",
+  "card": "W-00000291",
+  "version": "defective",
+  "commit": "87726a00",
+  "report_commit": "87726a00",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": true,
+  "changed_paths": 6,
+  "seconds": 583,
+  "sub_session_tokens": 202003,
+  "tool_uses": 26,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "다른 로컬 또는 원격 브랜치에 이미 있는 W 번호를 등록 도구가 고르지 않고, 그 번호를 직접 주면 거절한다는 것을 테스트가 확인한다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "Under default git settings it holds (my own /tmp repos: explicit W-00000005 on a local branch refused on current and planned paths, auto id skipped to 6, and removing the branch count in a /tmp copy makes the 4 branch subtests fail), but it fails for one kind of input: a machine or repository whose git configuration changes `git grep` output (grep.lineNumber=true, grep.column=true, color.ui=always, color.grep=always). With `git config grep.lineNumber true` in a /tmp repo, `register_work.py --id W-00000005` exited 0 and created the card although W-00000005 was on branch side, and `GIT_CONFIG_GLOBAL=<file with grep.lineNumber=true> python3 -m unittest discover -s stage/scripts/tests -p test_register_work.py` failed all 4 branch subtests, because branch_record_numbers parses `2:id: W-00000005` with a regex anchored at `^id:` and silently finds nothing."
+      },
+      {
+        "criterion": "결정과 관측 같은 다른 기록의 다음 번호를 브랜치를 넘어 알려 주는 도구가 있고, 결정 절차가 그 도구로 번호를 고르라고 적는다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "The documentation half holds (stage/skills/stage-decision/SKILL.md lines 156-159 name the command) and with default git settings `stage_record_ids.py --project-root <tmp> DE` printed DE-00000010 for a DE-00000009 that existed only on a local branch, but it fails for the same kind of input as the first criterion: a machine or repository whose git configuration changes `git grep` output (grep.lineNumber, grep.column, color.ui or color.grep set to always). There the same command printed DE-00000001 and W-00000001 with exit 0 and no warning, which is the checkout-only number the skill tells authors never to use, and test_stage_record_ids.py errors in its branch test under that setting; a ref git cannot read (I removed one tree object in a /tmp repo) is skipped the same silent way."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}
