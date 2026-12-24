@@ -8,7 +8,6 @@ take only the one you need.
 | Have your code reviewed from many angles, and the fixes tried and tested for you | [Evonest](#evonest--autonomous-code-evolution) | Claude Code, Codex | Active |
 | Ask Claude Code for replies that are plain, short, and open about what is not verified | [Plainly](#plainly--clear-response-styles) | Claude Code | Active |
 | Keep a long project on track across many agent sessions, with its plans, decisions, and tasks in files | [Stage](#stage--durable-execution-harness) | Claude Code, Codex, Antigravity | Active |
-| Give the agent reference guides for common Flutter packages | [Flutter Cask](#flutter-cask--flutter-package-guide-skills) | Claude Code, Codex | Paused |
 | Search your own documents by meaning, with no API key | [RAG](#rag--local-graphrag-plugin) | Claude Code, Codex | Paused |
 
 **Paused** means no new features or releases are planned. You can still install the plugin, and
@@ -90,15 +89,6 @@ It needs Python 3. The [Stage README](stage/README.md) uses more of its own term
 
 ## Paused plugins
 
-### [Flutter Cask](flutter-cask/) — Flutter Package Guide Skills
-
-32 package guide skills for Flutter: usage patterns, best practices, and code examples that Claude
-Code or Codex reads when it works with a package. They cover riverpod, go-router, freezed, hive,
-admob, and 27 more, across state management, routing, Firebase, UI, and testing. Nothing else to
-install.
-
-**Install:** Claude Code: `/plugin install flutter-cask@noory-ai` · Codex: `codex plugin add flutter-cask@noory-ai`
-
 ### [RAG](rag/) — Local GraphRAG Plugin
 
 Searches documents you put in `.noory/rag/raw/`, one index per project. It combines search by
@@ -119,6 +109,9 @@ first use: about 0.7 GB on a Mac or Windows and 2.7 GB on Linux.
 These plugins were removed from this repository and get no updates here. If you installed one, Claude
 Code turns it off the next time it refreshes this marketplace. To remove it, run the command shown.
 
+- **Flutter Cask**, removed in December 2026: `/plugin uninstall flutter-cask@noory-ai`. Its guides
+  stay in this repository's history, at
+  [the last version](https://github.com/noory-code/noory-ai/tree/ca4922c4e7f2edd6a68ed25090a20fa8dbaac62a/flutter-cask).
 - **Pencil M3 Flutter**, removed in December 2026: `/plugin uninstall pencil-m3-flutter@noory-ai`.
   Files it already made in your project stay. Its code stays in this repository's history, at
   [the last version](https://github.com/noory-code/noory-ai/tree/ca4922c4e7f2edd6a68ed25090a20fa8dbaac62a/pencil_m3_flutter).

@@ -12,7 +12,6 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_DIRECTORIES = {
     "evonest": "evonest",
-    "flutter-cask": "flutter-cask",
     "plainly": "plainly",
     "rag": "rag",
     "stage": "stage",
@@ -52,8 +51,6 @@ COMMAND_FILES = (
 PLUGIN_ROOT_PATH = re.compile(r"\$\{(?:CLAUDE_)?PLUGIN_ROOT\}/([^\"'\s]+)|(?<!\S)\./(\S+\.py)")
 # (package directory, distribution name) of the uv projects, whose version has three homes.
 UV_PROJECTS = {"evonest": ("evonest", "evonest"), "rag": ("rag/server", "rag-mcp")}
-# Skills of flutter-cask that are not a guide to one Flutter package.
-FLUTTER_CASK_META_SKILLS = {"help", "update-flutter-skills"}
 
 PLUGIN_ROOTS = ("${CLAUDE_PLUGIN_ROOT}/", "${PLUGIN_ROOT}/")
 PYTHON = re.compile(r"^(\$p|python[0-9.]*)$")
@@ -358,17 +355,12 @@ class PluginContractTest(unittest.TestCase):
         )
 
     def test_descriptions_count_what_the_plugin_ships(self) -> None:
-        guides = skill_names(REPOSITORY_ROOT / "flutter-cask" / "skills")
-        self.assertTrue(FLUTTER_CASK_META_SKILLS <= guides)
         personas = json.loads(
             (
                 REPOSITORY_ROOT / "evonest" / "src" / "evonest" / "mutations" / "personas.json"
             ).read_text(encoding="utf-8")
         )
-        counts = {
-            "flutter-cask": str(len(guides - FLUTTER_CASK_META_SKILLS)),
-            "evonest": str(len(personas)),
-        }
+        counts = {"evonest": str(len(personas))}
         marketplace = load_json(REPOSITORY_ROOT / ".claude-plugin" / "marketplace.json")
         listed = {entry["name"]: entry["description"] for entry in marketplace["plugins"]}
         readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
@@ -378,7 +370,7 @@ class PluginContractTest(unittest.TestCase):
             stated = {
                 "marketplace": listed[plugin_name],
                 "README": " ".join(
-                    re.findall(r"\d+ (?:specialist personas|package guide skills)", section)
+                    re.findall(r"\d+ specialist personas", section)
                 ),
             }
             for host in (".claude-plugin", ".codex-plugin"):
