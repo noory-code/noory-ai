@@ -97,7 +97,7 @@ Promotion to `official/` uses no body markers. Declare the target paths in the v
 retrospected work item's `promotes`, then create the intent file.
 
 ```bash
-python3 stage/scripts/promote_intent.py --project-root <project-root> --work-item W-00000001 --path .stage/official/<target>.md
+python3 <stage-plugin-root>/scripts/promote_intent.py --project-root <project-root> --work-item W-00000001 --path .stage/official/<target>.md
 ```
 
 When the paths will be written after the close, close with `--promotion deferred`. To write them
@@ -116,7 +116,7 @@ Use `close_work.py` (beside this skill) to complete an item, so `verification: p
 byproduct of running the checks, not a hand-typed claim:
 
 ```bash
-python3 stage/skills/stage-retrospective/close_work.py --project-root <project-root> W-00000001 \
+python3 <stage-plugin-root>/skills/stage-retrospective/close_work.py --project-root <project-root> W-00000001 \
   --check "<test command>" [--check "..."] [--promotion <final-choice>] [--archive]
 ```
 
@@ -184,7 +184,7 @@ When the work ran where the shared work log does not exist (for example a cloud 
 it onto the card's `## Progress`:
 
 ```bash
-python3 stage/scripts/import_executor_report.py --project-root <project-root> W-00000001 --commit <rev>
+python3 <stage-plugin-root>/scripts/import_executor_report.py --project-root <project-root> W-00000001 --commit <rev>
 ```
 
 It joins fields that the commit body wrapped across lines, validates the report against the executor

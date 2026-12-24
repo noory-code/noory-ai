@@ -148,4 +148,4 @@ is the whole human intervention.
 
 ## Verify
 
-`python3 stage/scripts/audit_stage.py --project-root <project-root>` — no work item finding.
+`python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <project-root>` — no work item finding.

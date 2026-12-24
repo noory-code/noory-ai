@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "hooks"))
 from stage_paths import is_stage_internal_path  # noqa: E402
+from stage_programs import program  # noqa: E402
 from stage_work import WorkItem, item_matches_path, split_scope  # noqa: E402
 
 ORDER_CONTRACT = "commit source changes first, then close, then archive"
@@ -45,7 +46,7 @@ def dirty_paths_in_scope(project_root: Path, scope_value: str) -> list[str]:
     """
     try:
         inside = subprocess.run(
-            ["git", "rev-parse", "--is-inside-work-tree"],
+            [program("git"), "rev-parse", "--is-inside-work-tree"],
             cwd=str(project_root),
             capture_output=True,
             text=True,
@@ -59,7 +60,7 @@ def dirty_paths_in_scope(project_root: Path, scope_value: str) -> list[str]:
 
     status = subprocess.run(
         [
-            "git",
+            program("git"),
             "-c",
             "status.relativePaths=true",
             "status",

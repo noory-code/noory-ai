@@ -20,6 +20,7 @@ for import_dir in (STAGE_ROOT / "hooks", STAGE_ROOT / "scripts"):
     if str(import_dir) not in sys.path:
         sys.path.insert(0, str(import_dir))
 
+from stage_programs import program  # noqa: E402
 from stage_work import WorkItem  # noqa: E402
 
 # Runtime bookkeeping is the driver's own writing, never an executor's output,
@@ -34,7 +35,7 @@ def git_untracked_paths(project_root: Path) -> tuple[set[str], str]:
 
     try:
         result = subprocess.run(
-            ["git", "ls-files", "--others", "--exclude-standard", "-z"],
+            [program("git"), "ls-files", "--others", "--exclude-standard", "-z"],
             cwd=str(project_root),
             capture_output=True,
         )
@@ -58,7 +59,7 @@ def git_index_entries(project_root: Path) -> tuple[dict[str, str], str]:
 
     try:
         result = subprocess.run(
-            ["git", "ls-files", "--cached", "--stage", "-z"],
+            [program("git"), "ls-files", "--cached", "--stage", "-z"],
             cwd=str(project_root),
             capture_output=True,
         )
@@ -119,7 +120,7 @@ def git_index_and_untracked(
     try:
         result = subprocess.run(
             [
-                "git",
+                program("git"),
                 "ls-files",
                 "-t",
                 "--cached",
@@ -318,7 +319,7 @@ def git_tracked_diff(project_root: Path) -> str | None:
 
     try:
         result = subprocess.run(
-            ["git", "diff", "--no-ext-diff", "--binary", "HEAD"],
+            [program("git"), "diff", "--no-ext-diff", "--binary", "HEAD"],
             cwd=str(project_root),
             capture_output=True,
             text=True,
@@ -349,7 +350,7 @@ def git_tracked_diff(project_root: Path) -> str | None:
             try:
                 unborn_result = subprocess.run(
                     [
-                        "git",
+                        program("git"),
                         "diff",
                         "--no-ext-diff",
                         "--binary",
@@ -387,7 +388,7 @@ def git_index_path(project_root: Path) -> tuple[Path | None, str]:
 
     try:
         result = subprocess.run(
-            ["git", "rev-parse", "--git-path", "index"],
+            [program("git"), "rev-parse", "--git-path", "index"],
             cwd=str(project_root),
             capture_output=True,
             text=True,
@@ -410,7 +411,7 @@ def git_head_exists(project_root: Path) -> tuple[bool, str]:
 
     try:
         result = subprocess.run(
-            ["git", "rev-parse", "--verify", "--quiet", "HEAD"],
+            [program("git"), "rev-parse", "--verify", "--quiet", "HEAD"],
             cwd=str(project_root),
             capture_output=True,
             text=True,

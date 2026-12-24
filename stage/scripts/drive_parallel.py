@@ -28,6 +28,7 @@ from drive import (  # noqa: E402
 )
 from stage_paths import normalize_path_text, read_settings  # noqa: E402
 from stage_process import run_bounded  # noqa: E402
+from stage_programs import program  # noqa: E402
 from stage_record_paths import record_path, record_paths  # noqa: E402
 from stage_work import parse_frontmatter, split_scope  # noqa: E402
 
@@ -138,7 +139,7 @@ def run_git(project_root: Path, args: list[str]) -> tuple[int, str]:
 
     try:
         result = subprocess.run(
-            ["git", *args],
+            [program("git"), *args],
             cwd=str(project_root),
             capture_output=True,
             env=real_git_environment(),

@@ -127,7 +127,7 @@ class GitDiffProcessCountTest(unittest.TestCase):
 
         self.assertEqual(
             [["git", "diff"], ["git", "ls-files"]],
-            [call[:2] for call in counting.calls],
+            [[Path(call[0]).stem, call[1]] for call in counting.calls],
         )
 
     def test_diff_outside_git_reports_no_worktree(self):

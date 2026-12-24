@@ -47,6 +47,7 @@ sys.path.insert(0, str(SCRIPTS))
 from lifecycle_paths import v4_lifecycle_paths  # noqa: E402
 from stage_paths import ACTIVE_TOPOLOGY_V4, active_topology  # noqa: E402
 from stage_context import observation_root  # noqa: E402
+from stage_programs import program  # noqa: E402
 from stage_record_ids import default_remote  # noqa: E402
 from stage_record_paths import CHECK_FILES_ROOT, record_paths  # noqa: E402
 from stage_work import DECISION_FINAL_STATUSES, parse_frontmatter  # noqa: E402
@@ -74,7 +75,7 @@ def git_text(project_root: Path, *args: str) -> str | None:
 
     try:
         proc = subprocess.run(
-            ["git", *args], cwd=str(project_root), capture_output=True, timeout=60
+            [program("git"), *args], cwd=str(project_root), capture_output=True, timeout=60
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

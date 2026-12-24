@@ -18,6 +18,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from stage_programs import program
+
 CHECK_OUTPUT_HEADING = "### Checks at close"
 # The tail of one check's output that reaches the reviewer. A passing suite ends with its
 # summary, so the tail is the part that says what ran.
@@ -41,7 +43,6 @@ def committed_paths(project_root: Path, revisions: list[str], timeout: int) -> l
     found: set[str] = set()
     for revision in revisions:
         command = [
-            "git",
             "show",
             "--format=",
             "--name-only",
@@ -51,7 +52,7 @@ def committed_paths(project_root: Path, revisions: list[str], timeout: int) -> l
         ]
         try:
             proc = subprocess.run(
-                command, capture_output=True, timeout=timeout, cwd=str(project_root)
+                [program("git"), *command], capture_output=True, timeout=timeout, cwd=str(project_root)
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise RuntimeError(f"cannot list paths in commit {revision}: {exc}") from exc
