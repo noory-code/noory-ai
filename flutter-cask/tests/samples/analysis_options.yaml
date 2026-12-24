@@ -1,0 +1,6 @@
+analyzer:
+  errors:
+    # A sample often ends where the reader's own code begins, so what it computes is not used yet.
+    unused_local_variable: ignore
+    # Samples that share a file each bring their own imports.
+    unnecessary_import: ignore

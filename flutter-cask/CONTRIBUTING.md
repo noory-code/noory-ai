@@ -169,7 +169,7 @@ Then raise the number of guides, now 32, and of skills, now 34, everywhere they 
 ## Improving an existing skill
 
 1. Edit the skill's `SKILL.md`
-2. Check that the code samples work with the latest version of the package
+2. [Compile the code samples](#compiling-the-samples) with the latest version of the package (`--latest`)
 3. Update the Common Issues section
 4. Add reference documents if the skill meets two or more of the criteria in
    [When to create a references directory](#when-to-create-a-references-directory)
@@ -178,7 +178,7 @@ Then raise the number of guides, now 32, and of skills, now 34, everywhere they 
 
 After adding or changing a skill:
 1. Check the syntax of SKILL.md
-2. Check that the code samples work
+2. [Compile the code samples](#compiling-the-samples)
 3. Run both sets of tests from the repository root. The first also checks that links to local files
    resolve; the second also checks the number of guides in the manifests, the marketplace and the root
    `README.md`:
@@ -189,6 +189,33 @@ After adding or changing a skill:
    ```
 
 4. Add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md)
+
+### Compiling the samples
+
+Every Dart sample of the guides is compiled inside a small app in `tests/samples/`. The Dart files there
+are templates: a line such as this one stands for the first sample under the heading "Resize".
+
+```text
+// <<skills/flutter-svg/SKILL.md > Resize #1>>
+```
+
+After you add a sample:
+
+1. Add its placeholder to a template, with only the code around it that the reader's own app would have.
+   A sample that is a complete file gets a template of its own, so that a missing import is noticed.
+2. Put the packages of a new guide into the `pubspec.yaml` of that app, with exact versions.
+3. Run the check. It needs Flutter; the version it is known to work with is in
+   [flutter-cask.yml](../.github/workflows/flutter-cask.yml).
+
+   ```bash
+   python3 flutter-cask/scripts/compile_samples.py
+   ```
+
+   `--app NAME` checks one app, and `--latest` uses the newest version of every package. The top of
+   [compile_samples.py](scripts/compile_samples.py) explains how a placeholder can take part of a sample
+   or fill in a `...`.
+
+If you move a sample or rename its heading, change the placeholder too; the tests above name both.
 
 ## Questions and suggestions
 

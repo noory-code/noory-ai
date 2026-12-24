@@ -22,6 +22,8 @@
   - `flutter-connectivity`: the internet check looked up google.com, which some countries block. It uses your own server.
   - `flutter-fvm`: the example version 3.24.0 is too old for a new project.
   - build_runner 2.17 removed `--delete-conflicting-outputs`; no guide passes it any more.
+- `scripts/compile_samples.py`: compile and test every Dart sample, on each change to a guide and once a month with
+  the newest package versions.
 - `README.md`, `help`: say that the samples were compiled, with which Flutter version, and what was only read.
 
 ## 1.3.1 — 2026-12-24
