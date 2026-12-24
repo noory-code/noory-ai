@@ -73,3 +73,5 @@ decision_refs:
 - Checked 2026-12-24 on Linux (클라우드 컨테이너) at 2e38873b: `python3 -m unittest discover -s stage/scripts/tests -p test_malformed_decision_refs.py` 6개 통과, `-p test_audit_stage.py` 139개 통과, `python3 -m unittest discover -s tests -q` 21개 통과, `python3 stage/scripts/audit_stage.py --project-root .` 오류 0건.
 - 전체 시험: hooks 는 통과했다. scripts 1154개는 새 시험 하나만 실패했는데, 시험이 만든 설정에 venue 하나가 빠진 탓이라 시험을 고쳤고 그 파일만 다시 돌려 통과했다. 전체를 다시 돌리지는 않았다.
 - Checked 2026-12-24 on Linux (클라우드 컨테이너) at 471bc827, 리뷰를 고친 뒤: `test_malformed_decision_refs.py` 11개 통과(Python 3.13, 3.9), `test_audit_stage.py` 139개 통과, scripts 전체 1159개 통과(2개 건너뜀), hooks 전체 523개 통과(2개 건너뜀), `tests` 21개 통과, 저장소 감사 오류 0건. Windows 에서는 돌리지 않았다.
+- 독립 리뷰 2026-12-24 (이 세션이 띄운 Claude 서브에이전트, 쓴 쪽과 같은 모델): 첫 번째는 BLOCK(1 FAIL ran, 2 FAIL ran, 3 PASS read), 지적을 고친 뒤 두 번째는 PASS(1 PASS ran, 2 PASS ran, 3 PASS read). 막지 않는 작은 지적 넷이 남았다: 목록 모양 기록에 다시 쓰면 옛 줄이 남는다, 목록 모양 마일스톤을 다시 여는 편집이 거절된다, CHAIN001 이 파일이 있어도 없다고 말한다, `.MD` 로 끝나는 값이 이제 오류다.
+- `close_work.py` 로는 닫지 않았다. 정해진 리뷰 명령(agy)이 이 컨테이너에 없다.
