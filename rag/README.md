@@ -24,9 +24,12 @@ Install `uv`:
 
 | OS | Command |
 |---|---|
-| macOS | `brew install uv` |
+| macOS | `brew install uv`, or without [Homebrew](https://brew.sh/) the Linux command |
 | Windows (PowerShell) | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
 | Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+
+Then open a new terminal and check that `uv --version` prints a version. Start Claude Code or Codex
+from there: a terminal that was open before may not find `uv` yet.
 
 ## Install
 
@@ -49,9 +52,12 @@ codex plugin add rag@noory-ai
 The Python packages are downloaded when the server first starts, and the model at the first indexing
 or search. Claude Code gives a server 30 seconds to start. Codex gives it 10, and 60 for each tool
 call. So the first start, and on Codex the first indexing, can fail while the download is still
-running. Do both downloads in a terminal instead, in the `server/` folder of the installed plugin.
-Claude Code keeps plugins under `~/.claude/plugins/cache/` and Codex under `~/.codex/plugins/cache/`
-(on Windows, `~` is your user folder, such as `C:\Users\you`):
+running. Do both downloads in a terminal instead, in the `server` folder of the installed plugin:
+
+| | Folder (on Windows, `~` is your user folder, such as `C:\Users\you`) |
+|---|---|
+| Claude Code | `~/.claude/plugins/cache/noory-ai/rag/<version>/server` |
+| Codex | `~/.codex/plugins/cache/noory-ai/rag/<version>/server` |
 
 ```text
 uv run python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-small')"
@@ -78,7 +84,7 @@ enabled = false
 
 [mcp_servers.rag-local]
 command = "uv"
-args = ["run", "--project", '/full/path/to/rag/server', "python", "-m", "rag_mcp"]
+args = ["run", "--project", '/full/path/to/rag/server', "python", "-P", "-m", "rag_mcp"]
 env = { RAG_PROJECT_ROOT_FROM_CWD = "1" }
 startup_timeout_sec = 600
 tool_timeout_sec = 600
@@ -112,7 +118,11 @@ The commands below are for Claude Code. On Codex, ask in words: "set up rag", "r
    The number after the file is the passage within it, counted from 0.
 
 To index a folder you already have, such as `docs/`, run `/rag:rag-add-source docs/`. The files stay
-where they are. Markdown, text, PDF and image files are indexed by default.
+where they are. Markdown, text, PDF, PNG, JPG, GIF and WebP files are indexed by default. Other files,
+such as Word, Excel, HTML or files without an extension, are skipped.
+
+Use rag in one session per project at a time. The first session that searches or indexes keeps the
+index open until it ends, and rag cannot open it in a second one.
 
 To check quality, save the questions you ask most with `/rag:rag-probe-add` (rag calls them
 *probes*), then run `/rag:rag-evaluate` to see which ones the index answers badly.
@@ -125,7 +135,8 @@ To check quality, save the questions you ask most with `/rag:rag-probe-add` (rag
   reads the passages it finds to answer you. Their content goes to that provider exactly as if you
   had asked it to read the files. Do not index what you would not show it.
 - **To anyone else:** nothing. Vectors are computed on your machine. The server itself contacts only
-  Hugging Face, for the embedding model, and `uv` contacts PyPI for the packages.
+  Hugging Face, for the embedding model. `uv` contacts PyPI for the packages, and the server of its
+  maker, Astral, for Python.
 
 A file made by `/rag:rag-export` contains the document text too, so share it with the same care.
 
