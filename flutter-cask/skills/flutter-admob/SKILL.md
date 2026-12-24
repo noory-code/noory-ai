@@ -118,6 +118,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
         onAdLoaded: (_) => setState(() {}),
         onAdFailedToLoad: (ad, error) {
           ad.dispose();
+          if (mounted) setState(() => _bannerAd = null);  // a disposed ad must not be shown
           print('Banner load failed: $error');
         },
       ),

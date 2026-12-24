@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import unicodedata
 from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
@@ -44,6 +46,20 @@ def _glob_to_regex(pattern: str) -> re.Pattern[str]:
             out.append(re.escape(c))
             i += 1
     return re.compile("^" + "".join(out) + "$", re.IGNORECASE)
+
+
+def same_name(a: str, b: str) -> bool:
+    """Compare names as people read them. Files from a Mac can store an accented or Korean
+    letter as several code points, and an assistant writes it back as one."""
+    return unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b)
+
+
+def _is_utf8(name: str) -> bool:
+    try:
+        name.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def _matches_any(rel: str, patterns: tuple[str, ...]) -> bool:
@@ -89,9 +105,13 @@ class FilesystemSources:
     def __init__(self, project_root: Path):
         self.project_root = project_root.resolve()
         self.skipped_links: list[str] = []
+        self.skipped_names: list[str] = []
+        self.missing: list[str] = []
 
     def walk(self, sources: list[SourceSpec]) -> list[Path]:
         self.skipped_links = []
+        self.skipped_names = []
+        self.missing = []
         seen: set[Path] = set()
         out: list[Path] = []
         for source in sources:
@@ -100,6 +120,8 @@ class FilesystemSources:
                 continue
             base = (self.project_root / source.path).resolve()
             base_is_dir = base.is_dir()
+            if not base.exists():
+                self.missing.append(source.path)
             for path in _walk_source(source, self.project_root):
                 rel_from_base = (
                     str(path.relative_to(base)) if base_is_dir else path.name
@@ -111,12 +133,32 @@ class FilesystemSources:
                 if path in seen:
                     continue
                 seen.add(path)
+                name = path.relative_to(self.project_root).as_posix()
+                if not _is_utf8(name):  # an old archive: no answer can carry such a path
+                    self.skipped_names.append(os.fsencode(name).decode("utf-8", "replace"))
+                    continue
                 if not path.resolve().is_relative_to(self.project_root):
-                    self.skipped_links.append(path.relative_to(self.project_root).as_posix())
+                    self.skipped_links.append(name)
                     continue
                 out.append(path)
         out.sort()
         return out
+
+    def on_disk(self, file: str) -> Path:
+        """The path of ``file``, with every name spelled as the folder lists it."""
+        path = self.project_root / file
+        if file.isascii() or not path.is_relative_to(self.project_root):
+            return path
+        found = self.project_root
+        for part in path.relative_to(self.project_root).parts:
+            try:
+                names = os.listdir(found)
+            except OSError:
+                return path
+            if part not in names:
+                part = next((n for n in names if same_name(n, part)), part)
+            found /= part
+        return found
 
     def rel_to_project(self, path: Path) -> str:
         return str(path.resolve().relative_to(self.project_root)).replace("\\", "/")

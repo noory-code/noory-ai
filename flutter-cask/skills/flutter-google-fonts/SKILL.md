@@ -22,6 +22,9 @@ Download and apply Google Fonts at runtime.
 flutter pub add google_fonts
 ```
 
+> google_fonts 9 works with the `material_ui` package: its text themes do not fit a `ThemeData` from
+> `package:flutter/material.dart`. If your app imports that library, install `google_fonts:^8.2.1`.
+
 ---
 
 ## Quick Reference
@@ -109,7 +112,7 @@ assets/
 └── google_fonts/
     ├── Lato-Regular.ttf
     ├── Lato-Bold.ttf
-    └── NotoSansKR-Regular.otf
+    └── NotoSansKR-Regular.ttf
 ```
 
 > When included in the app bundle, fonts are available immediately without a runtime download.

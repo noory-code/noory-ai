@@ -62,14 +62,15 @@ from stage_roadmap_gate import (  # noqa: E402
     reattribution_blocker,
 )
 from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
-    LEADING_SHELL_VARIABLE_RE,
+    VariableValues,
     _command_groups,
     _restore_sentinels,
+    _variable_values,
     command_deletes_stage,
+    expand_variable_operand,
     interpreter_inline_stage_write,
-    shell_delete_paths,
+    shell_mutation_targets,
     shell_tokens,
-    shell_write_paths,
 )
 from stage_git import (  # noqa: E402  (after sys.path bootstrap)
     command_has_git_commit,
@@ -585,14 +586,14 @@ def purpose_context_targets(
     write_tools = WRITE_TOOLS | configured_write_tools(stage_root)
     if name not in SHELL_TOOLS and name not in write_tools:
         return [], False
-    command, explicit_paths, shell_write_targets = mutation_targets(
+    command, explicit_paths, _written, shell_targets = mutation_targets(
         payload, name, workspace_root
     )
     follows_symlinks = name in {"Write", "Edit", "MultiEdit"} or (
         name not in WRITE_TOOLS
         and isinstance(tool_input(payload).get("content"), str)
     )
-    targets = list(explicit_paths if name in write_tools else shell_write_targets)
+    targets = list(explicit_paths if name in write_tools else shell_targets)
     if (
         name in SHELL_TOOLS
         and command
@@ -611,107 +612,6 @@ def purpose_context_targets(
 WINDOWS_ANCHORED_DEVICE_RE = re.compile(
     r"^[A-Za-z]:/dev/(?:null|zero|full|random|urandom|tty|stdin|stdout|stderr|fd/\d+)$"
 )
-SHELL_ASSIGNMENT_RE = re.compile(r"^(?P<name>[A-Za-z_]\w*)=(?P<value>.*)$", re.DOTALL)
-# Words that keep the next word in command position: `export NAME=value`.
-ASSIGNMENT_PREFIX_WORDS = {"export", "declare", "readonly", "local", "typeset"}
-
-
-def same_command_assignments(command: str) -> dict[str, str]:
-    """`NAME=value` words a command assigns in command-word position.
-
-    `S=/tmp/x && sed -i '' s/a/b/ "$S"` names its target through a variable the hook's
-    environment never sees. An assignment counts only where a command word may stand —
-    at the start of a command, after a separator, after another assignment, or after
-    `export` and its kin — so `echo X=/y` assigns nothing. A later assignment of the
-    same name wins. A value that itself names a variable is left out: the hook cannot
-    tell what it holds.
-    """
-
-    values: dict[str, str] = {}
-    at_command_word = True
-    for token in shell_tokens(command):
-        if token and set(token) <= {";", "&", "|", "\n"}:
-            at_command_word = True
-            continue
-        if not at_command_word:
-            continue
-        if token in ASSIGNMENT_PREFIX_WORDS:
-            continue
-        match = SHELL_ASSIGNMENT_RE.match(_restore_sentinels(token))
-        if not match:
-            at_command_word = False
-            continue
-        value = match.group("value")
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-            value = value[1:-1]  # non-POSIX shlex keeps the quotes
-        if "$" in value or "`" in value:
-            values.pop(match.group("name"), None)
-            continue
-        values[match.group("name")] = os.path.expanduser(value) if value else value
-    return values
-
-
-def _anchored_variable_operand(
-    target: str, command: str | None
-) -> tuple[str, re.Match[str]] | None:
-    """Split `<folder>/$NAME/rest` when the command wrote that operand as `$NAME/rest`.
-
-    After `cd src`, the shell parser anchors `"$S/a.md"` at the folder it entered, so the
-    target reads `<workspace>/src/$S/a.md`. The split is taken only when the command holds
-    the operand as written from the variable on; `out/$S/a.md` stays as it is.
-    """
-
-    if not command:
-        return None
-    text = str(target).replace("\\", "/")
-    index = text.find("/$")
-    if index < 0:
-        return None
-    operand = text[index + 1 :]
-    match = LEADING_SHELL_VARIABLE_RE.match(operand)
-    if not match:
-        return None
-    for token in shell_tokens(command):
-        word = _restore_sentinels(token)
-        if len(word) >= 2 and word[0] == word[-1] and word[0] in "'\"":
-            word = word[1:-1]  # non-POSIX shlex keeps the quotes
-        if word.replace("\\", "/") == operand:
-            return text[:index], match
-    return None
-
-
-def expand_leading_shell_variable(
-    target: str,
-    workspace_root: Path,
-    assignments: dict[str, str] | None = None,
-    command: str | None = None,
-) -> str:
-    """Expand a shell variable the parser left at the start of a write target.
-
-    `cp a "$TMPDIR/x"` reaches the hook as `<workspace>/$TMPDIR/x`. An assignment
-    earlier in the same command wins; otherwise the hook's environment supplies the
-    value. A variable neither knows keeps the target so the report still names it.
-
-    Given the command, an operand that starts with the variable is expanded even after
-    the parser anchored it at a `cd` folder: an absolute value replaces that folder, a
-    relative one stays under it.
-    """
-
-    relative = entry_relative_to_workspace(target, workspace_root)
-    anchor: str | None = None
-    match = LEADING_SHELL_VARIABLE_RE.match(relative)
-    if not match:
-        anchored = _anchored_variable_operand(target, command)
-        if anchored is None:
-            return target
-        anchor, match = anchored
-    name = match.group("braced") or match.group("bare") or ""
-    value = (assignments or {}).get(name) or os.environ.get(name, "")
-    if not value:
-        return target
-    if anchor is None or Path(value).is_absolute():
-        return value + match.group("rest")
-    return f"{anchor}/{value}{match.group('rest')}"
 
 
 def git_runs_outside_workspace(command: str, workspace_root: Path) -> bool:
@@ -728,13 +628,13 @@ def git_runs_outside_workspace(command: str, workspace_root: Path) -> bool:
         root = workspace_root.resolve()
     except (OSError, RuntimeError):
         return False
-    assignments = same_command_assignments(command)
 
-    def enter(current: Path | None, operand: str) -> Path | None:
+    def enter(current: Path | None, operand: str, values: VariableValues) -> Path | None:
         if current is None:
             return None
-        text = expand_leading_shell_variable(operand, Path(""), assignments)
-        if "$" in text or "`" in text:
+        forms = expand_variable_operand(operand, values, for_cd=True)
+        text = forms[0]
+        if len(forms) > 1 or "$" in text or "`" in text:
             return None
         try:
             path = Path(text).expanduser()
@@ -744,23 +644,24 @@ def git_runs_outside_workspace(command: str, workspace_root: Path) -> bool:
 
     current: Path | None = root
     git_dirs: list[Path | None] = []
-    for _anchors, name, group in _command_groups(command, None):
+    timeline = _variable_values(command)
+    for (_anchors, name, group), values in zip(_command_groups(command, None), timeline):
         tokens = [_restore_sentinels(token) for token in group]
         operands = [token for token in tokens[1:] if token != "--" and not token.startswith("-")]
         if name == "cd":
             if "-" in tokens[1:]:
                 current = None  # `cd -` returns to a directory the report cannot see
             elif len(operands) == 1:
-                current = enter(current, operands[0])
+                current = enter(current, operands[0], values)
             elif not operands:
-                current = enter(current, "~")
+                current = enter(current, "~", values)
             continue
         if name != "git":
             continue
         directory = current
         for index, token in enumerate(tokens[1:-1], start=1):
             if token == "-C":
-                directory = enter(directory, tokens[index + 1])
+                directory = enter(directory, tokens[index + 1], values)
         git_dirs.append(directory)
     return bool(git_dirs) and all(
         directory is not None and not is_relative_to(directory, root) for directory in git_dirs
@@ -782,10 +683,16 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
     text = str(target).replace("\\", "/")
     if text.startswith("/dev/") or WINDOWS_ANCHORED_DEVICE_RE.match(text):
         return True
-    path = Path(target)
+    try:
+        path = Path(target).expanduser()  # the shell parser hands `~/notes.txt` on as written
+    except RuntimeError:
+        return False
     if not path.is_absolute():
         # Relative targets name workspace paths, whatever the hook process's cwd is.
         path = workspace_root / path
+    named = _pattern_names_project(path, workspace_root)
+    if named is not None:
+        return not named
     try:
         resolved = path.resolve()
     except (OSError, RuntimeError):
@@ -796,6 +703,99 @@ def outside_report_target(target: str, workspace_root: Path) -> bool:
         return not is_relative_to(resolved, workspace_root.resolve())
     except (OSError, RuntimeError):
         return False
+
+
+# The parts of a path the hook cannot read. `one` stays inside one folder name: a glob, a brace
+# expansion without a slash, and the output of `date` or `basename`, which the shell parser hands
+# on as `$date`. `any` may hold slashes: a variable, another substitution, `**`, or a brace
+# expansion with a slash.
+PATTERN_RE = re.compile(
+    r"(?P<one>\$(?:date|basename|whoami|hostname|uname|uuidgen)\b|\{[^{}/$`]*\}"
+    r"|\[[!^]?\]?(?:\[[:.=][^\]/]*\]|[^\]/])*\]|(?<!\*)\*(?![*(])|\?(?!\())"
+    r"|(?P<any>[!@+?*]\(.*|\*\*+|\$\{\w+\}|\$\w+|\{[^{}$`]*\}|\$\([^()]*\)|`[^`]*`|[$`{\[].*)",
+    re.DOTALL,
+)
+
+
+MAX_PATTERN_LENGTH = 4096  # no real path is longer, and matching takes time by its square
+
+
+def _pattern_names_project(path: Path, workspace_root: Path) -> bool | None:
+    """Whether a path that holds a pattern may name something in the project; None without one.
+
+    `../*/x` may, and so may `../$name/x`, because the pattern can stand for the project's folder.
+    `/tmp/x/*` may not. The path is never resolved as a whole: Windows cannot resolve a `*`.
+    """
+
+    whole = "/".join(path.parts)
+    if len(whole) > MAX_PATTERN_LENGTH:
+        return True
+    if not PATTERN_RE.search(whole):
+        return None
+    first = next((i for i, part in enumerate(path.parts) if PATTERN_RE.search(part)), 0)
+    rest = "/".join(path.parts[first:])
+    if ".." in path.parts[first:]:
+        return True
+    try:
+        root, fixed = workspace_root.resolve(), Path(*path.parts[:first]).resolve()
+    except (OSError, RuntimeError):
+        return True
+    if not is_relative_to(root, fixed):
+        return is_relative_to(fixed, root)
+    below = "/".join(root.parts[len(fixed.parts) :])
+    return not below or _pattern_reaches(rest, below)
+
+
+def _pattern_reaches(pattern: str, folder: str) -> bool:
+    """Whether some path that a pattern can stand for is `folder` or lies below it."""
+
+    steps: list[str] = []  # a literal character, or "one" / "any" for a run of characters
+    position = 0
+    for match in PATTERN_RE.finditer(pattern):
+        steps += [*pattern[position : match.start()].lower(), match.lastgroup or "any"]
+        position = match.end()
+    steps += pattern[position:].lower()
+
+    def with_empty_runs(places: set[int]) -> set[int]:
+        for place in sorted(places):
+            while place < len(steps) and steps[place] in {"one", "any"}:
+                place += 1
+                places.add(place)
+        return places
+
+    places = with_empty_runs({0})
+    for char in folder.lower() + "/":
+        reached: set[int] = set()
+        for place in places:
+            if place == len(steps):
+                continue
+            step = steps[place]
+            if step == "any" or (step == "one" and char != "/"):
+                reached.add(place)
+            elif step == char:
+                reached.add(place + 1)
+        before, places = places, with_empty_runs(reached)
+    return bool(places) or len(steps) in before
+
+
+def _project_form(value: str, written: str, workspace_root: Path) -> str:
+    """A target that may name the project only through a pattern, as the command wrote it.
+
+    The registration gate judges the paths it is given, and `/home/*/a.py` is none of the
+    project's by its text; the operand `$d/a.py` it came from is.
+    """
+
+    path = Path(value)
+    if (
+        not path.is_absolute()
+        or not _pattern_names_project(path, workspace_root)
+        or any(is_relative_to(path, root) for root in (workspace_root, workspace_root.resolve()))
+        and ".." not in path.parts
+    ):
+        return value
+    parts = Path(written).parts
+    start = next((i for i, part in enumerate(parts) if part.startswith("$")), None)
+    return value if start is None else "/".join(parts[start:])
 
 
 def is_relative_to(path: Path, base: Path) -> bool:
@@ -823,14 +823,9 @@ def purpose_tool_context(
         return "", ""
 
     targets, follows_symlinks = purpose_context_targets(workspace_root, payload)
-    command = command_text(payload) if tool_name(payload) in SHELL_TOOLS else None
-    assignments = same_command_assignments(command) if command else {}
     leaves = tuple(chain[-1] for chain in chains)
     crossed: list[str] = []
-    for raw_target in targets:
-        target = expand_leading_shell_variable(
-            raw_target, workspace_root, assignments, command
-        )
+    for target in targets:
         if outside_report_target(target, workspace_root):
             continue
         if any(
@@ -1116,8 +1111,12 @@ def shell_start_folder(payload: dict[str, Any], workspace_root: Path) -> Path:
 
 def mutation_targets(
     payload: dict[str, Any], name: str, workspace_root: Path
-) -> tuple[str, list[str], list[str]]:
-    """(command, explicit paths, shell write+delete targets) for one call.
+) -> tuple[str, list[str], list[str], list[str]]:
+    """(command, explicit paths, shell write+delete targets, the same expanded) for one call.
+
+    The `.stage` gates judge the shell targets as written. The expanded list replaces a leading
+    variable with what it held where the command used it; the scope report and the registration
+    gate judge that list, so a write outside the workspace is not taken for a project write.
 
     Shell semantics apply only to shell tools: on Codex, apply_patch carries
     its PATCH BODY under tool_input.command, and parsing that as a shell
@@ -1128,14 +1127,16 @@ def mutation_targets(
     command = command_text(payload) if name in SHELL_TOOLS else ""
     explicit_paths = collect_explicit_paths(payload)
     shell_write_targets: list[str] = []
+    expanded_targets: list[str] = []
     if command:
         start = shell_start_folder(payload, workspace_root)
-        assignments = same_command_assignments(command)
-        shell_write_targets = shell_write_paths(command, start, assignments, True)
-        shell_write_targets.extend(
-            path
-            for path in shell_delete_paths(command, start, assignments, True)
-            if path not in shell_write_targets
+        shell_write_targets, expansions = shell_mutation_targets(command, start)
+        expanded_targets = list(
+            dict.fromkeys(
+                _project_form(value, path, workspace_root)
+                for path in shell_write_targets
+                for value in expansions[path]
+            )
         )
         for path in shell_write_targets:
             if path and path not in explicit_paths:
@@ -1147,7 +1148,7 @@ def mutation_targets(
                 cleaned = clean_path_text(match.group("path") or match.group("move") or "")
                 if cleaned and cleaned not in explicit_paths:
                     explicit_paths.append(cleaned)
-    return command, explicit_paths, shell_write_targets
+    return command, explicit_paths, shell_write_targets, expanded_targets
 
 
 def claim_owner_id(payload: dict[str, Any]) -> str:
@@ -1173,7 +1174,7 @@ def handle_post_tool(payload: dict[str, Any]) -> dict[str, Any]:
     write_tools = WRITE_TOOLS | configured_write_tools(stage_root)
     if name not in SHELL_TOOLS and name not in write_tools:
         return {}
-    _command, explicit_paths, shell_write_targets = mutation_targets(
+    _command, explicit_paths, shell_write_targets, _expanded = mutation_targets(
         payload, name, workspace_root
     )
 
@@ -1213,7 +1214,7 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
     if name and name not in SHELL_TOOLS and name not in write_tools:
         return pre_tool_allow()
 
-    command, explicit_paths, shell_write_targets = mutation_targets(
+    command, explicit_paths, shell_write_targets, expanded_targets = mutation_targets(
         payload, name, workspace_root
     )
 
@@ -1378,16 +1379,10 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
         )
         if blocker:
             return deny(blocker)
-        # A target named through a variable the same command assigned (`S=/tmp/x && cat >
-        # "$S/a.md"`) reaches the hook as a workspace path. Expand it the way the scope report
-        # does, so a write that lands outside the workspace is not refused as a project write.
-        # A variable the hook cannot expand keeps its target, so the gate still fails closed.
-        assignments = same_command_assignments(command)
-        registration_targets = [
-            expand_leading_shell_variable(target, workspace_root, assignments, command)
-            for target in shell_write_targets
-        ]
-        blocker = source_registration_blocker(workspace_root, registration_targets)
+        # Judge what each target named where the command used it, so a write through a variable
+        # that lands outside the workspace is not refused as a project write. A variable the
+        # hook cannot expand keeps its target, so the gate still fails closed.
+        blocker = source_registration_blocker(workspace_root, expanded_targets)
         if blocker:
             return deny(blocker)
 

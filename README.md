@@ -6,8 +6,8 @@ take only the one you need.
 | If you want to | Plugin | Works in | Status |
 |---|---|---|---|
 | Have your code reviewed from many angles, and the fixes tried and tested for you | [Evonest](#evonest--autonomous-code-evolution) | Claude Code, Codex | Active |
-| Get replies from Claude Code that are plain, short, and open about what is not verified | [Plainly](#plainly--clear-response-styles) | Claude Code | Active |
-| Portable `.stage/` harness for LLM-led long-running projects | [Stage](#stage--durable-execution-harness) | Claude Code, Codex, Antigravity | Active |
+| Ask Claude Code for replies that are plain, short, and open about what is not verified | [Plainly](#plainly--clear-response-styles) | Claude Code | Active |
+| Keep a long project on track across many agent sessions, with its plans, decisions, and tasks in files | [Stage](#stage--durable-execution-harness) | Claude Code, Codex, Antigravity | Active |
 | Give the agent reference guides for common Flutter packages | [Flutter Cask](#flutter-cask--flutter-package-guide-skills) | Claude Code, Codex | Paused |
 | Search your own documents by meaning, with no API key | [RAG](#rag--local-graphrag-plugin) | Claude Code, Codex | Paused |
 | Set up a Material Design 3 theme for a Flutter app in the Pencil design tool | [Pencil M3 Flutter](#pencil-m3-flutter--flutter-material-design-3-automation) | Claude Code, Codex | Paused |
@@ -25,6 +25,10 @@ Evonest is the example here. For another plugin, use the name shown in its secti
 /plugin marketplace add noory-code/noory-ai
 /plugin install evonest@noory-ai
 ```
+
+Then start a new session. `/plugin disable evonest@noory-ai` turns the plugin off, and
+`/plugin uninstall evonest@noory-ai` removes it. Claude Code does not update these plugins by itself
+unless you turn that on; to get a newer version, run `claude plugin update evonest@noory-ai` in a terminal.
 
 **Codex**, typed in a terminal; start a new Codex session afterwards:
 
@@ -48,7 +52,9 @@ Personas whose changes succeed in your project are picked more often.
 - **Or let it run:** `/evonest:evolve` goes through **Observe → Plan → Execute → Verify** and
   commits the result, or opens a pull request with `code_output: "pr"`.
 - **When a change breaks something:** Evonest runs the build and test commands you configure, and
-  reverts the change if they fail.
+  reverts the change if they fail. Without such commands nothing is checked.
+- **Who approves the steps:** `improve` and `evolve` run without permission prompts. Read
+  [Before You Install](evonest/README.md#before-you-install) first.
 
 In Codex, ask in words instead of using the slash commands: "Analyze this project with Evonest."
 Needs [uv](https://docs.astral.sh/uv/). Each run starts separate Claude Code or Codex sessions, which
@@ -58,23 +64,28 @@ count toward your usage there.
 
 ### [Plainly](plainly/) — Clear Response Styles
 
-Changes how Claude Code writes to you, in any language: it answers directly, skips the closing
-summary, explains terms you may not know, and marks what it has not verified. It is one
-output style, a text file added to the system prompt while the plugin is enabled. Claude Code's own
-coding instructions stay in place, and no code runs.
+Writing rules for Claude Code, in any language: answer directly, skip the closing summary, explain
+terms the reader may not know, and mark what is not verified. It is one output style, a text file of
+about 7,000 characters added to Claude Code's instructions while the plugin is enabled, in place of any
+output style you chose. Claude Code's own coding instructions stay in place, and no code runs.
 
 It also has a section of rules for Korean. Those apply only when Claude writes Korean. See the
-[before and after in English](plainly/README.md#what-changes-in-english).
+[before and after in English](plainly/README.md#what-changes-in-english) and
+[how to check that it is on](plainly/README.md#check-that-it-is-on).
 
 **Install:** Claude Code: `/plugin install plainly@noory-ai` (Claude Code only)
 
 ### [Stage](stage/) — Durable Execution Harness
 
-Portable `.stage/` harness for LLM-led long-running projects. Stage separates artifact status, context ownership, decision gates, verification, and retrospectives.
+For projects too long for one agent session. Stage keeps the project's plans, decisions, open questions,
+and tasks as Markdown files in a `.stage/` folder, so a new session can read where things stand.
 
-- Global artifact time: `past` / `present` / `future`
-- Local work lifecycle: `before` / `during` / `after` / `retrospective`
-- Plain Markdown templates for Antigravity, Codex, Claude, Windows, Linux, and macOS
+- Each task is a file, a **work card**, that moves from planned to current to archived.
+- Once you set Stage up in a project (`stage-init`), its hooks stop the agent from editing files that no
+  current card covers. Without a `.stage/` folder they let every edit through.
+- Work counts as complete only when its checks and a short look back at it (a retrospective) are done.
+
+It needs Python 3. The [Stage README](stage/README.md) uses more of its own terms.
 
 **Install:** Claude Code: `/plugin install stage@noory-ai` · Codex: `codex plugin add stage@noory-ai` · Antigravity: `agy plugin install https://github.com/noory-code/noory-ai/tree/main/stage` (or `agy plugin install ./stage` locally)
 
@@ -100,13 +111,13 @@ meaning (vectors) with a graph of the people, things, and terms the documents me
 - You can save questions you often ask and check how well the index answers them.
 
 Needs [uv](https://docs.astral.sh/uv/). It downloads its Python packages and the embedding model on
-first use.
+first use: about 0.7 GB on a Mac or Windows and 2.7 GB on Linux.
 
 **Install:** Claude Code: `/plugin install rag@noory-ai` · Codex: `codex plugin add rag@noory-ai`
 
 ### [Pencil M3 Flutter](pencil_m3_flutter/) — Flutter Material Design 3 Automation
 
-Connects the [Pencil](https://pencil.ai) design app with Claude Code or Codex: it creates a Material
+Connects the [Pencil](https://www.pen.dev) design app (now called pen.dev) with Claude Code or Codex: it creates a Material
 Design 3 library for your app, generates the matching Flutter theme code from one seed color, and
 adds a skill for designing screens.
 

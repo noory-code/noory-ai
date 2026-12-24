@@ -1,6 +1,6 @@
 ---
 name: rag-evaluate
-description: Batch-evaluate rag index quality with pre-registered probes — search results + the active AI session's diagnosis and tuning suggestions. Example utterances "evaluate rag", "run the probes", "check whether indexing went well", "rag-evaluate", "measure search quality".
+description: Batch-evaluate rag index quality with pre-registered probes — search results + the active AI session's diagnosis and tuning suggestions. Example utterances "evaluate rag", "run the rag probes", "check how well rag answers", "rag-evaluate", "measure rag search quality".
 user-invocable: true
 metadata:
   type: read
@@ -16,7 +16,7 @@ metadata:
 
 Automatically throws every pre-registered question in `.noory/rag/probes.json` at the index and reports the **search results + the active AI session's diagnosis** to the user. The deterministic part (search) is handled by the MCP server; interpretation/judgment (where it is weak, what to adjust) is handled by the **active AI session** — the consistent design of this plugin.
 
-> This skill is the **measurement stage** before the user hand-tunes the indexing policy. Per the CLAUDE.md `honesty` principle, it does not auto-tune — the user reviews the active AI session's suggestions and applies them directly via `rag_set_settings`.
+> This skill is the **measurement stage** before the user hand-tunes the indexing policy. It does not auto-tune — the user reviews the active AI session's suggestions and applies them directly via `rag_set_settings`.
 
 ## Steps
 
@@ -67,10 +67,10 @@ Automatically throws every pre-registered question in `.noory/rag/probes.json` a
 
 6. **Re-evaluation flow**: after tuning + reindexing, if the user wants, call `/rag:rag-evaluate` again. Including a before/after table comparison.
 
-## Diagnosis-comment guide (for Claude)
+## Diagnosis-comment guide (for the active AI session)
 
 - The distance thresholds (0.35 / 0.55) are empirical for E5-small. If you switch to a different embedding model, the thresholds need recalibration — state that explicitly to the user then.
-- In every evaluation result, **state the parts you cannot be confident about** (CLAUDE.md `honesty`). Like "Top1 dist 0.40 — borderline, so user judgment is needed".
+- In every evaluation result, **state the parts you cannot be confident about**. Like "Top1 dist 0.40 — borderline, so user judgment is needed".
 - No auto-tuning. Always `rag_set_settings` only after user confirmation.
 
 ## Output format example

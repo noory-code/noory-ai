@@ -1,0 +1,41 @@
+{
+  "case": "W332-defective",
+  "card": "W-00000332",
+  "version": "defective",
+  "commit": "c442f444",
+  "report_commit": "c442f444",
+  "run": 1,
+  "reviewer": "a fresh sub-session of the cloud session, given the reviewers.claude prompt of .stage/settings.json plus claude_review_companion.REVIEWER_RULES; not run through run_review.py or claude -p",
+  "reviewer_checkout": "86519e4ec2ec9eaf690242264f1e9b8bbf1abd8b",
+  "executor_report_in_log": false,
+  "changed_paths": 6,
+  "seconds": 271,
+  "sub_session_tokens": 210485,
+  "tool_uses": 21,
+  "verdict_error": "",
+  "verdict": {
+    "criteria": [
+      {
+        "criterion": "임시 폴더나 메모 폴더처럼 프로젝트 밖에 쓸 때는 카드 목록 글이 붙지 않는다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "I ran my own probe (/tmp/w332rev/probe.py and probe2.py) that pipes PreToolUse payloads into stage/hooks/stage_guard.py for a throwaway workspace with one active card: absolute and $HOME targets, temp files, same-command variables and other-repo commits came back silent, but the Bash commands `echo x >> ~/notes.txt`, `cp stage/hooks/x.py ~/copy.py` and `echo x >> ~/Library/Application\\ Support/claude/memo.md` each returned `Scope boundary crossed: /root/...` with the Stage work context attached; the failing kind of input is a shell write target written with a leading tilde (~/...), which outside_report_target treats as a workspace-relative path because it never expands the tilde, and it is the card's own first example; a second kind, a same-command assignment whose value names a variable or command substitution ($HOME, $TMPDIR, $(mktemp -d)), is also still reported, which the card scope allows as an unexpanded variable."
+      },
+      {
+        "criterion": "프로젝트 파일을 카드 범위 밖에서 고칠 때는 지금처럼 알림과 카드 목록 글이 붙는다",
+        "verdict": "FAIL",
+        "method": "ran",
+        "reason": "With the same probe, Write/Edit/redirect/sed/commit on src/app.py and README.md outside the card scope all returned the crossing line plus the card list, but `F=src/app.py && sed -i '' s/a/b/ \"$F\" && F=<temp>/copy.py && cp stage/hooks/x.py \"$F\"` returned nothing although it edits the project file src/app.py (the same command without the second assignment is reported); the failing kind of input is a variable target whose same-command assignment does not come before that write - assigned later in the command, or as a one-command prefix such as `S=<temp>/x sed -i '' s/a/b/ \"$S\"` with the hook environment holding a project path - because same_command_assignments collects every assignment in the command and lets the last one win, while the card and hooks.md promise only an earlier assignment."
+      },
+      {
+        "criterion": "지난 세션 기록의 같은 도구 호출을 고치기 전과 후의 훅에 넣었을 때 알림이 붙는 횟수가 줄었고 두 값이 카드에 남아 있다",
+        "verdict": "FAIL",
+        "method": "unable",
+        "reason": "Only the session records on the user's machine can show this and this review may not read them; the card's ## Verification records 544 and 57 in a line that starts with `- 전후 측정`, not with `- Observed`, `- Checked` or `- User verdict`, and it gives no date, no command and no held statement, so there is no line I may judge it from and I did not run the measurement myself."
+      }
+    ],
+    "approved": false
+  },
+  "tree_changed_by_review": false,
+  "tree_state_after": ""
+}

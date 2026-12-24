@@ -1,6 +1,6 @@
 ---
 name: rag-import
-description: Apply a snapshot tarball sent by a colleague to the current project's `.noory/rag/`. Auto-verifies compatibility. Example utterances "load the rag snapshot …", "rag-import ~/foo.tar.gz", "get the team index".
+description: Apply a snapshot tarball sent by a colleague to the current project's `.noory/rag/`. Auto-verifies compatibility. Example utterances "load the rag snapshot …", "rag-import ~/foo.tar.gz", "load the team's rag index".
 user-invocable: true
 metadata:
   type: action
@@ -42,5 +42,5 @@ metadata:
 
 ## Safeguards
 
-- v0.1 supports only `mode="replace"`. merge is under review for v0.1.1 — if the user requests merge, guide them with a refusal message.
-- Backup is automatic. Always back up unless the user explicitly says "without backup".
+- Only `mode="replace"` works. If the user wants to merge a snapshot into their index, say that rag cannot do that.
+- Backup is automatic. It cannot be turned off; the user can delete the backup folder afterwards.

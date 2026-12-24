@@ -185,8 +185,9 @@ def load(settings_file: Path) -> Settings:
     if not settings_file.exists():
         raise SettingsError(f"settings not found: {settings_file}; run /rag:init-rag")
     try:
-        raw = json.loads(settings_file.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
+        # utf-8-sig: Windows editors can put a byte order mark in front.
+        raw = json.loads(settings_file.read_text(encoding="utf-8-sig"))
+    except ValueError as e:  # not JSON, or not UTF-8
         raise SettingsError(f"invalid JSON in {settings_file}: {e}") from e
     _cap_expand_depth(raw)
     try:

@@ -1,6 +1,6 @@
 ---
 name: rag-feedback
-description: Record 👍/👎 feedback on the most recent search results to improve the quality of future searches. Example utterances "this result was good", "rag feedback positive", "that last search was bad", "rag-feedback 👎", "this isn't it".
+description: Record 👍/👎 feedback on the results of the last rag search, to improve later searches. Only for an answer that came from a rag search in this session. Example utterances "rag feedback positive", "that rag result was good", "the last rag search was bad", "rag-feedback 👎".
 user-invocable: true
 metadata:
   type: action

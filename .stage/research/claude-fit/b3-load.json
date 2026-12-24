@@ -1,0 +1,351 @@
+{
+  "script": "b3_question_gate_scan.py",
+  "version": "1.1.0",
+  "generated_at_utc": "2026-12-23T10:26:41Z",
+  "since": null,
+  "read": {
+    "transcript_files": 8955,
+    "sessions": 8443,
+    "projects": 2381,
+    "files_with_question_calls": 39,
+    "files_with_denial": 26,
+    "unparsed_lines_in_files_with_question_calls": 5,
+    "duplicate_calls_skipped": 4,
+    "calls_excluded_by_since": 0
+  },
+  "totals": {
+    "question_calls": 155,
+    "denied": 68,
+    "asked_same": 40,
+    "asked_changed": 11,
+    "asked_reworded": 2,
+    "not_asked": 17,
+    "asked_unreadable": 0,
+    "passed_without_denial": {
+      "total": 86,
+      "in_sessions_with_denial": 55,
+      "in_sessions_without_denial": 31
+    },
+    "no_result_recorded": 1,
+    "not_asked_span_ended_by": {
+      "person_message": 17,
+      "end_of_file": 0
+    },
+    "not_asked_last_assistant_text": {
+      "has_question_mark": 5,
+      "no_question_mark": 12,
+      "no_text": 0
+    },
+    "asked_same_with_changed_options": 0
+  },
+  "similarity_of_asked_changed": {
+    "below_0.50": 6,
+    "0.50_to_0.75": 2,
+    "0.75_to_0.90": 1,
+    "0.90_and_above": 2
+  },
+  "other_tool_calls_before_next_question_or_span_end": {
+    "asked_same": {
+      "count": 40,
+      "median": 0.0,
+      "max": 1
+    },
+    "asked_changed": {
+      "count": 11,
+      "median": 1,
+      "max": 22
+    },
+    "asked_reworded": {
+      "count": 2,
+      "median": 0.5,
+      "max": 1
+    },
+    "not_asked": {
+      "count": 17,
+      "median": 8,
+      "max": 76
+    }
+  },
+  "format_checks": {
+    "denied_with_is_error": 68,
+    "passed_with_is_error": 16,
+    "follow_up_also_denied": 0
+  },
+  "by_month": {
+    "2026-08": {
+      "question_calls": 1,
+      "denied": 1,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 1,
+      "asked_unreadable": 0,
+      "passed_without_denial": 0,
+      "no_result_recorded": 0
+    },
+    "2026-09": {
+      "question_calls": 34,
+      "denied": 17,
+      "asked_same": 14,
+      "asked_changed": 1,
+      "asked_reworded": 0,
+      "not_asked": 2,
+      "asked_unreadable": 0,
+      "passed_without_denial": 17,
+      "no_result_recorded": 0
+    },
+    "2026-10": {
+      "question_calls": 36,
+      "denied": 20,
+      "asked_same": 9,
+      "asked_changed": 7,
+      "asked_reworded": 2,
+      "not_asked": 4,
+      "asked_unreadable": 0,
+      "passed_without_denial": 16,
+      "no_result_recorded": 0
+    },
+    "2026-11": {
+      "question_calls": 82,
+      "denied": 28,
+      "asked_same": 17,
+      "asked_changed": 3,
+      "asked_reworded": 0,
+      "not_asked": 8,
+      "asked_unreadable": 0,
+      "passed_without_denial": 53,
+      "no_result_recorded": 1
+    },
+    "2026-12": {
+      "question_calls": 2,
+      "denied": 2,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 2,
+      "asked_unreadable": 0,
+      "passed_without_denial": 0,
+      "no_result_recorded": 0
+    }
+  },
+  "by_project": [
+    {
+      "label": "project-1",
+      "question_calls": 69,
+      "denied": 37,
+      "asked_same": 24,
+      "asked_changed": 5,
+      "asked_reworded": 1,
+      "not_asked": 8,
+      "asked_unreadable": 0,
+      "passed_without_denial": 32,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-2",
+      "question_calls": 17,
+      "denied": 9,
+      "asked_same": 6,
+      "asked_changed": 2,
+      "asked_reworded": 1,
+      "not_asked": 1,
+      "asked_unreadable": 0,
+      "passed_without_denial": 7,
+      "no_result_recorded": 1
+    },
+    {
+      "label": "project-3",
+      "question_calls": 12,
+      "denied": 6,
+      "asked_same": 3,
+      "asked_changed": 1,
+      "asked_reworded": 0,
+      "not_asked": 2,
+      "asked_unreadable": 0,
+      "passed_without_denial": 6,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-4",
+      "question_calls": 10,
+      "denied": 5,
+      "asked_same": 5,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 5,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-5",
+      "question_calls": 5,
+      "denied": 3,
+      "asked_same": 1,
+      "asked_changed": 1,
+      "asked_reworded": 0,
+      "not_asked": 1,
+      "asked_unreadable": 0,
+      "passed_without_denial": 2,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-6",
+      "question_calls": 5,
+      "denied": 2,
+      "asked_same": 1,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 1,
+      "asked_unreadable": 0,
+      "passed_without_denial": 3,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-7",
+      "question_calls": 3,
+      "denied": 2,
+      "asked_same": 0,
+      "asked_changed": 1,
+      "asked_reworded": 0,
+      "not_asked": 1,
+      "asked_unreadable": 0,
+      "passed_without_denial": 1,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-8",
+      "question_calls": 2,
+      "denied": 2,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 2,
+      "asked_unreadable": 0,
+      "passed_without_denial": 0,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-9",
+      "question_calls": 2,
+      "denied": 1,
+      "asked_same": 0,
+      "asked_changed": 1,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 1,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-10",
+      "question_calls": 1,
+      "denied": 1,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 1,
+      "asked_unreadable": 0,
+      "passed_without_denial": 0,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-11",
+      "question_calls": 7,
+      "denied": 0,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 7,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-12",
+      "question_calls": 7,
+      "denied": 0,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 7,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-13",
+      "question_calls": 5,
+      "denied": 0,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 5,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-14",
+      "question_calls": 3,
+      "denied": 0,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 3,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-15",
+      "question_calls": 3,
+      "denied": 0,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 3,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-16",
+      "question_calls": 2,
+      "denied": 0,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 2,
+      "no_result_recorded": 0
+    },
+    {
+      "label": "project-17",
+      "question_calls": 2,
+      "denied": 0,
+      "asked_same": 0,
+      "asked_changed": 0,
+      "asked_reworded": 0,
+      "not_asked": 0,
+      "asked_unreadable": 0,
+      "passed_without_denial": 2,
+      "no_result_recorded": 0
+    }
+  ],
+  "definitions": {
+    "denied": "AskUserQuestion call whose tool_result text contains the gate marker",
+    "span": "from a denied call to the next message the person typed, or the file end",
+    "asked_same": "next question call in the span has the same question texts",
+    "asked_changed": "next question call in the span has different question texts",
+    "asked_reworded": "part of asked_changed with similarity ratio >= 0.9",
+    "not_asked": "no further question call in the span",
+    "not_asked_last_assistant_text": "for not_asked: whether the last text the assistant wrote in the span holds a question mark (a question put in prose instead of through the tool would show here), holds none, or no text was written",
+    "asked_unreadable": "a next call exists but one of the two has no question text",
+    "passed_without_denial": "question call with a result that is not a gate denial; the question asked again after a denial is one of these",
+    "no_result_recorded": "question call with no tool_result in the transcript",
+    "session": "one transcript file for spans and the passed split; read.sessions counts distinct sessionId values",
+    "month": "from the call's timestamp (UTC)"
+  }
+}

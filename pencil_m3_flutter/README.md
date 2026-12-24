@@ -6,8 +6,8 @@
 A plugin for Claude Code and Codex that sets up a Material Design 3 (M3) design system for a
 Flutter app.
 
-[Pencil](https://pencil.ai) is a design app that AI agents can drive through its MCP server. This
-plugin connects it with your coding agent. From one seed color it gives you:
+[Pencil](https://www.pen.dev), now called pen.dev, is a design app that AI agents can drive through its
+MCP server. This plugin connects it with your coding agent. From one seed color it gives you:
 
 - **A Pencil library for your app**: 166 M3 components in your colors, with your logo.
 - **Flutter theme code** in the same colors: six color schemes (light and dark, each in standard,
@@ -32,9 +32,13 @@ plugin connects it with your coding agent. From one seed color it gives you:
 
 ### 1. The Pencil app and its MCP server
 
-Install [Pencil](https://pencil.ai) and connect its MCP server to Claude Code or Codex. In Pencil,
-**Settings → MCP Server** shows whether the server is running. Keep Pencil open while you use the
-skills; `pmf-init` opens the right file for you.
+Install [Pencil](https://www.pen.dev/downloads) (pen.dev; macOS, Windows or Linux). Open any `.pen` file
+in it, turn on Claude Code CLI or Codex CLI under **Settings → MCP**, and restart your agent. `pencil`
+should now be in the agent's list of MCP servers (`/mcp` in Claude Code). Keep Pencil open while you use
+the skills; `pmf-init` opens the right file for you.
+
+Without Pencil, `pmf-init` stops after it has copied the library. You can still ask your agent for the
+Flutter theme alone: "Make the theme files for #6750A4 with the plugin's `gen_dart.py`".
 
 ### 2. Python 3.9+ and one package
 
@@ -45,9 +49,20 @@ The skills calculate the palette and generate the Dart code with Python. The onl
 python3 -m pip install materialyoucolor
 ```
 
-If pip stops with `externally-managed-environment` (Homebrew, recent Debian and Ubuntu), make a virtual
-environment with `python3 -m venv ~/.venvs/pencil-m3 && source ~/.venvs/pencil-m3/bin/activate`, run the
-command above again, and always start your agent from a terminal where you ran that `source` command.
+If pip stops with `externally-managed-environment` (Homebrew, recent Debian and Ubuntu), your system does
+not let pip change its Python. Use a virtual environment, a separate folder of packages:
+
+```bash
+python3 -m venv ~/.venvs/pencil-m3
+source ~/.venvs/pencil-m3/bin/activate
+python3 -m pip install materialyoucolor
+```
+
+On Debian and Ubuntu the first command may ask you to install `python3-venv` with `apt`. Start your agent
+from a terminal where you ran the `source` line; without it, the skills do not find the package.
+
+On Windows, Python from python.org has no `python3` command, or `python3` opens the Microsoft Store. Use
+`python` instead in the commands here; the skills do the same.
 
 The skills run `python3`, so install the package for the interpreter that `python3` starts in your
 agent's shell. This should print `ok`:
@@ -58,13 +73,20 @@ python3 -c "import materialyoucolor; print('ok')"
 
 ### 3. A Flutter project
 
-Run the skills from your Flutter project's root. The generated `theme.dart` uses `google_fonts`, so add
-it to the project's `pubspec.yaml`:
+Run the skills from your Flutter project's root. The generated `theme.dart` uses `google_fonts`. Which
+version you need depends on the Material library of your app:
 
-```yaml
-dependencies:
-  google_fonts: ^6.2.1
+```bash
+# pubspec.yaml lists material_ui (projects made with Flutter 3.50 or later)
+flutter pub add google_fonts
+
+# it does not: your code imports package:flutter/material.dart
+flutter pub add "google_fonts:<9.0.0"
 ```
+
+The generated files import the same library as your app. If you
+[move your app to `material_ui`](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)
+later, add the newest `google_fonts` and run `pmf-change-seed-color` with the same color.
 
 ---
 
@@ -172,6 +194,22 @@ AppIconSize.md                          // 24dp
 
 `<app>` is your app's pub package name. The files are generated: the next color change overwrites them,
 so keep your own code elsewhere.
+
+### If your app already has a theme
+
+Nothing in your app changes until you use the new classes. Files that the plugin did not make are never
+overwritten: if the folder you choose has its own `theme.dart` or `tokens.dart`, the skill asks for another.
+
+- To keep your settings and take only the colors, change one line of your own theme:
+  `colorScheme: ThemeColors.lightScheme` (and `darkScheme` in the dark theme).
+- To start from the generated theme and add your settings: `AppTheme.light.copyWith(...)`.
+- If your app has a class called `AppTheme` too, import the generated file with a prefix:
+  `import 'package:<app>/src/design/<appname>_ui.dart' as design;`, then `design.AppTheme.light`.
+
+### Running `pmf-init` again
+
+It keeps the library file and the project rules in the `design` skill that it finds, and makes the Dart
+files again. To start over, rename `<appname>-design-guide.lib.pen` first.
 
 ---
 

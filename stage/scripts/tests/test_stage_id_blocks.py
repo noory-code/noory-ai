@@ -115,6 +115,23 @@ class IdBlockTest(unittest.TestCase):
         self.assertEqual(1, exhausted.returncode)
         self.assertIn("ask the PO session for more", exhausted.stderr)
 
+    def test_an_id_used_on_a_branch_is_skipped_under_any_git_config(self) -> None:
+        ids_cli(self.main, "--reserve-for", "W-00000002", "--count", "2", "DE")
+        git(self.main, "commit", "-q", "-am", "reserve ids for the sub-session")
+        git(self.main, "checkout", "-q", "-b", "side")
+        write(
+            self.main / ".stage/decisions/pending/DE-00000004.md",
+            "---\nid: DE-00000004\n---\n\n# DE-00000004 Used\n",
+        )
+        git(self.main, "add", "-A")
+        git(self.main, "commit", "-q", "-m", "use the first id")
+        git(self.main, "checkout", "-q", "main")
+        git(self.main, "config", "grep.lineNumber", "true")
+
+        proc = ids_cli(self.main, "--from-card", "W-00000002", "DE")
+
+        self.assertEqual("DE-00000005", proc.stdout.strip(), proc.stderr)
+
     def test_a_second_reservation_adds_to_the_block(self) -> None:
         ids_cli(self.main, "--reserve-for", "W-00000002", "DE")
         proc = ids_cli(self.main, "--reserve-for", "W-00000002", "DE")

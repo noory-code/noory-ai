@@ -1,6 +1,6 @@
 ---
 name: rag-probe-add
-description: Add a rag evaluation probe (pre-registered question) — register a frequently asked question in `.noory/rag/probes.json`. Utterance examples "add a probe", "register a rag evaluation question", "I get this question a lot, register it", "rag-probe-add".
+description: Add a rag evaluation probe (pre-registered question) — register a frequently asked question in `.noory/rag/probes.json`. Utterance examples "add a probe", "register a rag evaluation question", "I get this question a lot, register it in rag", "rag-probe-add".
 user-invocable: true
 metadata:
   type: action
@@ -26,7 +26,7 @@ Register a question the user frequently gets (or will get) in `.noory/rag/probes
 
 2. **Take user input**: take the following 3 fields via the host question tool or natural-language conversation.
    - `query` (required): the actual question sentence (e.g., "What is the project's authentication flow?")
-   - `id` (optional): if left blank, Claude auto-generates a kebab-case slug from the query (e.g., "auth-flow"). If duplicate, a suffix like `-2`.
+   - `id` (optional): if left blank, the active AI session generates a kebab-case slug from the query (e.g., "auth-flow"). If duplicate, a suffix like `-2`.
    - `note` (optional): a one-line memo (e.g., "frequently asked during new-hire onboarding")
 
 3. **ID auto-generation rule**: follow the `[A-Za-z0-9][A-Za-z0-9_-]*` pattern. A query → 1-3 English core keywords in kebab. Example: "state diagram of the payment module" → `payment-state-diagram`.

@@ -75,6 +75,26 @@ class StageRecordIdsTest(unittest.TestCase):
         )
         self.assertEqual("O-00000012", stage_record_ids.next_record_id(self.root, "O"))
 
+    def test_branch_numbers_do_not_depend_on_the_users_git_config(self):
+        self.git("init", "-q", "-b", "main")
+        self.write("work/current/W-00000002/_story.md", "W-00000002")
+        self.commit_all("base")
+        self.git("checkout", "-q", "-b", "side")
+        self.write("work/current/W-00000007/_story.md", "W-00000007")
+        self.commit_all("side work")
+        self.git("checkout", "-q", "main")
+
+        for name, value in (
+            ("grep.lineNumber", "true"),
+            ("grep.column", "true"),
+            ("color.ui", "always"),
+            ("color.grep", "always"),
+        ):
+            with self.subTest(config=name):
+                self.git("config", name, value)
+                self.assertEqual("W-00000008", stage_record_ids.next_record_id(self.root, "W"))
+                self.git("config", "--unset", name)
+
     def test_used_numbers_joins_the_checkout_reserved_blocks_branches_and_the_remote(self):
         class Reserved:
             def remote_numbers(self, prefix: str) -> set[int]:

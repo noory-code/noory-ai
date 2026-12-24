@@ -22,6 +22,7 @@ from .infrastructure import settings_json as settings_io
 from .infrastructure import snapshot as snap
 from .infrastructure.manifest_json import JsonManifest
 from .infrastructure.paths import RagPaths, RagPathsConfigError
+from .infrastructure.sources_fs import same_name
 
 if TYPE_CHECKING:
     from mcp.server.fastmcp import FastMCP
@@ -228,6 +229,18 @@ def tool_diff_files(source_path: str | None = None) -> dict[str, Any]:
             "skipped links that lead outside the project: "
             + ", ".join(container.sources.skipped_links)
         )
+    if container.sources.skipped_names:
+        warnings.append(
+            "skipped files whose name is not valid UTF-8, rename them to index them: "
+            + ", ".join(container.sources.skipped_names)
+        )
+    if container.sources.missing:
+        warnings.append(
+            "sources that do not exist: "
+            + ", ".join(container.sources.missing)
+            + ". If a folder was moved or renamed, change the source before deleting "
+            "its files from the index"
+        )
     if container.indexer.unreadable:
         warnings.append(
             "skipped files that cannot be read: " + ", ".join(container.indexer.unreadable)
@@ -254,7 +267,7 @@ def tool_upsert_chunks(
     relations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     container = _State.get()
-    file_abs = container.paths.project_root / file
+    file_abs = container.sources.on_disk(file)
     try:
         rel_path = container.sources.rel_to_project(file_abs)
     except ValueError:
@@ -290,6 +303,14 @@ def tool_upsert_chunks(
             "chunks=[{text, meta}], entities=[{id, name, type, chunk_indices}], "
             "relations=[{src_id, dst_id, type, weight}]",
         )
+    # Open the graph before the first write: it fails when another session holds the
+    # index, and text written by then would have no entities.
+    container.graph.stats()
+    # Enter the file without a hash first. If the session ends before the last write, the
+    # next diff still knows the file, also when it was renamed in the meantime.
+    hashes = container.manifest.load()
+    manifest_was_corrupt = container.manifest.corrupt_detected
+    container.manifest.save({**hashes, rel_path: ""})
     result = container.indexer.upsert_file(
         rel_path, chunk_models, entity_models, relation_models
     )
@@ -300,8 +321,7 @@ def tool_upsert_chunks(
     }
 
     # Update manifest for this file (incremental).
-    hashes = container.manifest.load()
-    if container.manifest.corrupt_detected:
+    if manifest_was_corrupt:
         resp["warning"] = _CORRUPT_MANIFEST_WARNING
     hashes[rel_path] = container.sources.hash_file(file_abs)
     container.manifest.save(hashes)
@@ -311,7 +331,8 @@ def tool_upsert_chunks(
 
 REGISTRY.add(
     "rag_upsert_chunks",
-    "Upsert pre-chunked text + extracted entities/relations for one file.",
+    "Upsert pre-chunked text + extracted entities/relations for one file. Replaces everything "
+    "stored for that file, so pass all its chunks in one call.",
     {
         "type": "object",
         "properties": {
@@ -337,8 +358,10 @@ REGISTRY.add(
 
 def tool_delete_file(path: str) -> dict[str, Any]:
     container = _State.get()
-    container.indexer.delete_file(path)
     hashes = container.manifest.load()
+    if path not in hashes:
+        path = next((p for p in hashes if same_name(p, path)), path)
+    container.indexer.delete_file(path)
     if path in hashes:
         del hashes[path]
         container.manifest.save(hashes)
@@ -929,6 +952,8 @@ def build_fastmcp() -> FastMCP:
         relations: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Upsert pre-chunked text + extracted entities/relations for one file.
+
+        Replaces everything stored for that file: pass all its chunks in one call.
 
         file: the path as rag_diff_files gave it.
         chunks: [{text, meta}], meta optional.

@@ -8,7 +8,7 @@
     {
       "name": "evonest",
       "source": "./evonest",
-      "description": "20 specialist personas review your codebase and propose improvements. Run the ones you want, or let it work through full cycles; a change that fails your build or test commands is reverted."
+      "description": "Reviews your code from 20 specialist viewpoints, such as a security auditor or an API designer, and writes proposals. Pick one and it makes the change, runs the build and test commands you set, then commits it, or reverts it if they fail. It can also do all of that without asking."
     },
     {
       "name": "flutter-cask",
@@ -18,22 +18,22 @@
     {
       "name": "pencil-m3-flutter",
       "source": "./pencil_m3_flutter",
-      "description": "Development paused. Sets up a Material Design 3 library in the Pencil design app and generates the matching Flutter theme from one seed color. Needs the Pencil MCP server."
+      "description": "Development paused. Sets up a Material Design 3 library in the Pencil (pen.dev) design app and generates the matching Flutter theme from one seed color. Needs the Pencil app with its MCP server connected, and Python 3."
     },
     {
       "name": "rag",
       "source": "./rag",
-      "description": "Development paused. Search your project's documents by meaning, with a local index (sqlite-vec vectors and a Kuzu graph) and local embeddings. No API key."
+      "description": "Development paused. Ask questions about your project's own notes, PDFs, and images, by meaning instead of exact words. The index and the search model stay on your computer, with no API key. Needs uv and a download of about 0.7 GB (2.7 GB on Linux)."
     },
     {
       "name": "stage",
       "source": "./stage",
-      "description": "Durable execution harness — artifact time axes, decision gates, verification, and retrospectives for LLM-led long-running projects"
+      "description": "For projects too long for one agent session. Keeps plans, decisions, and tasks as Markdown files in a .stage/ folder. Once set up in a project, its hooks stop the agent from editing files that no current task covers."
     },
     {
       "name": "plainly",
       "source": "./plainly",
-      "description": "Makes Claude Code write plainly and honestly, in your language: direct answers, no repeated summary, unverified claims marked. An output style that applies while the plugin is enabled."
+      "description": "Writing rules for Claude Code, in any language: answer directly, no repeated summary, mark what is not verified. An output style that applies while the plugin is enabled, in place of the one you chose. Extra rules for Korean."
     }
   ],
   "renames": {

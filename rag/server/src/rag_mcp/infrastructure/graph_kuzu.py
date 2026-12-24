@@ -40,7 +40,15 @@ class KuzuGraphIndex:
         import kuzu
 
         self.db_dir.parent.mkdir(parents=True, exist_ok=True)
-        self._db = kuzu.Database(str(self.db_dir))
+        try:
+            self._db = kuzu.Database(str(self.db_dir))
+        except RuntimeError as e:
+            if "set lock" not in str(e):
+                raise
+            raise RuntimeError(
+                "another Claude Code or Codex session has the index of this project open, and "
+                "only one session at a time can use it. Close that session, then try again."
+            ) from e
         self._conn = kuzu.Connection(self._db)
         self._init_schema()
         self._opened = file_identity(self.db_dir)

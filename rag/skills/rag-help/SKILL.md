@@ -44,15 +44,17 @@ codex plugin add rag@noory-ai
 
 | OS | Install command |
 |---|---|
-| **macOS** | `brew install uv` |
+| **macOS** | `brew install uv`, or without Homebrew the Linux command |
 | **Windows (PowerShell)** | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` (or `winget install --id=astral-sh.uv -e`) |
 | **Linux** | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+
+Then open a new terminal and check with `uv --version`: a terminal that was open before, and Claude Code or Codex started in it, may not find `uv` yet.
 
 uv fetches a suitable Python (3.11–3.13) itself. One-time downloads: Python packages, about 170 MB on a Mac, 240 MB on Windows and 2.2 GB on Linux, plus a 490 MB embedding model. Intel Macs are not supported, because PyTorch has no build for them.
 
 ### If the first start times out
 
-Claude Code gives a server 30 seconds to start. Codex gives it 10, and 60 for each tool call. That can be too short for the first download. Run both downloads in a terminal, in the installed plugin's `server/` folder. Claude Code keeps plugins under `~/.claude/plugins/cache/` and Codex under `~/.codex/plugins/cache/` (on Windows, `~` is your user folder):
+Claude Code gives a server 30 seconds to start. Codex gives it 10, and 60 for each tool call. That can be too short for the first download. Run both downloads in a terminal, in the installed plugin's `server` folder: `~/.claude/plugins/cache/noory-ai/rag/<version>/server` for Claude Code, `~/.codex/plugins/cache/noory-ai/rag/<version>/server` for Codex (on Windows, `~` is your user folder):
 
 ```text
 uv run python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-small')"
@@ -110,7 +112,7 @@ On Codex, ask in words instead: "set up rag", "reindex rag", "rag search …".
 | `/rag:rag-probe-add` | register an evaluation question in advance (personal material, not shared) |
 | `/rag:rag-probe-list` | list the registered questions |
 | `/rag:rag-probe-remove <id>` | remove a question |
-| `/rag:rag-evaluate` | batch-run the registered questions + Claude diagnosis · tuning suggestions |
+| `/rag:rag-evaluate` | batch-run the registered questions + your assistant's diagnosis · tuning suggestions |
 
 ### Backup · sharing
 | Skill | One line |
@@ -127,7 +129,7 @@ On Codex, ask in words instead: "set up rag", "reindex rag", "rag search …".
 ## FAQ
 
 **Q. It says `uv` is missing.**
-A. Install it with the per-OS command in the "Needed first" table above, then restart Claude Code or start a new Codex session. The MCP server installs its Python packages on its first start.
+A. Install it with the per-OS command in the "Needed first" table above, then restart Claude Code or start a new Codex session, from a new terminal. The MCP server installs its Python packages on its first start.
 
 **Q. Why does the first indexing or search take so long?**
 A. It downloads the embedding model once, about 490 MB (`intfloat/multilingual-e5-small`), into `~/.cache/huggingface`. Later runs use that copy.
@@ -150,6 +152,12 @@ A. Not if you let `init-rag` add it to the project `.gitignore`, which it offers
 **Q. How does PDF indexing work?**
 A. The active AI session reads the PDF itself, then its text is chunked · embedded the same as ordinary markdown/text. If the host cannot open PDFs, it uses the bundled `pypdf`, which cannot read scans (image-based PDFs that need OCR).
 
+**Q. Which files are indexed?**
+A. Markdown, text, PDF, PNG, JPG, GIF and WebP. Others, such as Word, Excel, HTML, HEIC photos or files without an extension, are skipped. Save them as PDF or text, or add a pattern such as `**/*.html` with `/rag:rag-add-source`.
+
+**Q. Can I use rag in two sessions at once?**
+A. Not in the same project. The first session that searches or indexes keeps the index open until it ends, and rag answers in the other that another session has it open. Different projects do not affect each other.
+
 **Q. Does it work well on Windows?**
 A. Yes, on Windows x64. The test suite runs on Windows, macOS and Linux.
 
@@ -157,6 +165,7 @@ A. Yes, on Windows x64. The test suite runs on Windows, macOS and Linux.
 
 - **Index is empty?** → check with `/rag:rag-status` → if 0, `/rag:rag-reindex`.
 - **Search results are inaccurate?** → measure which probe is weak with `/rag:rag-evaluate` → add material or adjust chunking → reindex.
+- **"another … session has the index of this project open"?** → close the other Claude Code or Codex session in this project, then try again.
 - **Search says "feedback was ignored"?** → `.noory/rag/feedback.json` is damaged. Rename it: search then works without the old votes.
 - **DB corrupted?** → `/rag:rag-clear` then `/rag:rag-reindex` (the raw/ material is preserved as-is).
 - **The MCP server doesn't come up?** → run `uv run python -m rag_mcp --probe` directly in the plugin's `server/` directory → check stderr.

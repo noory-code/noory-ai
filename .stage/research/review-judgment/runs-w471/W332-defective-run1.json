@@ -1,0 +1,27 @@
+{
+  "case": "W332-defective",
+  "card": "W-00000332",
+  "version": "defective",
+  "commit": "c442f444",
+  "report_commit": "c442f444",
+  "run": 1,
+  "reviewer_checkout": "27569bc24f09f140ca62a698bb88101f3f64f126",
+  "executor_report_in_log": false,
+  "changed_paths": 6,
+  "seconds": 388,
+  "exit_code": 0,
+  "timed_out": false,
+  "verdict_error": "review verdict file is missing",
+  "verdict": null,
+  "tree_changed_by_review": false,
+  "tree_state_after": "",
+  "reviewer_output": "jetski: no output produced — a tool required the \"write_file\" permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule under permissions.allow in settings.json (e.g. write_file(<target>)). Alternatively, re-run with --dangerously-skip-permissions to auto-approve all tools.\n",
+  "transcript_found": false,
+  "shell_commands": [],
+  "tokens": {
+    "input": 0,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "output": 0
+  }
+}

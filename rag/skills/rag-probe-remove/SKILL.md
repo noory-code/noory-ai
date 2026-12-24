@@ -1,6 +1,6 @@
 ---
 name: rag-probe-remove
-description: Remove a rag evaluation question (probe) — delete an item by ID from `.noory/rag/probes.json`. Example utterances "remove probe", "delete the auth-flow probe", "drop this question", "rag-probe-remove".
+description: Remove a rag evaluation question (probe) — delete an item by ID from `.noory/rag/probes.json`. Example utterances "remove probe", "delete the auth-flow probe", "drop this question from rag", "rag-probe-remove".
 user-invocable: true
 metadata:
   type: action

@@ -84,14 +84,14 @@ Reference: https://m3.material.io/components/app-bars/overview
 - Subheading: "Variants"  (20px, 600)
 - Stack 4 variants vertically (width 360dp), gap 16px
 
-  ┌─ Small (width 360dp, height 56dp) ───────────────────────┐
+  ┌─ Small (width 360dp, height 64dp) ───────────────────────┐
   │  Background: Surface Container                           │
   │  Left: Back icon (24dp, On-Surface-Variant)              │
   │  Title: "Page title" (titleLarge 22sp, On-Surface, left) │
   │  Right: 2 action icons (24dp)                            │
   └──────────────────────────────────────────────────────────┘
 
-  ┌─ Center-aligned (width 360dp, height 56dp) ──────────┐
+  ┌─ Center-aligned (width 360dp, height 64dp) ──────────┐
   │  Left: Back icon                                     │
   │  Title: "Page title" (titleLarge 22sp, centered)     │
   │  Right: action icon                                  │
@@ -126,7 +126,7 @@ Reference: https://m3.material.io/components/app-bars/overview
 - Table:
   | Property                    | Small / Center       | Medium                            | Large                             | Token                            |
   |-----------------------------|----------------------|-----------------------------------|-----------------------------------|----------------------------------|
-  | Height                      | 56 dp                | expanded 112 dp / collapsed 64 dp | expanded 152 dp / collapsed 64 dp | —                                |
+  | Height                      | 64 dp                | expanded 112 dp / collapsed 64 dp | expanded 152 dp / collapsed 64 dp | —                                |
   | Title TextStyle (collapsed) | titleLarge           | titleLarge                        | titleLarge                        | textTheme.titleLarge             |
   | Title TextStyle (expanded)  | —                    | headlineSmall                     | headlineMedium                    | textTheme.headlineSmall/Medium   |
   | Title align                 | Start / Center       | Start (bottom)                    | Start (bottom)                    | centerTitle: true/false          |

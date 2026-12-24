@@ -104,6 +104,7 @@ class MyPage extends ConsumerWidget {
 
 | Issue | Fix |
 |------|------|
+| `timerNotifierProvider` does not exist | The generator drops `Notifier` from the name: class `TimerNotifier` gives `timerProvider` |
 | Provider not found | Wrap the app with `ProviderScope` |
 | State not updating | Use `ref.read(provider.notifier).method()` |
 | Build error | Run `dart run build_runner build` |
