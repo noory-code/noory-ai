@@ -32,51 +32,64 @@ flutter pub add share_plus
 import 'package:share_plus/share_plus.dart';
 
 // plain text
-await Share.share('Text to share');
+await SharePlus.instance.share(ShareParams(text: 'Text to share'));
 
 // with subject
-await Share.share(
-  'Text to share',
-  subject: 'Share title',  // used as the email subject, etc.
+await SharePlus.instance.share(
+  ShareParams(
+    text: 'Text to share',
+    subject: 'Share title',  // used as the email subject, etc.
+  ),
 );
 ```
 
 ### Share URL
 
 ```dart
-await Share.shareUri(Uri.parse('https://example.com'));
+await SharePlus.instance.share(ShareParams(uri: Uri.parse('https://example.com')));
 
 // text and URL together
-await Share.share('Check out this link!\nhttps://example.com');
+await SharePlus.instance.share(
+  ShareParams(text: 'Check out this link!\nhttps://example.com'),
+);
 ```
 
 ### Share Files
 
 ```dart
 // single file
-await Share.shareXFiles(
-  [XFile('/path/to/image.png')],
-  text: 'Sharing a photo',
+await SharePlus.instance.share(
+  ShareParams(
+    files: [XFile('/path/to/image.png')],
+    text: 'Sharing a photo',
+  ),
 );
 
 // multiple files
-await Share.shareXFiles([
-  XFile('/path/to/image1.png'),
-  XFile('/path/to/image2.png'),
-]);
+await SharePlus.instance.share(
+  ShareParams(
+    files: [
+      XFile('/path/to/image1.png'),
+      XFile('/path/to/image2.png'),
+    ],
+  ),
+);
 
 // share directly from memory
 final bytes = await generateImage();
-await Share.shareXFiles(
-  [XFile.fromData(bytes, name: 'image.png', mimeType: 'image/png')],
+await SharePlus.instance.share(
+  ShareParams(
+    files: [XFile.fromData(bytes, mimeType: 'image/png')],
+    fileNameOverrides: ['image.png'],  // the name given to XFile.fromData is mostly ignored
+  ),
 );
 ```
 
 ### Check Share Result
 
 ```dart
-final result = await Share.shareWithResult(
-  'Text to share',
+final result = await SharePlus.instance.share(
+  ShareParams(text: 'Text to share'),
 );
 
 switch (result.status) {
@@ -96,16 +109,20 @@ switch (result.status) {
 
 ```dart
 // specify the popover origin on iPad
-await Share.share(
-  'Text to share',
-  sharePositionOrigin: Rect.fromLTWH(0, 0, 100, 100),
+await SharePlus.instance.share(
+  ShareParams(
+    text: 'Text to share',
+    sharePositionOrigin: Rect.fromLTWH(0, 0, 100, 100),
+  ),
 );
 
 // based on the button's position
 final box = context.findRenderObject() as RenderBox;
-await Share.share(
-  'Text to share',
-  sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+await SharePlus.instance.share(
+  ShareParams(
+    text: 'Text to share',
+    sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+  ),
 );
 ```
 
@@ -116,9 +133,11 @@ IconButton(
   icon: Icon(Icons.share),
   onPressed: () async {
     final box = context.findRenderObject() as RenderBox;
-    await Share.share(
-      'Sharing from app: https://example.com',
-      sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'Sharing from app: https://example.com',
+        sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+      ),
     );
   },
 )

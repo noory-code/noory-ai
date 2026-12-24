@@ -22,6 +22,9 @@ A PIN/OTP code input widget for MFA authentication and SMS verification flows.
 flutter pub add pinput
 ```
 
+> pinput 7 works with the `material_ui` package. If your app imports `package:flutter/material.dart`,
+> install `pinput:^6.0.2`.
+
 ---
 
 ## Quick Reference
@@ -147,14 +150,36 @@ Pinput(
 )
 ```
 
-### SMS Auto-fill (Android)
+### SMS Auto-fill
+
+On iOS it works without code. On Android, add `smart_auth` (`flutter pub add smart_auth`) and hand Pinput
+an object that reads the code:
 
 ```dart
+import 'package:smart_auth/smart_auth.dart';
+
+class SmsCodeReader implements SmsRetriever {
+  @override
+  bool get listenForMultipleSms => false;
+
+  // shows the system dialog that asks the user to allow reading this one message
+  @override
+  Future<String?> getSmsCode() async {
+    final result = await SmartAuth.instance.getSmsWithUserConsentApi();
+    return result.data?.code;
+  }
+
+  @override
+  Future<void> dispose() => SmartAuth.instance.removeUserConsentApiListener();
+}
+
+// create it once, for example in initState
+final smsCodeReader = SmsCodeReader();
+
 Pinput(
   length: 6,
   controller: pinController,
-  androidSmsAutofillMethod: AndroidSmsAutofillMethod.smsUserConsentApi,
-  listenForMultipleSmsOnAndroid: true,
+  smsRetriever: smsCodeReader,
   onCompleted: (pin) => verifyOtp(pin),
 )
 ```

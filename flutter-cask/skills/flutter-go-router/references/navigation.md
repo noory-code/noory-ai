@@ -80,7 +80,7 @@ final router = GoRouter(
 
 ```dart
 @TypedGoRoute<AdminRoute>(path: '/admin')
-class AdminRoute extends GoRouteData {
+class AdminRoute extends GoRouteData with $AdminRoute {
   const AdminRoute();
 
   @override

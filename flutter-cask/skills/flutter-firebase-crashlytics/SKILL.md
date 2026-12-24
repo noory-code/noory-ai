@@ -37,10 +37,11 @@ flutter pub add firebase_crashlytics
 ```dart
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'firebase_options.dart';  // made by `flutterfire configure`
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // auto-collect Flutter errors
   FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterError;
@@ -96,7 +97,7 @@ FirebaseCrashlytics.instance.crash();
 ```dart
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // disable in debug mode
   if (kDebugMode) {
@@ -110,18 +111,17 @@ void main() async {
 ### Riverpod ErrorLogger
 
 ```dart
-class CrashlyticsObserver extends ProviderObserver {
+base class CrashlyticsObserver extends ProviderObserver {
   @override
   void providerDidFail(
-    ProviderBase provider,
+    ProviderObserverContext context,
     Object error,
     StackTrace stackTrace,
-    ProviderContainer container,
   ) {
     FirebaseCrashlytics.instance.recordError(
       error,
       stackTrace,
-      reason: 'Provider: ${provider.name ?? provider.runtimeType}',
+      reason: 'Provider: ${context.provider.name ?? context.provider.runtimeType}',
     );
   }
 }

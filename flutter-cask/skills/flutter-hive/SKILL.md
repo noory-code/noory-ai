@@ -19,17 +19,22 @@ Lightweight NoSQL local storage. Faster and simpler than SQLite.
 ## Installation
 
 ```bash
-flutter pub add hive
-flutter pub add hive_flutter
-flutter pub add dev:hive_generator
+flutter pub add hive_ce
+flutter pub add hive_ce_flutter
+flutter pub add dev:hive_ce_generator
 flutter pub add dev:build_runner
 ```
+
+> This guide uses Hive CE, the maintained continuation of Hive with the same API. The original `hive` has had
+> no release since 2022, and its `hive_generator` cannot be installed next to current versions of freezed,
+> riverpod_generator or json_serializable. In an app that has the original, change the package names and the
+> imports.
 
 ## Initialization
 
 ```dart
 // main.dart
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
 void main() async {
   await Hive.initFlutter();
@@ -71,7 +76,7 @@ await box.clear();
 ### Type Adapter (Code Generation)
 
 ```dart
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 part 'user.g.dart';
 
@@ -159,7 +164,7 @@ ValueListenableBuilder(
 | Box not found | Call `Hive.openBox()` before accessing the box |
 | Duplicate typeId | Use a unique typeId for each model |
 | Error after adding a field | Use `@HiveField(n, defaultValue: ...)` for new fields |
-| Not working on web | Use `hive` with IndexedDB config instead of `hive_flutter` |
+| Web | Works as it is: `Hive.initFlutter()` keeps the boxes in IndexedDB |
 | Slow with large data | Use LazyBox: `Hive.openLazyBox()` |
 
 ---
