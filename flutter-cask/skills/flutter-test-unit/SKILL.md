@@ -81,7 +81,9 @@ void main() {
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:http/http.dart' as http;
+import 'package:test/test.dart';
 
+import 'package:my_app/fetch.dart';  // your fetchData(http.Client client)
 import 'fetch_test.mocks.dart';
 
 @GenerateMocks([http.Client])

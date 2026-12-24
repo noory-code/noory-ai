@@ -84,13 +84,16 @@ MaterialApp(
 
 ```dart
 // main.dart
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // preload fonts before the app starts
   await GoogleFonts.pendingFonts([
     GoogleFonts.lato(),
-    GoogleFonts.notoSansKr(),
+    GoogleFonts.notoSansKr(),  // one for each script your app shows; this one is for Korean
   ]);
 
   runApp(MyApp());
@@ -124,7 +127,7 @@ assets/
 | Issue | Fix |
 |------|------|
 | Font not visible | Check internet connection or use asset bundling |
-| Korean text broken | Use a Korean-supporting font such as `Noto Sans KR` |
+| Boxes in place of letters | Use a font that covers the script, such as `Noto Sans KR` for Korean or `Noto Sans Arabic` for Arabic |
 | Slow first load | Preload with `pendingFonts()` |
 | App size increase | Include only the needed weights in assets |
 

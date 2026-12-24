@@ -19,7 +19,7 @@ metadata:
 
 flutter-cask gives the active Claude Code or Codex session immediate access to usage patterns, best practices, and code examples for common Flutter packages. Each skill is a curated reference — mention the package name or use case and the active agent will apply the right patterns.
 
-Development is paused. The samples were last compared with the packages' documentation in December 2026, so
+Development is paused. The samples were last compiled in December 2026, with Flutter 3.50.4, so
 one can be behind the version that `flutter pub add` installs; if it does not compile, check the package's
 changelog on pub.dev.
 

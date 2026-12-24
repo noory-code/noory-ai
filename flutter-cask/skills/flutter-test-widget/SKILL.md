@@ -35,11 +35,12 @@ dev_dependencies:
 // the library your app imports; projects made before Flutter 3.50 have package:flutter/material.dart
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_app/my_widget.dart';
 
 void main() {
   testWidgets('MyWidget has title', (tester) async {
     // 1. build widget
-    await tester.pumpWidget(const MyWidget(title: 'Hello'));
+    await tester.pumpWidget(const MaterialApp(home: MyWidget(title: 'Hello')));
 
     // 2. find widget
     final titleFinder = find.text('Hello');
@@ -101,7 +102,11 @@ await tester.pumpAndSettle();  // wait for animations to complete
 await tester.scrollUntilVisible(
   find.text('Item 50'),
   500.0,
-  scrollable: find.byType(Scrollable),
+  // the list's own Scrollable; find.byType(Scrollable) alone also finds the one inside a TextField
+  scrollable: find.descendant(
+    of: find.byType(ListView),
+    matching: find.byType(Scrollable),
+  ),
 );
 ```
 

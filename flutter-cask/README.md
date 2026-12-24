@@ -58,7 +58,7 @@ tells it to:
    `riverpod_generator` and `build_runner` dev dependencies.
 2. Write a `Counter` notifier with the `@riverpod` annotation, wrap the app in `ProviderScope`, and
    read the counter from a `ConsumerWidget`.
-3. Generate the provider code with `dart run build_runner build --delete-conflicting-outputs`.
+3. Generate the provider code with `dart run build_runner build`.
 
 Your usual permission settings for editing files and running commands still apply.
 
@@ -99,14 +99,13 @@ maintaining the plugin.
 - **You can still install and use it.** The guides are plain text and need no service that could be
   switched off.
 - **A sample can be behind the current package.** The guides were written in March 2026. In December
-  2026 the samples were read against the documentation of the versions listed in the
-  [changelog](CHANGELOG.md) and corrected, but not compiled, and `flutter pub add` installs the newest
-  version. If a sample does not compile, ask the agent to check the package's changelog on pub.dev.
+  2026 every Dart sample was compiled with Flutter 3.50.4 and the package versions of that day, and corrected.
+  The Android and iOS settings were compared with the packages' documentation. `flutter pub add` installs the
+  newest version, so if a sample does not compile, ask the agent to check the package's changelog on pub.dev.
 - **New Flutter projects use `material_ui`.** Since Flutter 3.50 a new project imports its widgets from
   `package:material_ui/material_ui.dart` in place of `package:flutter/material.dart`. Most samples work with
   either; a guide says so where its package accepts only one.
-- **No new guides are planned.** The last release, 1.3.0 in July 2026, added Codex support. Problems
-  found since then are corrected in this repository and listed under "Unreleased" in the
+- **No new guides are planned.** Problems that are found are still corrected, and listed in the
   [changelog](CHANGELOG.md).
 
 ## Maintenance

@@ -41,16 +41,17 @@ class IAPService {
   late StreamSubscription<List<PurchaseDetails>> _subscription;
 
   Future<void> init() async {
-    final available = await _iap.isAvailable();
-    if (!available) return;
-
-    // listen to the purchase stream
+    // listen first: purchases the last session did not finish can arrive at once
     _subscription = _iap.purchaseStream.listen(
       _handlePurchaseUpdates,
       onError: (error) => print('Purchase error: $error'),
     );
 
-    // restore any incomplete purchases
+    final available = await _iap.isAvailable();
+    if (!available) return;
+
+    // Android sends unfinished purchases only when asked;
+    // this also returns everything the user already owns, as restored
     await _iap.restorePurchases();
   }
 

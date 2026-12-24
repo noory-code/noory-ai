@@ -34,6 +34,8 @@ None is needed on iOS or on Android. Keep `minSdk = flutter.minSdkVersion` in
 ### Basic Usage
 
 ```dart
+// the library your app imports; projects made before Flutter 3.50 have package:flutter/material.dart
+import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class WebViewPage extends StatefulWidget {
@@ -102,7 +104,7 @@ Widget build(BuildContext context) {
       if (didPop) return;
       if (await controller.canGoBack()) {
         await controller.goBack();
-      } else {
+      } else if (context.mounted) {
         Navigator.of(context).pop();
       }
     },

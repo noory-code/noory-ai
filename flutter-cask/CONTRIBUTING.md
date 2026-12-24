@@ -73,10 +73,10 @@ Generation section:
 
 ```bash
 # one-time build
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 
 # watch mode
-dart run build_runner watch -d
+dart run build_runner watch
 ```
 ````
 

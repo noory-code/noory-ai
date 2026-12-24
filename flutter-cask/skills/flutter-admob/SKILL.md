@@ -53,6 +53,7 @@ flutter pub add google_mobile_ads
 ### Initialization
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 void main() async {

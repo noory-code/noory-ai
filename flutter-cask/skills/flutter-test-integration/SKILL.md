@@ -113,13 +113,17 @@ flutter drive \
 |--------|--------|
 | Android | `flutter test integration_test/ -d <device_id>` |
 | iOS | `flutter test integration_test/ -d <device_id>` |
-| macOS | `flutter test integration_test/` |
-| Linux | `xvfb-run flutter test integration_test/` (CI) |
+| macOS | `flutter test integration_test/ -d macos` |
+| Linux | `xvfb-run flutter test integration_test/ -d linux` (CI) |
 | Web | `flutter drive` (requires ChromeDriver) |
 
 ---
 
 ## Firebase Test Lab
+
+First add the instrumentation test `MainActivityTest` and the AndroidX test runner as the
+[integration_test README](https://github.com/flutter/flutter/tree/main/packages/integration_test#android-device-testing)
+shows; a new project has neither.
 
 ```bash
 # build Android APK

@@ -131,6 +131,8 @@ final defaultPinTheme = PinTheme(
 ### Error State Handling
 
 ```dart
+import 'package:flutter/services.dart';  // HapticFeedback
+
 bool hasError = false;
 
 Pinput(
@@ -140,8 +142,9 @@ Pinput(
   errorPinTheme: errorPinTheme,
   onCompleted: (pin) async {
     final success = await verifyOtp(pin);
+    if (!mounted) return;
+    setState(() => hasError = !success);
     if (!success) {
-      setState(() => hasError = true);
       pinController.clear();
       // haptic feedback
       HapticFeedback.heavyImpact();
@@ -187,6 +190,8 @@ Pinput(
 ### Input Restrictions
 
 ```dart
+import 'package:flutter/services.dart';  // FilteringTextInputFormatter
+
 Pinput(
   length: 6,
   controller: pinController,

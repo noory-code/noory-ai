@@ -33,6 +33,26 @@ flutter pub add flutter_local_notifications  # for foreground notification displ
   `FLTFirebaseMessagingPlugin.configureNotificationCenterDelegate()` in `AppDelegate.swift`, inside
   `application(_:didFinishLaunchingWithOptions:)` before `super`
 
+Turn on registration by Firebase Installation ID (FID), which `register()` below needs. In
+`android/app/src/main/AndroidManifest.xml`, inside `<application>`:
+
+```xml
+<meta-data
+    android:name="firebase_messaging_installation_id_enabled"
+    android:value="true" />
+```
+
+In `ios/Runner/Info.plist`:
+
+```xml
+<key>FirebaseMessagingInstallationIdEnabled</key>
+<true/>
+```
+
+> The FID replaces the FCM token: `getToken()` and `onTokenRefresh` are deprecated, and fail with these settings.
+> Your server sends to it in the `fid` field, not `token`. For an app that already uses tokens, see
+> [Firebase's migration guide](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids).
+
 ---
 
 ## Quick Reference
@@ -56,15 +76,11 @@ Future<void> initFCM() async {
     print('Notification permission granted');
   }
 
-  // get FCM token
-  final token = await messaging.getToken();
-  print('FCM Token: $token');
-
-  // token refresh listener
-  messaging.onTokenRefresh.listen((newToken) {
-    // send new token to server
-    updateTokenOnServer(newToken);
+  // the FID your server sends to; listen before calling register()
+  messaging.onRegistered.listen((fid) {
+    updateFidOnServer(fid);
   });
+  await messaging.register();  // on the web, pass vapidKey
 }
 ```
 
@@ -101,6 +117,7 @@ Future<void> checkInitialMessage() async {
 // main.dart (must be a top-level function)
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/widgets.dart';
 import 'firebase_options.dart';  // made by `flutterfire configure`
 
 @pragma('vm:entry-point')
@@ -137,7 +154,7 @@ Future<void> showLocalNotification(RemoteMessage message) async {
       ),
       iOS: DarwinNotificationDetails(),
     ),
-    payload: message.data.toString(),
+    payload: jsonEncode(message.data),
   );
 }
 ```
@@ -181,7 +198,7 @@ See [references/fcm-service.md](references/fcm-service.md)
 |------|------|
 | No notification on iOS | Check that the APNs key/certificate is registered in Firebase |
 | Not showing in foreground | Display using flutter_local_notifications |
-| Token is null | Simulators are not supported; test on a real device |
+| No FID arrives | Check the two settings under Prerequisites; on iOS, test on a real device |
 | Background handler not called | Must be a top-level function with @pragma('vm:entry-point') |
 | Data-only message | No system notification appears without a notification field |
 

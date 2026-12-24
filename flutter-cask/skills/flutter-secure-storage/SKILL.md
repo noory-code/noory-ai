@@ -24,15 +24,8 @@ flutter pub add flutter_secure_storage
 
 ## Platform Setup
 
-### Android (android/app/build.gradle.kts)
-
-```kotlin
-android {
-    compileSdk = 37  // the plugin needs it; the default of Flutter 3.50 is 36
-}
-```
-
-The minimum Android version is API 24, which is also Flutter's own minimum. iOS needs no setup.
+None is needed on iOS or on Android. The minimum Android version is API 24, which is also Flutter's own
+minimum.
 
 > **Updating an app that has data stored with a version before 10:** release version 10 first
 > (`flutter_secure_storage: ^10.0.0`), which moves the data to the new format. Version 11 cannot read the
@@ -141,7 +134,7 @@ if (hasToken) {
 
 | Issue | Fix |
 |------|------|
-| Android build fails with a `compileSdk` error | Set `compileSdk = 37` |
+| Android build fails with a `compileSdk` error | Version 11.0 alone needed `compileSdk = 37`; run `flutter pub upgrade flutter_secure_storage` |
 | Returns null | Returns null when the key does not exist; handle defaults explicitly |
 | Old values after reinstalling on iOS | The Keychain outlives the app; call `deleteAll()` on the first start |
 | Slow performance | Use Hive for large data; store tokens only in secure storage |

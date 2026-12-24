@@ -63,6 +63,10 @@ class RewardedAdService {
         ad.dispose();
         loadAd();
       },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        loadAd();
+      },
     );
 
     _ad!.show(

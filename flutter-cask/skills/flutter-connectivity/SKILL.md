@@ -117,10 +117,11 @@ class OfflineBanner extends ConsumerWidget {
 
 ```dart
 // connectivity_plus only checks the network interface;
-// verifying actual internet access requires a separate DNS lookup
+// verifying actual internet access requires a separate DNS lookup (dart:io: not on the web).
+// A large public site is no good test: some countries and networks block it
 Future<bool> hasInternetAccess() async {
   try {
-    final result = await InternetAddress.lookup('google.com');
+    final result = await InternetAddress.lookup('example.com');  // your server's host name
     return result.isNotEmpty && result[0].rawAddress.isNotEmpty;
   } on SocketException catch (_) {
     return false;

@@ -89,28 +89,23 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   final quickActions = QuickActions();
-  String? _initialAction;
+  String? _action;
 
   @override
   void initState() {
     super.initState();
     quickActions.initialize((type) {
-      if (mounted) {
-        _handleAction(type);
-      } else {
-        _initialAction = type;  // save before the widget tree is ready
-      }
+      // also called with the action that started the app, before a Navigator may exist:
+      // keep it in the state and let build choose the screen
+      if (mounted) setState(() => _action = type);
     });
-  }
-
-  void _handleAction(String type) {
-    // handle navigation
   }
 
   @override
   Widget build(BuildContext context) {
-    // navigate to the appropriate screen if _initialAction is set
-    return MaterialApp(...);
+    return MaterialApp(
+      home: _action == 'action_search' ? SearchPage() : HomePage(),
+    );
   }
 }
 ```
@@ -147,7 +142,7 @@ void clearQuickActions() {
 | Issue | Fix |
 |------|------|
 | Icon not showing | Check iOS Asset Catalog and Android drawable |
-| Cold start action ignored | Save the action type before initialize completes, then process it |
+| Cold start action ignored | Call `initialize` early and keep the type until the first screen is built |
 | Maximum 4 items | Both iOS and Android display up to 4 shortcuts |
 | Not working on simulator | Test on a real device |
 
