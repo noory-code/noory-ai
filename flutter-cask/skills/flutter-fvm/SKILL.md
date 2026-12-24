@@ -20,8 +20,11 @@ Per-project Flutter SDK version management. Ensures the entire team uses the sam
 
 ```bash
 # macOS (Homebrew)
-brew tap leoafarias/fvm
-brew install fvm
+brew tap btwld/fvm
+brew install btwld/fvm/fvm
+
+# Windows (Chocolatey)
+choco install fvm
 
 # or pub global
 dart pub global activate fvm

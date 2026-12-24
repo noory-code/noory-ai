@@ -82,7 +82,7 @@ switch (state) {
 | Issue | Fix |
 |------|------|
 | Missing `part` file error | Run `dart run build_runner build` |
-| Changes not reflected | Add the `--delete-conflicting-outputs` flag |
+| Changes not reflected | Run `dart run build_runner clean`, then build again |
 | Cannot add methods | Add a `const ClassName._();` private constructor |
 | Nested copyWith not working | Apply @freezed to nested classes as well |
 

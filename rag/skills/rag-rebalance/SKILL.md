@@ -1,6 +1,6 @@
 ---
 name: rag-rebalance
-description: Index quality cleanup — alias merge · community re-detection · community summary generation. Utterance examples "rag rebalancing", "rag-rebalance", "graph cleanup", "entity duplicate cleanup", "rag quality cleanup".
+description: Index quality cleanup — alias merge · community re-detection · community summary generation. Utterance examples "rag rebalancing", "rag-rebalance", "rag graph cleanup", "merge duplicate entities in rag", "rag quality cleanup".
 user-invocable: true
 metadata:
   type: action

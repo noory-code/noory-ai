@@ -26,6 +26,32 @@ flutter pub add flutter_quill
 
 ## Quick Reference
 
+### Localizations (required)
+
+Without the last delegate the toolbar and the editor throw `MissingFlutterQuillLocalizationException`.
+
+```dart
+import 'package:flutter_quill/flutter_quill.dart';
+import 'package:material_ui/material_ui.dart';
+
+MaterialApp(
+  localizationsDelegates: const [
+    ...GlobalMaterialLocalizations.delegates,
+    FlutterQuillLocalizations.delegate,
+  ],
+  // passes the app's theme on: flutter_quill 11 still draws with package:flutter/material.dart
+  // ignore: deprecated_member_use
+  builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
+)
+```
+
+> Also wrap the toolbar and the editor in a `Material` from `package:flutter/material.dart`, or they fail with
+> "No Material widget found"; see
+> [Flutter's migration guide](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui).
+>
+> An app that itself still imports `package:flutter/material.dart` needs neither. There, take the three
+> `Global...Localizations.delegate` values from `package:flutter_localizations/flutter_localizations.dart`.
+
 ### Basic Editor
 
 ```dart
@@ -90,7 +116,7 @@ final plainText = _controller.document.toPlainText();
 ```dart
 QuillSimpleToolbar(
   controller: _controller,
-  configurations: QuillSimpleToolbarConfigurations(
+  config: const QuillSimpleToolbarConfig(
     showBoldButton: true,
     showItalicButton: true,
     showUnderLineButton: true,
@@ -108,12 +134,11 @@ QuillSimpleToolbar(
 ### Read-only Mode
 
 ```dart
+_controller.readOnly = true;  // or QuillController(readOnly: true, ...)
+
 QuillEditor.basic(
   controller: _controller,
-  configurations: QuillEditorConfigurations(
-    readOnly: true,
-    showCursor: false,
-  ),
+  config: const QuillEditorConfig(showCursor: false),
 )
 ```
 
@@ -122,7 +147,7 @@ QuillEditor.basic(
 ```dart
 QuillEditor.basic(
   controller: _controller,
-  configurations: QuillEditorConfigurations(
+  config: QuillEditorConfig(
     placeholder: 'Enter content...',
   ),
 )
@@ -133,17 +158,19 @@ QuillEditor.basic(
 ```dart
 QuillEditor.basic(
   controller: _controller,
-  configurations: QuillEditorConfigurations(
+  config: QuillEditorConfig(
     padding: EdgeInsets.all(16),
     customStyles: DefaultStyles(
       paragraph: DefaultTextBlockStyle(
         TextStyle(fontSize: 16, height: 1.5),
+        HorizontalSpacing(0, 0),
         VerticalSpacing(8, 0),
         VerticalSpacing(0, 0),
         null,
       ),
       h1: DefaultTextBlockStyle(
         TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        HorizontalSpacing(0, 0),
         VerticalSpacing(16, 8),
         VerticalSpacing(0, 0),
         null,

@@ -45,7 +45,7 @@ class JsonManifest:
             return {}
         try:
             data = json.loads(self.file.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
+        except ValueError:  # not JSON, or not UTF-8
             self.corrupt_detected = True
             return {}
         if not isinstance(data, dict):
@@ -60,7 +60,10 @@ class JsonManifest:
     def save(self, hashes: dict[str, str]) -> None:
         self.file.parent.mkdir(parents=True, exist_ok=True)
         self.file.write_text(
-            json.dumps({"hashes": dict(sorted(hashes.items()))}, indent=2) + "\n",
+            json.dumps(
+                {"hashes": dict(sorted(hashes.items()))}, ensure_ascii=False, indent=2
+            )
+            + "\n",
             encoding="utf-8",
         )
 

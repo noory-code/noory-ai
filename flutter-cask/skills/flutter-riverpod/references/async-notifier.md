@@ -94,8 +94,7 @@ if (state.hasError) { ... }
 if (state.hasValue) { ... }
 
 // access value
-state.value           // T? (can be null)
-state.valueOrNull     // T? (same)
+state.value           // T? (null while there is no value yet, and after an error without one)
 state.requireValue    // T (throws if null)
 
 // transform

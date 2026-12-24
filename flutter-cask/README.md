@@ -1,7 +1,8 @@
 # flutter-cask
 
-> **Development paused.** No new features or releases are planned, and the package guides date from
-> March 2026. Existing installs keep working, and the code stays in this repository.
+> **Development paused.** No new features or releases are planned, and the samples were last compared with
+> the packages' documentation in December 2026. Existing installs keep working, and the code stays in this
+> repository.
 > [What that means for you](#what-development-paused-means).
 
 flutter-cask is a plugin for the coding agents Claude Code and Codex. It gives the agent 32 short
@@ -97,11 +98,13 @@ maintaining the plugin.
 
 - **You can still install and use it.** The guides are plain text and need no service that could be
   switched off.
-- **Some samples are behind the current packages.** The guides were written in March 2026, and most
-  do not say which package version they are for, while `flutter pub add` installs the newest one. For
-  example, Riverpod 3 removed `valueOrNull`, and flutter_local_notifications 19 removed
-  `uiLocalNotificationDateInterpretation`; both still appear in the guides. If a sample does not
-  compile, ask the agent to check the package's changelog on pub.dev.
+- **A sample can be behind the current package.** The guides were written in March 2026. In December
+  2026 the samples were read against the documentation of the versions listed in the
+  [changelog](CHANGELOG.md) and corrected, but not compiled, and `flutter pub add` installs the newest
+  version. If a sample does not compile, ask the agent to check the package's changelog on pub.dev.
+- **New Flutter projects use `material_ui`.** Since Flutter 3.50 a new project imports its widgets from
+  `package:material_ui/material_ui.dart` in place of `package:flutter/material.dart`. Most samples work with
+  either; a guide says so where its package accepts only one.
 - **No new guides are planned.** The last release, 1.3.0 in July 2026, added Codex support. Problems
   found since then are corrected in this repository and listed under "Unreleased" in the
   [changelog](CHANGELOG.md).
@@ -113,9 +116,7 @@ The `update-flutter-skills` skill is for them too: it edits the guides in a clon
 
 ### Version check
 
-No version check runs automatically. GitHub Actions only runs workflows from `.github/workflows/` at
-the repository root, so it ignores the one in `flutter-cask/.github/workflows/`. Run the check yourself
-from `flutter-cask/` in a clone:
+No version check runs automatically. Run it yourself from `flutter-cask/` in a clone:
 
 ```bash
 python3 scripts/check-skill-versions.py

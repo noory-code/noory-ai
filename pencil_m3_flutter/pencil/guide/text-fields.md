@@ -107,7 +107,7 @@ Reference: https://m3.material.io/components/text-fields/overview
   4. Input text — bodyLarge 16sp, onSurface
   5. Leading icon (optional) — 24dp, onSurfaceVariant
   6. Trailing icon (optional) — 24dp, onSurfaceVariant (clear, visibility toggle, etc.)
-  7. Prefix text (optional) — bodyLarge, onSurface (e.g. "$", "+82")
+  7. Prefix text (optional) — bodyLarge, onSurface (e.g. "€", "+44")
   8. Suffix text (optional) — bodyLarge, onSurface (e.g. "kg", ".com")
   9. Supporting text — bodySmall 12sp, bottom (helper / error / counter)
 
@@ -184,7 +184,7 @@ Reference: https://m3.material.io/components/text-fields/overview
 
   TextFields/Filled/WithPrefixSuffix — Prefix/Suffix text:
   · Component name: "TextFields/Filled/WithPrefixSuffix"
-  · Prefix text: "₩" or "+82" (bodyLarge, On-Surface)
+  · Prefix text: "€" or "+44" (bodyLarge, On-Surface)
   · Suffix text: "kg" or ".com" (bodyLarge, On-Surface)
 
   [Row 2 — Outlined]
@@ -221,8 +221,8 @@ Reference: https://m3.material.io/components/text-fields/overview
     decoration: InputDecoration(
       border: OutlineInputBorder(),
       labelText: 'Amount',
-      prefixText: '₩ ',
-      suffixText: 'KRW',
+      prefixText: '€ ',
+      suffixText: 'EUR',
     ),
   )
 
@@ -247,7 +247,7 @@ final cs = Theme.of(context).colorScheme;
 
 // [InputDecoration prefix/suffix options]
 // prefixIcon   — icon widget on the left (Icon, 24dp)
-// prefixText   — text on the left (e.g. "₩", "+82")
+// prefixText   — text on the left (e.g. "€", "+44")
 // prefix       — custom widget on the left (instead of prefixText/prefixIcon)
 // suffixIcon   — icon widget on the right (clear, visibility, etc.)
 // suffixText   — text on the right (e.g. "kg", ".com")
@@ -289,8 +289,8 @@ TextField(
       borderRadius: BorderRadius.all(Radius.circular(4)), // 4dp (token none)
     ),
     labelText: 'Amount',
-    prefixText: '₩ ',             // text fixed to the left of the input
-    suffixText: 'KRW',            // text fixed to the right of the input
+    prefixText: '€ ',             // text fixed to the left of the input
+    suffixText: 'EUR',            // text fixed to the right of the input
     prefixStyle: TextStyle(color: cs.onSurface),
     suffixStyle: TextStyle(color: cs.onSurfaceVariant),
   ),
@@ -302,8 +302,8 @@ TextField(
   decoration: InputDecoration(
     border: const OutlineInputBorder(),
     labelText: 'Phone number',
-    prefixText: '+82 ',
-    hintText: '010-0000-0000',
+    prefixText: '+44 ',
+    hintText: '7700 900000',
   ),
   keyboardType: TextInputType.phone,
 )

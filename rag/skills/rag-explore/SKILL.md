@@ -1,6 +1,6 @@
 ---
 name: rag-explore
-description: N-hop graph exploration around a specific entity — reports what is connected to what as a visual/table. Example utterances "explore around entity X", "rag-explore Riverpod", "explore around Notifier", "show me X's relations".
+description: N-hop graph exploration around a specific entity — reports what is connected to what as a visual/table. Example utterances "explore around entity X", "rag-explore Riverpod", "explore around Notifier", "show me X's relations in the rag graph".
 user-invocable: true
 metadata:
   type: action

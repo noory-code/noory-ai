@@ -119,8 +119,13 @@ class SourcesPort(Protocol):
     # Links to files or folders outside the project that the most recent walk() left
     # out. Callers surface them instead of dropping the files silently.
     skipped_links: list[str]
+    # Files whose name is not valid UTF-8, and sources that do not exist.
+    skipped_names: list[str]
+    missing: list[str]
 
     def walk(self, sources: list[SourceSpec]) -> list[Path]: ...
+
+    def on_disk(self, file: str) -> Path: ...
 
     def rel_to_project(self, path: Path) -> str: ...
 

@@ -1,6 +1,6 @@
 ---
 name: rag-fetch-external
-description: Scrape external documents (Confluence, Google Drive, Notion, etc.) via installed official connectors and put them into the local index. rag does not hold external keys/connectors — it only uses them. Example utterances "put the Confluence doc into rag", "index the Notion page", "fetch and index the Drive doc", "rag-fetch-external", "pull in external docs".
+description: Scrape external documents (Confluence, Google Drive, Notion, etc.) via installed official connectors and put them into the local index. rag does not hold external keys/connectors — it only uses them. Example utterances "put the Confluence doc into rag", "index the Notion page", "fetch and index the Drive doc", "rag-fetch-external", "pull external docs into rag".
 user-invocable: true
 metadata:
   type: action

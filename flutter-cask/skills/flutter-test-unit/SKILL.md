@@ -20,6 +20,7 @@ Test functions, methods, and class logic in isolation.
 
 ```bash
 flutter pub add dev:test dev:mockito dev:build_runner
+flutter pub add http  # only for the Mockito sample below
 ```
 
 ---

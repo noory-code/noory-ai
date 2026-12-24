@@ -70,6 +70,26 @@ class DocumentTest(unittest.TestCase):
                 assert found is not None
                 self.assertLessEqual(len(found[1]), min(limits))
 
+    def test_samples_use_no_api_that_the_packages_removed(self) -> None:
+        removed = {
+            r"\.valueOrNull": "riverpod 3: value",
+            r"extends GoRouteData \{": "go_router 16: with $RouteName",
+            r"extends ProviderObserver[^}]*ProviderContainer container": "riverpod 3: one context",
+            r"uiLocalNotificationDateInterpretation": "flutter_local_notifications 19",
+            r"\bShare\.share": "share_plus 11: SharePlus.instance.share",
+            r"encryptedSharedPreferences:": "flutter_secure_storage 11",
+            r"Quill\w+Configurations\b": "flutter_quill 11: Config",
+            r"androidSmsAutofillMethod": "pinput 5: smsRetriever",
+            r"required final ": "freezed 4",
+        }
+        for skill in sorted((PLUGIN_ROOT / "skills").rglob("*.md")):
+            samples = "\n".join(
+                re.findall(r"```dart\n(.*?)```", skill.read_text(encoding="utf-8"), re.DOTALL)
+            )
+            for pattern, since in removed.items():
+                with self.subTest(file=str(skill.relative_to(PLUGIN_ROOT)), since=since):
+                    self.assertNotRegex(samples, pattern)
+
     def test_yaml_samples_hold_no_bare_placeholder(self) -> None:
         """`- {name}_core` is not valid YAML: the brace starts a mapping."""
         for skill in sorted((PLUGIN_ROOT / "skills").rglob("*.md")):

@@ -21,7 +21,7 @@ and the response times below are not commitments.
 #### From GitHub
 
 - **Issues and feedback**: how often each skill is mentioned
-  - Structured feedback through the issue templates
+  - Feedback in issues that name a guide
   - Skill names found in free-form issues
 
 - **Skill requests**: which categories and packages people ask for
@@ -51,14 +51,11 @@ If the Claude Code platform supports it:
 
 ## Collecting the data
 
-### Stage 1: lightweight feedback (templates written, not active)
+### Stage 1: lightweight feedback
 
-- `.github/ISSUE_TEMPLATE/skill-usage-feedback.md`: users report which skill they used
-- `.github/ISSUE_TEMPLATE/skill-request.md`: users ask for a new skill or suggest an improvement
-- Labels sort the issues automatically: `feedback`, `usage-metrics`, `skill-request`
-
-GitHub only reads issue templates from `.github/ISSUE_TEMPLATE/` at the repository root. These two are
-in `flutter-cask/.github/`, so they are not offered when someone opens an issue.
+- Users open an issue to say which skill they used, or to ask for a new one; see "Feedback" in
+  [README.md](README.md)
+- Labels to sort the issues by: `feedback`, `usage-metrics`, `skill-request`
 
 ### Stage 2: manual review every quarter
 

@@ -21,13 +21,12 @@ abstract class User with _$User { ... }
 abstract class MutableUser with _$MutableUser {
   factory MutableUser({
     required String name,
-    required final int id,  // final makes this field immutable
+    required int id,
   }) = _MutableUser;
 }
 
 final user = MutableUser(name: 'Kim', id: 1);
-user.name = 'Lee';  // OK (mutable)
-// user.id = 2;     // error (immutable)
+user.name = 'Lee';  // OK: every field of an @unfreezed class can be changed
 ```
 
 ---

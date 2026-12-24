@@ -28,9 +28,28 @@ flutter pub add flutter_timezone  # for the device's time zone
 
 ### iOS (ios/Runner/AppDelegate.swift)
 
+Inside `application(_:didFinishLaunchingWithOptions:)`:
+
 ```swift
-if #available(iOS 10.0, *) {
-  UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+```
+
+### Android (android/app/build.gradle.kts)
+
+Without these the Android build fails, even if you schedule nothing:
+
+```kotlin
+android {
+    compileSdk = 37
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 ```
 
@@ -73,7 +92,7 @@ Future<void> initNotifications() async {
   );
 
   await notifications.initialize(
-    InitializationSettings(android: androidSettings, iOS: iosSettings),
+    settings: InitializationSettings(android: androidSettings, iOS: iosSettings),
     onDidReceiveNotificationResponse: (response) {
       // handle notification tap
       final payload = response.payload;
@@ -101,10 +120,10 @@ Future<void> showNotification({
   const iosDetails = DarwinNotificationDetails();
 
   await notifications.show(
-    id,
-    title,
-    body,
-    NotificationDetails(android: androidDetails, iOS: iosDetails),
+    id: id,
+    title: title,
+    body: body,
+    notificationDetails: NotificationDetails(android: androidDetails, iOS: iosDetails),
     payload: payload,
   );
 }
@@ -132,17 +151,15 @@ Future<void> scheduleNotification({
   required DateTime scheduledTime,
 }) async {
   await notifications.zonedSchedule(
-    id,
-    title,
-    body,
-    tz.TZDateTime.from(scheduledTime, tz.local),
-    NotificationDetails(
+    id: id,
+    title: title,
+    body: body,
+    scheduledDate: tz.TZDateTime.from(scheduledTime, tz.local),
+    notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails('scheduled', 'Scheduled Notifications'),
       iOS: DarwinNotificationDetails(),
     ),
     androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-    uiLocalNotificationDateInterpretation:
-        UILocalNotificationDateInterpretation.absoluteTime,
   );
 }
 ```
@@ -152,14 +169,12 @@ Future<void> scheduleNotification({
 ```dart
 // every day at a specific time
 await notifications.zonedSchedule(
-  id,
-  title,
-  body,
-  _nextInstanceOfTime(hour: 9, minute: 0),
-  notificationDetails,
+  id: id,
+  title: title,
+  body: body,
+  scheduledDate: _nextInstanceOfTime(hour: 9, minute: 0),
+  notificationDetails: notificationDetails,
   androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-  uiLocalNotificationDateInterpretation:
-      UILocalNotificationDateInterpretation.absoluteTime,
   matchDateTimeComponents: DateTimeComponents.time,  // repeat daily
 );
 
@@ -177,15 +192,25 @@ tz.TZDateTime _nextInstanceOfTime({required int hour, required int minute}) {
 
 ```dart
 // cancel a specific notification
-await notifications.cancel(id);
+await notifications.cancel(id: id);
 
 // cancel all notifications
 await notifications.cancelAll();
 ```
 
-### Request Permission (iOS)
+### Request Permission
 
 ```dart
+// Android 13+: ask to show notifications; Android 14+: ask for exact alarms before the first
+// exactAllowWhileIdle schedule, which throws without it
+Future<void> requestAndroidPermissions() async {
+  final android = notifications
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  await android?.requestNotificationsPermission();
+  await android?.requestExactAlarmsPermission();
+}
+
+// iOS
 Future<bool> requestPermission() async {
   final result = await notifications
       .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()

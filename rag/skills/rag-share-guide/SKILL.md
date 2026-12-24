@@ -86,7 +86,7 @@ Pro: no first reindex needed / Con: depends on one external store + version mana
 | Personal notes, occasionally shown to the team | Option 1 |
 | Company-standard docs, needed by every new hire | Option 2 |
 | Corpus of 1000+ files, reindex 30 min+ | Option 3 |
-| `.noory/rag/raw/` is internal confidential material | Option 3 (git private repo) |
+| `.noory/rag/raw/` is internal confidential material | Option 3, through a store that only the readers can open |
 
 ## Not recommended: vec.db / graph/ via Git LFS
 
