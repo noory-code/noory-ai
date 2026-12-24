@@ -85,7 +85,7 @@ Before you delete the role, though, look inside it. There is **one thing in ther
 - Look at this with the eyes of someone who won't let a statistically weak claim slip by.
 - Care less about the number itself than about what it means for the business.
 
-What the model is getting here is a **yardstick for telling good from bad**, dressed up as a mask to wear. In that case, it's more exact to skip the mask and write down the yardstick.
+What this gives the model is a **yardstick for telling good from bad**, not a mask to wear. In that case, it's more exact to skip the mask and write down the yardstick.
 
 > The finance team will review this analysis. What they dislike most is a number with no clear source, and they prefer the original figure to a rounded one.
 

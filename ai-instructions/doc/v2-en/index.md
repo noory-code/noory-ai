@@ -8,9 +8,10 @@ For whoever edits this file, human or AI:
 -->
 # A Guidebook to AI Instructions: What Stays When the Model Changes
 
+> **This is a draft.** Only the preface and chapters 1 to 6 are in English so far. Chapters 7 to 9 and the appendixes are in Korean, and so is the original.
+
 - **Edition**: English draft of the new edition (December 2026). The [Korean edition](../v2/index.md) is the original and is still being revised.
 - **For**: people who use AI without writing code, and developers who run agents themselves. The main chapters are for both. The appendixes are split by reader.
-- **What is here so far**: the preface and chapters 1 to 6. The rest links to the Korean for now.
 - **Words**: [Terms and voice](terms-and-voice.md) lists the English chosen for the words the argument stands on, with the reasons.
 
 > This guidebook was written by a person and an AI together.

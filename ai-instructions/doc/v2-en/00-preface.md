@@ -1,6 +1,8 @@
 <!-- English draft. Made from ../v2/00-preface.md at commit acdc6967. Words and voice: terms-and-voice.md -->
 # Preface: What stays when the model changes
 
+> **This is a draft of the English edition.** The preface and chapters 1 to 6 are in English so far. The [contents page](index.md) links to the Korean for the rest.
+
 A little over a year after I finished the first manuscript of this book, I read it again. A good part of it had already gone stale.
 
 "Tell the AI to think step by step." "Give it an expert role." "Put in two or three examples." Advice like that. It wasn't wrong. It really did help the AI of the time. But today's AI thinks in steps without being told, and finds the right tone without being handed a role. When you write down something the AI already does by itself, your instructions get longer and nothing else changes.

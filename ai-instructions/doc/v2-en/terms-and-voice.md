@@ -13,7 +13,7 @@ The book's argument turns on a small set of words that have to mean the same thi
 | 지시, 지시문 | **instructions** | English uses one word for the act and the text. Where the difference matters: "giving instructions" for the act, "a set of instructions" or "a line in your instructions" for the text. "Prompt" appears only where the Korean says 프롬프트. | Firm |
 | 원칙 / 요령 | **principle** / **technique** | A 요령 works today and has a shelf life. "Trick" and "hack" look down on it, and chapter 1 says plainly that techniques are worth using. "Tip" is too small. | Open. Runner-up: "know-how", closer in warmth, but it has no plural and no singular. |
 | 정보 / 결정 | **information** / **decision** | The book's last distinction. Never swap in "data", "facts" or "choice" for variety. | Firm |
-| a sentence is one of 결정, 요령, 정보; the book's advice is one of 원칙, 요령 | a sentence carries a **decision**, a **technique** or **information**; a piece of the book's advice is a **principle** or a **technique** | The Korean on main still calls some sentences 원칙 as well, so one word does two jobs. A proposed revision of the Korean keeps them apart, and English has the words for it already. | Rests on a proposal the author hasn't seen. The chapters follow main for now, so they still say "principle" for sentences. |
+| a sentence is one of 결정, 요령, 정보; the book's advice is one of 원칙, 요령 | a sentence carries a **decision**, a **technique** or **information**; a piece of the book's advice is a **principle** or a **technique** | The Korean on main still calls some sentences 원칙 as well, so one word does two jobs. A proposed revision of the Korean keeps them apart, and English has the words for it already. | Rests on a revision of the Korean that isn't on main yet. The chapters follow main for now, so they still say "principle" for sentences. |
 | 지시에 남긴다 | **keep in the instructions** | 남기다 is what is left after the rest has been taken out. "Put in" would lose that. | Firm |
 | 도구로 강제한다 | **enforce with a tool** | "Enforce" covers both halves the book means, blocking and checking. | Firm |
 | 모델에게 맡긴다 | **leave to the model** | Korean uses 맡기다 both for giving someone a job and for not interfering. English has to split them. "Leave to the model" is only for the third box. | Firm |
@@ -65,7 +65,7 @@ These chapters are still changing in Korean. The words are here so that the earl
 | 낱말 약속 | **word agreement** | 약속 is a promise between people. "Definition" loses the people, "glossary" loses the promise. |
 | 이탈 고객 / 쉬는 고객 | **lost customers** / **paused customers** | "Lost" is loose in the same way the Korean is, and chapter 7 needs a loose word. "Churned" is already half defined. |
 | 빈 곳, 돌려보낸다, 주인 | **gap**, **send back**, **owner** | |
-| 사고 클러스터, 사고 조율자, 메타 조율자 | not settled | Terms the author coined. They need the author's word, not a translator's. |
+| 사고 클러스터, 사고 조율자, 메타 조율자 | not settled | Terms coined for this book. To be settled when appendix C is put into English. |
 
 ## Voice
 
@@ -83,7 +83,7 @@ The Korean is one calm person thinking aloud with one reader. What that means in
 
 ## Examples that rest on Korean life
 
-The rule: **keep what a reader anywhere can picture without help, and change only what would need a footnote or would pull attention from the point.** A Korean author doesn't need to pretend to live somewhere else.
+The rule: **keep what a reader anywhere can picture without help, and change only what would need a footnote or would pull attention from the point.** The book is Korean and can stay that way.
 
 | Where | Korean | English | Why |
 | --- | --- | --- | --- |

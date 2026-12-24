@@ -141,7 +141,7 @@ And the four lines that stay match four questions, one each.
 
 ### "Technique" doesn't mean "throw it away"
 
-I'd hate to be misread here. Calling a sentence a technique doesn't mean it's useless. With the model or tool you have now, it may still help. Just keep two things in mind.
+I don't want to be misread here. Calling a sentence a technique doesn't mean it's useless. With the model or tool you have now, it may still help. Just keep two things in mind.
 
 - Techniques **expire**. That is why this book gathers them in the appendixes and puts a date on them.
 - Techniques **can't stand in for principles**. Writing "a secretary with ten years of experience" doesn't tell the model that your manager reads on a phone.
