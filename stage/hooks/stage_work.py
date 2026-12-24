@@ -485,11 +485,17 @@ def retrospective_ref_id(item: WorkItem) -> str:
 
 def resolve_decision_record(stage_root: Path, ref: str) -> Path:
     """Owning file for a decision reference: DE-* records live in
-    present/work/decisions, promoted D-* records in past/decisions/records."""
+    present/work/decisions, promoted D-* records in past/decisions/records.
+    A ref that is not a Stage id resolves to the pending path it would have, as
+    in stage_roadmap, so callers treat it as a missing record; the audit names
+    the value (WORK031)."""
     name = ref if ref.endswith(".md") else f"{ref}.md"
     if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4:
         artifact_id = Path(name).stem
-        reference = stage_topology.resolve_artifact_reference(artifact_id)
+        try:
+            reference = stage_topology.resolve_artifact_reference(artifact_id)
+        except ValueError:
+            return stage_root / "decisions" / "pending" / f"{artifact_id}.md"
         candidates = tuple(stage_root / path for path in reference.candidate_paths)
         for candidate in candidates:
             if candidate.exists():

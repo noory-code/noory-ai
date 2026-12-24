@@ -75,7 +75,10 @@ well as guidance and can destroy project data.
   finalized hierarchy locations. Placement findings name the missing/invalid location rather
   than suggesting that operators repair a `parent` field.
 - Retrospective links (`retrospective_ref` ↔ `work_item`) resolved by item location.
-- Decision record links (`decision_refs` ↔ `work_item`) and decision status enums.
+- Decision record links (`decision_refs` ↔ `work_item`) and decision status enums. A
+  `decision_refs` value that is not a Stage decision id is `WORK031` (an error): write the
+  `DE-NNNNNNNN` id of the decision the item settled, or remove the value and link that decision in
+  the card body under `## Related truth`.
 - Planned hierarchy status and folder-derived placement references.
 - Archived work item location violations.
 - Schema-v4 roadmap references, theme/milestone index parity, status ownership, and decision

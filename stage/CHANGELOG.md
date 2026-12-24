@@ -5,6 +5,13 @@
 
 ## Unreleased
 
+- **The audit no longer stops at a `decision_refs` value that is not a Stage id** (`W-00000479`). A
+  card with `decision_refs: D-2026-01-02-A` ended `audit_stage.py` with a Python traceback, so no
+  other finding of the project was shown. The audit now reports `WORK031` (an error) on that card,
+  with the value and what to write instead, and goes on. `start_work.py`, `close_work.py`, and
+  `--decision` stopped the same way; they now treat such a value as a decision record that does not
+  exist.
+
 ## 0.73.0 — 2026-12-24
 
 ### Behaviour to know about

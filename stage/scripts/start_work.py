@@ -304,7 +304,8 @@ def decision_backlink_check(
     card, else ('', reminders for records whose `work_item` is still empty).
 
     Uses the audit's WORK015 comparison (DE-00000118). A record that does not
-    exist is left to the audit (WORK014)."""
+    exist, or a ref that is not a Stage id, is left to the audit (WORK014,
+    WORK031)."""
     reminders: list[str] = []
     for ref in split_scope(decision_refs):
         path = resolve_decision_record(stage_root, ref)
