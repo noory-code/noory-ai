@@ -291,7 +291,7 @@ def test_legacy_migration_save_removes_old_keys(tmp_project: Path) -> None:
         ("", "value", True),
         ("model", "x" * 10000, False),
         ("verify.build", "../../../etc/passwd", False),
-        ("model", "test\x00value", False),
+        ("model", "test\x00value", True),
     ],
 )
 def test_set_adversarial_inputs(tmp_project: Path, key: str, value: str, should_fail: bool) -> None:

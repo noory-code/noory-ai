@@ -9,8 +9,6 @@ on:
       - ".claude-plugin/**"
       - "README.md"
       - "evonest/**"
-      - "flutter-cask/**"
-      - "pencil_m3_flutter/**"
       - "plainly/**"
       - "rag/**"
       - "stage/**"
@@ -22,8 +20,6 @@ on:
       - ".claude-plugin/**"
       - "README.md"
       - "evonest/**"
-      - "flutter-cask/**"
-      - "pencil_m3_flutter/**"
       - "plainly/**"
       - "rag/**"
       - "stage/**"
@@ -53,7 +49,3 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Validate plugin contracts
         run: python -m unittest discover -s tests -q
-      - name: Test Flutter Cask scripts
-        run: python -m unittest discover -s flutter-cask/tests -q
-      - name: Test Pencil M3 Flutter scripts
-        run: python -m unittest discover -s pencil_m3_flutter/tests -q

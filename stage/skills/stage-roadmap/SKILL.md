@@ -11,20 +11,20 @@ check and exits without writing on every v3 project.
 
 ## Flow
 
-Run commands from the plugin repository or substitute the installed plugin root for `stage/`.
+`<stage-plugin-root>` is the folder the installed plugin is in, or `stage/` in the plugin repository.
 Place `--project-root` before the subcommand.
 
 Create a theme first:
 
 ```text
-python3 stage/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
+python3 <stage-plugin-root>/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
   create-theme --title "Theme title" --intent "Outcome"
 ```
 
 Create a milestone under that theme:
 
 ```text
-python3 stage/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
+python3 <stage-plugin-root>/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
   create-milestone --theme TH-NNNNNNNN --title "Milestone title" \
   --purpose "Purpose" --period "Period" --completion-criteria "Criterion"
 ```
@@ -32,14 +32,14 @@ python3 stage/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
 Open the milestone's initial pursuit:
 
 ```text
-python3 stage/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
+python3 <stage-plugin-root>/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
   open-pursuit M-NNNNNNNN
 ```
 
 Close a milestone after every attributed W card is terminal:
 
 ```text
-python3 stage/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
+python3 <stage-plugin-root>/skills/stage-roadmap/manage_roadmap.py --project-root <root> \
   close-milestone M-NNNNNNNN \
   --attestation "Exact completion-criteria evidence and conclusion"
 ```
@@ -54,7 +54,7 @@ If closure refuses, resolve every listed card before retrying:
 List themes, milestones, and their computed status:
 
 ```text
-python3 stage/skills/stage-roadmap/manage_roadmap.py --project-root <root> list
+python3 <stage-plugin-root>/skills/stage-roadmap/manage_roadmap.py --project-root <root> list
 ```
 
 ## Contracts
@@ -90,5 +90,5 @@ python3 stage/skills/stage-roadmap/manage_roadmap.py --project-root <root> list
   computed milestone status returns to `active`; never delete or edit the closure record and
   never author a status field on the milestone.
 
-After mutations, run `python3 stage/scripts/audit_stage.py --project-root <root>` and resolve
+After mutations, run `python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <root>` and resolve
 every error at its owning record or index.

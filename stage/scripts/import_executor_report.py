@@ -55,6 +55,7 @@ from close_work import (  # noqa: E402
     work_log_path,
     work_log_reference,
 )
+from stage_programs import program  # noqa: E402
 
 # Contract order; the two JSON fields carry their value on the following line.
 REPORT_LABELS = (
@@ -77,7 +78,7 @@ SHORT_SHA_CHARS = 12
 
 
 def git(project_root: Path, *args: str) -> bytes:
-    proc = subprocess.run(["git", *args], cwd=str(project_root), capture_output=True)
+    proc = subprocess.run([program("git"), *args], cwd=str(project_root), capture_output=True)
     if proc.returncode != 0:
         detail = os.fsdecode(proc.stderr).strip() or f"git exited {proc.returncode}"
         raise RuntimeError(f"git {' '.join(args)} failed: {detail}")

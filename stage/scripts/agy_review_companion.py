@@ -16,17 +16,19 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 from typing import IO, Iterable
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from stage_programs import find_program  # noqa: E402
+
 MODEL_ENV = "STAGE_AGY_REVIEW_MODEL"
 FALLBACK_MODEL_ENV = "STAGE_MODEL"
 EFFORT_ENV = "STAGE_EFFORT"
 COMMANDS_ENV = "STAGE_AGY_REVIEW_COMMANDS"
-# `review_containment.TOOL_CALLS_ENV`; this script imports nothing from the plugin.
+# `review_containment.TOOL_CALLS_ENV`; this script does not import that module.
 TOOL_CALLS_ENV = "STAGE_REVIEW_TOOL_CALLS_FILE"
 REVIEWER_RULES = (
     "\n\nRules of this review, checked after you finish:\n"
@@ -183,7 +185,7 @@ def run_reviewer(command: list[str], environ: dict[str, str]) -> int:
 
 
 def main(argv: list[str]) -> int:
-    agy = shutil.which("agy")
+    agy = find_program("agy")
     if agy is None:
         print("agy_review_companion: `agy` is not on PATH", file=sys.stderr)
         return 127

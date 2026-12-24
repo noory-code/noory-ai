@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .paths import is_network_path
+
 _MODEL_CACHE: dict[str, object] = {}
 
 
@@ -13,15 +15,22 @@ def _is_e5(model_name: str) -> bool:
     return "multilingual-e5" in model_name or "/e5-" in model_name
 
 
-def _refuse_model_from_project(model_name: str) -> None:
+def _refuse_model_from_project(model_name: str, project_root: Path | None = None) -> None:
     """A model folder can carry Python code, and the library runs it when it loads the folder.
 
     The name comes from ``settings.json``, which a cloned repository can bring along, and the
-    library looks for a folder of that name first, from the project the server runs in.
+    library looks for a folder of that name first, from the directory the server runs in. That
+    is the project on Codex, and the plugin on Claude Code.
     """
+    if is_network_path(model_name):
+        raise ValueError(
+            f"embedding.model {model_name!r} is a path on another computer. Use a Hugging Face "
+            "model name, or an absolute path to a model on this one."
+        )
     path = Path(model_name).expanduser()
+    roots = [root.resolve() for root in (Path.cwd(), project_root) if root is not None]
     if path.exists() and (
-        not path.is_absolute() or path.resolve().is_relative_to(Path.cwd().resolve())
+        not path.is_absolute() or any(path.resolve().is_relative_to(root) for root in roots)
     ):
         raise ValueError(
             f"embedding.model {model_name!r} is a path inside this project. Use a Hugging Face "
@@ -29,11 +38,11 @@ def _refuse_model_from_project(model_name: str) -> None:
         )
 
 
-def _load_model(model_name: str) -> object:
+def _load_model(model_name: str, project_root: Path | None = None) -> object:
     cached = _MODEL_CACHE.get(model_name)
     if cached is not None:
         return cached
-    _refuse_model_from_project(model_name)
+    _refuse_model_from_project(model_name, project_root)
     from sentence_transformers import SentenceTransformer
 
     model = SentenceTransformer(model_name, trust_remote_code=False)
@@ -44,14 +53,15 @@ def _load_model(model_name: str) -> object:
 class SentenceTransformersEmbedder:
     """Local embedding model. Lazily loads on first encode call."""
 
-    def __init__(self, model_name: str):
+    def __init__(self, model_name: str, project_root: Path | None = None):
         self.model_name = model_name
+        self.project_root = project_root
         self._model: object | None = None
         self._dim: int | None = None
 
     def _ensure(self) -> object:
         if self._model is None:
-            model = _load_model(self.model_name)
+            model = _load_model(self.model_name, self.project_root)
             self._model = model
             getter = (
                 getattr(model, "get_embedding_dimension", None)

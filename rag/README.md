@@ -230,7 +230,7 @@ The header (`snapshot.json`) of the tarball produced by `/rag:rag-export`:
   "format_version": 1,
   "created_at": "YYYY-MM-DDTHH:MM:SSZ",
   "embedding": { "model": "intfloat/multilingual-e5-small", "dim": 384 },
-  "plugin_version": "0.3.1",
+  "plugin_version": "0.3.2",
   "stats": { "files": N, "chunks": N, "entities": N, "relations": N, "communities": N }
 }
 ```

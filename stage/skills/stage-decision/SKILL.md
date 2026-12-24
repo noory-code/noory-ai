@@ -154,7 +154,7 @@ A decision that shapes the work is recorded, not just made.
 - Create a decision record from `decisions/pending/_template.md` (`DE-NNNNNNNN`), including the
   question, options, principles applied, chosen direction, and the counted sites under
   `## Where this applies`. Take the number from
-  `python3 stage/scripts/stage_record_ids.py --project-root <project-root> DE`, never from the
+  `python3 <stage-plugin-root>/scripts/stage_record_ids.py --project-root <project-root> DE`, never from the
   current checkout alone: it counts every local and remote-tracking branch and the ids reserved
   on the remote, then reserves the id it prints as `refs/stage-ids/<id>` on the remote, so a
   parallel session's decision cannot share the id. When it prints

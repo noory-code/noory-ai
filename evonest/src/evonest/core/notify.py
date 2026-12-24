@@ -6,6 +6,8 @@ import os
 import platform
 import subprocess
 
+from evonest.core.programs import program
+
 
 def notify(title: str, message: str) -> None:
     """Send a desktop notification. No-op if unsupported or unavailable.
@@ -57,7 +59,7 @@ def notify(title: str, message: str) -> None:
                 "CreateToastNotifier('Evonest').Show($toast)"
             )
             subprocess.run(
-                ["powershell", "-Command", ps_script],
+                [program("powershell"), "-Command", ps_script],
                 env={
                     **os.environ,
                     "EVONEST_NOTIFY_TITLE": title,
