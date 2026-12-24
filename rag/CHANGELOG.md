@@ -6,7 +6,7 @@ All notable changes to this plugin are documented here.
 
 ### Changed
 
-- Tests only: the slow search test reads its own copy of 14 Flutter guides in `server/tests/corpus/flutter`,
+- Tests only: the slow search test reads its own copy of 15 Flutter guides in `server/tests/corpus/flutter`,
   because the Flutter Cask plugin left the repository.
 
 ## 0.3.2 — 2026-12-24
