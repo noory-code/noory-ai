@@ -98,6 +98,11 @@
 - Checked and unchanged: firebase_analytics 13.2.0, firebase_performance 0.12.3, cached_network_image 4.1.2,
   shimmer 4.0.0, flutter_svg 2.6.0, image_picker 1.2.4, package_info_plus 10.2.2, quick_actions 1.1.1,
   flutter_screenutil 5.9.3.
+- `README.md`, `help`: say when the samples were last checked, and what a project made with Flutter 3.50 or later
+  does differently.
+- Remove `flutter-cask/.github/`: GitHub reads workflows and issue templates only from the root of a repository,
+  so these never ran or appeared. `README.md` and `METRICS.md` no longer point to them.
+- `scripts/check-skill-versions.py` looks up `hive_ce` for the Hive guide.
 
 ## [1.3.0] — 2026-07-12
 
