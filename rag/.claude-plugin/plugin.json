@@ -1,12 +1,7 @@
 {
   "name": "rag",
-<<<<<<< HEAD
-  "description": "Development paused. Search your project's documents by meaning, with a local index (sqlite-vec vectors and a Kuzu graph) and local embeddings. No API key.",
-  "version": "0.3.1",
-=======
   "description": "Development paused. Ask questions about your project's own notes, PDFs, and images, by meaning instead of exact words. The index and the search model stay on your computer, with no API key. Needs uv and a download of about 0.7 GB (2.7 GB on Linux).",
-  "version": "0.3.0",
->>>>>>> claude/qa2
+  "version": "0.3.1",
   "homepage": "https://github.com/noory-code/noory-ai/tree/main/rag",
   "repository": "https://github.com/noory-code/noory-ai",
   "license": "MIT",
