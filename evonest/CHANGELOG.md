@@ -7,6 +7,8 @@ All notable changes to Evonest are documented here.
 
 ## Unreleased
 
+## [1.3.0] — 2026-12-24
+
 ### Security
 
 - Only the Execute phase runs with full permissions. In Claude Code, the agents of Observe, Plan,
@@ -463,6 +465,8 @@ All notable changes to Evonest are documented here.
 - One proposal file that is not UTF-8 no longer stops `evonest_proposals` from listing the others, an
   unknown `action` is an error instead of a plain listing, and `evonest_scout` says why it failed
   instead of "Scout produced no output".
+
+**767 tests passing**
 
 ## [1.2.1] — 2026-11-20
 
