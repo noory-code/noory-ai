@@ -1,5 +1,7 @@
 # 세 플러그인 구현·검증 기록
 
+> 2026-12-24: `integration/evidence/`의 원본 기록을 지웠습니다. 커밋 `063a3b4f`에 있으며, 되살리는 방법은 [연구 안내](../README.md)에 있습니다.
+
 2026-10-07 갱신. 세 제품을 구현하고 제품별 테스트와 Claude의 독립 리뷰를 통과했습니다.
 사용자 승인 뒤 검토한 제품 변경을 각 작업 브랜치에 커밋했습니다. 이후 진행한 푸시·병합·배포와 운영체제별 CI 결과는 [배포 기록](release-status.md)에 따로 적었습니다.
 공개 CLI 27개를 연결한 시험에 이어 실제 Claude·Codex 양방향 인계도 여섯 조건에서 실행했습니다.
@@ -55,11 +57,11 @@ Stage 구조 검사는 오류 0개, 경고 32개입니다. 모두 예전 보관 
 Stage의 경로·기록 시험은 세 메서드에서 일곱 번 실패했습니다. 뒤이은 리뷰에서는 아직 없는 경로와
 파일을 디렉터리로 적은 예외를 놓치는 경우를 찾았습니다. 추가 시험에서 다섯 번 실패했고, 수정 뒤
 집중 검사 18개를 통과했습니다. 마지막 독립 리뷰도 이 수정을 승인했습니다.
-리뷰 원본과 Stage 전체 시험 로그는 [보존한 증거](evidence/2026-10-06-reviews/manifest.json)에 있습니다.
+리뷰 원본과 Stage 전체 시험 로그는 보존한 증거(`integration/evidence/2026-10-06-reviews/manifest.json`, 커밋 `063a3b4f`)에 있습니다.
 
 ## 실제 명령을 연결한 결과
 
-[CLI 원본 응답](evidence/2026-10-06-contract/calls.json) 27개를 [검사기](verify_integration.py)로 다시 읽어 통과했습니다.
+CLI 원본 응답(`integration/evidence/2026-10-06-contract/calls.json`, 커밋 `063a3b4f`) 27개를 [검사기](verify_integration.py)로 다시 읽어 통과했습니다.
 현재 기준을 v1에서 v2로 바꾸면 Stage는 v2를 싣고 앞선 v1 판단에 `superseded`를 표시했습니다.
 미확인 기준과 다른 프로젝트의 기준은 적용 대상에서 빠졌습니다. Avatar는 확인한 새 버전만 내보냈습니다.
 철회한 뒤 예전 이력을 다시 첨부해도 최신 철회 이력을 덮지 않았습니다. 파일 변경과 삭제도 드러났습니다.
@@ -67,12 +69,12 @@ Stage의 경로·기록 시험은 세 메서드에서 일곱 번 실패했습니
 
 첫 시도는 시험 코드의 기대값이 틀려 멈췄습니다. v1을 적용한 카드에서 v2의 철회 상태까지 기대했습니다.
 실제로는 v1의 `superseded`가 맞습니다. 제품은 바꾸지 않았습니다. 철회한 v2를 직접 조회하도록 검사 코드를
-고쳤습니다. [첫 시도의 원본](evidence/2026-10-06-contract-attempt1/calls.json)과 [수정 이유](implementation-qa-plan.md)를 보존했습니다.
+고쳤습니다. 첫 시도의 원본(`integration/evidence/2026-10-06-contract-attempt1/calls.json`, 커밋 `063a3b4f`)과 [수정 이유](implementation-qa-plan.md)를 보존했습니다.
 
 새 Claude 세션에서 `Skill` 도구가 `avatar:avatar`를 호출했고 성공 응답을 받았습니다.
-[실제 응답](evidence/2026-10-06-host-loading/claude-stdout.jsonl)에 도구 호출과 결과가 남았습니다.
+실제 응답(`integration/evidence/2026-10-06-host-loading/claude-stdout.jsonl`, 커밋 `063a3b4f`)에 도구 호출과 결과가 남았습니다.
 시험할 때만 훅을 끄고 읽기 도구만 허용했습니다. Distill의 자동 추출은 실행하지 않았습니다.
-Codex에서도 [로컬 Avatar 0.1.0을 찾았습니다](evidence/2026-10-06-host-loading/codex-avatar-excerpt.json).
+Codex에서도 로컬 Avatar 0.1.0을 찾았습니다(`integration/evidence/2026-10-06-host-loading/codex-avatar-excerpt.json`, 커밋 `063a3b4f`).
 이는 사용 가능한 목록을 확인한 결과이며 설치하거나 스킬을 실행한 결과가 아닙니다.
 
 10월 6일에는 `verify_integration.py`가 종료 코드 0이었지만 `--require-real-hosts`는 종료 코드 1이었습니다.
@@ -91,7 +93,7 @@ Codex에서도 [로컬 Avatar 0.1.0을 찾았습니다](evidence/2026-10-06-host
 
 CLI 27개를 실행한 시간을 합하면 약 2.39초이고 중앙값은 약 0.076초입니다. Python 시작과 하위 명령 실행도 포함합니다.
 독립 리뷰 8번의 CLI가 보고한 금액을 합하면 약 $23.51입니다. 실제 청구액은 아닙니다.
-이 감독 세션의 비용도 포함하지 않았습니다. 원본 수치와 한계는 [측정 기록](evidence/2026-10-06-measurements.json)에 있습니다.
+이 감독 세션의 비용도 포함하지 않았습니다. 원본 수치와 한계는 측정 기록(`integration/evidence/2026-10-06-measurements.json`, 커밋 `063a3b4f`)에 있습니다.
 여기서 잰 기준 저장·조회 비용은 작았습니다. 10월 7일에는 AI 작업의 조건별 시간과 사용량도 기록했습니다.
 조건마다 한 번만 실행했고 캐시·순서를 통제하지 않아 총비용이 줄었다고 결론 내리지 않습니다.
 
@@ -103,7 +105,7 @@ CLI 27개를 실행한 시간을 합하면 약 2.39초이고 중앙값은 약 0.
 | Stage | `/Users/woogis/.codex/worktrees/criteria-stage/noory-ai` | `4f9bb277` | Unreleased 변경, 로컬 커밋 |
 | Avatar | `/Users/woogis/.codex/worktrees/criteria-integration/noory-ai` | `04a3e7e2` | 0.1.0 패키지, 로컬 커밋 |
 
-[커밋과 소스 대조 기록](evidence/2026-10-07-source-commits.json)에 전체 커밋 번호와 파일 목록을 남겼습니다.
+커밋과 소스 대조 기록(`integration/evidence/2026-10-07-source-commits.json`, 커밋 `063a3b4f`)에 전체 커밋 번호와 파일 목록을 남겼습니다.
 커밋의 소스 79개가 실제 시험에 쓴 해시와 일치합니다. Stage와 Avatar의 작업 폴더는 깨끗합니다.
 Distill에는 로컬 작업 카드의 변경만 남았습니다. 연구 자료와 작업 기록은 제품 커밋에 포함하지 않았습니다.
 

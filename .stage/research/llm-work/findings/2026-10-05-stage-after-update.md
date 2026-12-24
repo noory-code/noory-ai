@@ -5,8 +5,8 @@
 실험에 쓰는 Codex CLI는 `0.146.0`에서 `0.160.0`으로 바뀌었습니다.
 기존에 성공한 추출과 판단은 보존하고, 남은 입력을 같은 실행기에 전달했습니다.
 업데이트가 서버 오류를 해결한 원인인지까지 확인한 것은 아닙니다.
-[실행 계획](../experiments/stage-followup/after-update/manifest.json),
-[원본과 대조한 집계](../experiments/stage-followup/after-update/summary.json)
+실행 계획(`experiments/stage-followup/after-update/manifest.json`, 커밋 `063a3b4f`),
+원본과 대조한 집계(`experiments/stage-followup/after-update/summary.json`, 커밋 `063a3b4f`)
 
 ## 1. 원문과 추출한 기준은 같은 판단을 만들었습니다
 

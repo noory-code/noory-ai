@@ -119,6 +119,17 @@ Jev는 새로운 기회를 발견한 사고방식을 살펴볼 사례로 다룹�
 | [첫 비교 실험](experiments/01-purpose-and-evidence.md) | 조건을 어떻게 맞추고 무엇을 측정할지 |
 | [연구 진행 기록](progress.md) | 연구를 진행하고 마친 과정 |
 
+## 지운 원본 기록
+
+2026-12-24에 실험의 입력과 실행 결과(`experiments/`의 `.md`·`.py`가 아닌 파일)와 `integration/evidence/`를 지웠습니다.
+결론을 적은 문서와 코드는 남겼습니다. 지운 파일은 커밋 `063a3b4f`에 있습니다.
+`evidence/2026-10-06-reviews/distill-claude-review-round2.json` 하나는 DE-00000085가 근거로 들어 남겼습니다.
+
+```text
+git show 063a3b4f:.stage/research/llm-work/<경로>
+git restore --source 063a3b4f -- .stage/research/llm-work/experiments .stage/research/llm-work/integration/evidence
+```
+
 ## 기록 원칙
 
 1. **출처에서 확인했습니다:** 공개 문서나 논문에서 확인한 내용을 출처와 함께 적습니다.

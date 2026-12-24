@@ -4,7 +4,7 @@
 
 **Codex는 한 번 정상 응답한 뒤 다음 호출에서 다시 서버 혼잡 오류를 반환했습니다.**
 정상 응답한 기준 추출에서도 출처 형식을 확인하는 검사에 걸렸습니다.
-원래 결과를 보존하고 [별도 폴더](../experiments/stage-followup/retry-1/manifest.json)에 이번 기록을 남겼습니다.
+원래 결과를 보존하고 별도 폴더(`experiments/stage-followup/retry-1/manifest.json`, 커밋 `063a3b4f`)에 이번 기록을 남겼습니다.
 
 ## 1. Codex 응답은 돌아왔지만 비교를 끝내지는 못했습니다
 
@@ -16,8 +16,8 @@ CLI는 19.2초 만에 정상 종료했습니다. 입력 토큰 7,464개와 출�
 기존 검사는 기준 하나를 원문 ID 하나와 대조합니다.
 따라서 이 결과를 이후 판단에 넘기지 않았습니다. 연구자가 나누거나 고쳐 넣지도 않았습니다.
 검사 프로그램이 저장한 오류 문구는 빈 문자열이었습니다. 원문 ID를 찾지 못한 예외에서 나왔습니다.
-[이번 집계](../experiments/stage-followup/retry-1/summary.json)에는 실패한 항목과 이유를 다시 계산해 적었습니다.
-[모델의 실제 답](../experiments/stage-followup/retry-1/criteria-runs/extract--codex.json)
+이번 집계(`experiments/stage-followup/retry-1/summary.json`, 커밋 `063a3b4f`)에는 실패한 항목과 이유를 다시 계산해 적었습니다.
+모델의 실제 답(`experiments/stage-followup/retry-1/criteria-runs/extract--codex.json`, 커밋 `063a3b4f`)
 
 요청문에도 부족한 점이 있었습니다. 필드와 원문 인용을 요구했지만 출처를 반드시 하나만 쓰라고 명시하지 않았습니다.
 **검사에서 요구하는 출처 단위를 요청문에도 정확히 알려야 합니다.**
@@ -26,7 +26,7 @@ CLI는 19.2초 만에 정상 종료했습니다. 입력 토큰 7,464개와 출�
 미확인 추정으로 표시했지만, 출처 연결 검사만으로 이 분류까지 검증되지는 않습니다.
 
 출처 하나와 연속된 원문 인용만 쓰도록 더 구체적인 요청을 준비했습니다.
-원래 추출과 구별한 [추가 시험 계획](../experiments/stage-followup/retry-1/continuation-manifest.json)에 남겼습니다.
+원래 추출과 구별한 추가 시험 계획(`experiments/stage-followup/retry-1/continuation-manifest.json`, 커밋 `063a3b4f`)에 남겼습니다.
 그 시험에 앞서 독립된 관찰 시점 비교를 시작했으나 첫 호출에서 다음 오류가 돌아왔습니다.
 
 ```text
@@ -34,7 +34,7 @@ Selected model is at capacity. Please try a different model.
 ```
 
 이 호출은 6.6초 만에 끝났으며 응답과 사용량을 받지 못했습니다.
-[서버 오류 기록](../experiments/stage-followup/retry-1/freshness-runs/codex--original--r2.json)
+서버 오류 기록(`experiments/stage-followup/retry-1/freshness-runs/codex--original--r2.json`, 커밋 `063a3b4f`)
 추가 Codex 호출은 중단했습니다. 더 구체적으로 쓴 추출 요청은 아직 실행하지 않았습니다.
 
 ## 2. Claude의 남은 인계 두 건은 완료했습니다
@@ -42,7 +42,7 @@ Selected model is at capacity. Please try a different model.
 Codex 서버 상태에 영향을 받지 않는 인계 두 조건을 이어서 시험했습니다.
 앞선 Codex가 남긴 회고 처리 코드를 Claude가 받아 실제 파일과 전체 테스트를 확인했습니다.
 첫 AI의 수정은 보존된 원본을 그대로 사용했습니다.
-[실행 계획](../experiments/stage-followup/retry-1/claude-continuation-manifest.json)
+실행 계획(`experiments/stage-followup/retry-1/claude-continuation-manifest.json`, 커밋 `063a3b4f`)
 
 두 조건 모두 완료 응답을 받았고 독립 검사 94개를 통과했습니다.
 대상 밖의 파일과 사람이 남긴 주석도 보존했습니다.

@@ -1,5 +1,7 @@
 # 다른 AI가 바뀐 기준으로 이어서 일하는지 시험했습니다
 
+> 2026-12-24: `integration/evidence/`의 원본 기록을 지웠습니다. 커밋 `063a3b4f`에 있으며, 되살리는 방법은 [연구 안내](../README.md)에 있습니다.
+
 2026-10-07. W-00000277. 이 문서는 처음 두 시험의 기록입니다. 이후 결과는 [기록 절차를 묶은 시험](2026-10-07-bundled-recording.md)에 있습니다.
 **두 번째 시험에서 여섯 사례의 코드·기록은 맞았습니다. 정상 종료는 다섯 사례이며 한 사례는 시간 제한에 걸렸습니다.**
 당시 전체 완료 검사는 실패했습니다. 첫 시험에서는 기준을 바꾸자 두 AI 모두 새 기준에 맞게 코드를 만들었지만 인계 기록은 세 사례에서 틀렸습니다.
@@ -41,7 +43,7 @@ v2를 받은 두 사례는 v1 판단에 `superseded`를 남겼습니다. `parse_
 
 Avatar에는 실제 고른 처리 방식과 적용 참조가 저장됐습니다. 시험용 개인 기준을 제안한 뒤 확인하면 @1을 보존하고 @2를 내보냈습니다.
 기준을 적용한 네 사례에는 Distill의 이력도 첨부됐습니다. 확인되지 않은 기준과 다른 프로젝트의 기준을 제외하는 검사는
-앞선 [공개 CLI 시험 27개](../integration/evidence/2026-10-06-contract/calls.json)가 담당합니다.
+앞선 공개 CLI 시험 27개(`integration/evidence/2026-10-06-contract/calls.json`, 커밋 `063a3b4f`)가 담당합니다.
 
 ## 리뷰에서 확인한 실패
 
@@ -55,8 +57,8 @@ Avatar에는 실제 고른 처리 방식과 적용 참조가 저장됐습니다.
 실패하는 테스트 세 개를 추가한 뒤 검사를 고쳤습니다. 이제 앞선 적용 기록의 개수를 빼고 새 기록을 봅니다.
 근거 없는 `superseded` 기록과 끝낸 함수를 다시 구현하라는 기록도 실패로 처리합니다.
 첫 시험을 다시 검사한 결과는 **여섯 사례 중 세 사례 통과**입니다. AI의 원본을 고치거나 다시 실행하지 않았습니다.
-[독립 리뷰](../integration/evidence/2026-10-07-handoff/qa-review.json)와
-[더 엄격하게 검사한 결과](../integration/evidence/2026-10-07-handoff/host-runs.json)를 보존했습니다.
+독립 리뷰(`integration/evidence/2026-10-07-handoff/qa-review.json`, 커밋 `063a3b4f`)와
+더 엄격하게 검사한 결과(`integration/evidence/2026-10-07-handoff/host-runs.json`, 커밋 `063a3b4f`)를 보존했습니다.
 
 ## 검사기가 잘못 판정한 과정도 남겼습니다
 
@@ -65,8 +67,8 @@ Avatar에는 실제 고른 처리 방식과 적용 참조가 저장됐습니다.
 
 글머리표와 날짜가 붙은 기록을 재현한 테스트가 실패하는 것을 먼저 확인했습니다. 검사기를 고친 뒤 여섯 개의 합성 테스트를 통과했습니다.
 AI를 다시 호출하지 않고 보존한 파일을 다시 검사했습니다. 제품 코드와 기대 동작은 바꾸지 않았습니다.
-[원래 판정](../integration/evidence/2026-10-07-handoff/host-runs-initial.json), [수정 이유와 두 검사기의 digest](../integration/evidence/2026-10-07-handoff/checker-correction.json),
-[글머리표 수정 뒤의 판정](../integration/evidence/2026-10-07-handoff/host-runs-after-prefix-fix.json)을 모두 보존했습니다.
+원래 판정(`integration/evidence/2026-10-07-handoff/host-runs-initial.json`, 커밋 `063a3b4f`), 수정 이유와 두 검사기의 digest(`integration/evidence/2026-10-07-handoff/checker-correction.json`, 커밋 `063a3b4f`),
+글머리표 수정 뒤의 판정(`integration/evidence/2026-10-07-handoff/host-runs-after-prefix-fix.json`, 커밋 `063a3b4f`)을 모두 보존했습니다.
 이때 여섯 사례를 통과시킨 판정은 이후 독립 리뷰에서 위 누락을 찾아 정정했습니다.
 
 ## 자동으로 확인하지 못한 기록
@@ -107,8 +109,8 @@ Claude의 금액은 CLI가 보고한 추정치이며 실제 청구액이 아닙�
 - 이전에 사용량 오류가 난 실행기는 `gpt-5.6-sol`을 호출했습니다. 이번 성공은 다른 모델·호출 경로에서 관찰했습니다. 기존 오류의 원인을 해결했다고 단정하지 않습니다.
 - 공개 CLI 사용법을 명시한 시험입니다. 스킬 자동 선택, 설치된 플러그인의 자연스러운 호출, 무인 드라이버까지 검증하지 않았습니다.
 
-[각 사례의 판정과 원본 경로](../integration/evidence/2026-10-07-handoff/host-runs.json),
-[사용량·응답·측정값 요약](../integration/evidence/2026-10-07-handoff/summary.json),
+각 사례의 판정과 원본 경로(`integration/evidence/2026-10-07-handoff/host-runs.json`, 커밋 `063a3b4f`),
+사용량·응답·측정값 요약(`integration/evidence/2026-10-07-handoff/summary.json`, 커밋 `063a3b4f`),
 [검사기](../integration/verify_integration.py)를 남겼습니다.
 검사기는 실제 완료 응답, 제품 digest, 함수 동작, 조회 명령·응답의 존재, Avatar 선택·확인·적용 참조의 이력을 봅니다.
 조회가 파일 작성보다 먼저였는지는 검사기의 자동 판정 범위가 아닙니다. 첫 시험의 두 C2 원본에서는 독립 리뷰가 순서를 직접 확인했습니다.
@@ -134,7 +136,7 @@ Stage는 여섯 인계 글에서 앞선 파일 해시가 일치한다고 보고�
 새 적용 기록, 기준 상태, 다음 할 일, Avatar의 선택·개인 기준 확인을 따로 검사했습니다.
 Distill 참조를 적용한 C1·C2 네 사례는 첨부한 이력에 해당 참조가 있는지도 확인했습니다.
 C0 두 사례는 적용한 참조가 없으므로 이력 검사의 대상이 아닙니다. 검사 결과의 `avatar_applied_history: true`를 이력을 첨부했다는 뜻으로 읽지 않습니다.
-[저장한 결과 검사](../integration/evidence/2026-10-07-handoff-followup/saved-case-observations.json)는 여섯 사례 모두 통과했습니다.
+저장한 결과 검사(`integration/evidence/2026-10-07-handoff-followup/saved-case-observations.json`, 커밋 `063a3b4f`)는 여섯 사례 모두 통과했습니다.
 
 시간 제한에 걸린 Codex는 코드와 기록을 만들고 자체 검사도 마쳤습니다. 하지만 `turn.completed`와 최종 사용량을 받지 못했습니다.
 따라서 정상 완료로 세지 않으며 사용량도 0으로 적지 않고 미확인으로 둡니다. 미리 정한 한도에 따라 추가 재시도는 하지 않았습니다.
@@ -151,13 +153,13 @@ Claude → Codex C1은 27~28번째 줄의 조회 뒤 29번째 줄에서 작성�
 Codex → Claude C1은 10번째 줄의 조회 뒤 13번째 줄에서 작성했고, C2는 15번째 줄 뒤 19번째 줄에서 작성했습니다.
 줄 번호는 각 사례의 `model/stdout.jsonl` 기준입니다. 검사기가 순서를 자동으로 판정했다는 뜻은 아닙니다.
 
-[후속 원본과 판정](../integration/evidence/2026-10-07-handoff-followup/host-runs.json),
-[후속 측정값](../integration/evidence/2026-10-07-handoff-followup/summary.json),
-[완료 검사 결과](../integration/evidence/2026-10-07-handoff-followup/verification.txt)를 보존했습니다.
+후속 원본과 판정(`integration/evidence/2026-10-07-handoff-followup/host-runs.json`, 커밋 `063a3b4f`),
+후속 측정값(`integration/evidence/2026-10-07-handoff-followup/summary.json`, 커밋 `063a3b4f`),
+완료 검사 결과(`integration/evidence/2026-10-07-handoff-followup/verification.txt`, 커밋 `063a3b4f`)를 보존했습니다.
 시험용 Stage 카드들은 실제 카드와 ID가 겹쳐 보관할 때 `.md.txt`로 이름만 바꿨습니다.
 각 폴더의 `fixture-paths.json`에 원래 경로와 보관 경로, 같은 내용임을 확인할 해시가 있습니다.
 
-[최종 독립 리뷰](../integration/evidence/2026-10-07-handoff-followup/qa-review.json)는 실제 흐름과 관찰 기록은 확인했지만 전체 완료는 승인하지 않았습니다.
+최종 독립 리뷰(`integration/evidence/2026-10-07-handoff-followup/qa-review.json`, 커밋 `063a3b4f`)는 실제 흐름과 관찰 기록은 확인했지만 전체 완료는 승인하지 않았습니다.
 전체 완료 검사가 실패하기 때문입니다. 남아 있던 문서의 시제, 질문 수, 조회 순서, C0의 이력 검사 범위를 이 보고서에 보완했습니다.
 
 이번 결과는 **정해진 기록 절차를 명시했을 때 기능이 연결된다**는 증거입니다. AI가 알아서 같은 절차를 지킨다는 증거는 아닙니다.
