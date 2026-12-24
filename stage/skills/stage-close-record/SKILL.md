@@ -17,9 +17,9 @@ Give one non-empty, one-line reason. Proposals also require exactly one outcome:
 `rejected`, or `partial`.
 
 ```bash
-python3 stage/scripts/close_record.py --project-root <project-root> close O-00000001 --reason "The fix shipped."
-python3 stage/scripts/close_record.py --project-root <project-root> close Q-00000001 --reason "The question was answered."
-python3 stage/scripts/close_record.py --project-root <project-root> close P-00000001 --reason "The chosen part shipped." --outcome partial
+python3 <stage-plugin-root>/scripts/close_record.py --project-root <project-root> close O-00000001 --reason "The fix shipped."
+python3 <stage-plugin-root>/scripts/close_record.py --project-root <project-root> close Q-00000001 --reason "The question was answered."
+python3 <stage-plugin-root>/scripts/close_record.py --project-root <project-root> close P-00000001 --reason "The chosen part shipped." --outcome partial
 ```
 
 The command records the reason in `## Status`, moves the record to its family archive, removes the
@@ -29,7 +29,7 @@ machine metadata so reopening does not have to infer project-owned wording.
 ## Reopen a record
 
 ```bash
-python3 stage/scripts/close_record.py --project-root <project-root> reopen O-00000001
+python3 <stage-plugin-root>/scripts/close_record.py --project-root <project-root> reopen O-00000001
 ```
 
 Reopening removes the command-owned close block, returns the record to its live drawer, restores
@@ -45,5 +45,5 @@ official path outside the declared archive records and indexes.
 After either direction, verify the project:
 
 ```bash
-python3 stage/scripts/audit_stage.py --project-root <project-root>
+python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <project-root>
 ```

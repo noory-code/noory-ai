@@ -36,7 +36,7 @@ for the first time is an achievement.
 Register with `--maintenance`:
 
 ```text
-python3 stage/skills/stage-work/register_work.py --project-root <root> --maintenance \
+python3 <stage-plugin-root>/skills/stage-work/register_work.py --project-root <root> --maintenance \
   --scale story --kind fix --title "..." --scope "<paths>" \
   --purpose "<what broke>" --success-criterion "<how it stands again>"
 ```
@@ -116,7 +116,7 @@ closed. The lifecycle CLIs derive these paths; never select them manually. Two f
   W-NNNNNNNN]` — a planned record (`status: captured`) in `work/planned/` and its index. No
   venue/split checks run during capture.
 - **Start now**: the flow below (direct current registration), or start an existing planned card
-  with `python3 stage/scripts/start_work.py --project-root <root> W-NNNNNNNN --scope "..."` — the
+  with `python3 <stage-plugin-root>/scripts/start_work.py --project-root <root> W-NNNNNNNN --scope "..."` — the
   mover moves the top-level directory, sets `active`, requires scope, derives the venue, and
   enforces the split/exception contract at that moment. Each descendant keeps the scope declared
   at capture; the top-level `--scope` does not widen its actions. A deferred descendant blocks the
@@ -138,7 +138,7 @@ Do not ask a milestone question for a nested story or action. Before confirming 
 or story, run:
 
 ```text
-python3 stage/skills/stage-work/register_work.py --project-root <root> --list-open-milestones
+python3 <stage-plugin-root>/skills/stage-work/register_work.py --project-root <root> --list-open-milestones
 ```
 
 - If the command prints `No open milestones.`, ask exactly: "there is no open milestone; create
@@ -386,7 +386,7 @@ criterion_only_one_machine_can_show:
 2. Run `register_work.py` with the confirmed `--purpose` and one or more
    `--success-criterion` values. The CLI writes both answers, the card, and the active index row in
    the topology selected by `.stage/settings.json`.
-3. Verify: `python3 stage/scripts/audit_stage.py --project-root <project-root>` (expect errors=0).
+3. Verify: `python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <project-root>` (expect errors=0).
 
 ## Then work
 

@@ -7,6 +7,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import subprocess
 
+from stage_programs import program
+
 
 class PacketError(ValueError):
     pass
@@ -99,7 +101,7 @@ def evidence(progress: str, root: Path) -> list[str]:
                 status, actual = "missing", None
             try:
                 result = subprocess.run(
-                    ["git", "--literal-pathspecs", "status", "--porcelain", "--", record["path"]],
+                    [program("git"), "--literal-pathspecs", "status", "--porcelain", "--", record["path"]],
                     cwd=root, capture_output=True, text=True, encoding="utf-8",
                     errors="replace", shell=False, timeout=30,
                 )

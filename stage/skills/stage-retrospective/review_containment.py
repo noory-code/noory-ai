@@ -37,6 +37,7 @@ from driver_repository import (  # noqa: E402
     git_index_and_untracked,
     snapshot_from_listing,
 )
+from stage_programs import program  # noqa: E402
 
 # The reviewer command writes its tool calls to the file this variable names, one JSON
 # object per line; `claude_review_companion.py` does. A command that writes none leaves
@@ -81,7 +82,7 @@ def ignored_paths(project_root: Path) -> list[str]:
 
     try:
         result = subprocess.run(
-            ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "-z"],
+            [program("git"), "ls-files", "--others", "--ignored", "--exclude-standard", "-z"],
             cwd=str(project_root),
             capture_output=True,
         )

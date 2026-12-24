@@ -16,10 +16,12 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from stage_programs import find_program  # noqa: E402
 
 PLUGIN_ID = "codex@openai-codex"
 OVERRIDE_ENV = "STAGE_CODEX_COMPANION"
@@ -103,7 +105,7 @@ def main(argv: list[str]) -> int:
     if script.suffix == ".py":
         # A Python stand-in such as claude_review_companion.py runs without node.
         return subprocess.run([sys.executable, str(script), *argv]).returncode
-    node = shutil.which("node")
+    node = find_program("node")
     if node is None:
         print("codex_companion: `node` is not on PATH", file=sys.stderr)
         return 127

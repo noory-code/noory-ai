@@ -18,10 +18,10 @@ Create or repair the project's `.stage/` structure.
 Prefer the cross-platform helper.
 
 ```bash
-python3 stage/scripts/init_stage.py --project-root <project-root> [--language <tag>]
+python3 <stage-plugin-root>/scripts/init_stage.py --project-root <project-root> [--language <tag>]
 ```
 
-When running from an installed plugin, resolve the script relative to the plugin root.
+`<stage-plugin-root>` is the folder the installed plugin is in, never a folder of the project.
 
 For git repositories, initialization registers `.stage/.runtime/` in the project `.gitignore` so
 Stage's machine-owned state is not committed. This check runs on every initialization.
@@ -97,6 +97,6 @@ Stage initialization is complete only when all of the following hold.
   `schema_version`.
 - `official`, `work`, `decisions`, `state`, `proposals`, and `roadmap` all exist.
 - Index documents and individual record directories are separated.
-- `python3 stage/scripts/audit_stage.py --project-root <project-root>` passes.
+- `python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <project-root>` passes.
 - No user-authored file was overwritten without explicit approval.
 - The result stays plain Markdown and relative-path based.

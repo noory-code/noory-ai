@@ -39,6 +39,7 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from stage_programs import program  # noqa: E402
 from stage_record_paths import record_paths  # noqa: E402
 from stage_topology import ARTIFACT_PREFIXES  # noqa: E402
 
@@ -133,7 +134,7 @@ def git_output(
 ) -> tuple[int, str]:
     try:
         proc = subprocess.run(
-            ["git", *args],
+            [program("git"), *args],
             cwd=str(project_root),
             stdin=subprocess.DEVNULL,
             capture_output=True,
