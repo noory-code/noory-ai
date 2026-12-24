@@ -1,6 +1,6 @@
 ---
 name: rag-clear
-description: Destructive reset/wipe that clears the rag index·graph·cache. settings.json is preserved (optionally delete it if desired). Example utterances "clear rag", "reset rag", "delete rag index", "rag-clear", "start over from scratch", "wipe rag". (The non-deleting first-time setup·start is `init-rag`.)
+description: Destructive reset/wipe that clears the rag index·graph·cache. settings.json is preserved (optionally delete it if desired). Example utterances "clear rag", "reset rag", "delete rag index", "rag-clear", "start the rag index over from scratch", "wipe rag". (The non-deleting first-time setup·start is `init-rag`.)
 user-invocable: true
 metadata:
   type: action
