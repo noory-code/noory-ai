@@ -171,19 +171,17 @@ Reference: https://m3.material.io/components/radio-button/overview
 ## Section 8 — Flutter Widget
 - Subheading: "Flutter Widget"  (20px, 600)
 - Code box (background surfaceContainerHighest, radius 8px, padding 16px):
-  // Standard
-  Radio<String>(
-    value: 'option1',
+  // RadioGroup holds the choice for every radio inside it
+  RadioGroup<String>(
     groupValue: _selected,
-    onChanged: (v) => setState(() => _selected = v!),
-  )
-
-  // With label
-  RadioListTile<String>(
-    title: Text('Option 1'),
-    value: 'option1',
-    groupValue: _selected,
-    onChanged: (v) => setState(() => _selected = v!),
+    onChanged: (v) => setState(() => _selected = v),
+    child: Column(children: [
+      Radio<String>(value: 'option1'),          // standard
+      RadioListTile<String>(                    // with label
+        title: Text('Option 2'),
+        value: 'option2',
+      ),
+    ]),
   )
 
 ---
@@ -195,42 +193,40 @@ import 'package:<app>/src/design/<appname>_ui.dart';
 
 final cs = Theme.of(context).colorScheme;
 
+// RadioGroup holds the choice for every radio inside it (Flutter 3.35+).
+// Before that, each radio took groupValue and onChanged itself.
+String? _selected = 'option1'; // a field of your State
+
 // RadioListTile group — basic (colors come from the theme)
-Column(
-  children: [
-    RadioListTile<String>(
-      title: const Text('Option 1'),
-      value: 'option1',
-      groupValue: _selected,
-      onChanged: (v) => setState(() => _selected = v!),
-    ),
-    RadioListTile<String>(
-      title: const Text('Option 2'),
-      subtitle: const Text('Supporting text'), // supporting text
-      value: 'option2',
-      groupValue: _selected,
-      onChanged: (v) => setState(() => _selected = v!),
-    ),
-  ],
+RadioGroup<String>(
+  groupValue: _selected,
+  onChanged: (v) => setState(() => _selected = v),
+  child: Column(
+    children: [
+      RadioListTile<String>(
+        title: const Text('Option 1'),
+        value: 'option1',
+      ),
+      RadioListTile<String>(
+        title: const Text('Option 2'),
+        subtitle: const Text('Supporting text'), // supporting text
+        value: 'option2',
+      ),
+      // Disabled
+      RadioListTile<String>(
+        title: const Text('Disabled Option'),
+        value: 'disabled',
+        enabled: false,
+      ),
+    ],
+  ),
 )
 
-// Radio on its own (place the label yourself)
+// Radio on its own (place the label yourself), also inside a RadioGroup
 Row(
   children: [
-    Radio<String>(
-      value: 'option1',
-      groupValue: _selected,
-      onChanged: (v) => setState(() => _selected = v!),
-    ),
+    Radio<String>(value: 'option1'),
     const Text('Option 1'),
   ],
-)
-
-// Disabled — onChanged: null
-RadioListTile<String>(
-  title: const Text('Disabled Option'),
-  value: 'disabled',
-  groupValue: _selected,
-  onChanged: null,  // disabled
 )
 ```
