@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Structure
 
-Python monorepo of independent plugins/servers. Python packages carry their own `pyproject.toml`, `uv.lock`, and `tests/` (rag's uv project lives in `rag/server/`); `flutter-cask/`, `pencil_m3_flutter/`, and `stage/` are not uv projects.
+Python monorepo of independent plugins/servers. Python packages carry their own `pyproject.toml`, `uv.lock`, and `tests/` (rag's uv project lives in `rag/server/`); `flutter-cask/` and `stage/` are not uv projects.
 
-Five local plugins ship both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, and the
+Four local plugins ship both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, and the
 repository lists them in both the Claude Code and Codex marketplace files. `stage/` also ships
 `.antigravity-plugin/plugin.json` and plugin-root `hooks.json` for Antigravity (`agy plugin install`
 from a repo URL or local path, since Antigravity's `marketplace.json` requires archive `sha256`
@@ -72,7 +72,7 @@ All commands run from inside the package directory (for example `cd evonest`).
 ### Plugin Changes
 
 - When any file inside a plugin directory (`evonest/`, `rag/`, `stage/`, `plainly/`,
-  `flutter-cask/`, `pencil_m3_flutter/`) is modified:
+  `flutter-cask/`) is modified:
   1. Add the card's release note under the top `## Unreleased` section in that plugin's
      `CHANGELOG.md`. When the plugin first adopts this workflow, create that section directly after
      the first H1 heading line, or at the start of the file when it has no H1 heading.
@@ -97,9 +97,6 @@ All commands run from inside the package directory (for example `cd evonest`).
        changelog section in the same release.
      - `stage/`, `plainly/`, and `flutter-cask/`: run `python3
        stage/scripts/release_plugin.py <plugin-directory> --bump <patch|minor|major>`.
-     - `pencil_m3_flutter/`: use the same command for a host-plugin release. Its root and example
-       `pubspec.yaml` versions belong to separate Dart package and example release streams; this
-       command does not change them.
   5. The generic release command requires a non-empty `## Unreleased` section, verifies that the
      latest changelog release matches every manifest the plugin ships, titles the queued section,
      updates those manifest versions without reformatting them, and opens a new empty `## Unreleased`

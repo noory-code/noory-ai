@@ -10,7 +10,6 @@ take only the one you need.
 | Keep a long project on track across many agent sessions, with its plans, decisions, and tasks in files | [Stage](#stage--durable-execution-harness) | Claude Code, Codex, Antigravity | Active |
 | Give the agent reference guides for common Flutter packages | [Flutter Cask](#flutter-cask--flutter-package-guide-skills) | Claude Code, Codex | Paused |
 | Search your own documents by meaning, with no API key | [RAG](#rag--local-graphrag-plugin) | Claude Code, Codex | Paused |
-| Set up a Material Design 3 theme for a Flutter app in the Pencil design tool | [Pencil M3 Flutter](#pencil-m3-flutter--flutter-material-design-3-automation) | Claude Code, Codex | Paused |
 
 **Paused** means no new features or releases are planned. You can still install the plugin, and
 existing installs keep working.
@@ -115,23 +114,15 @@ first use: about 0.7 GB on a Mac or Windows and 2.7 GB on Linux.
 
 **Install:** Claude Code: `/plugin install rag@noory-ai` · Codex: `codex plugin add rag@noory-ai`
 
-### [Pencil M3 Flutter](pencil_m3_flutter/) — Flutter Material Design 3 Automation
-
-Connects the [Pencil](https://www.pen.dev) design app (now called pen.dev) with Claude Code or Codex: it creates a Material
-Design 3 library for your app, generates the matching Flutter theme code from one seed color, and
-adds a skill for designing screens.
-
-- `pmf-init` creates the design guide, seed color, logo, and the project's design skill
-- `pmf-change-seed-color` and `pmf-change-logo` update them later
-
-Needs the Pencil app with its MCP server connected, and Python 3.
-
-**Install:** Claude Code: `/plugin install pencil-m3-flutter@noory-ai` · Codex: `codex plugin add pencil-m3-flutter@noory-ai`
-
 ## No longer offered
 
-**Distill** left this repository in July 2026 and gets no updates here. If you still have it,
-uninstall it: `/plugin uninstall distill@noory-ai` in Claude Code.
+These plugins were removed from this repository and get no updates here. If you installed one, Claude
+Code turns it off the next time it refreshes this marketplace. To remove it, run the command shown.
+
+- **Pencil M3 Flutter**, removed in December 2026: `/plugin uninstall pencil-m3-flutter@noory-ai`.
+  Files it already made in your project stay. Its code stays in this repository's history, at
+  [the last version](https://github.com/noory-code/noory-ai/tree/ca4922c4e7f2edd6a68ed25090a20fa8dbaac62a/pencil_m3_flutter).
+- **Distill**, removed in July 2026: `/plugin uninstall distill@noory-ai`.
 
 ## Also in this repository
 
