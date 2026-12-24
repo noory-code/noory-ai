@@ -22,6 +22,7 @@
   listed decisions, so a card could close on an open one.
 - **`stage/AGENTS.md` points to `stage/CLAUDE.md`** (`W-00000479`). It was a copy that had lost a
   rule.
+
 ## 0.73.1 — 2026-12-24
 
 ### Security
