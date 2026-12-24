@@ -8,6 +8,8 @@ import warnings
 from collections.abc import Iterator
 from pathlib import Path
 
+from evonest.core.programs import read_git
+
 MAX_FILE_BYTES = 1_000_000
 
 
@@ -30,14 +32,9 @@ def list_python_tests(project: Path) -> list[str]:
     symbolic links, and files over ``MAX_FILE_BYTES`` are skipped.
     """
     try:
-        listing = subprocess.run(
-            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "*.py"],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=project,
+        listing = read_git(
+            project,
+            *("ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "*.py"),
             timeout=10,
         )
     except (subprocess.SubprocessError, OSError):

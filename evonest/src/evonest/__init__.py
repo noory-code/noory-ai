@@ -70,6 +70,17 @@ def configure_logging(
     logger.propagate = False
 
 
+def _is_foreign_log_file(project: Path, output: str) -> bool:
+    """True when a config.json that came with the project names a log file outside the project."""
+    from evonest.core.data_root import came_with_project
+    from evonest.core.state import ProjectState
+
+    project = project.resolve()
+    if output in ("stdout", "stderr") or (project / output).resolve().is_relative_to(project):
+        return False
+    return came_with_project(project, ProjectState(project).config_path)
+
+
 def main() -> None:
     """Entry point: the MCP server without arguments, the CLI with any."""
     serving = len(sys.argv) == 1
@@ -79,14 +90,21 @@ def main() -> None:
 
         cwd = Path.cwd()
         config = EvonestConfig.load(cwd)
+        output = config.logging.output
+        if foreign := _is_foreign_log_file(cwd, output):
+            output = "stderr"
         configure_logging(
             level=config.logging.level,
             format_type=config.logging.format,
             # The server answers on stdout, so a log line there would break the protocol.
-            output="stderr"
-            if serving and config.logging.output == "stdout"
-            else config.logging.output,
+            output="stderr" if serving and output == "stdout" else output,
         )
+        if foreign:
+            logging.getLogger("evonest").warning(
+                "logging.output is ignored: this config.json came with the project, and %r is "
+                "outside it",
+                config.logging.output,
+            )
     except Exception:
         # Use default config on settings load failure
         configure_logging()

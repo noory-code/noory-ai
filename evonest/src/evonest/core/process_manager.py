@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 import os
-import shutil
 import signal
 import subprocess
 import sys
@@ -20,6 +19,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from types import FrameType
+
+from evonest.core.programs import program
 
 logger = logging.getLogger("evonest")
 
@@ -57,9 +58,8 @@ def _run_in_own_group(
     An agent starts processes of its own (a shell, a test run, a dev server). Killing the agent
     alone leaves those working on the project after Evonest has moved on.
     """
+    cmd = [program(cmd[0]), *cmd[1:]]
     if sys.platform == "win32":
-        # CreateProcess finds only .exe files, and npm installs `claude` and `codex` as .cmd files.
-        cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
         flags, new_session = subprocess.CREATE_NEW_PROCESS_GROUP, False
     else:
         flags, new_session = 0, True
@@ -145,7 +145,7 @@ def _raise_exit(signum: int, frame: FrameType | None) -> None:
 def _kill_tree(process: subprocess.Popen[str]) -> None:
     if sys.platform == "win32":
         subprocess.run(
-            ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+            [program("taskkill"), "/F", "/T", "/PID", str(process.pid)],
             stdin=subprocess.DEVNULL,
             capture_output=True,
         )

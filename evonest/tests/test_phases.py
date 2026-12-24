@@ -932,7 +932,7 @@ def test_observe_only_run_starts_nothing_but_git(tmp_project: Path) -> None:
     ):
         asyncio.run(run_analyze(str(tmp_project)))
 
-    assert set(programs) == {"git"}
+    assert {Path(name).stem for name in programs} == {"git"}  # Windows gets the full path
     assert not marker.exists()
     assert "Test Inventory" in agent.call_args[0][0]
 
