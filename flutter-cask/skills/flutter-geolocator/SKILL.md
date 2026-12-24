@@ -29,7 +29,7 @@ flutter pub add geolocator
 ```xml
 <key>NSLocationWhenInUseUsageDescription</key>
 <string>Location access is required to find nearby stores.</string>
-<key>NSLocationAlwaysUsageDescription</key>
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 <string>Location access is required for background location tracking.</string>
 ```
 
@@ -82,7 +82,7 @@ Future<Position?> getCurrentLocation() async {
   if (!hasPermission) return null;
 
   return await Geolocator.getCurrentPosition(
-    desiredAccuracy: LocationAccuracy.high,
+    locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
   );
 }
 
@@ -159,10 +159,10 @@ Future<Position?> currentPosition(Ref ref) async {
 | Issue | Fix |
 |------|------|
 | Permission denied forever | Call openAppSettings() to direct the user to Settings |
-| Inaccurate location | Set desiredAccuracy to high |
+| Inaccurate location | Set `accuracy` in `LocationSettings` to high |
 | Battery drain | Use distanceFilter and cancel the stream immediately when tracking ends |
 | Simulator | Set location in Features > Location |
-| Timeout | Set the timeLimit parameter |
+| Timeout | Set `timeLimit` in `LocationSettings` |
 
 ---
 

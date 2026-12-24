@@ -82,7 +82,7 @@ Stream<bool> connectivity(Ref ref) {
 }
 
 // usage
-final isOnline = ref.watch(connectivityProvider).valueOrNull ?? true;
+final isOnline = ref.watch(connectivityProvider).value ?? true;
 ```
 
 ### Offline Banner

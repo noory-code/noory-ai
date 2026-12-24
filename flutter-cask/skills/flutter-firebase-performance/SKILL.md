@@ -37,6 +37,7 @@ flutter pub add firebase_performance
 ```dart
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_performance/firebase_performance.dart';
+import 'firebase_options.dart';  // made by `flutterfire configure`
 
 final performance = FirebasePerformance.instance;
 
@@ -171,7 +172,7 @@ class _ScreenTraceWidgetState extends State<ScreenTraceWidget> {
 ```dart
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   if (kDebugMode) {
     await FirebasePerformance.instance.setPerformanceCollectionEnabled(false);

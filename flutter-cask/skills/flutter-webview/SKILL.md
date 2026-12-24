@@ -24,22 +24,8 @@ flutter pub add webview_flutter
 
 ## Platform Setup
 
-### iOS (ios/Runner/Info.plist)
-
-```xml
-<key>io.flutter.embedded_views_preview</key>
-<true/>
-```
-
-### Android (android/app/build.gradle)
-
-```groovy
-android {
-    defaultConfig {
-        minSdkVersion 19
-    }
-}
-```
+None is needed on iOS or on Android. Keep `minSdk = flutter.minSdkVersion` in
+`android/app/build.gradle.kts`; the plugin needs API 24 or later.
 
 ---
 

@@ -12,7 +12,9 @@ from __future__ import annotations
 import io
 import json
 import os
+import sys
 import tarfile
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -544,3 +546,114 @@ def test_unreadable_file_is_skipped_and_stays_in_the_index(
 
     monkeypatch.setattr(sources, "hash_file", real_hash)
     assert "warning" not in srv.tool_diff_files()
+
+
+# ------------------------------------------- file names, encodings, two sessions
+
+
+def test_a_name_stored_in_several_code_points_is_found_by_its_usual_spelling(
+    project: Path,
+) -> None:
+    _configure(project)
+    _inject_fake_embedder()
+    stored = unicodedata.normalize("NFD", ".noory/rag/raw/환불 정책 é.md")
+    usual = unicodedata.normalize("NFC", stored)
+    assert stored != usual
+    (project / stored).write_text("x", encoding="utf-8")
+
+    assert srv.tool_upsert_chunks(usual, [{"text": "x"}])["ok"]
+    diff = srv.tool_diff_files()
+    assert (diff["added"], diff["removed"]) == ([], [])
+
+    (project / stored).unlink()
+    assert len(srv.tool_diff_files()["removed"]) == 1
+    srv.tool_delete_file(usual)
+    assert srv.tool_diff_files()["removed"] == []
+    assert srv.tool_stats()["files"] == 0
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="other systems refuse such a name")
+def test_a_name_that_is_not_utf8_is_skipped_with_a_warning(project: Path) -> None:
+    _configure(project)
+    raw = project / ".noory/rag/raw"
+    (raw / "ok.md").write_text("x", encoding="utf-8")
+    with open(os.fsencode(raw) + b"/\xb9\xae.md", "wb") as f:
+        f.write(b"x")
+
+    diff = srv.tool_diff_files()
+
+    assert diff["added"] == [".noory/rag/raw/ok.md"]
+    assert "not valid UTF-8" in diff["warning"]
+    json.dumps(diff, ensure_ascii=False).encode("utf-8")  # the answer can be sent
+
+
+def test_a_source_that_was_renamed_is_named_in_the_warning(project: Path) -> None:
+    _configure(project)
+    payload = _settings_payload()
+    payload["sources"].append({"path": "docs/"})
+    assert srv.tool_set_settings(payload)["ok"]
+
+    assert "do not exist: docs/." in srv.tool_diff_files()["warning"]
+    (project / "docs").mkdir()
+    assert "warning" not in srv.tool_diff_files()
+
+
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "utf-16"])
+def test_files_saved_by_a_windows_editor(project: Path, encoding: str) -> None:
+    _configure(project)
+    state = project / ".noory/rag"
+    probes = {"probes": [{"id": "a", "query": "환불?"}]}
+    settings = (state / "settings.json").read_text(encoding="utf-8")
+    (state / "probes.json").write_text(json.dumps(probes), encoding=encoding)
+    (state / "settings.json").write_text(settings, encoding=encoding)
+
+    if encoding == "utf-8-sig":
+        assert srv.tool_get_settings()["ok"]
+        assert srv.tool_get_probes()["probes"][0]["query"] == "환불?"
+    else:  # refused with the name of the file
+        assert "probes.json" in srv.tool_get_probes()["error"]
+        assert "settings.json" in srv.tool_search("x")["error"]
+
+
+def test_a_second_session_is_told_so_before_anything_is_written(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import kuzu
+
+    _configure(project)
+    _inject_fake_embedder()
+    (project / ".noory/rag/raw/a.md").write_text("x", encoding="utf-8")
+
+    def locked(path: str) -> None:
+        raise RuntimeError(f"IO exception: Could not set lock on file : {path}")
+
+    monkeypatch.setattr(kuzu, "Database", locked)
+    with pytest.raises(RuntimeError, match="another Claude Code or Codex session"):
+        srv.tool_upsert_chunks(".noory/rag/raw/a.md", [{"text": "x"}])
+    assert srv._State.get().vector.stats()["chunks"] == 0
+    assert srv.tool_diff_files()["added"] == [".noory/rag/raw/a.md"]
+
+
+def test_an_interrupted_upsert_leaves_no_text_behind_after_a_rename(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _configure(project)
+    _inject_fake_embedder()
+    file = project / ".noory/rag/raw/old.md"
+    file.write_text("x", encoding="utf-8")
+    container = srv._State.get()
+
+    def killed(*_: Any) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(container.graph, "upsert_chunk", killed)
+    with pytest.raises(KeyboardInterrupt):
+        srv.tool_upsert_chunks(".noory/rag/raw/old.md", [{"text": "x"}])
+    assert container.vector.stats()["files"] == 1
+    file.rename(file.with_name("new.md"))
+
+    diff = srv.tool_diff_files()
+    assert (diff["added"], diff["removed"]) == (
+        [".noory/rag/raw/new.md"],
+        [".noory/rag/raw/old.md"],
+    )

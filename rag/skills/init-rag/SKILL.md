@@ -75,6 +75,7 @@ Next steps:
 - `rag_set_settings` reports an unresolved project root → restart the active host. If it persists, reinstall `rag@noory-ai` with that host's plugin command from the shared contract.
 - If the MCP server does not come up although `uv --version` works, the first download probably outlasted the start timeout: follow "If the first start times out" in `../rag-help/SKILL.md`.
 - If it does not come up because `uv` is not installed, give per-OS install guidance:
-  - macOS: `brew install uv`
+  - macOS: `brew install uv`, or without Homebrew the Linux command below
   - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` or `winget install --id=astral-sh.uv -e`
   - Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+  - Then: open a new terminal, check with `uv --version`, and start Claude Code or Codex from there. A terminal that was open before may not find `uv`.

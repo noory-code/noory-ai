@@ -77,3 +77,17 @@ def test_jsonmanifest_diff(tmp_path: Path) -> None:
     assert list(diff.added) == ["c"]
     assert list(diff.changed) == ["b"]
     assert list(diff.removed) == []
+
+
+def test_jsonmanifest_not_utf8_degrades_but_is_flagged(tmp_path: Path) -> None:
+    f = tmp_path / "manifest.json"
+    f.write_text('{"hashes": {}}', encoding="utf-16")
+    m = JsonManifest(f)
+    assert m.load() == {}
+    assert m.corrupt_detected is True
+
+
+def test_jsonmanifest_writes_names_as_people_read_them(tmp_path: Path) -> None:
+    f = tmp_path / "manifest.json"
+    JsonManifest(f).save({"문서/환불.md": "h"})
+    assert "문서/환불.md" in f.read_text(encoding="utf-8")

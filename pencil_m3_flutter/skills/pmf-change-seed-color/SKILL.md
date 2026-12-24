@@ -95,6 +95,11 @@ Update the following variables using `mcp__pencil__set_variables`.
 > The last 11 `neutral` tones color the surface container roles. The library defines them under
 > `Material Color Palette/Default` only. If you skip them, those roles keep the color of the old seed.
 
+> Pencil shows the **last** value of a variable whose theme matches. App libraries that an earlier version
+> of this plugin made give most tones above more values, under `Material Color Palette/Default`, after the
+> one you just set. If `primary/40` has any, set all tones of step 3 under `Material Color Palette/Default`
+> too, to the same colors. Then read `primary/40` again: its last value must be the new primary[40].
+
 ### Step 4 -- Update Material Color Scheme
 
 Map M3 Color Scheme tokens based on palette values according to the rules below. Write each value as a
@@ -218,6 +223,8 @@ The `.pen` file is the SSOT for colors, so Dart code must be generated based on 
      --barrel <appname>_ui
 ```
 
+> Instead of a saved `get_variables()` result, `--from-json` also takes the `.lib.pen` file itself, once
+> Pencil has saved it.
 > The get_variables() result can exceed 100K+ characters. Always save to a file first and pass via `--from-json`.
 > `--from-json` directly parses the native format (`{name: {type, value: [{theme, value}]}}`) of get_variables().
 > This ensures accurate synchronization even when the user has manually edited colors in Pencil.
@@ -228,6 +235,8 @@ Generated files:
 
 > If `flutter_lib_path` is provided via context, use it as-is. Otherwise, ask the user.
 > Flutter convention default path: `lib/src/design/`
+> The script imports `material_ui` if the app's `pubspec.yaml` lists it, and `flutter/material.dart` if not.
+> It never overwrites a file it did not make: if it stops for that, ask the user for another folder.
 > `<appname>` may hold only lowercase letters, digits and underscores. If it is not given via context,
 > use `name` from the project's `pubspec.yaml`.
 

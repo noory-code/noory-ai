@@ -60,7 +60,7 @@ def load(feedback_file: Path) -> list[dict[str, Any]]:
     if not feedback_file.exists():
         return []
     try:
-        raw = json.loads(feedback_file.read_text(encoding="utf-8"))
+        raw = json.loads(feedback_file.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as e:
         raise FeedbackError(f"cannot read {feedback_file}: {e}") from e
     try:

@@ -37,7 +37,7 @@ name: my_project
 publish_to: none
 
 environment:
-  sdk: ^3.9.0  # melos 7 needs Dart 3.9 or later
+  sdk: ^3.9.0  # melos 7 and 8 need Dart 3.9 or later
 
 workspace:
   - my_project_entities
@@ -46,7 +46,7 @@ workspace:
   - my_project_admin
 
 dev_dependencies:
-  melos: ^7.0.0  # 6.x does not read the melos section below
+  melos: ^8.0.0  # 6.x does not read the melos section below
 
 melos:
   scripts:
@@ -78,16 +78,16 @@ name: my_project_entities
 description: Domain entities
 
 environment:
-  sdk: ^3.6.0
+  sdk: ^3.13.0  # freezed 4 needs Dart 3.13 or later
 
 resolution: workspace  # required!
 
 dependencies:
-  freezed_annotation: ^2.4.0
+  freezed_annotation: ^3.1.0
 
 dev_dependencies:
-  build_runner: ^2.4.0
-  freezed: ^2.5.0
+  build_runner: ^2.17.0
+  freezed: ^4.0.0
 ```
 
 ---

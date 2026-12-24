@@ -217,6 +217,51 @@ class GenDartTest(unittest.TestCase):
                 os.chdir(previous)
             self.assertIn("export 'tokens.dart';", barrel)
 
+    def run_in_project(self, root: Path, out: str) -> None:
+        source = root / "vars.json"
+        source.write_text(json.dumps(self.pen_variables()), encoding="utf-8")
+        argv = ["gen_dart.py", "--from-json", str(source), "--out", str(root / out)]
+        argv += ["--barrel", "app_ui"]
+        with (
+            mock.patch.object(sys, "argv", argv),
+            contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), encoding="utf-8")),
+        ):
+            gen_dart.main()
+
+    def test_theme_uses_the_material_library_of_the_app(self) -> None:
+        for dependency, expected in (
+            ("  material_ui: ^1.1.0", "package:material_ui/material_ui.dart"),
+            ("  # material_ui: ^1.1.0", "package:flutter/material.dart"),
+            ("  cupertino_icons: ^1.0.8", "package:flutter/material.dart"),
+        ):
+            with self.subTest(dependency=dependency), tempfile.TemporaryDirectory() as tmp:
+                pubspec = f"name: app\ndependencies:\n{dependency}\n"
+                Path(tmp, "pubspec.yaml").write_text(pubspec, encoding="utf-8")
+                self.run_in_project(Path(tmp), "lib/src/design")
+                for path in Path(tmp, "lib", "src", "design").iterdir():
+                    imports = re.findall(r"import '(package:.*?)';", path.read_text("utf-8"))
+                    self.assertLessEqual(
+                        set(imports), {expected, "package:google_fonts/google_fonts.dart"}
+                    )
+                theme = Path(tmp, "lib", "src", "design", "theme.dart").read_text("utf-8")
+                self.assertIn(f"import '{expected}';", theme)
+
+    def test_files_of_the_app_are_not_overwritten(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            own = Path(tmp, "lib", "core", "theme", "theme.dart")
+            own.parent.mkdir(parents=True)
+            own.write_text("final myTheme = 1;\n", encoding="utf-8")
+            with self.assertRaises(SystemExit) as stopped:
+                self.run_in_project(Path(tmp), "lib/core/theme")
+            self.assertIn("theme.dart", str(stopped.exception.code))
+            self.assertEqual([p.name for p in own.parent.iterdir()], ["theme.dart"])
+            self.assertEqual(own.read_text("utf-8"), "final myTheme = 1;\n")
+
+    def test_generated_files_are_replaced_on_the_next_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_in_project(Path(tmp), "lib/src/design")
+            self.run_in_project(Path(tmp), "lib/src/design")
+
     def test_generated_headers_name_no_path_the_app_lacks(self) -> None:
         palettes = hct_palette.generate("#6750A4")["palettes"]
         palette = gen_dart.gen_semantic_color_palette(palettes, "#6750A4")

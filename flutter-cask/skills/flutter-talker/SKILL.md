@@ -82,7 +82,7 @@ class ApiLog extends TalkerLog {
 }
 
 // usage
-talker.logTyped(ApiLog('GET /users - 200'));
+talker.logCustom(ApiLog('GET /users - 200'));
 ```
 
 ### Dio Interceptor
@@ -131,6 +131,8 @@ runApp(
 ```dart
 import 'package:talker_flutter/talker_flutter.dart';
 
+// talker_flutter 5.4 uses material_ui: in an app that imports package:flutter/material.dart,
+// install talker_flutter:'>=5.0.0 <5.4.0' instead
 // navigate to the log viewer screen
 Navigator.push(
   context,

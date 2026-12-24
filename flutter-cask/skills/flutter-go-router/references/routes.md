@@ -5,12 +5,13 @@ Type-safe routes using go_router_builder.
 ## Basic Route
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 part 'routes.g.dart';
 
 @TypedGoRoute<HomeRoute>(path: '/')
-class HomeRoute extends GoRouteData {
+class HomeRoute extends GoRouteData with $HomeRoute {
   const HomeRoute();
 
   @override
@@ -26,7 +27,7 @@ class HomeRoute extends GoRouteData {
 
 ```dart
 @TypedGoRoute<UserRoute>(path: '/user/:userId')
-class UserRoute extends GoRouteData {
+class UserRoute extends GoRouteData with $UserRoute {
   const UserRoute({required this.userId});
 
   final String userId;
@@ -48,7 +49,7 @@ UserRoute(userId: 'user-123').go(context);
 
 ```dart
 @TypedGoRoute<SearchRoute>(path: '/search')
-class SearchRoute extends GoRouteData {
+class SearchRoute extends GoRouteData with $SearchRoute {
   const SearchRoute({this.query, this.page = 1});
 
   final String? query;
@@ -81,15 +82,15 @@ SearchRoute(query: 'flutter', page: 2).go(context);
     ),
   ],
 )
-class HomeRoute extends GoRouteData { ... }
+class HomeRoute extends GoRouteData with $HomeRoute { ... }
 
-class ProfileRoute extends GoRouteData {
+class ProfileRoute extends GoRouteData with $ProfileRoute {
   const ProfileRoute({required this.userId});
   final String userId;
   ...
 }
 
-class ProfileEditRoute extends GoRouteData {
+class ProfileEditRoute extends GoRouteData with $ProfileEditRoute {
   const ProfileEditRoute({required this.userId});
   final String userId;  // parent parameter also required
   ...
@@ -104,7 +105,7 @@ class ProfileEditRoute extends GoRouteData {
 
 ```dart
 @TypedGoRoute<DetailRoute>(path: '/detail')
-class DetailRoute extends GoRouteData {
+class DetailRoute extends GoRouteData with $DetailRoute {
   const DetailRoute({required this.$extra});
 
   final MyObject $extra;  // $ prefix = extra
@@ -127,7 +128,7 @@ DetailRoute($extra: myObject).go(context);
 enum Category { all, popular, recent }
 
 @TypedGoRoute<CategoryRoute>(path: '/category/:category')
-class CategoryRoute extends GoRouteData {
+class CategoryRoute extends GoRouteData with $CategoryRoute {
   const CategoryRoute({required this.category});
 
   final Category category;
