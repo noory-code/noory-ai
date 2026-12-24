@@ -37,9 +37,9 @@ The archiver lives beside this skill (`${CLAUDE_PLUGIN_ROOT}/skills/stage-archiv
 in this repo, `stage/skills/stage-archive/archive_work.py`).
 
 ```bash
-python3 stage/skills/stage-archive/archive_work.py --project-root <project-root> W-00000001 [W-00000002 ...]
+python3 <stage-plugin-root>/skills/stage-archive/archive_work.py --project-root <project-root> W-00000001 [W-00000002 ...]
 # or archive every top-level current card whose status is completed or rejected:
-python3 stage/skills/stage-archive/archive_work.py --project-root <project-root> --all-completed
+python3 <stage-plugin-root>/skills/stage-archive/archive_work.py --project-root <project-root> --all-completed
 ```
 
 Pass only the top-level ID. The script looks in `work/current/` first and then `work/planned/`.
@@ -57,14 +57,14 @@ After adopting this behavior in a project that already has archived work, drain 
 consumed exceptions once:
 
 ```bash
-python3 stage/skills/stage-archive/archive_work.py --project-root <project-root> \
+python3 <stage-plugin-root>/skills/stage-archive/archive_work.py --project-root <project-root> \
   --archive-consumed-decisions
 ```
 
 Then verify:
 
 ```bash
-python3 stage/scripts/audit_stage.py --project-root <project-root>   # expect errors=0
+python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <project-root>   # expect errors=0
 ```
 
 ## Manual path (single ad-hoc archive, or when the script is unavailable)
@@ -75,7 +75,7 @@ exists. A planned rejection has no retrospective path. Then perform the moves wi
 and matches no intent).
 
 ```bash
-python3 stage/scripts/promote_intent.py --project-root <project-root> --type archive --work-item W-00000001 \
+python3 <stage-plugin-root>/scripts/promote_intent.py --project-root <project-root> --type archive --work-item W-00000001 \
   --path .stage/official/work/archive/items/W-00000001.md \
   --path .stage/official/work/archive/retrospectives/R-00000001.md \
   --path .stage/official/work/archive/index.md

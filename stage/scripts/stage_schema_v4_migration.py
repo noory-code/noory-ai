@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import stage_topology
+from stage_programs import program
 from stage_record_paths import record_paths
 
 
@@ -78,7 +79,7 @@ def _run_git(
     project_root: Path, *args: str, check: bool = True
 ) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
-        ["git", *args],
+        [program("git"), *args],
         cwd=project_root,
         capture_output=True,
         text=True,

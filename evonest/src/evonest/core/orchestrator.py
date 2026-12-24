@@ -28,6 +28,7 @@ from evonest.core.mutations import (
 )
 from evonest.core.notify import notify
 from evonest.core.phases import _gather_static_context, run_observe, run_plan
+from evonest.core.programs import read_git
 from evonest.core.progress import recalculate_weights, update_progress
 from evonest.core.scout import run_scout, should_run_scout
 from evonest.core.state import ProjectState
@@ -509,14 +510,9 @@ def _count_source_files(project: str) -> int:
     Falls back to rglob excluding common non-source dirs if git is unavailable.
     """
     try:
-        result = subprocess.run(
-            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.py"],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=project,
+        result = read_git(
+            project,
+            *("ls-files", "--cached", "--others", "--exclude-standard", "--", "*.py"),
             timeout=15,
         )
         if result.returncode == 0:

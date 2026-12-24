@@ -28,6 +28,7 @@ from evonest.core.backlog import save_observations
 from evonest.core.config import EvonestConfig
 from evonest.core.history import build_history_summary
 from evonest.core.model_output import as_list, as_text, clean_text, extract_json_object
+from evonest.core.programs import read_git
 from evonest.core.progress import build_convergence_context
 from evonest.core.state import ProjectState
 from evonest.core.static_inventory import list_python_tests
@@ -54,16 +55,7 @@ def _gather_static_context(project: str) -> str:
 
     # 1. Recent git log (last 5 commits with stats)
     try:
-        result = subprocess.run(
-            ["git", "log", "--stat", "-5", "--oneline", "--", project],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=project,
-            timeout=10,
-        )
+        result = read_git(project, "log", "--stat", "-5", "--oneline", "--", project, timeout=10)
         if result.returncode == 0 and result.stdout.strip():
             sections.append(f"### Recent Git History\n\n```\n{result.stdout.strip()}\n```")
     except (subprocess.SubprocessError, FileNotFoundError):
@@ -71,15 +63,8 @@ def _gather_static_context(project: str) -> str:
 
     # 2. Source file tree (tracked files, respects .gitignore)
     try:
-        result = subprocess.run(
-            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "."],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=project,
-            timeout=10,
+        result = read_git(
+            project, "ls-files", "--cached", "--others", "--exclude-standard", "--", ".", timeout=10
         )
         if result.returncode == 0 and result.stdout.strip():
             files = [

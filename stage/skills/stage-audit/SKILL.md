@@ -12,20 +12,20 @@ Use this skill before judging Stage structure or work status as complete.
 Confirm the project root, then run the audit helper.
 
 ```bash
-python3 stage/scripts/audit_stage.py --project-root <project-root>
+python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <project-root>
 ```
 
 For machine judgment, run with JSON output.
 
 ```bash
-python3 stage/scripts/audit_stage.py --project-root <project-root> --format json
+python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <project-root> --format json
 ```
 
 `TEMPLATE004` means a project guidance document differs from the current template selected for
 the project's `settings.json` `language`. Preview safe default refreshes with:
 
 ```bash
-python3 stage/scripts/refresh_guidance.py --project-root <project-root> --dry-run
+python3 <stage-plugin-root>/scripts/refresh_guidance.py --project-root <project-root> --dry-run
 ```
 
 Run the same command without `--dry-run` to apply the plan. The command derives ownership from
@@ -41,7 +41,7 @@ each template's empty-container shape:
   `.stage` to authorize full replacement, for example:
 
 ```bash
-python3 stage/scripts/refresh_guidance.py --project-root <project-root> index.md
+python3 <stage-plugin-root>/scripts/refresh_guidance.py --project-root <project-root> index.md
 ```
 
 A project document missing the container declared by its template is skipped by default; naming
@@ -94,7 +94,7 @@ findings name each place; none of them is fixed by editing a record by hand.
 
 | Code | Level | Meaning | What to do |
 |---|---|---|---|
-| `DECISION005` | error | The official decision index has no title column, or a title differs from its record's heading. | Run `python3 stage/scripts/refresh_index_titles.py --project-root .` |
+| `DECISION005` | error | The official decision index has no title column, or a title differs from its record's heading. | Run `python3 <stage-plugin-root>/scripts/refresh_index_titles.py --project-root .` |
 | `ARCHIVE005` | warning | The work archive index has rows without a title that their archived card can fill. One finding names the index and the row count. | The same command. It never replaces a title a row already has. |
 | `REVIEW003` | warning | A command under `review.reviewers` or `review.strengths` in `settings.json` does not contain the words `method`, `ran`, `read`, and `unable`, so it does not tell the reviewer to name how it judged each criterion. `close_work.py` rejects a verdict without `method`, so a close review through that command fails. | Add the `method` sentences from the `review` comment of `templates/v4/project-stage/settings.jsonc` to the command (`operations/review.md`, "How the reviewer judges"). |
 | `WORK030` | warning | A card has a `- Checks at close` line and no `- Load at close` line, and it closed on a later day than the project's first card that carries a load line. | Do not write the line by hand. Confirm which Stage version the closing session ran; a stale plugin cache is the usual cause. |

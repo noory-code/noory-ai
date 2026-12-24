@@ -23,6 +23,7 @@ from driver_repository import (  # noqa: E402
     git_index_path,
     work_card_relative_path,
 )
+from stage_programs import program  # noqa: E402
 from stage_work import WorkItem  # noqa: E402
 
 # The driver's own bookkeeping. It is never committed as a round's output.
@@ -34,7 +35,7 @@ def run_git(project_root: Path, args: list[str], timeout: int = 120) -> tuple[bo
 
     try:
         proc = subprocess.run(
-            ["git", *args],
+            [program("git"), *args],
             cwd=str(project_root),
             capture_output=True,
             text=True,

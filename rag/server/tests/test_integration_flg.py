@@ -1,4 +1,4 @@
-"""End-to-end simulation against the ``flutter-cask`` corpus.
+"""End-to-end simulation against the Flutter guides in ``tests/corpus/flutter``.
 
 Uses the real ``intfloat/multilingual-e5-small`` embedder and the deterministic
 surrogate chunker + entity/relation extractor in place of the LLM step. Marked
@@ -27,18 +27,11 @@ from rag_mcp.infrastructure.vector_sqlitevec import SqliteVecIndex
 
 pytestmark = pytest.mark.slow
 
-FLG_SRC = (
-    Path(__file__).resolve().parents[3]
-    / "flutter-cask"
-    / "skills"
-)
+FLG_SRC = Path(__file__).resolve().parent / "corpus" / "flutter"
 
 
 @pytest.fixture(scope="session")
 def flg_state(tmp_path_factory):
-    if not FLG_SRC.exists():
-        pytest.skip("flutter-cask corpus not found")
-
     root = tmp_path_factory.mktemp("flg-project")
     target = root / "docs"
     shutil.copytree(FLG_SRC, target)

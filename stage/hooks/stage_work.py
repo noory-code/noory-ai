@@ -32,6 +32,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     stage_relative_forms,
 )
 from stage_git import _is_shell_redirection, iter_git_commands  # noqa: E402
+from stage_programs import read_git  # noqa: E402
 import stage_topology  # noqa: E402
 from stage_record_paths import (  # noqa: E402
     hierarchy_parent_record_path,
@@ -699,9 +700,8 @@ def stage_completion_blockers(workspace_root: Path) -> list[str]:
 
 def staged_files(workspace_root: Path) -> list[str]:
     try:
-        result = subprocess.run(
-            ["git", "-C", str(workspace_root), "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
-            check=False,
+        result = read_git(
+            workspace_root, "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMR",
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -720,9 +720,8 @@ def merge_in_progress(workspace_root: Path) -> bool:
     Git resolves `MERGE_HEAD` itself, so a linked worktree reads its own git dir."""
 
     try:
-        result = subprocess.run(
-            ["git", "-C", str(workspace_root), "rev-parse", "--quiet", "--verify", "MERGE_HEAD"],
-            check=False,
+        result = read_git(
+            workspace_root, "rev-parse", "--quiet", "--verify", "MERGE_HEAD",
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -733,19 +732,20 @@ def merge_in_progress(workspace_root: Path) -> bool:
 
 def changed_files(workspace_root: Path, *, include_untracked: bool = False) -> list[str]:
     commands = [
-        ["git", "-C", str(workspace_root), "diff", "--name-only", "--diff-filter=ACMR"],
-        ["git", "-C", str(workspace_root), "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+        # `dirty`: a commit takes a submodule's new commit, never its uncommitted files.
+        ["diff", "--name-only", "--diff-filter=ACMR", "--ignore-submodules=dirty"],
+        ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMR"],
     ]
     if include_untracked:
-        commands.append(["git", "-C", str(workspace_root), "ls-files", "--others", "--exclude-standard"])
+        commands.append(["ls-files", "--others", "--exclude-standard"])
 
     paths: list[str] = []
     seen: set[str] = set()
     for command in commands:
         try:
-            result = subprocess.run(
-                command,
-                check=False,
+            result = read_git(
+                workspace_root,
+                *command,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 text=True,

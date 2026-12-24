@@ -11,16 +11,6 @@
       "description": "Reviews your code from 20 specialist viewpoints, such as a security auditor or an API designer, and writes proposals. Pick one and it makes the change, runs the build and test commands you set, then commits it, or reverts it if they fail. It can also do all of that without asking."
     },
     {
-      "name": "flutter-cask",
-      "source": "./flutter-cask",
-      "description": "Development paused. Reference guides that teach your coding agent 32 common Flutter packages: usage patterns, best practices, and code examples."
-    },
-    {
-      "name": "pencil-m3-flutter",
-      "source": "./pencil_m3_flutter",
-      "description": "Development paused. Sets up a Material Design 3 library in the Pencil (pen.dev) design app and generates the matching Flutter theme from one seed color. Needs the Pencil app with its MCP server connected, and Python 3."
-    },
-    {
       "name": "rag",
       "source": "./rag",
       "description": "Development paused. Ask questions about your project's own notes, PDFs, and images, by meaning instead of exact words. The index and the search model stay on your computer, with no API key. Needs uv and a download of about 0.7 GB (2.7 GB on Linux)."
@@ -37,6 +27,8 @@
     }
   ],
   "renames": {
-    "distill": null
+    "distill": null,
+    "pencil-m3-flutter": null,
+    "flutter-cask": null
   }
 }

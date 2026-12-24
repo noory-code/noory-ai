@@ -7,6 +7,16 @@ All notable changes to Evonest are documented here.
 
 ## Unreleased
 
+## 1.3.1 — 2026-12-24
+
+### Security
+
+- How Evonest finds and starts other programs is stricter. They must be on `PATH`.
+- Settings and the data folder are checked more strictly. `model` must be a model name, and the
+  documentation of `logging.output` says when a file outside the project is used.
+- In a partial clone (`git clone --filter`) whose recent files are not there yet, the Observe prompt has
+  no recent history.
+
 ## [1.3.0] — 2026-12-24
 
 ### Security

@@ -50,6 +50,7 @@ src/evonest/
 │   ├── initializer.py     # init_project — create data root + templates
 │   ├── orchestrator.py    # run_cycles — main cycle loop
 │   ├── phases.py          # run_observe, run_plan, run_execute, run_verify
+│   ├── programs.py        # Finds programs on PATH; Git calls that only read
 │   ├── static_inventory.py # Test list read from source text, without running project code
 │   ├── delivery.py        # apply_plan — checkpoint → Execute → Verify → commit/PR or revert → restore
 │   ├── worktree.py        # The git operations of apply_plan
@@ -236,7 +237,8 @@ completed/stale → pruned (after 20 cycles)
 
 With these flags the Claude file tools reach the project directory only, unless the permission rules
 in your own Claude Code settings allow more. Before Observe, Evonest itself runs Git and reads the test
-list from the source text (`core/static_inventory.py`); it starts no command from `config.json` there.
+list from the source text (`core/static_inventory.py`). It starts no command from `config.json` there,
+and no helper program or download that the repository's Git configuration names.
 
 Execute has the permissions of the account that runs Evonest, and Verify runs `verify.build` and
 `verify.test` with the same permissions.
