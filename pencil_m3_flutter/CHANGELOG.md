@@ -92,6 +92,16 @@
   material_ui 1.14.0 and google_fonts 9.0.0).
 - `gen_dart.py`: in a folder that already held the app's own `theme.dart` or `tokens.dart`, such as the
   suggested `lib/core/theme/`, it replaced them without a word. It now stops, writes nothing and names them.
+- `pencil/material-design-guide.lib.pen`: Pencil showed other colors than the Flutter code had. 79 palette
+  colors had up to 5 values left over from earlier seeds; Pencil shows the last one, the Dart files used the
+  first. For example, `primary` was `#B12362` in Pencil and `#B3006A` in Flutter. Each color has one value now.
+  `pmf-change-seed-color` says how to set the leftover values in a library made earlier.
+- `pencil/material-design-guide.lib.pen`: the segmented buttons were called `seg2comp`, `seg3comp` and
+  `seg4comp`, so the names in the guide found nothing. They are `SegmentedButtons/2Segments` and so on.
+- `pencil/material-design-guide.lib.pen`, `pencil/guide/top-app-bar.md`: the small and centered app bars were
+  56 high; Material 3 says 64. Flutter's own default is 56, so the notes give `AppBar(toolbarHeight: 64)`.
+- `pencil/material-design-guide.lib.pen`, `pencil/guide/text-fields.md`: the sample amount was in Korean won and
+  the sample phone number Korean. They are a euro amount and a made-up UK number.
 
 ## 1.1.0 — 2026-07-12
 

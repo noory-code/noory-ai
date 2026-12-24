@@ -75895,7 +75895,7 @@
                     {
                       "type": "frame",
                       "id": "W5F88",
-                      "name": "seg2comp",
+                      "name": "SegmentedButtons/2Segments",
                       "reusable": true,
                       "width": 240,
                       "height": 40,
@@ -76013,7 +76013,7 @@
                     {
                       "type": "frame",
                       "id": "jZ1N5",
-                      "name": "seg3comp",
+                      "name": "SegmentedButtons/3Segments",
                       "reusable": true,
                       "width": 320,
                       "height": 40,
@@ -76165,7 +76165,7 @@
                     {
                       "type": "frame",
                       "id": "BbZpA",
-                      "name": "seg4comp",
+                      "name": "SegmentedButtons/4Segments",
                       "reusable": true,
                       "width": 400,
                       "height": 40,
@@ -91544,7 +91544,7 @@
                       "y": 28,
                       "name": "prefixTxt",
                       "fill": "$onSurface",
-                      "content": "₩",
+                      "content": "€",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontWeight": "normal"
@@ -91568,7 +91568,7 @@
                       "y": 28,
                       "name": "suffixTxt",
                       "fill": "$onSurfaceVariant",
-                      "content": "KRW",
+                      "content": "EUR",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontWeight": "normal"
@@ -91687,7 +91687,7 @@
                       "fill": "$onSurface",
                       "textGrowth": "fixed-width",
                       "width": 480,
-                      "content": "⑦ Prefix text (optional) — bodyLarge, onSurface (\"₩\", \"+82\")",
+                      "content": "⑦ Prefix text (optional) — bodyLarge, onSurface (\"€\", \"+44\")",
                       "fontFamily": "Inter",
                       "fontSize": 13,
                       "fontWeight": "normal"
@@ -94191,7 +94191,7 @@
                           "y": 28,
                           "name": "prefix",
                           "fill": "$onSurface",
-                          "content": "₩",
+                          "content": "€",
                           "fontFamily": "Inter",
                           "fontSize": 16,
                           "fontWeight": "normal"
@@ -94215,7 +94215,7 @@
                           "y": 28,
                           "name": "suffix",
                           "fill": "$onSurfaceVariant",
-                          "content": "KRW",
+                          "content": "EUR",
                           "fontFamily": "Inter",
                           "fontSize": 16,
                           "fontWeight": "normal"
@@ -94306,7 +94306,7 @@
                   "fill": "$onSurface",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "TextField(\n  decoration: InputDecoration(\n    border: OutlineInputBorder(),\n    labelText: 'Amount',\n    prefixText: '₩ ',\n    suffixText: 'KRW',\n  ),\n)",
+                  "content": "TextField(\n  decoration: InputDecoration(\n    border: OutlineInputBorder(),\n    labelText: 'Amount',\n    prefixText: '€ ',\n    suffixText: 'EUR',\n  ),\n)",
                   "fontFamily": "Roboto Mono",
                   "fontSize": 13,
                   "fontWeight": "normal"
@@ -96104,7 +96104,7 @@
               "id": "Fquxr",
               "name": "Variant/Small",
               "width": 360,
-              "height": 56,
+              "height": 64,
               "fill": "$surfaceContainer",
               "gap": 8,
               "padding": [
@@ -96174,7 +96174,7 @@
               "id": "lvewP",
               "name": "Variant/CenterAligned",
               "width": 360,
-              "height": 56,
+              "height": 64,
               "fill": "$surfaceContainer",
               "gap": 8,
               "padding": [
@@ -96444,7 +96444,7 @@
                   "id": "9xaAc",
                   "name": "Anatomy/AppBar",
                   "width": 400,
-                  "height": 56,
+                  "height": 64,
                   "fill": "$surfaceContainer",
                   "stroke": {
                     "thickness": 1,
@@ -96820,7 +96820,7 @@
                           "id": "u0yio",
                           "name": "r1c2t",
                           "fill": "$onSurface",
-                          "content": "56 dp",
+                          "content": "64 dp",
                           "fontFamily": "Inter",
                           "fontSize": 12,
                           "fontWeight": "normal"
@@ -97919,7 +97919,7 @@
                   "name": "TopAppBar/Small",
                   "reusable": true,
                   "width": 360,
-                  "height": 56,
+                  "height": 64,
                   "fill": "$surfaceContainer",
                   "gap": 8,
                   "padding": [
@@ -98018,7 +98018,7 @@
                       "id": "W2Uo6",
                       "name": "compSmallNoteDesc",
                       "fill": "$onSurfaceVariant",
-                      "content": "Standard single-row app bar\nHeight: 56dp\nIcon: 24dp (touch target 48dp)\nWidget: AppBar",
+                      "content": "Standard single-row app bar\nHeight: 64dp\nIcon: 24dp (touch target 48dp)\nWidget: AppBar(toolbarHeight: 64)",
                       "fontFamily": "Inter",
                       "fontSize": 12,
                       "fontWeight": "normal"
@@ -98040,7 +98040,7 @@
                   "name": "TopAppBar/CenterAligned",
                   "reusable": true,
                   "width": 360,
-                  "height": 56,
+                  "height": 64,
                   "fill": "$surfaceContainer",
                   "gap": 8,
                   "padding": [
@@ -98128,7 +98128,7 @@
                       "id": "ux2RO",
                       "name": "compCenterNoteDesc",
                       "fill": "$onSurfaceVariant",
-                      "content": "Centered app bar\nHeight: 56dp\nIcon: 24dp (touch target 48dp)\nWidget: AppBar(centerTitle: true)",
+                      "content": "Centered app bar\nHeight: 64dp\nIcon: 24dp (touch target 48dp)\nWidget: AppBar(toolbarHeight: 64, centerTitle: true)",
                       "fontFamily": "Inter",
                       "fontSize": 12,
                       "fontWeight": "normal"
@@ -104116,12 +104116,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#E91E63",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108269,24 +108263,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#000000FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108297,24 +108273,6 @@
           "value": "#410002",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#410002FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#410002",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#410002",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108327,24 +108285,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFFFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108355,24 +108295,6 @@
           "value": "#690005",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#690005FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#690005",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#690005",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108385,24 +108307,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#93000AFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#93000A",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#93000A",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108413,24 +108317,6 @@
           "value": "#BA1A1A",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#BA1A1AFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#BA1A1A",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#BA1A1A",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108443,24 +108329,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#DE3730FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#DE3730",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#DE3730",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108471,24 +108339,6 @@
           "value": "#FF5449",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF5449FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF5449",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF5449",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108501,24 +108351,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FF897DFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF897D",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF897D",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108529,24 +108361,6 @@
           "value": "#FFB4AB",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFB4ABFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFB4AB",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFB4AB",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108559,24 +108373,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFDAD6FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFDAD6",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFDAD6",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108587,24 +108383,6 @@
           "value": "#FFEDEA",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFEDEBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFEDEA",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFEDEA",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108617,24 +108395,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFFBFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108645,30 +108405,6 @@
           "value": "#000000",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108681,30 +108417,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#1E1A1BFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#201A1B",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#201A1B",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#201A1B",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108715,30 +108427,6 @@
           "value": "#FFFFFF",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108751,30 +108439,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#342F30FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#362F30",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#352F2F",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#352F30",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108785,30 +108449,6 @@
           "value": "#4D4546",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#4B4546FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#4D4546",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#4C4546",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#4C4546",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108821,30 +108461,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#635C5DFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#655C5D",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#645B5C",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#645C5D",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108855,30 +108471,6 @@
           "value": "#7F7475",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#7C7576FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#7F7475",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#7E7374",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#7D7475",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108891,30 +108483,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#968E8FFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#998E8F",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#988D8E",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#978E8F",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108925,30 +108493,6 @@
           "value": "#B4A8A9",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#B1A9A9FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#B4A8A9",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#B3A8A9",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#B2A9A9",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -108961,30 +108505,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#CCC4C4FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#D0C4C4",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#CFC3C4",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#CEC4C5",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -108995,30 +108515,6 @@
           "value": "#EDE0E1",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#E9E0E0FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#EDE0E1",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#EBDFE0",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#EAE0E1",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109031,30 +108527,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#F7EFEFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FBF0F0",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#F9EDEE",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#F9EEEF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109065,30 +108537,6 @@
           "value": "#FFFBFF",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109101,30 +108549,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#000000FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109135,30 +108559,6 @@
           "value": "#24191C",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#21191CFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#24191C",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#251819",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#221317",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109171,30 +108571,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFFFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109205,30 +108581,6 @@
           "value": "#3A2D31",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#372E30FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#3A2D31",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#3C2D2E",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#38282B",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109241,30 +108593,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#4E4447FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#524347",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#544244",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#503E41",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109275,30 +108603,6 @@
           "value": "#6B5A5E",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#665B5EFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#6B5A5E",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#6D5859",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#685458",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109311,30 +108615,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#807377FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#857277",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#877072",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#826C70",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109345,30 +108625,6 @@
           "value": "#9F8C90",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#9A8C90FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#9F8C90",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#A28A8C",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#9D8589",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109381,30 +108637,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#B5A6AAFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#BBA6AB",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#BEA4A6",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#B89FA3",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109415,30 +108647,6 @@
           "value": "#D7C1C6",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#D1C1C5FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#D7C1C6",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#DABFC1",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#D4BBBE",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109451,30 +108659,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#EEDDE1FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#F4DDE2",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#F7DBDD",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#F1D7DA",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109485,30 +108669,6 @@
           "value": "#FFEDF0",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FCEBEEFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFEDF0",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFECEE",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFE9EC",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109521,30 +108681,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFFBFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109555,30 +108691,6 @@
           "value": "#000000",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109591,30 +108703,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#3E0021",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#3E001DFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#3E0021",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#3E001D",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109625,30 +108713,6 @@
           "value": "#FFFFFF",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109661,30 +108725,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#650038",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#65003BFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#660039",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#65002F",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109695,30 +108735,6 @@
           "value": "#8E0050",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#8E0050",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#8F0052FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#8E0053",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#8E1146",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109731,30 +108747,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#B3006A",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#BB0066FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#B8006E",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#B12362",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109765,30 +108757,6 @@
           "value": "#D81B7B",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#D81B7B",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#E91E63FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#E31C8A",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#D23B7D",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109801,30 +108769,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#F04D96",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF5C8DFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF52A5",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#F35597",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109835,30 +108779,6 @@
           "value": "#FF80B1",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF80B1",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF90ABFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF89BF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FF87B1",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109871,30 +108791,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFB0CB",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFB3C6FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFB1D1",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFB1CA",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109905,30 +108801,6 @@
           "value": "#FFD9E4",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFD9E4",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFD9E2FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFD8E6",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFD9E2",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -109941,30 +108813,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFECF0",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFECF0FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFECF1",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFECF0",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -109975,30 +108823,6 @@
           "value": "#FFFBFF",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110011,30 +108835,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#000000FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110045,30 +108845,6 @@
           "value": "#2C1519",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#2B1519FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#2C1519",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#2C1519",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#2B1519",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110081,30 +108857,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFFFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110115,30 +108867,6 @@
           "value": "#432930",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#422931FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#432930",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#44292E",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#41292D",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110151,30 +108879,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#5A3F47FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#5B3E46",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#5D3F44",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#593F43",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110185,30 +108889,6 @@
           "value": "#75545D",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#74565EFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#75545D",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#77555B",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#72555A",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110221,30 +108901,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#8E6E76FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#906C76",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#926D73",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#8C6D72",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110255,30 +108911,6 @@
           "value": "#AB868F",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#A9888FFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#AB868F",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#AE878D",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#A7868B",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110291,30 +108923,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#C4A2A9FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#C7A0AA",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#CAA1A7",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#C3A0A5",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110325,30 +108933,6 @@
           "value": "#E3BBC5",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#E0BDC5FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#E3BBC5",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#E7BCC2",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#DFBBBF",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110361,30 +108945,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FDD9E1FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFD8E1",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFD8DE",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FDD7DC",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110395,30 +108955,6 @@
           "value": "#FFECF0",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFECF0FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFECF0",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFECEE",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFECEF",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110431,30 +108967,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFFBFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110465,30 +108977,6 @@
           "value": "#000000",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#000000",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110501,30 +108989,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#2A1800FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#2B1700",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#2D1600",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#1C1200",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110535,30 +108999,6 @@
           "value": "#FFFFFF",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110571,30 +109011,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#432C00FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#452B00",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#4A2800",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#322500",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110605,30 +109021,6 @@
           "value": "#614000",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#5E4200FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#614000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#693C00",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#4B3900",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110641,30 +109033,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#7B5900FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#7E5700",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#885100",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#654F0C",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110675,30 +109043,6 @@
           "value": "#9D6F00",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#997100FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#9D6F00",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#AA6800",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#7F6725",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110711,30 +109055,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#B88A00FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#BC8700",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#CC7F00",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#9A7F3C",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110745,30 +109065,6 @@
           "value": "#DCA000",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#D7A42EFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#DCA000",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#EE9800",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#B59953",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110781,30 +109077,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#F5BF52FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#F9BA2E",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFB95F",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#D2B46B",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110815,30 +109087,6 @@
           "value": "#FFDEA0",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFDEA0FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFDEA0",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFDDB5",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#EFD085",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
@@ -110851,30 +109099,6 @@
           "theme": {
             "Semantic Colors Palette": "Default"
           }
-        },
-        {
-          "value": "#FFEFD2FF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFEFD4",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFEEDB",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FEDED1",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
         }
       ]
     },
@@ -110885,30 +109109,6 @@
           "value": "#FFFBFF",
           "theme": {
             "Semantic Colors Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFFFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
-          }
-        },
-        {
-          "value": "#FFFBFF",
-          "theme": {
-            "Material Color Palette": "Default"
           }
         }
       ]
