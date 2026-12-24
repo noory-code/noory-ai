@@ -18,6 +18,19 @@
   accept the first group and catch the second.
 - README: it said how to turn the style off but not how to turn it on again, and its test command fails
   in the installed copy. It gives the `enable` command and says to run the tests in a clone.
+- Evals: an answer in English, an error message, or an empty answer scored full marks on every Korean
+  case, because each grader only looked for a shape that must be absent. Each case now also needs
+  Korean text in the answer.
+- Evals: the graders failed correct Korean such as "모의 테스트의 결과", "주간회의 자료의 표", "실기간",
+  "축의금", and "회의를 진행합니다", and passed "검토를 진행중입니다", "검증을 직접 수행합니다", "가로축은",
+  "재 측정", and a chained "의" in bold or across a line break. They now accept the first group and
+  catch the second.
+- README: it did not say how to check that the style is on, and `/output-style` says `default` while
+  Plainly is in use. It also did not say what the rules cost, that subagents do not get them, or how to
+  update and remove the plugin. It now does.
+- README: `claude plugin eval plainly` tested the installed release instead of the edited copy when
+  Plainly was installed. The command is now `claude plugin eval ./plainly`.
+- Plugin description: it did not say that the style takes the place of an output style you chose.
 
 ## 0.8.0 — 2026-11-16
 
