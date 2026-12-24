@@ -3,6 +3,9 @@
 
 ## Unreleased
 
+- Remove `example/`, a stock Flutter app that never used the package, and `test/`, whose one Dart test
+  was empty (`W-00000479`). The plugin's skills and generated files do not change.
+
 ## 1.1.1 — 2026-12-24
 
 - Plugin description: it names pen.dev, the new name of Pencil, and says that Python 3 is needed.

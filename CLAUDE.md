@@ -97,9 +97,9 @@ All commands run from inside the package directory (for example `cd evonest`).
        changelog section in the same release.
      - `stage/`, `plainly/`, and `flutter-cask/`: run `python3
        stage/scripts/release_plugin.py <plugin-directory> --bump <patch|minor|major>`.
-     - `pencil_m3_flutter/`: use the same command for a host-plugin release. Its root and example
-       `pubspec.yaml` versions belong to separate Dart package and example release streams; this
-       command does not change them.
+     - `pencil_m3_flutter/`: use the same command for a host-plugin release. The version in its
+       `pubspec.yaml` belongs to a separate Dart package release stream; this command does not
+       change it.
   5. The generic release command requires a non-empty `## Unreleased` section, verifies that the
      latest changelog release matches every manifest the plugin ships, titles the queued section,
      updates those manifest versions without reformatting them, and opens a new empty `## Unreleased`
