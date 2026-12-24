@@ -5,6 +5,8 @@
 
 - Remove `example/`, a stock Flutter app that never used the package, and `test/`, whose one Dart test
   was empty (`W-00000479`). The plugin's skills and generated files do not change.
+- `pubspec.yaml`: drop `material_color_utilities`, `flutter_svg` and `build_runner`, which no Dart file
+  used (`W-00000479`).
 
 ## 1.1.1 — 2026-12-24
 

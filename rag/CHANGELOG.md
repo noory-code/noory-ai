@@ -4,6 +4,10 @@ All notable changes to this plugin are documented here.
 
 ## Unreleased
 
+- Dependencies: the server no longer lists `anyio` and `networkx`, which its code never imported; other
+  packages still install them. The `dev` extra drops `pytest-asyncio` and `reportlab`, and the lock file
+  loses `pillow` and `charset-normalizer` with them (`W-00000479`).
+
 ## [0.3.1] — 2026-12-24
 
 - Plugin description: it says what the plugin does and what it downloads, without the names of its parts.
