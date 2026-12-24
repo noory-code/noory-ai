@@ -7,6 +7,7 @@
 
 - Remove two functions in the hooks that nothing called: `targets_root` in `stage_guard.py` and
   `load_schema_version` in `stage_paths.py` (`W-00000479`). No gate changes.
+
 ## 0.73.1 — 2026-12-24
 
 ### Security
