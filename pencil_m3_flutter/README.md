@@ -68,7 +68,7 @@ The skills run `python3`, so install the package for the interpreter that `pytho
 agent's shell. This should print `ok`:
 
 ```bash
-python3 -c "import materialyoucolor; print('ok')"
+python3 -c "import sys; sys.path.pop(0); import materialyoucolor; print('ok')"
 ```
 
 ### 3. A Flutter project

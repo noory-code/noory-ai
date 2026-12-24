@@ -3,6 +3,12 @@
 
 ## Unreleased
 
+## 1.1.2 — 2026-12-24
+
+### Changed
+
+- The checks of `pmf-init` use Python's own modules and installed packages only.
+
 ## 1.1.1 — 2026-12-24
 
 - Plugin description: it names pen.dev, the new name of Pencil, and says that Python 3 is needed.
