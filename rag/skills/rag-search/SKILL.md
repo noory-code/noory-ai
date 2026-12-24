@@ -1,6 +1,6 @@
 ---
 name: rag-search
-description: Semantic · graph hybrid search over indexed material. Example utterances "rag search …", "find X in my material", "rag-search auth flow", "tell me X via rag".
+description: Answer a question from the documents indexed with rag, and name the files the answer came from. Use it when the user asks for rag, or for their indexed documents. Example utterances "rag search …", "find X in my indexed documents", "rag-search auth flow", "tell me X via rag".
 user-invocable: true
 metadata:
   type: action
@@ -24,6 +24,7 @@ Takes a natural-language query, gets vector top-k + graph-expansion results via 
    - `chunks`: top K by ascending distance, adjusted by the user's feedback
    - `entities`: entities linked to the chunks
    - `subgraph`: N-hop expansion around the entities
+   - `chunks` is empty → nothing is indexed yet. Say so, and guide the user to put documents in `.noory/rag/raw/` and run `/rag:rag-reindex`.
    - If the error is `settings not found`, guide the user to `/rag:init-rag`, then stop.
    - If the response has a `warning`, show it to the user as is.
 
@@ -38,7 +39,7 @@ Takes a natural-language query, gets vector top-k + graph-expansion results via 
    - **Related concepts**: up to 3 meaningful neighbors from `subgraph.nodes` — "Related: [Riverpod] [Notifier] [Provider]"
    - **State it if uncertain**: if not in the material, "That information is not in the index. Recommend adding material to `.noory/rag/raw/` then running `/rag:rag-reindex`."
 
-5. **If the results are thin**: if chunks is 0 or all distances are above a threshold (e.g. 0.8), reinforce with graph-only exploration. `rag_search_graph` takes an **entity seed (name), not a free-text query**, so secure the seed first:
+5. **If the results are thin**: if all distances are above a threshold (e.g. 0.8), reinforce with graph-only exploration. `rag_search_graph` takes an **entity seed (name), not a free-text query**, so secure the seed first:
    - If step 2's result has `entities`, use the most relevant entity name among them as the seed: `rag_search_graph(entity=<entity name>, depth=2)`.
    - If `entities` is empty, find candidate entities with `rag_list_entities(q=<key term extracted from the query>)`, and if matched, call `rag_search_graph(entity=<candidate name>, depth=2)` with that name.
    - If there is no entity to use as a seed at all, skip the graph step and give the "no related entity in the index" notice + recommend adding material / `rag-reindex`.
@@ -58,7 +59,6 @@ Evidence
 
 Related concepts: Riverpod · OAuth · authProvider
 
-(index stats: chunks 318 / entities 87)
 ```
 
 ## Options

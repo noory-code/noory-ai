@@ -1,6 +1,6 @@
 ---
 name: rag-probe-list
-description: List the registered rag evaluation questions (probes) — print every entry in `.noory/rag/probes.json` as a table. Utterance examples "probe list", "show the rag evaluation questions", "which questions are registered", "rag-probe-list".
+description: List the registered rag evaluation questions (probes) — print every entry in `.noory/rag/probes.json` as a table. Utterance examples "probe list", "show the rag evaluation questions", "which questions are registered in rag", "rag-probe-list".
 user-invocable: true
 metadata:
   type: read

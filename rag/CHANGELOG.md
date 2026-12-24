@@ -1,5 +1,7 @@
 # Changelog
 
+All notable changes to this plugin are documented here.
+
 ## Unreleased
 
 - The MCP server starts with `python -P` on both hosts, so its code is loaded from the plugin only,
@@ -125,8 +127,35 @@
   can still delete `raw/` or the settings when the index is already empty.
 - Fix smaller skill errors: how `/rag:rag-explore` finds communities, where `/rag:rag-import` finds the
   name of the backup, the path of fetched documents, and a stray tag at the end of two skills.
-
-All notable changes to this plugin are documented here.
+- Fix long documents losing most of their text. `rag_upsert_chunks` replaces everything stored for a file,
+  which nothing said, so a document sent in two calls kept only the second half. `/rag:rag-reindex` and
+  the tool now say to send all passages in one call, and to name any part that was left out.
+- Fix files whose names have accented or Korean letters stored as several code points, which is common
+  for files from a Mac. Written back in the usual spelling, such a name was refused, or could not be
+  removed from the index although the answer was `ok`.
+- Fix one file with a name that is not valid UTF-8, as old archives leave them on Linux, stopping every
+  reindex. It is skipped and named in `warning`.
+- `rag_diff_files` names a source that does not exist. After a folder was renamed, its documents were
+  reported as removed and nothing said why. `/rag:rag-reindex` now offers to change the source first.
+- A second session in the same project gets a clear answer: only one session at a time can use the
+  index. It got a database error about a lock, and `/rag:rag-reindex` could read all documents before it
+  failed, with half of each one stored. The README and `/rag:rag-help` now say so too.
+- Fix text of a document that no longer exists staying in the answers. It happened when a session ended
+  in the middle of storing a document that was then renamed or deleted: no reindex removed the old text.
+- Read `settings.json` and `probes.json` that a Windows editor saved with a byte order mark, and name the
+  file when it is saved as UTF-16. A `manifest.json` in another encoding no longer stops the reindex.
+- `manifest.json` shows names in other scripts as they are. As `\ud658` codes, `/rag:rag-remove-source`
+  could count no files for a folder with such a name.
+- `/rag:rag-reindex` says what to do with text that is not in UTF-8, with empty files, which were reported
+  as new every time, and with files of a type that is not indexed, for which it answered only "No
+  changes. Index is up to date."
+- `/rag:rag-search` on an empty index says so and names the next step.
+- README and `/rag:rag-help`: how to install `uv` without Homebrew, that a new terminal is needed after it,
+  the exact folder for the downloads, which files are skipped, and where Python comes from. The server
+  definition for longer time limits on Codex now has `-P`, like the plugin's own.
+- The descriptions of the skills say that they are about rag. Sentences such as "this isn't it", "refresh
+  the index" or "start over from scratch" could start a rag skill in a conversation about something else.
+- If the rag tools are missing from a session, every skill now leads to the installation help.
 
 ## [0.3.0] — 2026-07-12
 

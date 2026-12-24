@@ -87,8 +87,8 @@ def load(probes_file: Path) -> tuple[Probe, ...]:
     if not probes_file.exists():
         return ()
     try:
-        raw = json.loads(probes_file.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
+        raw = json.loads(probes_file.read_text(encoding="utf-8-sig"))
+    except ValueError as e:  # not JSON, or not UTF-8
         raise ProbesError(f"invalid JSON in {probes_file}: {e}") from e
     try:
         parsed = _ProbesFile.model_validate(raw)

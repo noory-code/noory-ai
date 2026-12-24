@@ -1,6 +1,6 @@
 ---
 name: rag-feedback-report
-description: Aggregates accumulated search feedback to report what is searched most, which sources match well, and weak spots (sources with many 👎), and proposes improvements. Example utterances "rag feedback report", "search feedback stats", "what's not matching well", "rag-feedback-report".
+description: Aggregates accumulated search feedback to report what is searched most, which sources match well, and weak spots (sources with many 👎), and proposes improvements. Example utterances "rag feedback report", "rag search feedback stats", "what does rag not match well", "rag-feedback-report".
 user-invocable: true
 metadata:
   type: action
@@ -14,7 +14,7 @@ metadata:
 
 ## What
 
-Takes the feedback accumulated via `rag_get_feedback` and the net boost per source (rel_path), and produces a report on **what is searched frequently and which sources match well / poorly**. The **diagnosis stage** of the self-improvement loop — Claude pinpoints weak spots and proposes the next action (source augmentation · reindexing).
+Takes the feedback accumulated via `rag_get_feedback` and the net boost per source (rel_path), and produces a report on **what is searched frequently and which sources match well / poorly**. The **diagnosis stage** of the self-improvement loop — the active AI session pinpoints weak spots and proposes the next action (source augmentation · reindexing).
 
 ## Steps
 
