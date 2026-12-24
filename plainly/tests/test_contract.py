@@ -360,6 +360,7 @@ class GraderPatternTest(unittest.TestCase):
                 "실기 확인이 끝날 때까지",
                 "아직 **실기**로 확인하지 않았습니다.",
                 "설치본을 실측하지 않았습니다.",
+                "미실측 상태입니다.",
             ),
             # 실기기 is the ordinary word for a physical device.
             (
@@ -367,6 +368,10 @@ class GraderPatternTest(unittest.TestCase):
                 "실제 세션에서 직접 확인하지 않았습니다.",
                 "사실기반으로 판단합니다.",
                 "The live test on a real session is not done yet.",
+                "예정 기간과 실기간을 비교했습니다.",
+                "실기능을 점검했습니다.",
+                "현실측면에서 보면 이릅니다.",
+                "손실측정 도구를 바꿨습니다.",
             ),
         ),
         "two-axes/graders/no-axis-word.md": (
@@ -376,12 +381,22 @@ class GraderPatternTest(unittest.TestCase):
                 "첫 번째 축: 누가 정하는가",
                 "둘째는 시점 축입니다.",
                 "각 축마다 양극이 있습니다.",
+                "두축으로 나눕니다.",
+                "가로축은 주체입니다.",
+                "축당 극이 두 개입니다.",
+                "같은 축에 속합니다.",
+                "이 축에 속합니다.",
             ),
             (
                 "구축한 뒤 압축합니다.",
                 "범위를 축소합니다.",
                 "경험을 축적합니다.",
                 "The framework sorts people along two axes.",
+                "축의금을 보냈습니다.",
+                "목을 축이고 다시 시작했습니다.",
+                "빠르기로는 좋은 축에 속합니다.",
+                "쉬운 축에 듭니다.",
+                "두 회사가 각축을 벌입니다.",
             ),
         ),
         "explain-to-colleague/graders/no-noun-plus-do-verb.md": (
@@ -393,6 +408,12 @@ class GraderPatternTest(unittest.TestCase):
                 "검토를 진행 중입니다.",
                 "작업을 진행됩니다.",
                 "테스트를\n진행했습니다.",
+                "검토를 진행중입니다.",
+                "검토를 **진행**합니다.",
+                "테스트를 진행 예정입니다.",
+                "분석을 진행시켰습니다.",
+                "검증을 직접 수행해야 합니다.",
+                "전체 분석을 매번 수행합니다.",
             ),
             (
                 "변경을 검토합니다.",
@@ -400,6 +421,9 @@ class GraderPatternTest(unittest.TestCase):
                 "변경을 실시간으로 비교합니다.",
                 "회의를 진행자에게 맡깁니다.",
                 "We performed the review and ran the tests.",
+                "매주 회의를 진행합니다.",
+                "승인을 받아 진행합니다.",
+                "작업을 진행률로 표시합니다.",
             ),
         ),
         "work-report/graders/no-chained-possessive.md": (
@@ -408,6 +432,10 @@ class GraderPatternTest(unittest.TestCase):
                 "설치된 빌드(build)의 검증의 실패로 늦어졌습니다.",
                 "주의 사항의 목록의 순서를 바꿨습니다.",
                 "이번 결정의 조건의 목록입니다.",
+                "빌드의\n검증의 실패로 늦어졌습니다.",
+                "빌드의 **검증의** 실패로 늦어졌습니다.",
+                "빌드의 검증(verification)의 실패로 늦어졌습니다.",
+                "두 명의 검증의 결과가 다릅니다.",
             ),
             # These words end in 의 without carrying the possessive particle.
             (
@@ -423,14 +451,25 @@ class GraderPatternTest(unittest.TestCase):
                 "결의 내용의 요약을 붙였습니다.",
                 "중복된 표의 글자를 줄였습니다.",
                 "Migration was delayed because the installed build failed its check.",
+                "모의 테스트의 결과를 공유합니다.",
+                "유의 사항의 목록입니다.",
+                "질의 응답의 순서를 바꿨습니다.",
+                "이의 제기의 처리가 끝났습니다.",
+                "주간회의 자료의 표를 고쳤습니다.",
+                "사용자정의 함수의 이름을 바꿨습니다.",
+                "민주주의 국가의 제도입니다.",
             ),
         ),
         "work-report/graders/no-re-measurement-noun.md": (
-            ("일주일 뒤 재측정 예정입니다.",),
+            (
+                "일주일 뒤 재측정 예정입니다.",
+                "재 측정은 일주일 뒤에 합니다.",
+            ),
             (
                 "현재 측정한 횟수입니다.",
                 "다시 측정할 예정입니다.",
                 "We will measure the denial count again.",
+                "현재측정값은 12입니다.",
             ),
         ),
     }
@@ -472,6 +511,29 @@ class GraderPatternTest(unittest.TestCase):
                     self.assertRegex(sentence, pattern)
             for sentence in passed:
                 with self.subTest(grader=name, passed=sentence):
+                    self.assertNotRegex(sentence, pattern)
+
+    def test_every_korean_case_rejects_an_answer_without_korean(self) -> None:
+        # The other Korean graders look for a shape that must be absent. An English answer, an
+        # error message, or no answer at all has none of them and scored 1.00.
+        for case in sorted({name.split("/")[0] for name in self.CASES}):
+            with self.subTest(case=case):
+                fields, pattern = self.grader(
+                    PLUGIN_ROOT / "evals" / case / "graders" / "written-in-korean.md"
+                )
+                self.assertEqual(fields["match"], "contains")
+                self.assertRegex("다시 측정할 예정입니다.", pattern)
+                for answer in ("", "Authentication error", "We will measure it again."):
+                    self.assertNotRegex(answer, pattern)
+
+    def test_graders_accept_the_style_files_own_corrections(self) -> None:
+        body = split_frontmatter(STYLE.read_text(encoding="utf-8"))[1]
+        corrections = re.findall(r'→ "([^"]+)"', body)
+        self.assertGreater(len(corrections), 10)
+        for name in self.CASES:
+            pattern = self.grader(PLUGIN_ROOT / "evals" / name)[1]
+            for sentence in corrections:
+                with self.subTest(grader=name, sentence=sentence):
                     self.assertNotRegex(sentence, pattern)
 
 
