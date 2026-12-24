@@ -8,6 +8,7 @@
   - `top-app-bar.md`: the Back buttons called `context.pop()`, which exists only with the go_router package.
   - `radio-button.md`: `groupValue` and `onChanged` on each radio are deprecated; it uses `RadioGroup`.
   - `lists.md`, `tooltips.md`: a sample with dividers and one with a trailing comma did not work when pasted.
+
 ## 1.1.2 — 2026-12-24
 
 ### Changed
