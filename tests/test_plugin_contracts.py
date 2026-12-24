@@ -13,7 +13,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_DIRECTORIES = {
     "evonest": "evonest",
     "flutter-cask": "flutter-cask",
-    "pencil-m3-flutter": "pencil_m3_flutter",
     "plainly": "plainly",
     "rag": "rag",
     "stage": "stage",
