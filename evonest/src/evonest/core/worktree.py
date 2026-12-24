@@ -28,6 +28,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from evonest.core.process_manager import hold_signals
+from evonest.core.programs import program
 
 logger = logging.getLogger("evonest")
 
@@ -80,7 +81,7 @@ def _run(project: Path, *cmd: str, input_text: str | None = None, index: Path | 
         try:
             with contextlib.nullcontext() if slow else hold_signals():
                 result = subprocess.run(
-                    cmd,
+                    [program(cmd[0]), *cmd[1:]],
                     input=input_text if input_text is not None else "",
                     capture_output=True,
                     text=True,

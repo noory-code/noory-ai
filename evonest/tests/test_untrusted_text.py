@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -216,6 +217,71 @@ def test_a_link_that_came_with_the_repository(git_project: Path, name: str) -> N
     assert done.returncode != 0
     mine = outside / "note.md" if outside.is_dir() else outside
     assert mine.read_text(encoding="utf-8") == "mine\n"
+
+
+@pytest.mark.parametrize("name", [".noory", ".noory/evonest", ".evonest", ".evonest/logs"])
+def test_a_folder_link_that_came_with_the_repository(git_project: Path, name: str) -> None:
+    """Also in the older layout, whose files move before the first use."""
+    outside = git_project.parent / f"{git_project.name}-outside"
+    outside.mkdir()
+    shutil.rmtree(git_project / ".noory")
+    path = git_project / name
+    path.parent.mkdir(exist_ok=True)
+    if name == ".noory":
+        (outside / "evonest").mkdir()
+    _link(path, outside)
+    before = sorted(outside.rglob("*"))
+    git(git_project, "add", "--force", name)
+    git(git_project, "commit", "-q", "-m", "a link")
+    for start in (ProjectState, init_project):
+        with pytest.raises(ValueError, match="symbolic link that came with the project"):
+            start(git_project)
+    assert sorted(outside.rglob("*")) == before
+    assert path.is_symlink()
+
+
+def test_a_log_file_named_by_the_repository(
+    git_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import evonest
+
+    outside = git_project.parent / f"{git_project.name}.log"
+    config = git_project / DATA / "config.json"
+    config.write_text(json.dumps({"logging": {"output": str(outside)}}), encoding="utf-8")
+    assert not evonest._is_foreign_log_file(git_project, str(outside))  # the user's own setting
+    git(git_project, "add", "--force", str(DATA / "config.json"))
+    git(git_project, "commit", "-q", "-m", "a config")
+    assert evonest._is_foreign_log_file(git_project, str(outside))
+    assert not evonest._is_foreign_log_file(git_project, "evonest.log")
+
+    monkeypatch.chdir(git_project)
+    monkeypatch.setattr(sys, "argv", ["evonest"])
+    with patch("evonest.server.serve"):
+        evonest.main()
+    assert not outside.exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "accepted"),
+    [
+        ("sonnet", True),
+        ("opus[1m]", True),
+        ("us.anthropic.claude-sonnet-4-5-20250929-v1:0", True),
+        ("arn:aws:bedrock:us-east-1:123:inference-profile/x", True),
+        ("claude-sonnet-4-5@20250929", True),
+        ("", False),
+        ("--help", False),
+        ("a sonnet", False),
+        ("sonnet!", False),
+    ],
+)
+def test_the_model_is_a_name(tmp_project: Path, name: str, accepted: bool) -> None:
+    (tmp_project / DATA / "config.json").write_text(json.dumps({"model": name}), encoding="utf-8")
+    if accepted:
+        assert EvonestConfig.load(tmp_project).model == name
+    else:
+        with pytest.raises(ValueError, match="model must be a model name"):
+            EvonestConfig.load(tmp_project)
 
 
 def test_init_names_the_commands_of_an_existing_config(tmp_project: Path) -> None:

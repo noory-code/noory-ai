@@ -29,6 +29,7 @@ if str(HOOK_ROOT) not in sys.path:
     sys.path.insert(0, str(HOOK_ROOT))
 
 from stage_paths import read_settings, write_setting_preserving_comments  # noqa: E402
+from stage_programs import program  # noqa: E402
 from stage_record_paths import record_paths, work_record_scale  # noqa: E402
 from stage_topology import RETIRED_WORK_LISTS  # noqa: E402
 from stage_work import parse_frontmatter  # noqa: E402
@@ -113,7 +114,7 @@ def _load_json(path: Path) -> dict[str, Any] | None:
 
 def _head(project_root: Path) -> str:
     result = subprocess.run(
-        ["git", "rev-parse", "--verify", "HEAD"],
+        [program("git"), "rev-parse", "--verify", "HEAD"],
         cwd=project_root,
         capture_output=True,
         text=True,

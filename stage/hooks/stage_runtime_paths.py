@@ -26,6 +26,8 @@ import stat
 import subprocess
 from pathlib import Path
 
+from stage_programs import read_git
+
 RUNTIME_DIR_NAME = ".runtime"
 GIT_TIMEOUT_SECONDS = 5
 # Windows: a symlink and a junction are reparse points whose tag has the "name surrogate"
@@ -92,13 +94,11 @@ def _git_may_track_stage_link(project_root: Path, link_target: str) -> bool:
     if not any((folder / ".git").exists() for folder in (project_root, *project_root.parents)):
         return False
     try:
-        result = subprocess.run(
-            ["git", "-C", str(project_root), "ls-files", "-z", "--", ":(icase).stage"],
-            stdin=subprocess.DEVNULL,
+        result = read_git(
+            project_root, "ls-files", "-z", "--", ":(icase).stage",
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             timeout=GIT_TIMEOUT_SECONDS,
-            check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return True

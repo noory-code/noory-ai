@@ -46,15 +46,17 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path, PurePath
 from typing import IO, Iterable
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from stage_programs import find_program  # noqa: E402
+
 MODEL_ENV = "STAGE_CLAUDE_REVIEW_MODEL"
 DEFAULT_MODEL = "opus[1m]"
-# `review_containment.TOOL_CALLS_ENV`; this script imports nothing from the plugin.
+# `review_containment.TOOL_CALLS_ENV`; this script does not import that module.
 TOOL_CALLS_ENV = "STAGE_REVIEW_TOOL_CALLS_FILE"
 REVIEWER_RULES = (
     "\n\nRules of this review, checked after you finish:\n"
@@ -219,7 +221,7 @@ def run_reviewer(command: list[str], environ: dict[str, str]) -> int:
 
 
 def main(argv: list[str]) -> int:
-    claude = shutil.which("claude")
+    claude = find_program("claude")
     if claude is None:
         print("claude_review_companion: `claude` is not on PATH", file=sys.stderr)
         return 127

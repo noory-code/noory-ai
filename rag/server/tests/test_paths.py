@@ -167,3 +167,28 @@ def test_from_cwd_treats_blank_env_as_missing(
 
     with pytest.raises(RagPathsConfigError):
         RagPaths.from_cwd()
+
+
+@pytest.mark.parametrize(
+    "name", ["manifest.json", "settings.json", "vec.db", "vec.db-journal", "graph"]
+)
+def test_a_link_in_place_of_a_state_file_is_refused(tmp_path: Path, name: str) -> None:
+    state = tmp_path / "project" / STATE_DIR_NAME
+    state.mkdir(parents=True)
+    try:
+        (state / name).symlink_to(tmp_path / "elsewhere")
+    except OSError:
+        pytest.skip("this system does not let the user make symbolic links")
+    with pytest.raises(RagPathsConfigError, match="is a symbolic link"):
+        RagPaths.from_cwd(tmp_path / "project")
+
+
+def test_the_state_directory_may_be_a_link(tmp_path: Path) -> None:
+    (tmp_path / "large disk").mkdir()
+    project = tmp_path / "project"
+    (project / ".noory").mkdir(parents=True)
+    try:
+        (project / STATE_DIR_NAME).symlink_to(tmp_path / "large disk")
+    except OSError:
+        pytest.skip("this system does not let the user make symbolic links")
+    assert RagPaths.from_cwd(project).project_root == project.resolve()

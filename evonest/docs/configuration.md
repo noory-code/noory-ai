@@ -177,7 +177,7 @@ Sets `max_turns.observe` and `max_turns.observe_deep` for each run from the numb
 | `dry_run` | `false` | Deprecated. `true` makes `evolve` run `analyze` instead, so it changes no code |
 | `logging.level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL` |
 | `logging.format` | `"text"` | `"text"` or `"json"` |
-| `logging.output` | `"stderr"` | `"stderr"`, `"stdout"`, or a file path in an existing directory. The MCP server uses `"stderr"` for `"stdout"` |
+| `logging.output` | `"stderr"` | `"stderr"`, `"stdout"`, or a file path in an existing directory. The MCP server uses `"stderr"` for `"stdout"`. A file outside the project is used only while Git does not track `config.json` |
 
 `logging` is read from the directory the `evonest` command or server is started in. Background runs
 always write to `.noory/evonest/logs/current.log`.

@@ -37,6 +37,8 @@ from typing import Any
 from contextlib import contextmanager
 from pathlib import Path
 
+from stage_programs import program
+
 # After the tree is killed, wait at most this long for the pipes to close. A descendant that
 # escaped the group (it started its own session or job) may still hold them; the call then
 # returns without its output rather than waiting for it.
@@ -88,7 +90,7 @@ def kill_process_tree(proc: "subprocess.Popen[Any]") -> None:
         if proc.poll() is None:
             try:
                 subprocess.run(
-                    ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                    [program("taskkill"), "/T", "/F", "/PID", str(proc.pid)],
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
