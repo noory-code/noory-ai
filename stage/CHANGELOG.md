@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+## 0.73.0 — 2026-12-24
+
 ### Behaviour to know about
 
 - **More commands that delete `.stage` are stopped** (`W-00000477`). The delete gate missed a delete
