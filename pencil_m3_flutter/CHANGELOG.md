@@ -85,6 +85,13 @@
   `$onInverseSurface`, `Switch/On/WithIcon`, `Switch/Off/WithIcon`, and the `Focused` text fields.
 - `README.md`: it dated the last feature work to March 2026, but Codex support came in July. It also says
   what to do when `pip` refuses to install the package.
+- `gen_dart.py`: the theme did not compile in a project made with Flutter 3.50 or later. Such projects use the
+  `material_ui` package, whose `ThemeData` is another class than the one in `package:flutter/material.dart`.
+  The generated files now import `material_ui` if the app's `pubspec.yaml` lists it. The `README.md` and
+  `pmf-init` say which `google_fonts` goes with which: version 9 needs `material_ui` (checked against
+  material_ui 1.14.0 and google_fonts 9.0.0).
+- `gen_dart.py`: in a folder that already held the app's own `theme.dart` or `tokens.dart`, such as the
+  suggested `lib/core/theme/`, it replaced them without a word. It now stops, writes nothing and names them.
 
 ## 1.1.0 — 2026-07-12
 
