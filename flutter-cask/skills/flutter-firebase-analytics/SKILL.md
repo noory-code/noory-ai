@@ -19,6 +19,7 @@ Track user behavior with Firebase Analytics. Log events, screen views, and user 
 ## Installation
 
 ```bash
+flutter pub add firebase_core
 flutter pub add firebase_analytics
 ```
 
@@ -35,8 +36,17 @@ flutter pub add firebase_analytics
 
 ```dart
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/widgets.dart';
+import 'firebase_options.dart';  // made by `flutterfire configure`
 
 final analytics = FirebaseAnalytics.instance;
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(MyApp());
+}
 ```
 
 ### Screen View Tracking
@@ -51,7 +61,7 @@ await analytics.logScreenView(
 // integrate with GoRouter
 GoRouter(
   observers: [FirebaseAnalyticsObserver(analytics: analytics)],
-  routes: [...],
+  routes: [/* your routes */],
 )
 ```
 
@@ -107,7 +117,7 @@ await analytics.logPurchase(
   currency: 'USD',
   value: 49.99,
   transactionId: 'TXN_123',
-  items: [...],
+  items: [AnalyticsEventItem(itemId: 'SKU_123', itemName: 'Whiskey')],
 );
 ```
 
@@ -157,7 +167,7 @@ class AnalyticsService {
 | Issue | Fix |
 |------|------|
 | Event not visible | Use DebugView (-FIRDebugEnabled); the dashboard has a 24-hour delay |
-| Missing parameters | Key limit is 25 chars; value limit is 100 chars |
+| Missing parameters | An event takes up to 25 parameters; a name can have 40 characters, a text value 100 |
 | Event name error | Use lowercase with underscores; cannot start with a number |
 | Data not real-time | Only DebugView is real-time; the main dashboard has a delay |
 

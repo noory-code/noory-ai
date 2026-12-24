@@ -44,6 +44,15 @@ def inline_python(text: str, marker: str) -> str:
 
 
 class SkillTest(unittest.TestCase):
+    def test_inline_python_does_not_import_from_the_current_folder(self) -> None:
+        texts = [path.read_text(encoding="utf-8") for path in sorted(SKILLS.glob("*/SKILL.md"))]
+        texts.append((PLUGIN_ROOT / "README.md").read_text(encoding="utf-8"))
+        commands = [c for text in texts for c in re.findall(r'python3 -c "([^"]+)"', text)]
+        self.assertTrue(commands)
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertTrue(command.startswith("import sys; sys.path.pop(0); "))
+
     def test_seed_color_tables_match_the_library(self) -> None:
         text = skill("pmf-change-seed-color")
         light, dark = text.split("**Light theme:**")[1].split("**Dark theme:**")

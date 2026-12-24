@@ -42,7 +42,7 @@ python3 --version
 #### A-2. Verify materialyoucolor Package
 
 ```bash
-python3 -c "import materialyoucolor; print('ok')"
+python3 -c "import sys; sys.path.pop(0); import materialyoucolor; print('ok')"
 ```
 
 - `ok` output → proceed to next verification
@@ -56,7 +56,7 @@ python3 -c "import materialyoucolor; print('ok')"
 Resolve `<plugin-root>` from the shared host contract, then run:
 
 ```bash
-python3 -c "import pathlib,sys; root=pathlib.Path(sys.argv[1]); sys.exit(any(not (root/p).exists() for p in ['pencil/md3calc/hct_palette.py','pencil/md3calc/gen_dart.py']))" "<plugin-root>"
+python3 -c "import sys; sys.path.pop(0); import pathlib; root=pathlib.Path(sys.argv[1]); sys.exit(any(not (root/p).exists() for p in ['pencil/md3calc/hct_palette.py','pencil/md3calc/gen_dart.py']))" "<plugin-root>"
 ```
 
 - Both files exist → **Group A passed**
@@ -181,7 +181,7 @@ After completion, report: `✓ Logo setup complete. Next: project design skill c
 Check whether the root `pubspec.yaml` contains a `workspace:` section:
 
 ```bash
-python3 -c "import pathlib,re; print('workspace project' if re.search('(?m)^workspace:', pathlib.Path('pubspec.yaml').read_text(encoding='utf-8')) else 'standalone')"
+python3 -c "import sys; sys.path.pop(0); import pathlib,re; print('workspace project' if re.search('(?m)^workspace:', pathlib.Path('pubspec.yaml').read_text(encoding='utf-8')) else 'standalone')"
 ```
 
 - If workspace project → instruct user to add app path to the `workspace:` list in root `pubspec.yaml`:

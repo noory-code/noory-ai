@@ -46,12 +46,14 @@ Shimmer.fromColors(
 
 ```dart
 Widget buildShimmerCard() {
-  return Shimmer.fromColors(
-    baseColor: Colors.grey[300]!,
-    highlightColor: Colors.grey[100]!,
-    child: Card(
-      child: Padding(
-        padding: EdgeInsets.all(16),
+  // Card outside, Shimmer inside: Shimmer paints over everything opaque in its child,
+  // so a Card inside it becomes one solid block
+  return Card(
+    child: Padding(
+      padding: EdgeInsets.all(16),
+      child: Shimmer.fromColors(
+        baseColor: Colors.grey[300]!,
+        highlightColor: Colors.grey[100]!,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -84,8 +86,15 @@ Widget buildShimmerList({int itemCount = 5}) {
       highlightColor: Colors.grey[100]!,
       child: ListTile(
         leading: CircleAvatar(backgroundColor: Colors.white),
-        title: Container(height: 14, width: 100, color: Colors.white),
-        subtitle: Container(height: 10, width: 150, color: Colors.white),
+        // ListTile stretches its title and subtitle; Align keeps the widths
+        title: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(height: 14, width: 100, color: Colors.white),
+        ),
+        subtitle: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(height: 10, width: 150, color: Colors.white),
+        ),
       ),
     ),
   );
@@ -171,6 +180,7 @@ Shimmer.fromColors(
 | Issue | Fix |
 |------|------|
 | Animation not working | Child widget must have a background color |
+| One solid block | Move the opaque parent (Card, colored Container) outside Shimmer |
 | Performance issues | Limit the list item count to 5–10 |
 | Layout mismatch | Keep the shimmer structure the same as the actual content |
 | Awkward in dark mode | Set baseColor/highlightColor based on the current theme |

@@ -28,6 +28,12 @@ class _PostEditorState extends State<PostEditor> {
     }
   }
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   void _save() {
     final json = jsonEncode(_controller.document.toDelta().toJson());
     widget.onSave(json);

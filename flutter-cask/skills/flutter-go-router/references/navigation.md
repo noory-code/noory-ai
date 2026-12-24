@@ -85,8 +85,7 @@ class AdminRoute extends GoRouteData with $AdminRoute {
 
   @override
   String? redirect(BuildContext context, GoRouterState state) {
-    final isAdmin = context.read<AuthNotifier>().isAdmin;
-    if (!isAdmin) return '/';  // redirect to home if not admin
+    if (!authNotifier.isAdmin) return '/';  // redirect to home if not admin
     return null;
   }
 

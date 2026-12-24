@@ -33,10 +33,10 @@ flutter pub add dev:json_serializable
 
 ```bash
 # one-time build
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 
 # watch mode
-dart run build_runner watch --delete-conflicting-outputs
+dart run build_runner watch
 ```
 
 ---
@@ -53,10 +53,10 @@ abstract class User with _$User {
 
 // Union Type (sealed)
 @freezed
-sealed class State with _$State {
-  const factory State.loading() = StateLoading;
-  const factory State.data(String value) = StateData;
-  const factory State.error(Exception e) = StateError;
+sealed class LoadState with _$LoadState {
+  const factory LoadState.loading() = LoadStateLoading;
+  const factory LoadState.data(String value) = LoadStateData;
+  const factory LoadState.error(Exception e) = LoadStateError;
 }
 
 // usage
@@ -66,11 +66,11 @@ final json = user.toJson();
 
 // pattern matching
 switch (state) {
-  case StateLoading():
+  case LoadStateLoading():
     print('loading');
-  case StateData(:final value):
+  case LoadStateData(:final value):
     print(value);
-  case StateError(:final e):
+  case LoadStateError(:final e):
     print(e);
 }
 ```
@@ -84,6 +84,7 @@ switch (state) {
 | Missing `part` file error | Run `dart run build_runner build` |
 | Changes not reflected | Run `dart run build_runner clean`, then build again |
 | Cannot add methods | Add a `const ClassName._();` private constructor |
+| Errors inside the `.freezed.dart` file | A variant has the name of a Dart core class, such as `StateError` for `State.error`. Rename it |
 | Nested copyWith not working | Apply @freezed to nested classes as well |
 
 ---

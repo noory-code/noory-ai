@@ -21,7 +21,7 @@ A structured logging library with a color console, error tracking, and an in-app
 ```bash
 flutter pub add talker
 flutter pub add talker_flutter  # UI viewer
-flutter pub add talker_dio_logger  # Dio interceptor (optional)
+flutter pub add dio talker_dio_logger  # Dio interceptor (optional)
 flutter pub add talker_riverpod_logger  # Riverpod observer (optional)
 ```
 
@@ -54,6 +54,8 @@ try {
 
 ```dart
 // talker_instance.dart
+import 'package:talker/talker.dart';
+
 final talker = Talker(
   settings: TalkerSettings(
     enabled: true,
@@ -88,6 +90,7 @@ talker.logCustom(ApiLog('GET /users - 200'));
 ### Dio Interceptor
 
 ```dart
+import 'package:dio/dio.dart';
 import 'package:talker_dio_logger/talker_dio_logger.dart';
 
 final dio = Dio();
@@ -154,6 +157,9 @@ ListTile(
 ### Production Settings
 
 ```dart
+import 'package:flutter/foundation.dart';  // kReleaseMode
+import 'package:talker/talker.dart';
+
 final talker = Talker(
   settings: TalkerSettings(
     enabled: !kReleaseMode,       // disable in release
@@ -165,7 +171,12 @@ final talker = Talker(
 
 ### Crashlytics Integration
 
+Set up `firebase_core` and `firebase_crashlytics` first (see the `flutter-firebase-crashlytics` skill).
+
 ```dart
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:talker/talker.dart';
+
 class CrashlyticsTalkerObserver extends TalkerObserver {
   @override
   void onError(TalkerError err) {
@@ -187,7 +198,7 @@ class CrashlyticsTalkerObserver extends TalkerObserver {
 }
 
 final talker = Talker(
-  observers: [CrashlyticsTalkerObserver()],
+  observer: CrashlyticsTalkerObserver(),
 );
 ```
 

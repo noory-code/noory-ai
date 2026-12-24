@@ -23,7 +23,7 @@ A Flutter/Dart monorepo management tool. Handles inter-package dependencies, sha
 dart pub global activate melos
 
 # add to project
-dart pub add melos --dev
+dart pub add dev:melos
 ```
 
 ---
@@ -52,12 +52,12 @@ melos:
   scripts:
     # code generation
     generate:
-      run: melos exec -c 1 --depends-on build_runner -- dart run build_runner build --delete-conflicting-outputs
+      run: melos exec -c 1 --depends-on build_runner -- dart run build_runner build
       description: Run build_runner in all packages
 
     # tests
     test:
-      run: melos exec -- flutter test
+      run: melos exec --dir-exists=test -- flutter test  # fails in a package without a test folder
       description: Run tests in all packages
 
     # format
@@ -140,7 +140,7 @@ my_project/
 |------|------|
 | **resolution** | All packages must have `resolution: workspace` |
 | **workspace** | List all package paths in the root pubspec.yaml |
-| **version sync** | Manage shared dependencies from the root |
+| **version sync** | List shared versions in the root under `melos:` > `command:` > `bootstrap:` > `dependencies:` (or `dev_dependencies:`); `melos bootstrap` copies them into the packages that use them |
 | **scripts** | Define repetitive tasks as melos scripts |
 
 ---
@@ -150,8 +150,8 @@ my_project/
 | Wrong | Correct |
 |---|---|
 | Missing `resolution: workspace` | Add it to all packages |
-| Running `flutter pub get` from the root | Use `melos bootstrap` |
-| Adding dependencies per package | Manage shared dependencies in the root pubspec.yaml |
+| Running `flutter pub get` in every package | Run `melos bootstrap` once, from the root |
+| A dependency listed only in the root pubspec.yaml | Each package lists the ones it imports; share the versions as above |
 | Running build_runner without `-c 1` | Use `melos exec -c 1` for sequential execution |
 
 ---

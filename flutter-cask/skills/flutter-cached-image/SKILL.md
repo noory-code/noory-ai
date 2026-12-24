@@ -20,6 +20,7 @@ Network image caching with placeholder and error widget support.
 
 ```bash
 flutter pub add cached_network_image
+flutter pub add flutter_cache_manager  # only for the cache management sample below
 ```
 
 ---

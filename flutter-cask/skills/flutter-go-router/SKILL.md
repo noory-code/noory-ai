@@ -33,10 +33,10 @@ flutter pub add dev:build_runner
 
 ```bash
 # one-time build
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 
 # watch mode
-dart run build_runner watch -d
+dart run build_runner watch
 ```
 
 ---
@@ -114,6 +114,9 @@ const SettingsRoute().replace(context);
 ```
 
 ### ShellRoute (BottomNav)
+
+When no route has the path `/`, as here, tell the router where to start:
+`GoRouter(routes: $appRoutes, initialLocation: '/home')`.
 
 ```dart
 @TypedStatefulShellRoute<MainShellRoute>(

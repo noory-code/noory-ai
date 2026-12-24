@@ -45,16 +45,16 @@ MaterialApp(
 )
 ```
 
-> Also wrap the toolbar and the editor in a `Material` from `package:flutter/material.dart`, or they fail with
-> "No Material widget found"; see
+> Without the bridge the toolbar fails with "No MaterialLocalizations found"; see
 > [Flutter's migration guide](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui).
 >
-> An app that itself still imports `package:flutter/material.dart` needs neither. There, take the three
+> An app that itself still imports `package:flutter/material.dart` does not need it. There, take the three
 > `Global...Localizations.delegate` values from `package:flutter_localizations/flutter_localizations.dart`.
 
 ### Basic Editor
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 
 class RichTextEditor extends StatefulWidget {

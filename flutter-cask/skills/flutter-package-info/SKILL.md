@@ -91,6 +91,7 @@ class VersionText extends StatelessWidget {
 ### Update Check
 
 ```dart
+// both versions must be three numbers, such as 1.2.3
 Future<bool> needsUpdate(String latestVersion) async {
   final info = await PackageInfo.fromPlatform();
   final current = info.version.split('.').map(int.parse).toList();
