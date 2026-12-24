@@ -2,7 +2,8 @@
 
 The id parser raises on such a value. The audit let that exception end the whole run, so one card
 hid every other finding of the project; start, close, and a `--decision` argument ended the same
-way.
+way. Such a value names no record even when a file of that name exists, so it passes no gate. The
+YAML list form ended the audit the same way and reads as the comma form.
 """
 
 from __future__ import annotations
@@ -23,8 +24,14 @@ CLOSE = STAGE / "skills" / "stage-retrospective" / "close_work.py"
 TEMPLATE_ROOT = STAGE / "templates" / "v4" / "project-stage"
 MALFORMED = "D-2026-01-02-A"
 # One value per way of not being an id: a date, a word, a short number, an unknown prefix,
-# a lower-case prefix.
-MALFORMED_KINDS = (MALFORMED, "none", "DE-1", "ADR-00000001", "de-00000001")
+# a lower-case prefix, another record family, a URL, a path to such a file, another suffix.
+MALFORMED_KINDS = (
+    *(MALFORMED, "none", "DE-1", "ADR-00000001", "de-00000001", "W-00000002", "O-00000001"),
+    *("https://example.com/d/12", f"decisions/pending/{MALFORMED}.md", "DE-00000001.txt"),
+)
+# Longer than the 255 bytes a file name may have, without and with a slash.
+PROSE = "agreed in the planning call to keep the old behaviour " * 6
+PROSE_KINDS = (PROSE.strip(), f"see docs/{PROSE.strip()}")
 
 
 def run(script: Path, root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -76,18 +83,34 @@ class MalformedDecisionRefsTest(unittest.TestCase):
         card.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return card
 
-    def write_decision(self, decision_id: str, work_item: str, authorizes: str = "") -> None:
+    def write_decision(
+        self, decision_id: str, work_item: str, authorizes: str = "", status: str = "decided"
+    ) -> None:
         (self.stage / "decisions" / "pending" / f"{decision_id}.md").write_text(
-            f"---\nid: {decision_id}\nwork_item: {work_item}\nstatus: decided\n"
+            f"---\nid: {decision_id}\nwork_item: {work_item}\nstatus: {status}\n"
             f"authorizes: {authorizes}\n---\n\n"
             f"# {decision_id} A decision\n\n## Principles applied\n\n- SSOT — one owner.\n",
             encoding="utf-8",
         )
 
-    def findings(self) -> list[dict[str, str]]:
+    def close(self, card: Path, promotion: str) -> subprocess.CompletedProcess[str]:
+        item_id = card.parent.name
+        retro_id = item_id.replace("W-", "R-")
+        card.write_text(
+            card.read_text(encoding="utf-8")
+            .replace("retrospective: pending", "retrospective: completed")
+            .replace("retrospective_ref:", f"retrospective_ref: {retro_id}"),
+            encoding="utf-8",
+        )
+        (self.stage / "work" / "retrospectives" / f"{retro_id}.md").write_text(
+            f"---\nid: {retro_id}\nwork_item: {item_id}\n---\n# {retro_id}\n", encoding="utf-8"
+        )
+        return run(CLOSE, self.root, item_id, "--check", "echo ok", "--promotion", promotion)
+
+    def findings(self, allow_clean: bool = False) -> list[dict[str, str]]:
         proc = run(AUDIT, self.root, "--format", "json")
         self.assertNotIn("Traceback", proc.stderr)
-        self.assertEqual(1, proc.returncode, proc.stderr)
+        self.assertIn(proc.returncode, (0, 1) if allow_clean else (1,), proc.stderr)
         return json.loads(proc.stdout)["findings"]
 
     def test_audit_names_each_bad_value_and_goes_on_to_the_next_card(self) -> None:
@@ -102,7 +125,9 @@ class MalformedDecisionRefsTest(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual("error", entry["severity"])
                 self.assertIn("W-00000001", entry["path"])
-                self.assertIn(f"`{value}`", entry["message"])
+                # split_scope collapses a repeated slash, so a URL shows one.
+                shown = value.replace("//", "/")
+                self.assertIn(f"`{shown}`", entry["message"])
                 self.assertIn("DE-NNNNNNNN", entry["message"])
                 self.assertIn("## Related truth", entry["message"])
         missing = [entry for entry in findings if entry["code"] == "WORK014"]
@@ -141,33 +166,111 @@ class MalformedDecisionRefsTest(unittest.TestCase):
 
     def test_close_reads_a_bad_value_as_a_decision_it_cannot_find(self) -> None:
         card = self.write_card("W-00000001", MALFORMED)
-        card.write_text(
-            card.read_text(encoding="utf-8")
-            .replace("retrospective: pending", "retrospective: completed")
-            .replace("retrospective_ref:", "retrospective_ref: R-00000001"),
-            encoding="utf-8",
-        )
-        (self.stage / "work" / "retrospectives" / "R-00000001.md").write_text(
-            "---\nid: R-00000001\nwork_item: W-00000001\n---\n# R-00000001\n", encoding="utf-8"
-        )
+        # A file of that name that authorizes a venue exception changes nothing.
+        self.write_decision(MALFORMED, "W-00000001", authorizes="venue_exception")
 
-        proc = run(
-            CLOSE, self.root, "W-00000001", "--check", "echo ok", "--promotion", "not_applicable"
-        )
+        proc = self.close(card, "not_applicable")
 
         self.assertNotIn("Traceback", proc.stderr)
         self.assertEqual(1, proc.returncode, proc.stderr)
         self.assertIn(MALFORMED, proc.stderr)
         self.assertIn("not_applicable", proc.stderr)
 
+    def test_close_stops_at_an_open_file_named_by_a_bad_value(self) -> None:
+        self.write_decision(MALFORMED, "W-00000001", status="open")
+        for number, ref in enumerate((MALFORMED, f"decisions/pending/{MALFORMED}.md"), 1):
+            with self.subTest(ref=ref):
+                proc = self.close(self.write_card(f"W-0000000{number}", ref), "deferred")
+
+                self.assertEqual(1, proc.returncode, proc.stderr)
+                self.assertIn("is still open", proc.stderr)
+
     def test_a_bad_decision_argument_is_refused_by_name(self) -> None:
+        self.write_card("W-00000001", "", "--backlog", "--venue", "claude")
         self.write_routing("codex")
+        refusal = f"refusing: decision {MALFORMED} not found"
 
-        proc = self.register("--venue", "claude", "--decision", MALFORMED)
+        for with_file in (False, True):
+            if with_file:
+                self.write_decision(MALFORMED, "W-00000001", authorizes="venue_exception")
+            for proc in (
+                self.register("--venue", "claude", "--decision", MALFORMED),
+                run(
+                    START,
+                    self.root,
+                    *("W-00000001", "--scope", "src/", "--decision", MALFORMED),
+                ),
+            ):
+                with self.subTest(with_file=with_file, command=Path(proc.args[1]).name):
+                    self.assertNotIn("Traceback", proc.stderr)
+                    self.assertEqual(1, proc.returncode, proc.stderr)
+                    self.assertIn(refusal, proc.stderr)
+        self.assertEqual([], list((self.stage / "work" / "current").glob("W-*")))
 
-        self.assertNotIn("Traceback", proc.stderr)
-        self.assertEqual(1, proc.returncode, proc.stderr)
-        self.assertIn(f"refusing: decision {MALFORMED} not found", proc.stderr)
+    def test_a_value_too_long_for_a_file_name_is_a_finding(self) -> None:
+        for number, value in enumerate(PROSE_KINDS, 1):
+            self.write_card(f"W-0000000{number}", value, "--backlog")
+            proc = run(START, self.root, f"W-0000000{number}", "--scope", "src/")
+            self.assertEqual(0, proc.returncode, proc.stderr)
+
+        malformed = [entry for entry in self.findings() if entry["code"] == "WORK031"]
+
+        self.assertEqual(len(PROSE_KINDS), len(malformed), malformed)
+
+    def test_the_list_form_reads_as_the_comma_form(self) -> None:
+        refs = "\n  - DE-00000001\n  - 'DE-00000002'"
+        self.write_card("W-00000001", refs, "--backlog", "--venue", "claude")
+        self.write_routing("codex")
+        self.write_decision("DE-00000001", "W-00000001", authorizes="venue_exception")
+        self.write_decision("DE-00000002", "W-00000001", status="open")
+
+        started = run(
+            START, self.root, "W-00000001", "--scope", "src/", "--decision", "DE-00000001"
+        )
+
+        self.assertEqual(0, started.returncode, started.stderr)
+        card = self.stage / "work" / "current" / "W-00000001" / "_story.md"
+        text = card.read_text(encoding="utf-8")
+        self.assertIn("\ndecision_refs: DE-00000001, DE-00000002\n", text)
+        card.write_text(
+            text.replace("decision_refs: DE-00000001, DE-00000002", f"decision_refs:{refs}"),
+            encoding="utf-8",
+        )
+        codes = {entry["code"] for entry in self.findings(allow_clean=True)}
+        self.assertFalse(codes & {"WORK014", "WORK031", "DECISION002", "VENUE003"}, codes)
+        closed = self.close(card, "deferred")
+        self.assertEqual(1, closed.returncode, closed.stderr)
+        self.assertIn("linked decision DE-00000002 is still open", closed.stderr)
+
+    def test_an_empty_list_names_no_decision(self) -> None:
+        self.write_card("W-00000001", "[]", "--backlog")
+
+        started = run(START, self.root, "W-00000001", "--scope", "src/")
+        self.assertEqual(0, started.returncode, started.stderr)
+        card = self.write_card("W-00000002", "[]")
+        codes = {entry["code"] for entry in self.findings(allow_clean=True)}
+        self.assertFalse(codes & {"WORK014", "WORK031"}, codes)
+        closed = self.close(card, "not_applicable")
+
+        self.assertEqual(0, closed.returncode, closed.stderr)
+
+    def test_a_milestone_takes_no_transition_from_a_bad_value(self) -> None:
+        self.write_decision(MALFORMED, "")
+        milestones = self.stage / "roadmap" / "milestones"
+        for number, value in enumerate((MALFORMED, PROSE.strip()), 1):
+            (milestones / f"M-0000000{number}.md").write_text(
+                f"---\nid: M-0000000{number}\ntheme:\ndecision_refs: {value}\n---\n\n"
+                f"# M-0000000{number} A milestone\n",
+                encoding="utf-8",
+            )
+
+        missing = [
+            entry
+            for entry in self.findings()
+            if entry["code"] == "CHAIN001" and "is missing" in entry["message"]
+        ]
+
+        self.assertEqual(2, len(missing), missing)
 
 
 if __name__ == "__main__":

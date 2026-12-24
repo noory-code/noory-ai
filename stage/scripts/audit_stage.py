@@ -542,16 +542,6 @@ class Audit:
                 retro_path,
             )
 
-    def decision_ref_path(self, raw_ref: str) -> Path | None:
-        """The file a `decision_refs` value names; None when it is not a Stage id."""
-
-        try:
-            return stage_records.resolve_decision_ref(
-                self.project_root, self.stage_root, raw_ref
-            )
-        except ValueError:
-            return None
-
     def audit_decision_refs(self, audited_item: AuditedItem) -> None:
         item = audited_item.item
         raw_refs = audited_item.fields.get("decision_refs", "").strip()
@@ -559,7 +549,9 @@ class Audit:
             return
 
         for raw_ref in stage_guard.split_scope(raw_refs):
-            decision_path = self.decision_ref_path(raw_ref)
+            decision_path = stage_records.resolve_decision_ref(
+                self.project_root, self.stage_root, raw_ref
+            )
             if decision_path is None:
                 self.error(
                     "WORK031",
@@ -828,7 +820,11 @@ class Audit:
             entry = item_by_id.get(work_item) if not roadmap_item else None
             if entry is not None:
                 declared = {
-                    str(self.decision_ref_path(raw_ref))
+                    str(
+                        stage_records.resolve_decision_ref(
+                            self.project_root, self.stage_root, raw_ref
+                        )
+                    )
                     for raw_ref in stage_guard.split_scope(
                         entry.fields.get("decision_refs", "")
                     )
@@ -1820,10 +1816,9 @@ class Audit:
         for ref in stage_guard.split_scope(refs):
             if stage_guard.venue_exception_error(self.stage_root, ref):
                 continue
-            decision_path = self.decision_ref_path(ref)
-            if decision_path is None:
-                continue
-            fields = stage_guard.parse_frontmatter(decision_path)
+            fields = stage_guard.parse_frontmatter(
+                stage_records.resolve_decision_ref(self.project_root, self.stage_root, ref)
+            )
             if not stage_guard.decision_backlink_error(fields, audited_item.item.item_id):
                 return True
         return False

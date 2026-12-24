@@ -179,6 +179,11 @@ def parse_frontmatter(path: Path) -> dict[str, Any]:
             fields[key] = []
         else:
             fields[key] = parse_yaml_string(value)
+    # Every reader takes `decision_refs` as comma-separated text, so its YAML
+    # list form becomes that text here, once (W-00000479).
+    refs = fields.get("decision_refs")
+    if isinstance(refs, list):
+        fields["decision_refs"] = ", ".join(refs)
     return fields
 
 
@@ -483,19 +488,35 @@ def retrospective_ref_id(item: WorkItem) -> str:
     return name[:-3] if name.lower().endswith(".md") else name
 
 
-def resolve_decision_record(stage_root: Path, ref: str) -> Path:
+def _decision_ref_name(ref: str) -> str:
+    """The last part of a decision reference, without `.md`."""
+    name = normalize_path_text(ref).rsplit("/", 1)[-1]
+    return name[:-3] if name.endswith(".md") else name
+
+
+def decision_ref_id(ref: str) -> str:
+    """The decision id (DE-*, or legacy D-*) that an id, file name, or path
+    names; '' when it names none. The commands, the roadmap, and the audit share
+    this test: a ref without an id names no record, even when a file of that name
+    exists, so it authorizes nothing (W-00000479)."""
+    name = _decision_ref_name(ref)
+    try:
+        prefix, _ = stage_topology.parse_artifact_id(name)
+    except ValueError:
+        return ""
+    return name if prefix.family == "decisions" else ""
+
+
+def resolve_decision_record(stage_root: Path, ref: str) -> Path | None:
     """Owning file for a decision reference: DE-* records live in
     present/work/decisions, promoted D-* records in past/decisions/records.
-    A ref that is not a Stage id resolves to the pending path it would have, as
-    in stage_roadmap, so callers treat it as a missing record; the audit names
-    the value (WORK031)."""
+    None when the ref names no decision id; the audit names the value (WORK031)."""
     name = ref if ref.endswith(".md") else f"{ref}.md"
     if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4:
-        artifact_id = Path(name).stem
-        try:
-            reference = stage_topology.resolve_artifact_reference(artifact_id)
-        except ValueError:
-            return stage_root / "decisions" / "pending" / f"{artifact_id}.md"
+        artifact_id = decision_ref_id(ref)
+        if not artifact_id:
+            return None
+        reference = stage_topology.resolve_artifact_reference(artifact_id)
         candidates = tuple(stage_root / path for path in reference.candidate_paths)
         for candidate in candidates:
             if candidate.exists():
@@ -507,9 +528,17 @@ def resolve_decision_record(stage_root: Path, ref: str) -> Path:
 
 
 def decision_status(stage_root: Path, ref: str) -> str:
-    """The decision's frontmatter status, or '' when the record is unreadable."""
-    fields = parse_frontmatter(resolve_decision_record(stage_root, ref))
-    return (fields.get("status") or "").strip()
+    """The decision's frontmatter status, or '' when the record is unreadable.
+
+    A ref without a decision id names no record, but a pending file of that name
+    that says `open` still reads as `open`: an undecided question blocks a close
+    whatever its file is called. No other status of such a file counts."""
+    path = resolve_decision_record(stage_root, ref)
+    if path is None:
+        pending = stage_root / stage_topology.get_zone("decisions", "pending").canonical_path
+        fields = parse_frontmatter(pending / f"{_decision_ref_name(ref)}.md")
+        return "open" if (fields.get("status") or "").strip() == "open" else ""
+    return (parse_frontmatter(path).get("status") or "").strip()
 
 
 def decision_backlink_error(decision_fields: dict[str, Any], item_id: str) -> str:
@@ -532,6 +561,8 @@ def venue_exception_error(stage_root: Path, ref: str) -> str:
     Otherwise the human-readable reason. The work_item back-link is validated
     by the audit, which knows the allocated item id."""
     path = resolve_decision_record(stage_root, ref)
+    if path is None:
+        return f"decision {ref} not found: it is not a decision id (DE-NNNNNNNN)"
     fields = parse_frontmatter(path)
     if not fields:
         return f"decision {ref} not found or unreadable at {path.name}"

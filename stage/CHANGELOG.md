@@ -5,12 +5,21 @@
 
 ## Unreleased
 
-- **The audit no longer stops at a `decision_refs` value that is not a Stage id** (`W-00000479`). A
-  card with `decision_refs: D-2026-01-02-A` ended `audit_stage.py` with a Python traceback, so no
+- **The audit no longer stops at a `decision_refs` value that is not a decision id** (`W-00000479`).
+  A card with `decision_refs: D-2026-01-02-A` ended `audit_stage.py` with a Python traceback, so no
   other finding of the project was shown. The audit now reports `WORK031` (an error) on that card,
-  with the value and what to write instead, and goes on. `start_work.py`, `close_work.py`, and
-  `--decision` stopped the same way; they now treat such a value as a decision record that does not
-  exist.
+  with the value and what to write instead, and goes on. This covers every value that names no
+  `DE-` or legacy `D-` id: prose, a URL, a `W-` id, and a path to a file with another name, which
+  the audit accepted before when the file existed.
+- **A value that is not a decision id passes no gate** (`W-00000479`). `register_work.py`,
+  `start_work.py`, and `close_work.py` stopped at such a value with a traceback. They now treat it as
+  a decision record that does not exist, also when a file of that name exists, so it authorizes no
+  venue exception. One thing of such a file still counts: while `decisions/pending/<value>.md` says
+  `status: open`, the card does not close. A milestone whose `decision_refs` names such a file gets
+  `CHAIN001`; before, the file could start or close that milestone.
+- **`decision_refs` as a YAML list reads as the comma-separated form** (`W-00000479`). A list, or
+  `[]`, ended the audit and `start_work.py` with a traceback, and `close_work.py` did not see the
+  listed decisions, so a card could close on an open one.
 - **`stage/AGENTS.md` points to `stage/CLAUDE.md`** (`W-00000479`). It was a copy that had lost a
   rule.
 
