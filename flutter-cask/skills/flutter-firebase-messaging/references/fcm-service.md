@@ -4,7 +4,7 @@
 class FCMService {
   Future<void> init() async {
     await _requestPermission();
-    await _getToken();
+    await _register();
     _setupHandlers();
     await _checkInitialMessage();
   }
@@ -13,9 +13,9 @@ class FCMService {
     await FirebaseMessaging.instance.requestPermission();
   }
 
-  Future<void> _getToken() async {
-    final token = await FirebaseMessaging.instance.getToken();
-    await saveTokenToServer(token);
+  Future<void> _register() async {
+    FirebaseMessaging.instance.onRegistered.listen(updateFidOnServer);
+    await FirebaseMessaging.instance.register();
   }
 
   void _setupHandlers() {

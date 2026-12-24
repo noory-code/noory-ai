@@ -52,10 +52,10 @@ dart pub global activate fvm
 fvm releases --channel stable
 
 # install a specific version
-fvm install 3.24.0
+fvm install 3.50.4
 
-# set the version for this project (creates .fvmrc)
-fvm use 3.24.0
+# set the version for this project (creates .fvmrc); its Dart must meet `sdk:` in pubspec.yaml
+fvm use 3.50.4
 
 # run Flutter commands via FVM
 fvm flutter doctor
@@ -68,8 +68,7 @@ fvm dart --version
 
 ```json
 {
-  "flutter": "3.24.0",
-  "flavors": {}
+  "flutter": "3.50.4"
 }
 ```
 
@@ -102,7 +101,7 @@ fvm dart --version
 | **Pin version** | Always specify the project version in `.fvmrc` |
 | **Team sync** | Commit `.fvmrc` to Git |
 | **IDE setup** | Point the IDE to `.fvm/flutter_sdk` |
-| **CI/CD** | Run `fvm install && fvm flutter build` |
+| **CI/CD** | Run `fvm install && fvm flutter build apk` |
 
 ---
 

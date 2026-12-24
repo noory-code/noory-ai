@@ -37,12 +37,21 @@ flutter pub add firebase_performance
 ```dart
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_performance/firebase_performance.dart';
+import 'package:flutter/widgets.dart';
 import 'firebase_options.dart';  // made by `flutterfire configure`
 
 final performance = FirebasePerformance.instance;
 
-// check if collection is enabled
-final isEnabled = await performance.isPerformanceCollectionEnabled();
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // check if collection is enabled
+  final isEnabled = await performance.isPerformanceCollectionEnabled();
+  print('Performance collection: $isEnabled');
+
+  runApp(MyApp());
+}
 ```
 
 ### Custom Traces
@@ -110,6 +119,7 @@ class PerformanceInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     final metric = _metrics.remove(err.requestOptions.hashCode.toString());
+    metric?.httpResponseCode = err.response?.statusCode;
     metric?.stop();
     handler.next(err);
   }
@@ -119,6 +129,7 @@ class PerformanceInterceptor extends Interceptor {
       case 'GET': return HttpMethod.Get;
       case 'POST': return HttpMethod.Post;
       case 'PUT': return HttpMethod.Put;
+      case 'PATCH': return HttpMethod.Patch;
       case 'DELETE': return HttpMethod.Delete;
       default: return HttpMethod.Get;
     }
@@ -174,9 +185,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  if (kDebugMode) {
-    await FirebasePerformance.instance.setPerformanceCollectionEnabled(false);
-  }
+  // the setting is kept on the device, so a release build must turn it on again
+  await FirebasePerformance.instance.setPerformanceCollectionEnabled(!kDebugMode);
 
   runApp(MyApp());
 }

@@ -81,6 +81,8 @@ class DocumentTest(unittest.TestCase):
             r"Quill\w+Configurations\b": "flutter_quill 11: Config",
             r"androidSmsAutofillMethod": "pinput 5: smsRetriever",
             r"required final ": "freezed 4",
+            r"observers: \[CrashlyticsTalker": "talker 5: observer",
+            r"context\.read<": "belongs to the provider package, which no guide installs",
         }
         for skill in sorted((PLUGIN_ROOT / "skills").rglob("*.md")):
             samples = "\n".join(
@@ -89,6 +91,15 @@ class DocumentTest(unittest.TestCase):
             for pattern, since in removed.items():
                 with self.subTest(file=str(skill.relative_to(PLUGIN_ROOT)), since=since):
                     self.assertNotRegex(samples, pattern)
+
+    def test_commands_use_no_option_that_build_runner_removed(self) -> None:
+        for page in sorted(PLUGIN_ROOT.rglob("*.md")):
+            if page.name == "CHANGELOG.md":
+                continue
+            with self.subTest(file=str(page.relative_to(PLUGIN_ROOT))):
+                self.assertNotRegex(
+                    page.read_text(encoding="utf-8"), r"delete-conflicting-outputs|build_runner watch -d"
+                )
 
     def test_yaml_samples_hold_no_bare_placeholder(self) -> None:
         """`- {name}_core` is not valid YAML: the brace starts a mapping."""

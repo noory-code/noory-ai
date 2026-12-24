@@ -129,17 +129,19 @@ await SharePlus.instance.share(
 ### Share Button Example
 
 ```dart
-IconButton(
-  icon: Icon(Icons.share),
-  onPressed: () async {
-    final box = context.findRenderObject() as RenderBox;
-    await SharePlus.instance.share(
-      ShareParams(
-        text: 'Sharing from app: https://example.com',
-        sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
-  },
+Builder(  // gives the button's own context; without it the position is that of the whole page
+  builder: (context) => IconButton(
+    icon: Icon(Icons.share),
+    onPressed: () async {
+      final box = context.findRenderObject() as RenderBox;
+      await SharePlus.instance.share(
+        ShareParams(
+          text: 'Sharing from app: https://example.com',
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+    },
+  ),
 )
 ```
 
@@ -149,7 +151,7 @@ IconButton(
 
 | Issue | Fix |
 |------|------|
-| iPad crash | sharePositionOrigin is required on iPad |
+| iPad: the sheet opens in the middle of the screen (older versions crash) | Pass `sharePositionOrigin` |
 | File share not working | Check file path permissions and MIME type |
 | Text garbled | Check UTF-8 encoding |
 | Result always dismissed | Result tracking on Android is limited; this is expected behavior |

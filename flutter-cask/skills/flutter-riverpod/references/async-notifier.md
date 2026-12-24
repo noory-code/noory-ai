@@ -116,8 +116,8 @@ state.maybeWhen(
 
 ```dart
 // from a widget
-ref.invalidate(todoListProvider);  // reload
-ref.refresh(todoListProvider);     // reload and return the new value
+ref.invalidate(todoListProvider);              // reload
+final todos = ref.refresh(todoListProvider);   // reload and return the new value
 
 // from inside the Notifier
 Future<void> refresh() async {

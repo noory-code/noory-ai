@@ -2,6 +2,8 @@
 
 ```dart
 // theme/dimensions.dart
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 class Dimensions {
   // Spacing
   static double get xs => 4.w;

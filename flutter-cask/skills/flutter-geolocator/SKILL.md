@@ -127,7 +127,7 @@ void stopTracking() {
 // distance between two coordinates (in meters)
 final distanceInMeters = Geolocator.distanceBetween(
   37.5665, 126.9780,  // Seoul City Hall
-  37.5172, 127.0473,  // Gangnam Station
+  37.5172, 127.0473,  // Gangnam-gu Office
 );
 print('Distance: ${(distanceInMeters / 1000).toStringAsFixed(1)}km');
 

@@ -2,6 +2,9 @@
 
 Nested navigation and shared UI elements such as a BottomNavigationBar.
 
+When no route has the path `/`, as in these samples, set `initialLocation` (for example `'/home'`) in `GoRouter`.
+It starts at `/` otherwise and shows its "Page Not Found" screen.
+
 ## Basic Structure
 
 ```dart
@@ -85,16 +88,20 @@ class MainBottomNav extends StatelessWidget {
 Routes declared outside the shell are displayed full-screen without the shell UI:
 
 ```dart
-@TypedGoRoute<HomeRoute>(path: '/')
 @TypedShellRoute<MainShellRoute>(
   routes: [
     TypedGoRoute<FeedRoute>(path: '/feed'),
     TypedGoRoute<ProfileRoute>(path: '/profile'),
   ],
 )
-// outside shell (full screen)
+class MainShellRoute extends ShellRouteData { ... }
+
+// outside the shell (full screen): each annotation goes on its own class
 @TypedGoRoute<LoginRoute>(path: '/login')
+class LoginRoute extends GoRouteData with $LoginRoute { ... }
+
 @TypedGoRoute<OnboardingRoute>(path: '/onboarding')
+class OnboardingRoute extends GoRouteData with $OnboardingRoute { ... }
 ```
 
 ---

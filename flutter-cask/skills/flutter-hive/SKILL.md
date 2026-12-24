@@ -23,6 +23,7 @@ flutter pub add hive_ce
 flutter pub add hive_ce_flutter
 flutter pub add dev:hive_ce_generator
 flutter pub add dev:build_runner
+flutter pub add flutter_secure_storage  # only for the encrypted box below
 ```
 
 > This guide uses Hive CE, the maintained continuation of Hive with the same API. The original `hive` has had
@@ -35,6 +36,7 @@ flutter pub add dev:build_runner
 ```dart
 // main.dart
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+import 'package:material_ui/material_ui.dart';  // or package:flutter/material.dart, as in your app
 
 void main() async {
   await Hive.initFlutter();
@@ -106,8 +108,12 @@ final userBox = Hive.box<User>('users');
 final user = User()
   ..name = 'Kim'
   ..age = 25;
-userBox.add(user);  // auto key
 userBox.put('user1', user);  // manual key
+
+// auto key; a new object, since one HiveObject can be stored under only one key
+userBox.add(User()
+  ..name = 'Park'
+  ..age = 30);
 
 // read
 final allUsers = userBox.values.toList();
@@ -126,6 +132,7 @@ user.delete();
 ```dart
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 // generate or load the encryption key
 Future<List<int>> getEncryptionKey() async {

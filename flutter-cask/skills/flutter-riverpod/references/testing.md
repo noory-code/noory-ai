@@ -8,6 +8,8 @@ Testing patterns using Provider overrides.
 // test/widget_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';  // or package:flutter/material.dart, as in your app
+import 'package:my_app/main.dart';
 
 void main() {
   testWidgets('Counter increments', (tester) async {
@@ -58,7 +60,7 @@ testWidgets('Shows todo list', (tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        // override with an AsyncValue
+        // override with another notifier
         todoListProvider.overrideWith(() => MockTodoList()),
       ],
       child: MyApp(),

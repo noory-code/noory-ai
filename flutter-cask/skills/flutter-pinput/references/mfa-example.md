@@ -1,6 +1,9 @@
 # MFA Page Example
 
 ```dart
+import 'package:material_ui/material_ui.dart';
+import 'package:pinput/pinput.dart';
+
 class MfaVerifyPage extends StatefulWidget {
   @override
   State<MfaVerifyPage> createState() => _MfaVerifyPageState();
@@ -24,7 +27,8 @@ class _MfaVerifyPageState extends State<MfaVerifyPage> {
       isLoading = true;
       hasError = false;
     });
-    // verification logic
+    // verification logic; at the end call setState with isLoading = false,
+    // and hasError = true when the code was wrong
   }
 
   @override
