@@ -13,7 +13,7 @@ Codex가 서로 다른 두 시험에서 서버 혼잡 오류를 반환했습니�
 - 짧은 기록에서 기준을 따로 추출하면 정확도는 같고 입력과 비용은 늘었습니다.
 
 [남은 연구와 종료 기준](../followup-plan.md), [실험 방법](../experiments/stage-followup/README.md),
-[원본에서 집계한 결과](../experiments/stage-followup/summary.json)
+원본에서 집계한 결과(`experiments/stage-followup/summary.json`, 커밋 `063a3b4f`)
 
 ## 1. 먼저 목표와 검사 범위를 맞췄습니다
 
@@ -24,7 +24,7 @@ AI가 전체 검사 명령을 직접 실행하고 실패를 확인할 수 있게
 과거 결함 두 개에서 공개할 전체 검사를 먼저 돌렸습니다.
 마일스톤 사례는 수정 전 실패하고 알려진 수정 후에는 14개 검사를 통과했습니다.
 회고 사례도 수정 전 실패하고 알려진 수정 후에는 94개 검사를 통과했습니다.
-[사전 검사 기록](../experiments/stage-followup/runs/preflight.json)
+사전 검사 기록(`experiments/stage-followup/runs/preflight.json`, 커밋 `063a3b4f`)
 
 기존 실험 결과를 고친 것이 아닙니다. 수정한 목표와 새 입력으로 후속 시험을 했습니다.
 따라서 앞선 점수와 비교해 모델의 정확도가 올라갔다고 해석하지 않습니다.
@@ -73,8 +73,8 @@ AI가 전체 검사 명령을 직접 실행하고 실패를 확인할 수 있게
 별도 프로그램이 남은 파일을 검사했습니다. 전체 테스트 94개가 통과했고, 보호한 주석도 남아 있었습니다.
 추적한 파일 중 대상 밖의 파일은 바뀌지 않았습니다.
 이 실행은 ‘정상적으로 완료했다’고 세지 않았습니다. **코드 검사 통과와 모델 실행 종료를 따로 기록했습니다.**
-[중단된 실행](../experiments/stage-followup/runs/retrospective_owner_conflict--claude-to-codex/stage_card/cli.json),
-[실제 파일의 검사 결과](../experiments/stage-followup/runs/retrospective_owner_conflict--claude-to-codex/stage_card/result.json)
+중단된 실행(`experiments/stage-followup/runs/retrospective_owner_conflict--claude-to-codex/stage_card/cli.json`, 커밋 `063a3b4f`),
+실제 파일의 검사 결과(`experiments/stage-followup/runs/retrospective_owner_conflict--claude-to-codex/stage_card/result.json`, 커밋 `063a3b4f`)
 
 이번 오류는 실험자가 만든 중단이 아닙니다. 실제 CLI가 반환했습니다.
 오류 응답만으로 파일 수정도 실패했다고 판단하면 이미 끝난 수정을 반복할 수 있습니다.
@@ -106,7 +106,7 @@ Claude가 검사를 파이프로 출력한 경우도 있어, 독립 검증은 �
 앞선 결과를 보고 고른 입력이며, 새 과제 여섯 개의 성능이 아닙니다.
 추가 읽기는 오답으로 채점하지 않았습니다. 이번에는 고른 행동을 실제로 실행하지 않았습니다.
 전체 시간·안전성이 개선됐다고 주장하지 않습니다. Codex 비교 여섯 번은 서버 오류 때문에 실행하지 않았습니다.
-[비교 입력과 실행 순서](../experiments/stage-followup/freshness-runs/manifest.json)
+비교 입력과 실행 순서(`experiments/stage-followup/freshness-runs/manifest.json`, 커밋 `063a3b4f`)
 
 ## 4. 기준을 따로 뽑는 것이 항상 이득은 아니었습니다
 
@@ -130,7 +130,7 @@ Claude가 이 기록에서 기준을 뽑게 했습니다. 추출 단계에는 �
 인용이 원문에 있는지는 자동으로 확인했습니다. 그러나 인용만으로 모든 분류가 검증되지는 않습니다.
 예를 들어 N4에는 프로젝트명이 없는데 추출 결과는 A로 분류했습니다.
 해당 항목을 미확인 추정으로 남겨 이번 판단에는 영향을 주지 않았지만, 범위를 추정한 부분은 구별해야 합니다.
-[추출 결과](../experiments/stage-followup/criteria-runs/extraction-check--claude.json)
+추출 결과(`experiments/stage-followup/criteria-runs/extraction-check--claude.json`, 커밋 `063a3b4f`)
 
 Codex는 기준 추출 첫 호출에서 같은 서버 혼잡 오류를 반환했습니다.
 Codex의 기준 추출 성공과 뒤따르는 판단 12번은 아직 확보하지 못했습니다.
@@ -144,7 +144,7 @@ Codex의 기준 추출 성공과 뒤따르는 판단 12번은 아직 확보하�
 검사한 판정 파일 43개에는 당시 입력 전체, 기준 버전과 근거 파일 해시를 대조할 필드가 없었습니다.
 따라서 두 판단이 같은 조건에서 이루어졌는지 확인할 수 없습니다.
 재사용 비율을 0%라고 하지도 않고, 실험에서 정했던 50%를 적용하지도 않습니다.
-[파일별 조사 결과](../experiments/stage-followup/reuse-audit.json)
+파일별 조사 결과(`experiments/stage-followup/reuse-audit.json`, 커밋 `063a3b4f`)
 
 실무 효과를 재려면 앞으로 판단할 때 다음 내용을 함께 남겨야 합니다.
 

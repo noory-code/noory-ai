@@ -75,7 +75,12 @@ well as guidance and can destroy project data.
   finalized hierarchy locations. Placement findings name the missing/invalid location rather
   than suggesting that operators repair a `parent` field.
 - Retrospective links (`retrospective_ref` ↔ `work_item`) resolved by item location.
-- Decision record links (`decision_refs` ↔ `work_item`) and decision status enums.
+- Decision record links (`decision_refs` ↔ `work_item`) and decision status enums. A
+  `decision_refs` value is an id, a file name, or a path whose last part is a `DE-` or legacy `D-`
+  id. Any other value is `WORK031` (an error), also when a file of that name exists: write the
+  `DE-NNNNNNNN` id of the decision the item settled, or remove the value and link that decision in
+  the card body under `## Related truth`. A decision id without a record is `WORK014`; a record
+  whose `work_item` names another card is `WORK015`.
 - Planned hierarchy status and folder-derived placement references.
 - Archived work item location violations.
 - Schema-v4 roadmap references, theme/milestone index parity, status ownership, and decision

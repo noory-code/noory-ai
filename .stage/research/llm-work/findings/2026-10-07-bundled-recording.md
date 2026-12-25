@@ -1,5 +1,7 @@
 # 정해진 기록 절차를 코드로 묶었습니다
 
+> 2026-12-24: `integration/evidence/`의 원본 기록을 지웠습니다. 커밋 `063a3b4f`에 있으며, 되살리는 방법은 [연구 안내](../README.md)에 있습니다.
+
 2026-10-07. W-00000277. Avatar의 저장·제안·확인·이력 첨부를 실험용 명령 하나로 묶었습니다.
 **새 수신 세션 여섯 개가 모두 정상 종료했고, 코드·기록·기준 변경·Avatar 이력 검사도 통과했습니다.**
 한 번의 시험에서 앞서 180초 제한에 걸린 조건도 이번에는 약 118초에 끝났습니다. 제품에 배포한 기능은 아닙니다.
@@ -66,9 +68,9 @@ Claude가 보고한 금액은 C0 $0.341482 → $0.295151, C1 $0.283464 → $0.17
 C2 $0.300408 → $0.250114입니다. 실제 청구액이 아니며 감독 세션·독립 리뷰 비용도 포함하지 않습니다.
 Codex는 금액을 보고하지 않았습니다. 서비스별 토큰 집계 방식이 달라 두 서비스의 입력량을 같은 기준으로 비교하지 않습니다.
 
-[비교 수치](../integration/evidence/2026-10-07-handoff-bundled/comparison.json),
-[원본 응답과 파일 판정](../integration/evidence/2026-10-07-handoff-bundled/host-runs.json),
-[저장한 결과의 독립 검사](../integration/evidence/2026-10-07-handoff-bundled/saved-case-observations.json)를 보존했습니다.
+비교 수치(`integration/evidence/2026-10-07-handoff-bundled/comparison.json`, 커밋 `063a3b4f`),
+원본 응답과 파일 판정(`integration/evidence/2026-10-07-handoff-bundled/host-runs.json`, 커밋 `063a3b4f`),
+저장한 결과의 독립 검사(`integration/evidence/2026-10-07-handoff-bundled/saved-case-observations.json`, 커밋 `063a3b4f`)를 보존했습니다.
 
 ## 해석의 범위
 
@@ -80,15 +82,15 @@ Codex는 금액을 보고하지 않았습니다. 서비스별 토큰 집계 방�
 ## 독립 리뷰와 보완
 
 Claude의 독립 리뷰는 성공 기준 세 가지를 모두 통과시켰습니다.
-[리뷰 원본](../integration/evidence/2026-10-07-handoff-bundled/qa-review-verdict.json)에 판단 근거와 읽은 범위를 남겼습니다.
+리뷰 원본(`integration/evidence/2026-10-07-handoff-bundled/qa-review-verdict.json`, 커밋 `063a3b4f`)에 판단 근거와 읽은 범위를 남겼습니다.
 처음 요청한 리뷰는 180초에 시간 초과로 끝났고 판정을 받지 못했습니다.
 읽을 범위를 좁힌 두 번째 리뷰는 별도의 420초 한도 안에서 약 84초에 끝났습니다. 실험의 180초 제한은 바꾸지 않았습니다.
 
 리뷰 뒤 검사기 두 곳을 보완했습니다. 재사용 목록이 없거나 실제 실행한 스크립트가 현재 검토한 파일과 다르면 실패합니다.
 보존한 증거를 임시 폴더에 복사해 목록을 지우고 스크립트를 바꿨습니다. 두 테스트가 실패하는 것을 확인한 뒤 고쳤습니다.
 보완 뒤 연구용 테스트 17개와 `verify_integration.py --require-real-hosts`가 통과했습니다.
-검사기 보완도 [별도 독립 리뷰](../integration/evidence/2026-10-07-handoff-bundled/qa-repair-review-verdict.json)를 통과했습니다.
-리뷰어가 읽지 않은 [보완 뒤 전체 검사 출력](../integration/evidence/2026-10-07-handoff-bundled/qa-repair-verification.txt)도 연결했습니다.
+검사기 보완도 별도 독립 리뷰(`integration/evidence/2026-10-07-handoff-bundled/qa-repair-review-verdict.json`, 커밋 `063a3b4f`)를 통과했습니다.
+리뷰어가 읽지 않은 보완 뒤 전체 검사 출력(`integration/evidence/2026-10-07-handoff-bundled/qa-repair-verification.txt`, 커밋 `063a3b4f`)도 연결했습니다.
 본 체크아웃과 세 제품 worktree의 `git diff --check`가 모두 통과했으며 작업 카드에도 적었습니다.
 원래 AI 응답과 실행한 스크립트는 바꾸지 않았습니다.
 

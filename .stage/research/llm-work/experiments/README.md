@@ -1,16 +1,21 @@
 # 실험 자료와 실행 방법
 
+> 2026-12-24: 모델 입력과 실행 결과(JSON)를 이 폴더에서 지웠습니다. 설명 문서(`.md`)와 코드(`.py`)는 남겼습니다.
+> 지운 파일은 커밋 `063a3b4f`에 있습니다. 아래 글이 말하는 자료와 집계 명령은 그 커밋의 파일을 되살려야 쓸 수 있습니다.
+> 하나만 읽을 때: `git show 063a3b4f:.stage/research/llm-work/<경로>`.
+> 되살릴 때: `git restore --source 063a3b4f -- .stage/research/llm-work/experiments`.
+
 가장 최근에는 Codex CLI를 업데이트한 뒤 남은 비교 16번을 모두 마쳤습니다.
 새 실행 오류는 없었고 실제 작업 인계 두 조건은 각각 전체 테스트 94개를 통과했습니다.
-[최신 결과](../findings/2026-10-05-stage-after-update.md)와 [업데이트 전후를 구별한 집계](stage-followup/after-update/summary.json)에 정리했습니다.
+[최신 결과](../findings/2026-10-05-stage-after-update.md)와 업데이트 전후를 구별한 집계(`experiments/stage-followup/after-update/summary.json`, 커밋 `063a3b4f`)에 정리했습니다.
 
 그전에는 출처 단위를 명시한 Codex 기준 추출과 판단 네 번을 마쳤습니다.
 간격을 둔 재시도에서도 서버 오류가 반복됐습니다. 실패를 보존하고 정상 응답과 구별했습니다.
-[당시 결과](../findings/2026-10-05-stage-criteria-resume.md)와 [그때까지의 시도 집계](stage-followup/retry-3/summary.json)에 남았던 비교를 정리했습니다.
+[당시 결과](../findings/2026-10-05-stage-criteria-resume.md)와 그때까지의 시도 집계(`experiments/stage-followup/retry-3/summary.json`, 커밋 `063a3b4f`)에 남았던 비교를 정리했습니다.
 
 그전에는 중단된 비교를 다시 시도했습니다. Codex는 기준 추출에 응답한 뒤 다음 호출에서 서버 혼잡 오류를 반환했습니다.
 기준 추출에서는 출처 형식이 검사 규칙과 맞지 않는 문제도 확인했습니다.
-[재시도 결과](../findings/2026-10-05-stage-retry.md)와 [별도 집계](stage-followup/retry-1/summary.json)에 남겼습니다.
+[재시도 결과](../findings/2026-10-05-stage-retry.md)와 별도 집계(`experiments/stage-followup/retry-1/summary.json`, 커밋 `063a3b4f`)에 남겼습니다.
 
 그전에는 목표와 검사를 맞춰 실제 CLI 파일 도구로 일을 이어받게 했습니다.
 정상 완료 네 번과 Codex 서버 오류 한 번을 기록했습니다. 예정한 인계 여덟 번 중 세 번은 미실행입니다.
@@ -47,15 +52,15 @@
 | 경로 | 내용 |
 |---|---|
 | [run_pilot.py](scripts/run_pilot.py) | 임시 폴더에서 Claude CLI를 호출하고 결과를 저장합니다. |
-| [문제](evidence-cases.json) | 실제 제품과 무관하게 만든 자료 4개입니다. |
-| [채점 기준](evidence-rubric.json) | 모델에 보내지 않았습니다. 아직 사람이 검토하지 않았습니다. |
+| 문제(`experiments/evidence-cases.json`, 커밋 `063a3b4f`) | 실제 제품과 무관하게 만든 자료 4개입니다. |
+| 채점 기준(`experiments/evidence-rubric.json`, 커밋 `063a3b4f`) | 모델에 보내지 않았습니다. 아직 사람이 검토하지 않았습니다. |
 | [집계 스크립트](scripts/summarize_pilot.py) | 저장한 기록에서 상태값과 사용량을 모읍니다. 모델을 다시 호출하지 않습니다. |
-| [집계 결과](runs/2026-10-05-summary.json) | 10건의 결과 경로, 사용량, 파일 해시를 연결합니다. |
-| [후속 문제](followup-cases.json), [별도 기준](followup-rubric.json) | 실행 전에 고정한 합성 문제와 기대값입니다. |
+| 집계 결과(`experiments/runs/2026-10-05-summary.json`, 커밋 `063a3b4f`) | 10건의 결과 경로, 사용량, 파일 해시를 연결합니다. |
+| 후속 문제(`experiments/followup-cases.json`, 커밋 `063a3b4f`), 별도 기준(`experiments/followup-rubric.json`, 커밋 `063a3b4f`) | 실행 전에 고정한 합성 문제와 기대값입니다. |
 | [후속 실행기](scripts/run_followup.py) | 설정과 순서를 기록하고 두 실행씩 수행합니다. |
-| [후속 집계](runs/2026-10-05-followup-summary.json) | 원래 기대값, 응답, 비용, 문제별 반복 결과를 연결합니다. |
-| [보완 시험 집계](runs/2026-10-05-repaired-summary.json) | 자료를 보완한 뒤의 결과를 별도로 모읍니다. |
-| [보완한 문제](repaired-cases.json), [별도 기준](repaired-rubric.json) | 앞선 응답을 본 뒤 자료 누락과 버전 표현을 바로잡았습니다. |
+| 후속 집계(`experiments/runs/2026-10-05-followup-summary.json`, 커밋 `063a3b4f`) | 원래 기대값, 응답, 비용, 문제별 반복 결과를 연결합니다. |
+| 보완 시험 집계(`experiments/runs/2026-10-05-repaired-summary.json`, 커밋 `063a3b4f`) | 자료를 보완한 뒤의 결과를 별도로 모읍니다. |
+| 보완한 문제(`experiments/repaired-cases.json`, 커밋 `063a3b4f`), 별도 기준(`experiments/repaired-rubric.json`, 커밋 `063a3b4f`) | 앞선 응답을 본 뒤 자료 누락과 버전 표현을 바로잡았습니다. |
 | [보완 실행기](scripts/run_repaired.py) | 원래 기록을 유지하며 새 폴더에 결과를 저장합니다. |
 | [로컬 규칙 검사](scripts/check_local_rules.py) | 모델 호출 없이 18개 항목을 검사합니다. |
 

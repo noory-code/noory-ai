@@ -7,7 +7,7 @@ Claude 보고 금액은 26.7% 줄었습니다. 안정적으로 빨라졌다는 �
 
 이는 과거 결함 두 개로 수행한 작은 비교입니다. 일반 코드 리뷰의 절감률이 아닙니다.
 [실행 전에 정한 범위](../experiments/selected-review/README.md),
-[모든 응답과 집계](../experiments/selected-review/summary.json)
+모든 응답과 집계(`experiments/selected-review/summary.json`, 커밋 `063a3b4f`)
 
 ## 무엇을 바꿨나요
 
@@ -28,7 +28,7 @@ Claude 보고 금액은 26.7% 줄었습니다. 안정적으로 빨라졌다는 �
 명시한 동작에 필요한 코드가 빠지지 않는지 확인하려고, 과거 수정 전후를 회귀 테스트로 다시 실행했습니다.
 각 결함의 수정 전 버전은 실패했고 수정 후 버전은 통과했습니다. 총 네 번입니다.
 AI에게는 이 결과와 수정 시점, 정답을 주지 않았습니다.
-[복원과 회귀 검사](../experiments/selected-review/regression-results.json)
+복원과 회귀 검사(`experiments/selected-review/regression-results.json`, 커밋 `063a3b4f`)
 
 ## 모델 응답은 모두 정한 판정과 일치했습니다
 
@@ -117,8 +117,8 @@ macOS에서 실행했습니다. 다른 OS에서의 실행 결과는 없습니다
 준비할 때 실행한 코드는 `prepare-recorded.py`로 보존했습니다.
 현재 `prepare.py`에서는 오류 안내 두 문장만 한국어로 고쳤습니다. 기존 입력과 회귀 기록은 바꾸지 않았습니다.
 실제 호출 전에 입력·실행 코드·선택 규칙을 고정했고 결과를 본 뒤 수정하지 않았습니다.
-[고정한 실행 계획](../experiments/selected-review/runs/manifest.json),
-[실행 완료 기록](../experiments/selected-review/runs/status.json)
+고정한 실행 계획(`experiments/selected-review/runs/manifest.json`, 커밋 `063a3b4f`),
+실행 완료 기록(`experiments/selected-review/runs/status.json`, 커밋 `063a3b4f`)
 
 이번 결과는 [비용 재집계](2026-10-05-cost-audit.md)에서 제안한 자료 선택을 실제 호출로 시험한 결과입니다.
 전체 운영 비용과 실무에서 같은 판단이 반복되는 비율은 여전히 별도 측정이 필요합니다.

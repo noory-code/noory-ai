@@ -1,5 +1,7 @@
 # 세 플러그인 배포 기록
 
+> 2026-12-24: `integration/evidence/`의 원본 기록을 지웠습니다. 커밋 `063a3b4f`에 있으며, 되살리는 방법은 [연구 안내](../README.md)에 있습니다.
+
 기준일: 2026-10-07. 담당 작업: W-00000278, CI 수정: W-00000279.
 
 ## 목적
@@ -52,8 +54,8 @@ Distill은 테스트 379개, mypy, Ruff 검사와 형식 검사, 저장소 검�
 
 이 경로는 처음 구현한 작업 폴더와 다릅니다. 원래의 소스 커밋과 시험 경로는 보존했습니다. 작업 카드의 scope를 넓혀 이 차이를 감추지 않았습니다.
 
-원본 소스 커밋 기록은 [source-commits.json](evidence/2026-10-07-source-commits.json)에 있습니다. 그 파일의 미푸시·미병합 표시는 기록 당시의 사실이므로 고치지 않습니다.
-이번 배포의 PR, CI, 실행 기록은 [배포 증거 폴더](evidence/2026-10-07-release/)에 추가합니다.
+원본 소스 커밋 기록은 source-commits.json(`integration/evidence/2026-10-07-source-commits.json`, 커밋 `063a3b4f`)에 있습니다. 그 파일의 미푸시·미병합 표시는 기록 당시의 사실이므로 고치지 않습니다.
+이번 배포의 PR, CI, 실행 기록은 배포 증거 폴더(`integration/evidence/2026-10-07-release/`, 커밋 `063a3b4f`)에 추가합니다.
 
 연구에서만 사용한 Avatar 명령 묶음은 제품에 포함하지 않았습니다. 개인 기준 DB와 사용자 대화는 배포 파일에 포함하지 않았습니다.
 
@@ -63,7 +65,7 @@ Distill은 테스트 379개, mypy, Ruff 검사와 형식 검사, 저장소 검�
 Claude와 Codex에서 스킬 세 개를 불러오고 같은 플러그인 경로의 manifest에서 Stage 0.63.3, Avatar 0.1.2, Distill 1.10.0을 읽었습니다.
 Claude의 Skill·Read 호출과 Codex가 설치 캐시의 스킬·manifest를 읽은 명령 및 출력을 확인했습니다.
 main을 한 번 더 받아 Stage 파일 378개, Avatar 파일 14개, Distill 파일 122개가 시험한 파일과 모두 같음을 확인했습니다.
-최종 실행 기록은 [published/](evidence/2026-10-07-release/published/), 파일 대조 결과는 [merged-source-check.json](evidence/2026-10-07-release/merged-source-check.json)에 있습니다.
+최종 실행 기록은 published/(`integration/evidence/2026-10-07-release/published/`, 커밋 `063a3b4f`), 파일 대조 결과는 merged-source-check.json(`integration/evidence/2026-10-07-release/merged-source-check.json`, 커밋 `063a3b4f`)에 있습니다.
 빈 임시 프로젝트에서 훅을 끄고 스킬과 manifest를 읽었습니다. MCP 도구는 호출하지 않았습니다. 이 검사는 플러그인과 스킬이 불러와지는지 확인하며, 개인 기록을 만들지 않습니다.
 
 Codex의 별도 시험용 marketplace는 기존 설치 캐시와 이름을 달리합니다. [공식 플러그인 문서](https://developers.openai.com/plugins/build/plugins)의 로컬 marketplace 설정을 따릅니다.

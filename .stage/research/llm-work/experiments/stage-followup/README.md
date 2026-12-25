@@ -1,5 +1,7 @@
 # 목표와 검사를 맞추고 실제 CLI에서 이어받습니다
 
+> 2026-12-24: 이 폴더의 입력과 실행 결과(JSON)를 지웠습니다. 커밋 `063a3b4f`에 있으며, 되살리는 방법은 [실험 자료](../README.md)에 있습니다.
+
 ## 먼저 정한 범위
 
 앞선 실험의 회고 사례는 모델에게 준 목표와 전체 테스트가 요구한 API가 달랐습니다.
@@ -92,11 +94,11 @@ Codex 쪽 여섯 번은 미실행으로 남깁니다. 모델을 바꾸거나 성
 출처를 하나만 쓰도록 요청을 명확히 한 시험은 계획만 저장했고 아직 실행하지 않았습니다.
 Claude가 이어받는 두 조건은 별도로 완료했고 각각 테스트 94개를 통과했습니다.
 
-- [재시도 계획](retry-1/manifest.json): 원본 해시, 실행 순서와 범위를 남겼습니다.
-- [출처 형식을 명시한 추가 계획](retry-1/continuation-manifest.json): 원래 추출 실패와 구별합니다.
-- [Claude의 남은 인계 계획](retry-1/claude-continuation-manifest.json): 첫 AI의 보존된 수정에서 시작합니다.
+- 재시도 계획(`experiments/stage-followup/retry-1/manifest.json`, 커밋 `063a3b4f`): 원본 해시, 실행 순서와 범위를 남겼습니다.
+- 출처 형식을 명시한 추가 계획(`experiments/stage-followup/retry-1/continuation-manifest.json`, 커밋 `063a3b4f`): 원래 추출 실패와 구별합니다.
+- Claude의 남은 인계 계획(`experiments/stage-followup/retry-1/claude-continuation-manifest.json`, 커밋 `063a3b4f`): 첫 AI의 보존된 수정에서 시작합니다.
 - [재시도 결과](../../findings/2026-10-05-stage-retry.md): 완료한 범위와 남은 일을 정리합니다.
-- [집계](retry-1/summary.json): 원본 보존 여부와 결과를 다시 계산합니다.
+- 집계(`experiments/stage-followup/retry-1/summary.json`, 커밋 `063a3b4f`): 원본 보존 여부와 결과를 다시 계산합니다.
 
 다음 명령은 모델을 호출하지 않고 저장한 결과만 대조합니다.
 
@@ -127,8 +129,8 @@ python3 .stage/research/llm-work/experiments/stage-followup/consolidate.py
 추가한 16번은 모두 정상 종료했습니다. 실제 인계 두 조건은 각각 전체 테스트 94개를 통과했습니다.
 호출 인자는 유지했지만 CLI 버전이 바뀌었으므로 업데이트 전후 시간과 토큰을 같은 환경에서 반복한 값처럼 비교하지 않습니다.
 
-- [실행 계획](after-update/manifest.json): 이전 입력과 성공한 결과, CLI 버전을 남겼습니다.
-- [최종 집계](after-update/summary.json): 정상 응답과 기존 실패를 구별하고 버전별로 집계했습니다.
+- 실행 계획(`experiments/stage-followup/after-update/manifest.json`, 커밋 `063a3b4f`): 이전 입력과 성공한 결과, CLI 버전을 남겼습니다.
+- 최종 집계(`experiments/stage-followup/after-update/summary.json`, 커밋 `063a3b4f`): 정상 응답과 기존 실패를 구별하고 버전별로 집계했습니다.
 - [후속 결과](../../findings/2026-10-05-stage-after-update.md): 유지할 후보와 남은 운영 검증을 정리했습니다.
 
 아래 명령은 모델을 호출하지 않고 원본과 집계를 대조합니다.

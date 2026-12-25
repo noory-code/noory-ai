@@ -29,7 +29,7 @@
 
 [집계 방법과 범위](../experiments/cost-audit/README.md),
 [다시 실행할 코드](../experiments/cost-audit/analyze.py),
-[호출별 값·원본 경로·해시](../experiments/cost-audit/summary.json)
+호출별 값·원본 경로·해시(`experiments/cost-audit/summary.json`, 커밋 `063a3b4f`)
 
 ## 1. 실제 작업에서는 CLI를 기다리는 구간이 가장 길었습니다
 
