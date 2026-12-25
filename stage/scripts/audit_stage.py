@@ -552,6 +552,15 @@ class Audit:
             decision_path = stage_records.resolve_decision_ref(
                 self.project_root, self.stage_root, raw_ref
             )
+            if decision_path is None:
+                self.error(
+                    "WORK031",
+                    f"decision_refs value is not a Stage decision id: `{raw_ref}`. Write the "
+                    "DE-NNNNNNNN id of the decision record this item settled, or remove the value "
+                    "and link that decision in the body under `## Related truth`.",
+                    item.path,
+                )
+                continue
             if not decision_path.exists():
                 self.error("WORK014", f"decision_refs file not found: {raw_ref}", item.path)
                 continue
