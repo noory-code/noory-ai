@@ -54,7 +54,7 @@ Stage 전체 운영 검증과 실무 재사용률 관측은 남았습니다. 제
 GPT-5.6 Sol을 직접 지정한 연결 확인도 같은 오류로 끝났습니다. 비교 실험의 호출 수에는 넣지 않았습니다.
 정상 응답 네 번은 모두 기대 답과 일치했습니다. 추출한 기준을 준 조건은 원문보다 입력이 늘었습니다.
 N4를 미확인 추정이며 프로젝트 미지정으로 남긴 것도 확인했습니다. 적용 범위와 확인 여부를 함께 전달해야 원문 뜻이 유지됩니다.
-[최신 보고서](findings/2026-10-05-stage-criteria-resume.md)와 [종합 집계](experiments/stage-followup/retry-3/summary.json)를 추가했습니다.
+[최신 보고서](findings/2026-10-05-stage-criteria-resume.md)와 종합 집계(`experiments/stage-followup/retry-3/summary.json`, 커밋 `063a3b4f`)를 추가했습니다.
 남은 비교는 Codex 판단 여덟 번, 관찰 시점 비교 여섯 번과 인계 두 조건입니다.
 제품 코드·버전·설정·원래 작업 카드는 바꾸지 않았으며 연구 전체를 완료했다고 표시하지 않았습니다.
 

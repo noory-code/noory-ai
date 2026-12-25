@@ -27,7 +27,7 @@ Claude가 보고한 금액도 두 과제 모두 늘었습니다. Codex는 금액
 호스트마다 조건 순서를 번갈아 바꿨습니다. 입력과 실행 규칙은 호출 전에 고정했습니다.
 서버 오류와 누락은 없었습니다. 틀린 답을 버리고 재시도한 기록도 없습니다.
 
-[사전 계획](../experiments/auto-selected-review/README.md), [고정한 조건과 순서](../experiments/auto-selected-review/runs/manifest.json), [원본에서 계산한 결과](../experiments/auto-selected-review/summary.json)
+[사전 계획](../experiments/auto-selected-review/README.md), 고정한 조건과 순서(`experiments/auto-selected-review/runs/manifest.json`, 커밋 `063a3b4f`), 원본에서 계산한 결과(`experiments/auto-selected-review/summary.json`, 커밋 `063a3b4f`)
 
 ## 코드를 줄인 과제에서도 전체 비용이 늘었습니다
 
@@ -101,7 +101,7 @@ Codex도 범위를 고르는 데 입력 토큰 35,028개와 약 28.58초를 더 
 처음에는 함수 이름 뒤에 한국어 조사 `로`가 붙으면 이름을 놓쳤습니다.
 ASCII 식별자 경계로 고치고 두 검사를 추가한 뒤 분석 결과를 다시 저장했습니다.
 앞선 CLI 호출 48번과 원본 응답은 바꾸지 않았습니다.
-[후속 코드 검사](../experiments/auto-selected-review/posthoc-probe.json)
+후속 코드 검사(`experiments/auto-selected-review/posthoc-probe.json`, 커밋 `063a3b4f`)
 
 ## 무엇을 적용할 후보로 남기나요
 

@@ -5,7 +5,7 @@
 **기준 추출은 검사를 통과했습니다. 두 상황에서 원문과 추출한 기준을 각각 사용한 네 판단도 모두 맞았습니다.**
 다만 서버 혼잡이 반복돼 전체 비교를 마치지는 못했습니다.
 정상 응답을 받은 판단만으로 기준 추출이 정확도를 높였다고 해석하지 않습니다.
-[원본과 대조한 집계](../experiments/stage-followup/retry-3/summary.json)
+원본과 대조한 집계(`experiments/stage-followup/retry-3/summary.json`, 커밋 `063a3b4f`)
 
 ## 1. 요청문과 출처 검사에서 같은 단위를 요구했습니다
 
@@ -15,8 +15,8 @@
 
 이번 Codex 응답은 기준 일곱 개를 만들었고 형식과 인용 검사를 통과했습니다.
 추출에는 약 20.0초가 걸렸습니다. 입력 토큰 8,696개와 출력 토큰 695개를 보고했습니다.
-[실제 추출 응답](../experiments/stage-followup/retry-2/criteria-single-source/extract--codex.json),
-[검사 결과](../experiments/stage-followup/retry-2/criteria-single-source/extraction-check--codex.json)
+실제 추출 응답(`experiments/stage-followup/retry-2/criteria-single-source/extract--codex.json`, 커밋 `063a3b4f`),
+검사 결과(`experiments/stage-followup/retry-2/criteria-single-source/extraction-check--codex.json`, 커밋 `063a3b4f`)
 
 | 원문 | 이번 추출 결과를 읽고 확인한 내용 |
 |---|---|
@@ -52,7 +52,7 @@ N4의 `rule` 문장만 읽으면 “정확성보다 속도를 중시한다”라
 | 추출한 기준 | 2/2 | 15,470개 | 23.9초 |
 
 위 표에는 추출 자체의 비용과 서버 오류·대기를 더하지 않았습니다.
-전체 시도는 [집계의 원본 목록](../experiments/stage-followup/retry-3/summary.json)에 남겼습니다.
+전체 시도는 집계의 원본 목록(`experiments/stage-followup/retry-3/summary.json`, 커밋 `063a3b4f`)에 남겼습니다.
 짧은 원문을 정리한 이번 두 상황에서는 판단이 같고 입력은 늘었습니다.
 긴 기록을 여러 번 재사용할 때의 효과는 아직 확인하지 못했습니다.
 
@@ -62,8 +62,8 @@ N4의 `rule` 문장만 읽으면 “정확성보다 속도를 중시한다”라
 혼잡 오류가 나오면 30초 뒤 한 번만 재시도하도록 정했습니다.
 다음 문제는 A에서 PDF를 만드는 상황이었습니다. Q가 필요했지만 기존 허용은 CSV의 P로 제한돼 있었습니다.
 그 입력에서 두 번 연속 오류가 나 추가 호출을 중단했습니다.
-[재시도 정책과 입력](../experiments/stage-followup/retry-3/manifest.json),
-[종료 상태](../experiments/stage-followup/retry-3/status.json)
+재시도 정책과 입력(`experiments/stage-followup/retry-3/manifest.json`, 커밋 `063a3b4f`),
+종료 상태(`experiments/stage-followup/retry-3/status.json`, 커밋 `063a3b4f`)
 
 기존 실행기 일부는 응답이 없을 때도 `matches: false`를 저장합니다.
 이번 종합 집계에서는 CLI 오류가 있으면 채점값을 `null`로 해석했습니다.
@@ -71,7 +71,7 @@ N4의 `rule` 문장만 읽으면 “정확성보다 속도를 중시한다”라
 
 지원 목록에 있던 GPT-5.6 Sol을 직접 지정한 연결 확인에서도 같은 혼잡 오류를 받았습니다.
 이 호출은 연구 비교 횟수에 포함하지 않았습니다. 연구 입력을 다른 모델의 성공으로 대체하지 않았습니다.
-[별도 연결 확인 기록](../experiments/stage-followup/retry-3/sol-probe.json)
+별도 연결 확인 기록(`experiments/stage-followup/retry-3/sol-probe.json`, 커밋 `063a3b4f`)
 
 ## 이번에 확보한 결과와 남은 일
 

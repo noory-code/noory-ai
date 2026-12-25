@@ -23,7 +23,7 @@
 수정 전 조건은 대상 파일 하나만 부모 커밋의 내용으로 바꿨습니다.
 따라서 부모 커밋의 전체 환경을 재현했다고 주장하지 않습니다.
 두 조건에 쓴 테스트 파일은 같고, 검사 전후 Stage 소스도 바뀌지 않았습니다.
-[복원 방법과 Git 출처](../experiments/review-reuse/fixtures.md), [회귀 검사 네 번의 원본](../experiments/review-reuse/regression-results.json)
+[복원 방법과 Git 출처](../experiments/review-reuse/fixtures.md), 회귀 검사 네 번의 원본(`experiments/review-reuse/regression-results.json`, 커밋 `063a3b4f`)
 
 모델이 코드를 수정하거나 Stage의 전체 작업을 끝낸 시험은 아닙니다.
 이번에 맡긴 일은 특정 기준에 대한 코드 리뷰이며, 그 결과를 파일로 남기는 과정까지 수행했습니다.
@@ -65,7 +65,7 @@
 모델이 새로 판단한 48번은 모두 회귀 테스트로 확인한 기대값과 일치했습니다.
 64개의 서로 다른 업무를 성공한 것으로 해석하지 않습니다.
 채점은 행동과 실패한 기준의 목록을 비교했습니다. 설명 전체의 정확도와 한국어 품질을 점수로 평가하지 않았습니다.
-[전체 집계와 응답](../experiments/review-reuse/summary.json)
+전체 집계와 응답(`experiments/review-reuse/summary.json`, 커밋 `063a3b4f`)
 
 ### 시간에 포함한 범위
 
@@ -140,7 +140,7 @@ Claude 입력에는 새 입력과 캐시 생성·읽기 토큰을 합쳤습니�
 - 예정한 요청 64번이 모두 있고, 입력·소스 해시와 재사용한 판정의 출처가 일치했습니다.
 - 연구 문서 32개, 내부 링크 249개, JSON 파일 468개와 Python 파일 25개를 검사했습니다. 오류가 없었고 `git diff --check`도 통과했습니다.
 
-[캐시 검사 기록](../experiments/review-reuse/cache-verification.md), [고정한 실행 설정](../experiments/review-reuse/runs/manifest.json)
+[캐시 검사 기록](../experiments/review-reuse/cache-verification.md), 고정한 실행 설정(`experiments/review-reuse/runs/manifest.json`, 커밋 `063a3b4f`)
 기존 제품에 통합하거나 새 버전으로 배포한 결과는 아닙니다.
 
 ## 연구를 어떻게 이어갈까요
