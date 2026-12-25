@@ -6,6 +6,11 @@ All notable changes to this plugin are documented here.
 
 ### Changed
 
+- Dependencies: the server no longer lists `anyio` and `networkx`, which its code never imported; other
+  packages still install them. The `dev` extra drops `pytest-asyncio` and `reportlab`, and the lock file
+  loses `pillow` and `charset-normalizer` with them (`W-00000479`).
+- Remove three functions that nothing called: `state_exists`, `diff_after_restore` and `get_chunk`
+  (`W-00000479`). No tool changes.
 - Tests only: the slow search test reads its own copy of 15 Flutter guides in `server/tests/corpus/flutter`,
   because the Flutter Cask plugin left the repository.
 

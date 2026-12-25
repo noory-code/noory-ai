@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+- Remove two functions in the hooks that nothing called: `targets_root` in `stage_guard.py` and
+  `load_schema_version` in `stage_paths.py` (`W-00000479`). No gate changes.
 - **The audit no longer stops at a `decision_refs` value that is not a decision id** (`W-00000479`).
   A card with `decision_refs: D-2026-01-02-A` ended `audit_stage.py` with a Python traceback, so no
   other finding of the project was shown. The audit now reports `WORK031` (an error) on that card,

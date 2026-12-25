@@ -1263,11 +1263,6 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
     # an aliased parent whose leaf is an outward symlink, the lexical form
     # catches a degenerate `.stage -> .` and an unlink/move of a symlink whose
     # leaf sits in `.stage/past` (where resolve would deref away).
-    def targets_root(raw: str) -> bool:
-        return any(
-            path_targets_stage_root(form) for form in stage_relative_forms(raw, workspace_root)
-        )
-
     def targets_past(raw: str) -> bool:
         if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4:
             return any(

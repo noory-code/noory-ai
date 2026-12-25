@@ -200,15 +200,6 @@ def active_topology(stage_root: Path) -> str:
     return ACTIVE_TOPOLOGY_V3
 
 
-def load_schema_version(stage_root: Path) -> object:
-    """Return the raw schema marker, preserving missing/malformed distinctions."""
-
-    _settings_path, data, error = read_settings(stage_root)
-    if error is not None:
-        return None
-    return data.get(stage_topology.SCHEMA_VERSION_KEY) if isinstance(data, dict) else None
-
-
 def schema_migration_banner(stage_root: Path) -> str:
     """Actionable mutation blocker for a project behind the enforced contract.
 
