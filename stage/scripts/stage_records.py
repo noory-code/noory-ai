@@ -40,6 +40,7 @@ if str(HOOK_ROOT) not in sys.path:
 import stage_guard  # noqa: E402
 import stage_topology  # noqa: E402
 from stage_record_paths import record_paths  # noqa: E402
+from stage_work import decision_ref_id  # noqa: E402
 from stage_paths import ACTIVE_TOPOLOGY_V4, active_topology  # noqa: E402
 
 
@@ -314,8 +315,12 @@ def resolve_retrospective_ref(
     return local_root / "retrospectives" / filename
 
 
-def resolve_decision_ref(project_root: Path, stage_root: Path, raw_ref: str) -> Path:
+def resolve_decision_ref(project_root: Path, stage_root: Path, raw_ref: str) -> Path | None:
+    """The file a `decision_refs` value names; None when it names no decision id."""
+
     ref = stage_guard.normalize_path_text(raw_ref)
+    if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4 and not decision_ref_id(ref):
+        return None
     if ref.startswith(".stage/"):
         return project_root / ref
     if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4:

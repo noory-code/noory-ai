@@ -17,7 +17,7 @@ Avatar / Clone은 별도 아이디어로 보관했고, 이번에는 Stage의 인
 
 모델 비교는 세 조건을 두 번씩 실행했습니다. 호출은 총 24번입니다.
 작업 24건의 결과가 아닙니다. 독립적인 실제 작업은 한 건이며, 근거를 구별하는 규칙도 질문에 명시했습니다.
-[실험 방법](../experiments/context-handoff/README.md), [원시 집계](../experiments/context-handoff/summary.json)
+[실험 방법](../experiments/context-handoff/README.md), 원시 집계(`experiments/context-handoff/summary.json`, 커밋 `063a3b4f`)
 
 ## 실제 인계 기록에서 관찰한 것
 
@@ -42,7 +42,7 @@ Avatar / Clone은 별도 아이디어로 보관했고, 이번에는 Stage의 인
 이는 문자 수입니다. 아직 모델에 보낼 질문과 JSON 포장이 붙기 전의 길이입니다.
 다른 작업의 상태가 이번 작업에 영향을 줄 수도 있으므로, 세 부분을 항상 빼도 된다고 해석하지 않습니다.
 공통 원칙·관측·질문 등 나머지 세션 문맥은 보존했습니다.
-[측정 결과](../experiments/context-handoff/audit.json), [입력과 원문 사본](../experiments/context-handoff/snapshot.json)
+측정 결과(`experiments/context-handoff/audit.json`, 커밋 `063a3b4f`), 입력과 원문 사본(`experiments/context-handoff/snapshot.json`, 커밋 `063a3b4f`)
 
 ## Claude·Codex 비교 결과
 

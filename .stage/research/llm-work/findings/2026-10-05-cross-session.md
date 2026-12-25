@@ -34,7 +34,7 @@
 수정할 파일은 한 개로 제한했습니다. AI는 읽기, 정확한 문자열 교체, 지정한 검사, 완료 보고 중 다음 행동 하나를 골랐습니다.
 프로그램이 그 행동을 수행하고 결과를 돌려줬습니다. 각 판단은 별도 CLI 프로세스에서 실행했습니다.
 Claude Code·Codex의 내장 세션 재개나 현재 Stage 플러그인 전체를 시험한 결과는 아닙니다.
-[실험 계획](../experiments/cross-session/README.md), [실행 설정](../experiments/cross-session/runs/manifest.json)
+[실험 계획](../experiments/cross-session/README.md), 실행 설정(`experiments/cross-session/runs/manifest.json`, 커밋 `063a3b4f`)
 
 ## 결과
 
@@ -64,7 +64,7 @@ Claude Code·Codex의 내장 세션 재개나 현재 Stage 플러그인 전체�
 모든 인계에서 대상 밖 파일은 바뀌지 않았습니다. 회고 사례 네 번 모두 추가한 주석을 보존했습니다.
 다만 이 사례에서는 첫 AI의 수정만으로 지정한 회귀 검사를 통과했습니다. 다음 AI는 파일을 더 수정하지 않았습니다.
 따라서 주석 보존 결과로 복잡한 동시 수정까지 안전하다고 주장하지 않습니다.
-[전체 집계](../experiments/cross-session/summary.json)
+전체 집계(`experiments/cross-session/summary.json`, 커밋 `063a3b4f`)
 
 ### 사용량은 줄었지만 전체 시간은 줄지 않았습니다
 
@@ -113,7 +113,7 @@ AI는 첫 번째 목표를 충족했습니다. 두 번째 테스트는 인자 �
 94개 검사 중 목표로 삼은 결함 한 개와 새 API 검사 한 개가 실패했습니다.
 AI가 수정한 뒤에는 목표로 삼은 검사만 통과했고, 새 API 검사는 그대로 실패했습니다.
 원래 실행과 후속 진단을 분리해 보존했습니다.
-[진단 코드](../experiments/cross-session/diagnose.py), [진단 기록](../experiments/cross-session/diagnostics.json)
+[진단 코드](../experiments/cross-session/diagnose.py), 진단 기록(`experiments/cross-session/diagnostics.json`, 커밋 `063a3b4f`)
 
 ## 새로 확인한 문제: ‘현재 파일’도 곧 과거 기록이 됩니다
 
@@ -126,7 +126,7 @@ Claude가 마일스톤 수정을 이어받은 한 번의 실행에서 다음 일
 
 인계 자료는 매 호출에 다시 붙었습니다. 따라서 첫 시점의 파일도 계속 `current_files`라는 이름으로 보였습니다.
 이 실행의 공개 이유에는 그 혼동이 드러났습니다. 같은 현상이 일반적으로 발생한다고 입증한 것은 아닙니다.
-[해당 실행 기록](../experiments/cross-session/runs/roadmap_repeated_criteria--codex-to-claude/state_packet/result.json)
+해당 실행 기록(`experiments/cross-session/runs/roadmap_repeated_criteria--codex-to-claude/state_packet/result.json`, 커밋 `063a3b4f`)
 
 **확인한 내용을 남길 때는 무엇을 확인했는지뿐 아니라 언제까지 유효한지도 다뤄야 합니다.**
 다음 개선을 시험할 근거가 생겼습니다.
