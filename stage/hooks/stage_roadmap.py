@@ -14,7 +14,12 @@ from pathlib import Path
 
 import stage_topology
 from stage_record_paths import record_paths
-from stage_work import DECISION_FINAL_STATUSES, parse_frontmatter, split_scope
+from stage_work import (
+    DECISION_FINAL_STATUSES,
+    decision_ref_id,
+    parse_frontmatter,
+    split_scope,
+)
 
 
 ROADMAP_PLANNED = "planned"
@@ -76,19 +81,19 @@ def _decision_id(ref: str) -> str:
     return Path(value).stem
 
 
-def _decision_path(stage_root: Path, ref: str) -> Path:
+def _decision_path(stage_root: Path, ref: str) -> Path | None:
+    """The file a decision reference names; None when it names no decision id."""
+
+    if not decision_ref_id(ref):
+        return None
     value = ref.strip().replace("\\", "/")
     if value.startswith(".stage/"):
         value = value[len(".stage/") :]
     if "/" in value:
         return stage_root / value
-    artifact_id = _decision_id(value)
-    try:
-        candidates = stage_topology.resolve_artifact_reference(
-            artifact_id
-        ).candidate_paths
-    except ValueError:
-        return stage_root / "decisions" / "pending" / f"{artifact_id}.md"
+    candidates = stage_topology.resolve_artifact_reference(
+        _decision_id(value)
+    ).candidate_paths
     paths = tuple(stage_root / candidate for candidate in candidates)
     return next((path for path in paths if path.exists()), paths[0])
 
@@ -155,7 +160,7 @@ def _load_decisions(
     for raw_ref in record.decision_refs:
         decision_id = _decision_id(raw_ref)
         path = _decision_path(stage_root, raw_ref)
-        if not path.is_file():
+        if path is None or not path.is_file():
             issues.append(
                 ChainIssue(
                     "CHAIN001",

@@ -201,7 +201,8 @@ def decisions_requiring_promotion_choice(
 
     required: list[str] = []
     for decision_ref in decision_refs:
-        fields = parse_frontmatter(resolve_decision_record(stage_root, decision_ref))
+        path = resolve_decision_record(stage_root, decision_ref)
+        fields = parse_frontmatter(path) if path is not None else {}
         if (fields.get("authorizes") or "").strip() != VENUE_EXCEPTION_AUTHORIZATION:
             required.append(decision_ref)
     return required
@@ -1161,7 +1162,7 @@ def main() -> int:
 
     # Finished work must not rest on undecided decisions (DE-00000005); the
     # audit reports the same state as DECISION002.
-    decision_refs = split_scope(field(text, "decision_refs"))
+    decision_refs = split_scope(parse_frontmatter(item_path).get("decision_refs") or "")
     for decision_ref in decision_refs:
         if decision_status(stage_root, decision_ref) == "open":
             print(
