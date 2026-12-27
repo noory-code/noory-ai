@@ -12,12 +12,13 @@ acceptance:
   - "python3 -m unittest discover -s stage/scripts/tests -p test_audit_stage.py"
   - "python3 -m unittest discover -s tests -q"
   - "python3 stage/scripts/audit_stage.py --project-root ."
-status: review
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000479
 promotion: not_applicable
-review: pending
+review: passed
 scope: stage/hooks/stage_work.py,stage/hooks/stage_roadmap.py,stage/hooks/tests,stage/scripts/audit_stage.py,stage/scripts/stage_records.py,stage/scripts/start_work.py,stage/scripts/tests,stage/skills/stage-retrospective/close_work.py,stage/skills/stage-audit/SKILL.md,stage/AGENTS.md,stage/CHANGELOG.md,.stage/
 promotes:
 decision_refs:
@@ -82,3 +83,7 @@ decision_refs:
 - `close_work.py` 로는 닫지 않았다. 정해진 리뷰 명령(agy)이 이 컨테이너에 없다.
 - Checked 2026-12-27 on macOS 27.2.1 arm64 at d5d37826: `test_malformed_decision_refs.py` 13개 통과(Python 3.9, 3.11), `test_audit_stage.py` 139개 통과(3.9), hooks 전체 530개 통과(1개 건너뜀), scripts 전체 1161개 통과(2개 건너뜀), `tests` 21개 통과(3.11), 저장소 감사 오류 0건.
 - 닫기 리뷰는 정해진 agy 가 아니라 `settings.json` 의 `reviewers.claude` 명령으로 한다. agy 사용량이 다 떨어졌고, 그럴 때는 컨텍스트가 분리된 에이전트로 리뷰하라는 사용자의 말에 따랐다. 쓴 쪽과 같은 모델의 리뷰이며 다른 venue 의 리뷰가 아니다. 이 명령으로 바꾼 설정은 커밋하지 않았다.
+
+- Checks at close 2026-12-27: 4 passed — `python3 -m unittest discover -s stage/scripts/tests -p test_malformed_decision_refs.py`; `python3 -m unittest discover -s stage/scripts/tests -p test_audit_stage.py`; `python3 -m unittest discover -s tests -q`; `python3 stage/scripts/audit_stage.py --project-root .`
+- Review at close 2026-12-27 by claude: approved (1 PASS ran, 2 PASS ran, 3 PASS read)
+- Load at close 2026-12-27: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
