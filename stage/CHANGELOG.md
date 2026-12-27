@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+## 0.73.2 — 2026-12-27
+
 - Remove two functions in the hooks that nothing called: `targets_root` in `stage_guard.py` and
   `load_schema_version` in `stage_paths.py` (`W-00000479`). No gate changes.
 - **The audit no longer stops at a `decision_refs` value that is not a decision id** (`W-00000479`).
