@@ -33,6 +33,12 @@ MALFORMED_KINDS = (
 PROSE = "agreed in the planning call to keep the old behaviour " * 6
 PROSE_KINDS = (PROSE.strip(), f"see docs/{PROSE.strip()}")
 
+# Values with a real id and something beside it.
+ID_INSIDE_KINDS = (
+    *("DE-00000001 # why", "[DE-00000001]", "[DE-00000009, DE-00000001]"),
+    *("DE-00000001 (open)", "see DE-00000001", "DE-00000001.MD"),
+)
+
 
 def run(script: Path, root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -184,6 +190,22 @@ class MalformedDecisionRefsTest(unittest.TestCase):
 
                 self.assertEqual(1, proc.returncode, proc.stderr)
                 self.assertIn("is still open", proc.stderr)
+
+    def test_close_stops_at_an_open_decision_whose_id_is_inside_the_value(self) -> None:
+        self.write_decision("DE-00000001", "W-00000001", status="open")
+        for number, ref in enumerate(ID_INSIDE_KINDS, 1):
+            with self.subTest(ref=ref):
+                proc = self.close(self.write_card(f"W-0000000{number}", ref), "deferred")
+
+                self.assertEqual(1, proc.returncode, proc.stderr)
+                self.assertIn("is still open", proc.stderr)
+
+    def test_close_goes_on_when_the_decision_inside_the_value_is_settled(self) -> None:
+        self.write_decision("DE-00000001", "W-00000001")
+
+        proc = self.close(self.write_card("W-00000001", "DE-00000001 # why"), "deferred")
+
+        self.assertEqual(0, proc.returncode, proc.stderr)
 
     def test_a_bad_decision_argument_is_refused_by_name(self) -> None:
         self.write_card("W-00000001", "", "--backlog", "--venue", "claude")

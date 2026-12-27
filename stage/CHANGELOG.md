@@ -16,12 +16,14 @@
 - **A value that is not a decision id passes no gate** (`W-00000479`). `register_work.py`,
   `start_work.py`, and `close_work.py` stopped at such a value with a traceback. They now treat it as
   a decision record that does not exist, also when a file of that name exists, so it authorizes no
-  venue exception. One thing of such a file still counts: while `decisions/pending/<value>.md` says
-  `status: open`, the card does not close. A milestone whose `decision_refs` names such a file gets
-  `CHAIN001`; before, the file could start or close that milestone.
-- **`decision_refs` as a YAML list reads as the comma-separated form** (`W-00000479`). A list, or
-  `[]`, ended the audit and `start_work.py` with a traceback, and `close_work.py` did not see the
-  listed decisions, so a card could close on an open one.
+  venue exception. An open decision still blocks the close: the card does not close while
+  `decisions/pending/<value>.md`, or the record of a decision id inside the value
+  (`DE-00000001 # why`, `[DE-00000001]`), says `status: open`. A milestone whose `decision_refs`
+  names such a file gets `CHAIN001`; before, the file could start or close that milestone.
+- **`decision_refs` as a YAML block list reads as the comma-separated form** (`W-00000479`). A block
+  list (one `- DE-NNNNNNNN` line per id), or `[]`, ended the audit and `start_work.py` with a
+  traceback, and `close_work.py` did not see the listed decisions, so a card could close on an open
+  one.
 - **`stage/AGENTS.md` points to `stage/CLAUDE.md`** (`W-00000479`). It was a copy that had lost a
   rule.
 

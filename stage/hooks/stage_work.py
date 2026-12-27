@@ -489,6 +489,10 @@ def retrospective_ref_id(item: WorkItem) -> str:
     return name[:-3] if name.lower().endswith(".md") else name
 
 
+# A decision id beside other text, in the widths `parse_artifact_id` accepts.
+_DECISION_ID_IN_TEXT = re.compile(r"(?<![A-Za-z0-9-])DE?-[0-9]{3,}(?![A-Za-z0-9-])")
+
+
 def _decision_ref_name(ref: str) -> str:
     """The last part of a decision reference, without `.md`."""
     name = normalize_path_text(ref).rsplit("/", 1)[-1]
@@ -531,14 +535,20 @@ def resolve_decision_record(stage_root: Path, ref: str) -> Path | None:
 def decision_status(stage_root: Path, ref: str) -> str:
     """The decision's frontmatter status, or '' when the record is unreadable.
 
-    A ref without a decision id names no record, but a pending file of that name
-    that says `open` still reads as `open`: an undecided question blocks a close
-    whatever its file is called. No other status of such a file counts."""
+    A ref that is not a decision id names no record, but it still reads as `open`
+    while a pending file of that name, or the record of a decision id inside the
+    text (`DE-00000001 # why`), says `open`: an undecided question blocks a close
+    however the card spells it. No other status counts for such a ref."""
     path = resolve_decision_record(stage_root, ref)
     if path is None:
         pending = stage_root / stage_topology.get_zone("decisions", "pending").canonical_path
-        fields = parse_frontmatter(pending / f"{_decision_ref_name(ref)}.md")
-        return "open" if (fields.get("status") or "").strip() == "open" else ""
+        paths = [pending / f"{_decision_ref_name(ref)}.md"]
+        for artifact_id in _DECISION_ID_IN_TEXT.findall(ref):
+            record = resolve_decision_record(stage_root, artifact_id)
+            if record is not None:
+                paths.append(record)
+        statuses = [(parse_frontmatter(path).get("status") or "").strip() for path in paths]
+        return "open" if "open" in statuses else ""
     return (parse_frontmatter(path).get("status") or "").strip()
 
 
