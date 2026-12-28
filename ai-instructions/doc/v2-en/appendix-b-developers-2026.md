@@ -127,7 +127,7 @@ I'd add two things.
 There are times when you'll want to divide agents by role, such as planning, reasoning, experimenting and reflecting. Before you do, look first at what practice in 2026 has confirmed.
 
 - **Subagents are a tool for dividing context.** Give research with a lot to read to a subagent, and the main agent's context doesn't get cluttered with things it will never look at again. This reason weighs more than dividing up roles.
-- **Multi-agent setups are expensive.** Anthropic reported that its multi-agent research system gave much better results than a single agent, but used about 15 times the tokens, and that it didn't suit work with strong dependencies (June 2025).
+- **Multi-agent setups are expensive.** Anthropic reported that its multi-agent research system gave much better results than a single agent, but used about 15 times the tokens of a chat, and that it didn't suit work with strong dependencies (June 2025).
 - **Tools are a budget too.** Tool definitions also take up context. An agent doesn't become more capable the more tools you give it. It's better to have it load the tools it needs when it needs them.
 - **Don't trust self-evaluation.** Anthropic's article on long-running agents (March 2026) says that self-evaluation can't be relied on, so have a separately tuned evaluator. When this book's first manuscript was given to an AI to review its own work, it said "96.3 points, ready to publish", while in fact not even the table of contents matched the files.
 
