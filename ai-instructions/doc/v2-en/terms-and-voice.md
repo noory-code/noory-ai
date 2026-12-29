@@ -3,7 +3,7 @@
 The book's argument turns on a small set of words that have to mean the same thing from the first page to the last. This sheet fixes the English for each one and says why. If a word here looks wrong, change it here first, then in every chapter that uses it.
 
 - **Source:** the Korean edition in [`../v2/`](../v2/index.md). Korean is the original. Where the two disagree, the Korean is right.
-- **Status of a word:** *firm* means the reason is strong. *Open* means another choice is nearly as good, and the runner-up is named. *Provisional* means the word belongs to a chapter that has not been written in English yet.
+- **Status of a word:** *firm* means the reason is strong. *Open* means another choice is nearly as good, and the runner-up is named. *Provisional* means the Korean word itself may still change.
 
 ## The words the argument stands on
 
@@ -18,7 +18,7 @@ The book's argument turns on a small set of words that have to mean the same thi
 | 도구로 강제한다 | **enforce with a tool** | "Enforce" covers both halves the book means, blocking and checking. | Firm |
 | 모델에게 맡긴다 | **leave to the model** | Korean uses 맡기다 both for giving someone a job and for not interfering. English has to split them. "Leave to the model" is only for the third box. | Firm |
 | (일을) 맡긴다 | **give** the model a job | See above. Never "delegate", which sounds like a management course. | Firm |
-| (기준을) 넘긴다 | **pass on** | You still have the standard after you've passed it on. "Hand over" sounds like giving it up, which is the opposite of the book's point. "Hand over" is kept for later chapters, where work really does change hands. | Firm |
+| (기준을) 넘긴다 | **pass on** | You still have the standard after you've passed it on. "Hand over" sounds like giving it up, which is the opposite of the book's point. "Hand over" is kept for work that really does change hands: a shift, a session, the output of one step (chapter 8, appendix C). | Firm |
 | 원하는 것 | what you want | The four questions, always in this order and in these words. | Firm |
 | 더 중요한 것 | what matters more | "More", not "most": the chapter is about two good things that pull apart. | Firm |
 | 하면 안 되는 것 | what must not happen | "Don'ts" is too light, and "prohibited" is a sign on a wall. This wording also covers things nobody does on purpose. | Open. Runner-up: "what is off limits". |
@@ -52,22 +52,43 @@ The book's argument turns on a small set of words that have to mean the same thi
 
 채우다 is "fill in". "Set" was chosen because it says who has the right to do it, and that is where the book ends up: the model could fill in something, but the decision isn't its to make.
 
-## Words waiting for later chapters
+## Words for chapters 7 to 10 and the appendixes
 
-These chapters are still changing in Korean. The words are here so that the early chapters don't use them for something else.
+Firm unless the note says otherwise.
 
-| Korean | English for now | Note |
+| Korean | English | Note |
 | --- | --- | --- |
 | 정한 말 / 떠본 말 | something **decided** / something **floated** | "Floated" is what people do with an idea they aren't sure of. It keeps the speaker's doubt without calling it a mistake. |
 | 정한 것, 버린 것, 아직 안 정한 것, 지금 어디까지 | **Decided, Dropped, Still open, Where things stand** | The four parts of the record in chapter 8. |
-| 이어 가는 기록 | **running record** | Runner-up: "handover note". That is one note at one moment, and this one keeps being corrected. |
+| 이어 가는 기록 | **running record** | Open. Runner-up: "handover note". That is one note at one moment, and this one keeps being corrected. |
 | 아직 유효하다 | **still stands** | |
 | 적혀 있는 것은 모델이 점점 잘 찾는다. 어디에도 적혀 있지 않은 것은 모델이 짐작한다. | **What is written down, the model gets better and better at finding. What is written nowhere, the model guesses.** | Chapter 8's core sentence. |
 | 건너가는 말 | words that **cross over** | Between people, or between sets of instructions. |
 | 낱말 약속 | **word agreement** | 약속 is a promise between people. "Definition" loses the people, "glossary" loses the promise. |
 | 이탈 고객 / 쉬는 고객 | **lost customers** / **paused customers** | "Lost" is loose in the same way the Korean is, and chapter 7 needs a loose word. "Churned" is already half defined. |
 | 빈 곳, 돌려보낸다, 주인 | **gap**, **send back**, **owner** | |
-| 사고 클러스터, 사고 조율자, 메타 조율자 | not settled | Terms coined for this book. To be settled when appendix C is put into English. |
+| 아닌 것 | the **"not this"** line | The line in a word agreement that says what the word leaves out. |
+| 다시 볼 때 | **Look again** | A date or a sign. |
+| 편다 / 치운다 | **lay out** / **put away** | What you do with material on the desk in chapter 8. When it is an agreement that gets 다시 편다, it is **opened up again**. |
+| 되짚어 말한다 | **say it back** | |
+| 가리킨다 / 베낀다 | **point to** / **copy** | |
+| 쓰는 곳 | **used in** | |
+| 선은 넓은 쪽을 따르고, 방법은 가까운 쪽을 따른다 | **Lines follow the wider layer. Ways of doing things follow the closer one.** | Never shortened to "ways". "Method" sounds like a procedure. |
+| 돌린다 | **run** | Chapter 10 defines it for readers who don't write code. |
+| 사례 | **case** for an input you saved and run again; **example** for the two stories in chapter 10 | Korean uses one word for both. |
+| 판정 (그대로 씀, 조금 고침, 다시 씀) | **verdict** (used as is, changed a little, rewrote it) | |
+| 신호 | **sign** | |
+| 넓히다, 멈추다, 돌아가다 | **widen**, **stop**, **go back** | |
+| 손을 떼다 | **leave it alone** | "Take your hands off" is closer and sounds like a warning. |
+| 넘기는 것 | what gets **handed over** | |
+| 판단하는 사람 | **who judges** | |
+| 사고 클러스터 | **thinking sequence** | Provisional. The Korean name was coined for this book and may still be replaced by a plainer one. "Thinking cluster" tells an English reader nothing, so the English says what it is. |
+| 사고 조율자 / 실행 워커 / 메타 조율자 | **step lead** / **AI worker** / **overall lead** | Provisional, for the same reason. Not "owner", which is the one who corrects a shared decision. |
+| 실행 항목 | **action item** | |
+| 손잡이 | **lever** | Appendix B. |
+| 줄 (한 줄 적는다) | **sentence** in a set of instructions, **entry** in a record | Korean has 줄 for text and 선 for what must not be crossed. English has "line" for both, so wherever the two come close, "line" is kept for 선. |
+| 말이 다르다 (7장, 부록 C) | the words **mean different things** | "The words are different" would say the opposite. |
+| 정산 | **bookkeeping** | "Accounts" also means user accounts. |
 
 ## Voice
 
@@ -97,15 +118,17 @@ The rule: **keep what a reader anywhere can picture without help, and change onl
 | 1.3, 2, 3 | 팀장님 (a respectful title for a team lead) | your manager | English has no title to carry. |
 | 5.3 | 오답 노트 | mistake log | See the terms above. |
 
-Planned for later chapters, to be confirmed when they are written:
-
 | Where | Korean | English | Why |
 | --- | --- | --- | --- |
 | 7, 8, 9, C, D | a 반찬 subscription company | a small company that delivers home-cooked side dishes by subscription | It needs no footnote once it is described, and the story depends on the subscription, not on the food. |
 | 8, 9, D | a 설 gift set | a Lunar New Year gift box | Widely known, and the January dates in the example stay right. |
-| 8, 9, D | free delivery from 30,000 won; a 32,000 won basket at 10% off comes to 28,800 | from $30; a $32 basket at 10% off comes to $28.80 | The arithmetic is the point, and it still works. |
-| 8 | wrapping in 보자기 | wrapping it in cloth | The example needs an idea that was dropped over cost, nothing more. |
+| 8, 9, D | free delivery from 30,000 won; a 32,000 won basket at 10% off comes to 28,800 | free at $30 and up; a $32 cart at 10% off comes to $28.80 | The arithmetic is the point, and it still works. |
+| 8.3 | wrapping in 보자기 | wrapping it in cloth | The example needs an idea that was dropped over cost, nothing more. |
 | 7.1 | "the four letters" of 이탈 고객 | "two words" | |
+| 9, D | 적립금 | reward points | |
+| 10.4 | answers of about 2,500 and 500 characters | roughly 1,000 and 200 words | These were measured, so the first one also gives the Korean count. |
+| 10.4 | 국물, 멸치볶음 | soup, stir-fried anchovies | Kept as Korean food. The allergy question needs a real dish. |
+| 10.5 | 하늘미용실, 모아헤어 (invented salons) | Haneul Hair, Moa Hair | They have to look like names. |
 
 ## Studies and links
 

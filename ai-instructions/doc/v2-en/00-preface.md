@@ -1,7 +1,7 @@
 <!-- English draft. Made from ../v2/00-preface.md at commit c5d758c7. Words and voice: terms-and-voice.md -->
 # Preface: What stays when the model changes
 
-> **This is a draft of the English edition.** The preface and chapters 1 to 6 are in English so far. The [contents page](index.md) links to the Korean for the rest.
+> **This is a draft of the English edition.** All the chapters and appendixes are in English now, but none of it is final. The [contents page](index.md) links to the Korean original.
 
 A little over a year after I finished the first manuscript of this book, I read it again. A good part of it had already gone stale.
 
