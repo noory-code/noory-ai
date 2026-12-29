@@ -220,4 +220,4 @@ Then do this exercise again with the same instructions a year from now. How far 
 
 ---
 
-**Previous**: [Chapter 5. How to check](05-how-to-check.md) | **Next**: Chapter 7. Same word, same meaning (not in English yet. [Read it in Korean](../v2/07-same-word-same-meaning.md))
+**Previous**: [Chapter 5. How to check](05-how-to-check.md) | **Next**: [Chapter 7. Same word, same meaning](07-same-word-same-meaning.md)
