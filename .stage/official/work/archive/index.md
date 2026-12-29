@@ -393,3 +393,4 @@
 | W-00000472 | completed | [items/W-00000472/_story.md](items/W-00000472/_story.md) | 질문 게이트(B3)를 남길지 뺄지 빼 본 결과로 정한다 |
 | W-00000473 | completed | [items/W-00000473/_story.md](items/W-00000473/_story.md) | 영향 자리를 세는 표(A4, B7)를 남길지 뺄지 빼 본 결과로 정한다 |
 | W-00000478 | completed | [items/W-00000478/_story.md](items/W-00000478/_story.md) | Stage 0.73.0 을 릴리스한다 |
+| W-00000479 | completed | [items/W-00000479/_story.md](items/W-00000479/_story.md) | 결정 번호가 아닌 decision_refs 값에 감사가 멈추는 결함과 갈라진 stage/AGENTS.md 를 고친다 |
