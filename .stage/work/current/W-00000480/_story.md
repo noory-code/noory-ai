@@ -9,8 +9,8 @@ acceptance:
   - "python3 -m unittest discover -s tests -q"
 status: active
 verification: pending
-retrospective: pending
-retrospective_ref:
+retrospective: completed
+retrospective_ref: R-00000480
 promotion: pending
 review: pending
 scope: .agents/skills/,.claude/skills/,AGENTS.md,CLAUDE.md,.gitignore,.stage/operations/claude-venue.md
@@ -60,7 +60,9 @@ decision_refs:
 
 ## Next action
 
-- 새 세션에서 검토하고, Windows 에서 만들고 지우는 명령을 확인한 뒤 닫는다.
+- 닫기 리뷰를 다시 돌려 닫는다. 두 번째 리뷰는 agy 의 제미나이 주간 한도가 바닥나 시작하지 못했다. 한도는 2027-01-06 18:47 에 다시 찬다. Python 3.11 을 PATH 앞에 두고 실행한다:
+  `python3 stage/skills/stage-retrospective/close_work.py --project-root . W-00000480 --promotion not_applicable --review-commit 7727ee1a --review-commit f85b74d8 --review-commit 7fc9e6f9 --review-timeout 1200 --archive`
+- Windows 에서 확인할 것은 O-00000062 에 있다.
 
 ## Related truth
 
@@ -78,3 +80,8 @@ decision_refs:
 - Observed 2026-12-31, Claude Code 2.1.321 의 `InstructionsLoaded` 훅: held — 워크트리에서 연 세션은 그 폴더의 `CLAUDE.md` 만 불러온다. clone 에서 연 세션은 본 체크아웃의 것도 불러온다.
 - Checked 2026-12-31, `python3 -m unittest discover -s tests -q`: held — 워크트리가 있는 본 체크아웃과 워크트리 안에서 모두 21개가 통과했다.
 - Checked 2026-12-31, Stage 0.70.0 훅에 도구 호출을 흉내 내어 넣음: held — 작업 폴더가 워크트리 안이면 통과하고, 본 체크아웃이면 거절한다.
+- Observed 2026-12-31, macOS 27.2, 맡긴 세션이 다시 함: held — 스킬의 명령으로 `.worktree/trial-place` 를 만들고 지웠다. 그동안 본 체크아웃의 `git status` 는 그대로였다.
+- Checked 2026-12-31, `main` 과 합친 본 체크아웃(`.worktree/worktree-skill` 이 있는 상태): held — 계약 21개, plainly 28개, Stage 훅 530개와 스크립트 1161개, evonest 784개, rag 186개가 통과했다. 감사는 errors=0 이다.
+- 보지 않은 것: Windows 에서의 실행.
+- Checked 2026-12-31 on macOS 27.2.1 arm64 at 7fc9e6f9: 스킬에 적힌 명령 그대로 .worktree/ 아래에 작업 폴더를 만들고 지울 수 있다 — held; `git worktree add --no-track -b claude/trial-place .worktree/trial-place origin/main`, `git clone <url> .worktree/trial-clone`, `git init .worktree/trial-new` 로 만들고 `git worktree remove .worktree/trial-place` 와 `rm -rf "<main>/.worktree/<job>"` 로 지웠다 — 모든 명령이 0 으로 끝났고, `ls .worktree` 에 시험으로 만든 폴더가 남지 않았고, 그동안 `git status --short` 에 `.worktree/` 가 나오지 않았다.
+- Review findings disposition 2026-12-31: 첫 닫기 리뷰의 지적(임시 저장소를 만드는 명령이 없고, 절대 경로로 지우라면서 상대 경로를 적었다) — accept. 7fc9e6f9 에서 고쳤다.
