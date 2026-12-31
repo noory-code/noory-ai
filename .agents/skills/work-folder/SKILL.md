@@ -39,6 +39,8 @@ clone_or_new_repository:
   before: both commands print nothing
     - git -C .worktree/<job> status --short
     - git -C .worktree/<job> log --oneline --all --not --remotes
+  where: a session whose working directory has an active Stage card, with the absolute path; the
+    Stage hook refuses this deletion anywhere else
   run:
     macos_linux: rm -rf .worktree/<job>
     windows_powershell: Remove-Item -Recurse -Force .worktree/<job>
