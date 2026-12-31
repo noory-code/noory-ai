@@ -22,6 +22,10 @@ Each package is developed, tested, and released independently. There is no share
 **Plainly only:** test with `python3 -m unittest discover -s plainly/tests -q` from the repository
 root (no uv/mypy/ruff targets).
 
+**Worktrees and temporary repositories:** create them only at `.worktree/<job>` inside this
+repository and open the session there (skill
+[`work-folder`](.agents/skills/work-folder/SKILL.md)).
+
 ## Commands
 
 All commands run from inside the package directory (for example `cd evonest`).
