@@ -7,7 +7,7 @@ description: Use before creating a Git worktree, a clone, or a temporary reposit
 
 Create every worktree and temporary repository at `<main checkout>/.worktree/<job>`, never beside
 the repository or in the system temporary folder. The main checkout is the first line of
-`git worktree list`; run every command below there. The Git commands are the same on macOS, Linux,
+`git worktree list`; run the commands below there unless a step names another place. The Git commands are the same on macOS, Linux,
 and Windows.
 
 ## Create
@@ -19,6 +19,8 @@ git fetch origin
 git worktree add --no-track -b <branch> .worktree/<job> origin/main   # new branch
 git worktree add .worktree/<job> <branch>                             # existing branch
 git worktree add --detach .worktree/<job> <commit>                    # read only
+git clone <url> .worktree/<job>                                       # only when a worktree cannot do the job
+git init .worktree/<job>                                              # new temporary repository
 ```
 
 ## Open the session inside it
@@ -26,6 +28,9 @@ git worktree add --detach .worktree/<job> <commit>                    # read onl
 Run `cd .worktree/<job>`, then `claude` or `codex`; in an open Claude Code session, type
 `/cd .worktree/<job>`. The Stage hook takes `.stage` from the session's working directory, so a
 session left in the main checkout is refused when the active card exists only in the worktree.
+
+When Claude enters the folder itself with `EnterWorktree`, the session stops until the user allows
+it. Do not call it while the user may be away; leave the work to a session opened in the folder.
 
 ## Remove
 
@@ -36,14 +41,15 @@ worktree:
   run: git worktree remove .worktree/<job>
   if_git_refuses: commit or delete what it names, then run it again; never add --force
 clone_or_new_repository:
-  before: both commands print nothing
-    - git -C .worktree/<job> status --short
-    - git -C .worktree/<job> log --oneline --all --not --remotes
-  where: a session whose working directory has an active Stage card, with the absolute path; the
-    Stage hook refuses this deletion anywhere else
+  where: a session whose working directory has an active Stage card; the Stage hook refuses the
+    deletion in any other session. <main> is the absolute path of the main checkout, so the
+    commands work from the main checkout and from a worktree.
+  before: both commands print nothing, or only files and commits that nobody needs
+    - git -C "<main>/.worktree/<job>" status --short
+    - git -C "<main>/.worktree/<job>" log --oneline --all --not --remotes
   run:
-    macos_linux: rm -rf .worktree/<job>
-    windows_powershell: Remove-Item -Recurse -Force .worktree/<job>
+    macos_linux: rm -rf "<main>/.worktree/<job>"
+    windows_powershell: Remove-Item -Recurse -Force "<main>/.worktree/<job>"
 another_session_made_it: leave it and tell the user
 ```
 
