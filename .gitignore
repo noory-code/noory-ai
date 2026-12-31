@@ -28,6 +28,9 @@ htmlcov/
 .claude/scheduled_tasks.lock
 .claude/worktrees/
 
+# Worktrees and temporary repositories (skill: work-folder)
+/.worktree/
+
 # Secrets
 .env
 .envrc

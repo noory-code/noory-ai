@@ -6,6 +6,8 @@ This file guides Codex when working in this repository.
 
 ## Codex-specific notes
 
+- Create worktrees and temporary repositories only at `.worktree/<job>` inside this repository (skill
+  [`work-folder`](.agents/skills/work-folder/SKILL.md)).
 - References to Claude inside CLAUDE.md are factual product references, not host-specific phrasing — e.g. Evonest's `core/claude_runner.py` invokes `claude -p`. Never mechanically rewrite them to Codex.
 - Every plugin except `plainly/`, which is Claude Code only, ships Claude Code and Codex manifests; a release bumps every host manifest the plugin ships.
 - When working under `evonest/`, also read and follow `evonest/CLAUDE.md`; Codex does not discover
