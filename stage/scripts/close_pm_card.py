@@ -55,7 +55,7 @@ from stage_paths import (  # noqa: E402
     resolve_review_command,
 )
 from stage_programs import program  # noqa: E402
-from stage_purposes import sections_on_demand, with_section  # noqa: E402
+from stage_purposes import load_purposes  # noqa: E402
 from stage_record_paths import record_path  # noqa: E402
 from stage_work import GATE_FIELD_DEFAULTS, item_from_fields, parse_frontmatter  # noqa: E402
 
@@ -299,11 +299,11 @@ def record_same_model_review(stage_root: Path, path: Path, day: str) -> bool:
     line = same_model_line(day)
     if line in text:
         return False
-    if sections_on_demand(stage_root, parse_frontmatter(path)):
-        text = with_section(text, "Verification")
-    updated = close_work.append_to_section(text, "Verification", line)
-    if updated == text:
-        raise Stop(f"{path.name} has no `## Verification` section to record the review in")
+    adds_section = load_purposes(stage_root) is not None
+    try:
+        updated = close_work.append_to_section(text, "Verification", line, adds_section)
+    except ValueError as exc:
+        raise Stop(f"{path.name} has no `## Verification` section to record the review in") from exc
     path.write_text(updated, encoding="utf-8")
     return True
 

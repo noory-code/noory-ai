@@ -33,7 +33,8 @@
   run again. `--maintenance` takes the heading that ends with `(maintenance)`. The card has
   `Purpose`, `Success criteria`, and `Next action` (`--next-action`), and the record sections appear
   with their first line. `--milestone` and `--scale epic` are refused, the session texts leave
-  milestones out, and a card's context gives its long-term purpose. Earlier cards stay valid. A
+  milestones out, and a card's context and a
+  session's brief give its long-term purpose. Earlier cards stay valid. A
   project without the setting registers, starts, and closes cards as before.
 
 ## 0.73.2 — 2026-12-27

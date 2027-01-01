@@ -6,7 +6,7 @@ The `stage-work` skill applies with these changes:
   answer to "the larger achievement it reaches". When none fits, the human decides whether to add
   one; never add a heading yourself.
 - Pass `--serves "<name>"` and `--next-action "<the first thing to do>"`. With `--maintenance`, leave
-  `--serves` out.
+  `--serves` out; the card then has `## Next action` too, unlike other maintenance cards.
 - Skip "Ask the milestone question for top-level work". `--milestone` and `--scale epic` are refused.
 - Keep "Count affected places before drafting" and "Cover included outcomes with success criteria":
   show both tables during confirmation. The card itself has only `## Purpose`,

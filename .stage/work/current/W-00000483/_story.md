@@ -70,3 +70,15 @@ decision_refs: DE-00000128
 - 코드, 시험, 스킬, 설명을 고쳤다
 
 ## Verification
+
+- Review 2027-01-01 by another vendor's model: changes requested, 7 findings. Each one was reproduced first, and
+  each code fix has a test that failed before it.
+  1. Accept: 제목 뒤에 빈칸이 있거나 줄바꿈 없이 끝난 `## Verification` 에는 증거가 적히지 않은 채 닫혔다. 칸을 찾고
+     만들고 적는 일을 한 함수가 하고, 적을 곳이 없으면 닫지 않는다.
+  2. Accept: 하위 카드의 장기 목적 대신 상위 카드의 것을 보여 주었다. 가장 가까운 카드의 것을 쓴다.
+  3. Accept: 빈 이름이나 따옴표, 괄호로 된 이름이 통과했다. 그런 제목이 있으면 카드를 만들지 않고 까닭을 말한다.
+  4. Accept: 설정이 꺼져 있어도 `serves` 가 남은 카드가 기록 칸 없이 닫혔다. 전과 같이 거절한다.
+  5. Accept: 세션에 주는 글이 장기 목적을 말하지 않고 마일스톤을 가리켰다. 파일과 카드의 장기 목적을 적고, 계획 세션에는
+     초안마다 이름 하나를 묻는다.
+  6. Accept: 스킬에 `settings.jsonc` 와 유지보수 카드의 `Next action` 을 적었다.
+  7. Accept: 줄바꿈이 든 인자가 다른 칸을 만들었다. 한 줄로 합치고, `#` 으로 시작하면 거절한다.

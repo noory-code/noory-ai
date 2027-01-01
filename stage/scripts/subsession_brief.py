@@ -77,6 +77,7 @@ from stage_id_blocks import current_card_path  # noqa: E402
 from stage_record_ids import RESERVED_FIELD  # noqa: E402
 from stage_record_paths import record_paths  # noqa: E402
 from stage_work import WORK_FINAL_STATUSES, parse_frontmatter, parse_string_list  # noqa: E402
+from stage_purposes import card_purpose, load_purposes  # noqa: E402
 import stage_context  # noqa: E402
 from import_executor_report import REPORT_LABELS  # noqa: E402
 from stage_memory_index import SESSION_CONTEXT_CHAR_LIMIT  # noqa: E402
@@ -94,10 +95,13 @@ INDEX_REPORT_ITEM = (
 )
 FOLLOW_UP_REPORT_ITEM = (
     "follow-up work candidates (do not register them), each with its evidence: the command that "
-    "reproduces what is broken now and what it prints, or one line quoted from an open "
-    "milestone's `## Completion criteria` with that milestone's id. The PO session registers "
-    "only a candidate that carries one of the two and discards the rest unrecorded "
+    "reproduces what is broken now and what it prints{milestone}. The PO session registers "
+    "only a candidate that carries {one} and discards the rest unrecorded "
     "(DE-00000102); write `none` when there is no candidate"
+)
+MILESTONE_EVIDENCE = (
+    ", or one line quoted from an open milestone's `## Completion criteria` with that "
+    "milestone's id"
 )
 LIFECYCLE_RULE = (
     "- Do not run `start_work.py`, `register_work.py`, `close_work.py`, or `archive_work.py`"
@@ -141,7 +145,6 @@ REPORT_ITEMS = (
     "paths changed outside the card's scope, and why",
     INDEX_REPORT_ITEM,
     "anything that needs the user's confirmation",
-    FOLLOW_UP_REPORT_ITEM,
 )
 OBSERVATION_ITEMS = (
     "each criterion above copied exactly, then every command or action you took for it and what "
@@ -266,6 +269,9 @@ def read_first_entries(
     """What a session reads first; `last` is a Stage document, or empty for none."""
 
     read_first = ["the project's `CLAUDE.md` or `AGENTS.md`, whichever exists"]
+    purposes = load_purposes(project_root / ".stage")
+    if purposes is not None and purposes.path:
+        read_first.append(f"`{purposes.path}`, the long-term purposes of this project")
     closing = [f"`{stage_path(project_root, last)}`"] if last else []
     if card is None:
         return [*read_first, *closing]
@@ -284,7 +290,10 @@ def read_first_entries(
             if sibling.is_file()
         ]
     read_first += [f"`{path}` (ancestor)" for path in ancestors]
-    read_first.append(f"`{card.relative_to(project_root).as_posix()}`")
+    serves = card_purpose(purposes, [card])
+    read_first.append(
+        f"`{card.relative_to(project_root).as_posix()}`" + (f". {serves}" if serves else "")
+    )
     read_first += [f"`{path}`" for path in decisions]
     return [*read_first, *closing]
 
@@ -425,8 +434,13 @@ def pm_brief(
     ]
     if stories:
         lines.append("- each story's id and the commit that carries its executor report")
+    milestones = load_purposes(project_root / ".stage") is None
+    follow_up = FOLLOW_UP_REPORT_ITEM.format(
+        milestone=MILESTONE_EVIDENCE if milestones else "",
+        one="one of the two" if milestones else "that evidence",
+    )
     lines += [
-        *[f"- {item}" for item in REPORT_ITEMS],
+        *[f"- {item}" for item in (*REPORT_ITEMS, follow_up)],
         "",
         "Then wait, and push no commit until the PO session answers: it reviews the commit you",
         "reported. The PO session answers with a review result or a user decision.",
@@ -596,6 +610,15 @@ def topic_brief(
     parts = TOPIC_PARTS[role]
     fields = parse_frontmatter(card) if card else {}
     decisions = decision_paths(project_root / ".stage", str(fields.get("decision_refs") or ""))
+    purposes = load_purposes(project_root / ".stage") if role == "plan" else None
+    serves = (
+        [
+            f"- for each card draft, the one name in `{purposes.path}` that it serves; "
+            "no draft is an epic"
+        ]
+        if purposes is not None
+        else []
+    )
     return [
         f"You are a {role} session of the PO session `{po_session}`.",
         *parts["opening"],
@@ -622,6 +645,7 @@ def topic_brief(
         "",
         f"{parts['when']}, send the PO session `{po_session}` one message with:",
         *[f"- {item}" for item in parts["report"]],
+        *serves,
         f"- {INDEX_REPORT_ITEM}",
         "- anything that needs the user's confirmation",
         "",

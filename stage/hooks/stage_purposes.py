@@ -23,14 +23,14 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Iterable, Mapping
 
 _HOOKS_DIR = str(Path(__file__).resolve().parent)
 if _HOOKS_DIR not in sys.path:
     sys.path.insert(0, _HOOKS_DIR)
 
 from stage_paths import read_settings  # noqa: E402
-from stage_work import parse_yaml_string  # noqa: E402
+from stage_work import parse_frontmatter, parse_yaml_string  # noqa: E402
 
 PURPOSES_KEY = "purposes"
 SERVES_FIELD = "serves"
@@ -55,7 +55,7 @@ def purpose_name(text: str) -> str:
     name = " ".join(text.split())
     if name.lower().endswith(MAINTENANCE_MARK):
         name = name[: -len(MAINTENANCE_MARK)].rstrip()
-    return parse_yaml_string(name)
+    return name
 
 
 def _parse(path: str, text: str) -> Purposes:
@@ -66,19 +66,20 @@ def _parse(path: str, text: str) -> Purposes:
         if line.lstrip().startswith(("```", "~~~")):
             in_code = not in_code
             continue
-        heading = None if in_code else re.match(r"##[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$", line)
+        heading = None if in_code else re.match(r"##(?!\S)[ \t]*(.*?)(?:[ \t]+#+)?[ \t]*$", line)
         if heading is not None:
             name = purpose_name(heading.group(1))
-            if name:
-                found.append((name, []))
-                if heading.group(1).lower().endswith(MAINTENANCE_MARK):
-                    maintenance.append(name)
+            found.append((name, []))
+            if heading.group(1).lower().endswith(MAINTENANCE_MARK):
+                maintenance.append(name)
         elif found and line.strip() and len(found[-1][1]) < PURPOSE_TEXT_LINES:
             found[-1][1].append(line.strip())
     names = [name for name, _lines in found]
     problem = ""
     if not names:
         problem = "has no `## <name>` heading"
+    elif any(name in {"", "[]"} or parse_yaml_string(name) != name for name in names):
+        problem = "has a heading with no name, or with a name in quotes or brackets"
     elif len(set(names)) != len(names):
         problem = "has the same heading twice"
     elif len(maintenance) > 1:
@@ -112,15 +113,12 @@ def load_purposes(stage_root: Path) -> Purposes | None:
         return Purposes(value, problem=f"the purposes file `{value}` cannot be read")
 
 
-def sections_on_demand(stage_root: Path, fields: Mapping[str, Any]) -> bool:
-    """Whether a card gets its record sections when something is first written there."""
+def card_purpose(purposes: Purposes | None, paths: Iterable[Path]) -> str:
+    """The name and text of the long-term purpose in the first of these cards that names one."""
 
-    return bool(fields.get(SERVES_FIELD)) or load_purposes(stage_root) is not None
-
-
-def with_section(text: str, heading: str) -> str:
-    """The card with an empty `## <heading>` section at its end when it has none."""
-
-    if re.search(rf"^## {re.escape(heading)}[ \t]*$", text, re.MULTILINE):
-        return text
-    return f"{text.rstrip()}\n\n## {heading}\n"
+    for path in paths if purposes is not None else ():
+        name = purpose_name(str(parse_frontmatter(path).get(SERVES_FIELD) or ""))
+        if name:
+            text = purposes.texts.get(name)
+            return f"Long-term purpose {name}: {text}" if text else ""
+    return ""

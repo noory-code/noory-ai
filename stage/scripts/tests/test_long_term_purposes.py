@@ -22,6 +22,7 @@ from stage_purposes import load_purposes  # noqa: E402
 from stage_work import parse_frontmatter  # noqa: E402
 
 REGISTER = STAGE / "skills" / "stage-work" / "register_work.py"
+BRIEF = STAGE / "scripts" / "subsession_brief.py"
 CLOSE = STAGE / "skills" / "stage-retrospective" / "close_work.py"
 ARCHIVE = STAGE / "skills" / "stage-archive" / "archive_work.py"
 START = STAGE / "scripts" / "start_work.py"
@@ -176,6 +177,9 @@ class LongTermPurposesTest(unittest.TestCase):
             "missing": (None, {"purposes": ".stage/purposes.md"}),
             "no heading": ("# Only a title\n\n```\n## In code\n```\n", {}),
             "twice": ("## Same\n\n## Same\n", {}),
+            "empty name": ("## A\n\n## (maintenance)\n", {}),
+            "blank in quotes": ('## "  "\n', {}),
+            "a list to YAML": ("## []\n", {}),
             "two maintenance": ("## A (maintenance)\n\n## B (maintenance)\n", {}),
             "not a path": (None, {"purposes": ["a"]}),
             "outside the project": (None, {"purposes": "../purposes.md"}),
@@ -272,6 +276,20 @@ class LongTermPurposesTest(unittest.TestCase):
         self.assertIn("## Verification", headings(text))
         self.assertIn("What changed: the page", text.split("## Progress\n", 1)[1])
 
+    def test_a_hand_written_heading_still_gets_the_evidence(self) -> None:
+        for ending in ("## Verification  \n\nHand-written.\n", "## Verification"):
+            with self.subTest(ending=ending):
+                root = self.make()
+                self.register(root, "--serves", NAME)
+                self.finish(root)
+                path = self.card(root)
+                path.write_text(path.read_text(encoding="utf-8") + "\n" + ending, encoding="utf-8")
+                closed = self.close(root)
+                self.assertEqual(closed.returncode, 0, closed.stdout + closed.stderr)
+                text = path.read_text(encoding="utf-8")
+                self.assertEqual(text.count("## Verification"), 1)
+                self.assertIn("Load at close", text.split("## Verification")[1])
+
     def test_a_same_model_review_line_opens_the_verification_section(self) -> None:
         root = self.make()
         self.register(root, "--serves", NAME)
@@ -283,7 +301,63 @@ class LongTermPurposesTest(unittest.TestCase):
         self.assertIn("Close review 2026-01-01", text)
         self.assertFalse(close_pm_card.record_same_model_review(stage_root, path, "2026-01-01"))
 
+    def test_what_the_card_says_stays_one_line(self) -> None:
+        root = self.make()
+        done = self.register(root, "--serves", NAME, "--next-action", "Do it\n\nthen stop")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("\nDo it then stop\n", self.card(root).read_text(encoding="utf-8"))
+        for flag in ("--next-action", "--purpose", "--success-criterion"):
+            with self.subTest(flag=flag):
+                root = self.make()
+                self.register(root, "--serves", NAME, flag, "Do it\n## Progress\nend")
+                self.assertEqual(headings(self.card(root).read_text(encoding="utf-8")), SHORT_BODY)
+        for flag in ("--next-action", "--purpose"):
+            with self.subTest(flag=flag, value="a heading"):
+                root = self.make()
+                refused = self.register(root, "--serves", NAME, flag, "## Progress")
+                self.assertEqual(refused.returncode, 1)
+                self.assertEqual(self.cards(root), [])
+
     # What a session reads
+
+    def test_an_action_shows_its_own_long_term_purpose(self) -> None:
+        root = self.make()
+        self.register(root, "--serves", NAME)
+        args = ("--scale", "action", "--parent", "W-00000001", "--id", "W-00000002")
+        self.assertEqual(self.register(root, *args, "--maintenance").returncode, 0)
+        text = card_context(root, "s", ["src/a.py"])
+        self.assertIn(f"Long-term purpose {MAINTENANCE}: What worked yesterday", text)
+        self.assertNotIn(NAME, text)
+
+    def brief(self, root: Path, role: str, *args: str) -> str:
+        done = run(BRIEF, root, "--po-session", "s", "--role", role, *args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def test_a_session_without_hooks_reads_the_long_term_purpose_in_its_brief(self) -> None:
+        root = self.make()
+        self.register(root, "--serves", NAME)
+        line = f"Long-term purpose {NAME}: A reader opens the page"
+        for role, args in (
+            ("pm", ()),
+            ("verify", ("--criterion", "The answer is the first line")),
+            ("research", ("--topic", "t")),
+        ):
+            with self.subTest(role=role):
+                text = self.brief(root, role, "W-00000001", *args)
+                self.assertIn(line, text)
+                self.assertNotIn("ilestone", text)
+        plan = self.brief(root, "plan", "--topic", "t")
+        self.assertIn("- `.stage/purposes.md`, the long-term purposes of this project", plan)
+        self.assertIn("the one name in `.stage/purposes.md` that it serves", plan)
+        self.assertNotIn("ilestone", plan)
+
+    def test_without_the_setting_a_brief_names_milestones_and_no_long_term_purpose(self) -> None:
+        root = self.make(None)
+        self.register(root)
+        text = self.brief(root, "pm", "W-00000001")
+        self.assertIn("milestone's `## Completion criteria`", text)
+        self.assertNotIn("ong-term purpose", text + self.brief(root, "plan", "--topic", "t"))
 
     def test_card_guidance_gives_the_long_term_purpose(self) -> None:
         root = self.make()
@@ -353,15 +427,17 @@ class LongTermPurposesTest(unittest.TestCase):
                 self.assertEqual(self.cards(root), [])
 
     def test_without_the_setting_a_card_with_no_verification_section_does_not_close(self) -> None:
-        root = self.make(None)
-        self.register(root)
-        self.finish(root)
-        path = self.card(root)
-        text = path.read_text(encoding="utf-8")
-        path.write_text(text.replace("## Verification\n", ""), encoding="utf-8")
-        closed = self.close(root)
-        self.assertEqual(closed.returncode, 1)
-        self.assertIn("no '## Verification' section", closed.stderr)
+        for serves in ("", f"serves: {NAME}\n"):  # the second from when the setting was on
+            with self.subTest(serves=serves):
+                root = self.make(None)
+                self.register(root)
+                self.finish(root)
+                path = self.card(root)
+                text = path.read_text(encoding="utf-8").replace("## Verification\n", "")
+                path.write_text(text.replace("venue:", f"{serves}venue:", 1), encoding="utf-8")
+                closed = self.close(root)
+                self.assertEqual(closed.returncode, 1)
+                self.assertIn("no '## Verification' section", closed.stderr)
 
 
 if __name__ == "__main__":

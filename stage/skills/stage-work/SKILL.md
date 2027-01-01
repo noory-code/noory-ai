@@ -15,7 +15,7 @@ the card: the active, review, and planned views are derived from its `status`.
 
 ## A project that lists its long-term purposes
 
-When `.stage/settings.json` has a non-empty `purposes`, read the file it names and
+When `.stage/settings.json` (or `settings.jsonc`) has a non-empty `purposes`, read the file it names and
 [long-term-purposes.md](long-term-purposes.md) before asking anything: each card names one listed
 purpose, the milestone question is skipped, and the affected-place table stays.
 

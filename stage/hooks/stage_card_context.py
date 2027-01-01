@@ -21,7 +21,7 @@ if _HOOKS_DIR not in sys.path:
 
 from stage_paths import ACTIVE_TOPOLOGY_V4, active_topology  # noqa: E402
 import stage_topology  # noqa: E402
-from stage_purposes import SERVES_FIELD, load_purposes, purpose_name  # noqa: E402
+from stage_purposes import card_purpose, load_purposes  # noqa: E402
 from stage_record_paths import work_record_scale  # noqa: E402
 from stage_runtime import CARD_CONTEXT_DIR  # noqa: E402
 from stage_runtime_paths import is_plain_file, is_writable_slot, runtime_dir  # noqa: E402
@@ -123,17 +123,12 @@ def work_scale_label(stage_root: Path, item: WorkItem) -> str:
 def purpose_lines(stage_root: Path, chain: tuple[WorkItem, ...]) -> list[str]:
     """One purpose per level, from the theme or the long-term purpose down to the card itself."""
 
-    def named(field: str) -> str:
-        values = (str(parse_frontmatter(item.path).get(field) or "").strip() for item in chain)
-        return next((value for value in values if value), "")
-
-    lines: list[str] = []
     purposes = load_purposes(stage_root)
-    if purposes is not None:
-        name = purpose_name(named(SERVES_FIELD))
-        if purposes.texts.get(name):
-            lines.append(f"Long-term purpose {name}: {purposes.texts[name]}")
-    milestone_id = named("milestone") if purposes is None else ""
+    # An action can serve another purpose than its story, so the nearest card decides.
+    own = card_purpose(purposes, (item.path for item in reversed(chain)))
+    lines = [own] if own else []
+    milestones = (str(parse_frontmatter(item.path).get("milestone") or "") for item in chain)
+    milestone_id = next(filter(None, map(str.strip, milestones)), "") if purposes is None else ""
     milestone_path = purpose_record_path(stage_root, milestone_id) if milestone_id else None
     if milestone_path is not None:
         theme_id = str(parse_frontmatter(milestone_path).get("theme") or "").strip()

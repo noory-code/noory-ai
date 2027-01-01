@@ -80,7 +80,7 @@ What worked yesterday works today.
 ```
 
 `(maintenance)` at the end of one heading marks the purpose a `--maintenance` card takes. The mark
-is not part of the name. `hooks/stage_purposes.py` is the only reader of the setting and the file.
+is not part of the name, and a name has no quotes or brackets around it. `hooks/stage_purposes.py` is the only reader of the setting and the file.
 
 With the setting:
 
@@ -94,8 +94,13 @@ With the setting:
   milestones out, and a card's context gives the long-term purpose in place of its theme and
   milestone.
 - Cards without `serves:` stay valid, and keep their milestone, parent, and sections.
-- The audit reports `PURPOSE001` when the file cannot be read, has no `##` heading, repeats one, or
-  marks more than one as maintenance.
+- A brief of `subsession_brief.py` names the file and the card's long-term purpose, and asks a plan
+  session for the purpose of each draft.
+- The audit reports `PURPOSE001` when the file cannot be read, has no `##` heading, has one without a
+  usable name, repeats one, or marks more than one as maintenance.
+
+Turning the setting off turns all of this off. A short card that is still open then needs
+`## Verification`, and `## Progress` when its executor reported, added by hand before it closes.
 
 ## Rejected planned work
 

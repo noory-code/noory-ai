@@ -62,7 +62,7 @@ from stage_paths import (  # noqa: E402
     resolve_review_command,
     schema_migration_banner,
 )
-from stage_purposes import sections_on_demand, with_section  # noqa: E402
+from stage_purposes import load_purposes  # noqa: E402
 from stage_work import (  # noqa: E402
     GATE_FIELD_DEFAULTS,
     VENUE_EXCEPTION_AUTHORIZATION,
@@ -182,17 +182,18 @@ def refresh_and_audit_decision_index(project_root: Path) -> str | None:
     return None
 
 
-def append_to_section(text: str, heading: str, body: str) -> str:
-    # Body goes through a replacement FUNCTION, never an `rf"...\g<1>..."` template:
-    # the check output is arbitrary and would otherwise be read as regex escapes
-    # (`\1`, `\U…`) — a crash or silent corruption. Tail is a lookahead so the
-    # section may be the last heading (\Z) without swallowing the next one.
-    pattern = rf"(## {re.escape(heading)}\n)(.*?)(?=\n## |\Z)"
+def append_to_section(text: str, heading: str, body: str, create: bool = False) -> str:
+    """Add `body` at the end of a section. With none, `create` starts it at the end of the card."""
 
-    def append(match: re.Match[str]) -> str:
-        return f"{match.group(1)}{match.group(2)}\n{body}\n"
-
-    return re.sub(pattern, append, text, count=1, flags=re.DOTALL)
+    found = re.search(rf"^## {re.escape(heading)}[ \t]*$", text, re.MULTILINE)
+    if found is None:
+        if not create:
+            raise ValueError(f"no `## {heading}` section to record into")
+        return f"{text.rstrip()}\n\n## {heading}\n\n{body}\n"
+    end = text.find("\n## ", found.end())
+    end = len(text) if end < 0 else end
+    gap = "\n\n" if end == found.end() else "\n"
+    return f"{text[:end]}{gap}{body}\n{text[end:]}"
 
 
 def decisions_requiring_promotion_choice(
@@ -504,7 +505,7 @@ def record_rejected_review(
             line += f"\n{traces_line}"
         text = item_path.read_text(encoding="utf-8")
         item_path.write_text(
-            append_to_section(with_section(text, "Verification"), "Verification", line),
+            append_to_section(text, "Verification", line, create=True),
             encoding="utf-8",
         )
     except (OSError, RuntimeError, ValueError):
@@ -1217,7 +1218,7 @@ def main() -> int:
         )
         return 1
 
-    fills_sections = sections_on_demand(stage_root, parse_frontmatter(item_path))
+    fills_sections = load_purposes(stage_root) is not None
     if "## Verification\n" not in text and not fills_sections:
         print(f"{args.item}: no '## Verification' section to record evidence into; refusing", file=sys.stderr)
         return 1
@@ -1432,14 +1433,15 @@ def main() -> int:
         )
         return 1
     try:
-        updated = append_to_section(with_section(text, "Verification"), "Verification", evidence)
+        updated = append_to_section(text, "Verification", evidence, fills_sections)
         if report_lines:
             updated = append_to_section(
-                with_section(updated, "Progress"),
+                updated,
                 "Progress",
                 f"### Executor report at close — {close_date}\n\n```\n"
                 + "\n".join(report_lines)
                 + "\n```",
+                fills_sections,
             )
         updated = set_field(updated, "verification", "passed")
         updated = set_field(updated, "promotion", promotion)

@@ -61,6 +61,7 @@ from stage_purposes import (  # noqa: E402
 )
 import stage_roadmap  # noqa: E402
 from stage_model_tiers import TierConfig, load_tier_config  # noqa: E402
+from stage_programs import python_name  # noqa: E402
 from stage_record_ids import IdReserver, branch_record_numbers, used_numbers  # noqa: E402
 
 ID_RE = re.compile(r"^W-(\d{8})$")
@@ -167,7 +168,7 @@ def rerun_command(argv: list[str]) -> str:
         if not skip and token != "--serves" and not token.startswith("--serves="):
             kept.append(token)
         skip = not skip and token == "--serves"
-    command = ["python3", Path(__file__).resolve().as_posix(), *kept]
+    command = [python_name(), Path(__file__).resolve().as_posix(), *kept]
     return f'{shlex.join(command)} --serves "<name>"'
 
 
@@ -192,6 +193,12 @@ def purposes_refusal(purposes: Purposes | None, args: argparse.Namespace) -> tup
             f"purpose of `{purposes.path}` with --serves",
             1,
         )
+    # A line break in an argument would start another section in the card.
+    args.purpose = " ".join(args.purpose.split())
+    args.next_action = " ".join(args.next_action.split())
+    args.success_criterion = [" ".join(line.split()) for line in args.success_criterion]
+    if args.purpose.startswith("#") or args.next_action.startswith("#"):
+        return "refusing: --purpose and --next-action are one sentence, not a heading", 1
     name = purpose_name(args.serves or "")
     if args.maintenance:
         if not purposes.maintenance:
