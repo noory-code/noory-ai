@@ -18,6 +18,8 @@ if str(HOOK_ROOT) not in sys.path:
     sys.path.insert(0, str(HOOK_ROOT))
 
 import stage_guard  # noqa: E402
+from stage_process import run_bounded  # noqa: E402
+from stage_programs import program  # noqa: E402
 
 # Only `.py` is governed. A folder has no extension, so a gate that judges the folder a command
 # names, in place of the files below it, lets the commit pass.
@@ -61,16 +63,34 @@ COMMANDS = {
     "commit -a": "commit -am x",
     "commit without a path": "commit -m x",
 }
-CHANGES = (
-    "untracked", "edited", "deleted", "not governed", "edited elsewhere", "both edited"
-)
+RUN_SECONDS = 60
+
+
+def posix_shell() -> str:
+    """The shell the commands are written for. On Windows it is the bash that comes with Git.
+
+    `cmd.exe` reads quotes, `;`, and patterns in its own way, and a `bash` on `PATH` can be WSL's.
+    """
+
+    if sys.platform != "win32":
+        return "sh"
+    listed = run_bounded([program("git"), "--exec-path"], timeout=RUN_SECONDS).stdout.strip()
+    shells = (folder / "bin" / "bash.exe" for folder in Path(listed).parents)
+    return next((str(shell) for shell in shells if shell.is_file()), "")
 
 
 class CommitFilesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.shell = posix_shell()
+        if not cls.shell:
+            raise unittest.SkipTest("the commands need a POSIX shell, and Git here brings none")
+
     def git(self, root: Path, *args: str) -> str:
         return subprocess.run(
             ["git", *args], cwd=root, check=True, capture_output=True,
             text=True, encoding="utf-8", errors="replace",
+            stdin=subprocess.DEVNULL, timeout=RUN_SECONDS,
         ).stdout
 
     def project(self, base: Path, change: str) -> Path:
@@ -83,7 +103,7 @@ class CommitFilesTest(unittest.TestCase):
         for name in ("src/a.py", "src/a.txt", "src/same.py", "b.py"):
             if (change, name) != ("untracked", "src/a.py"):
                 (root / name).write_text("base\n", encoding="utf-8")
-        self.git(root, "init", "-q", "-b", "main")
+        self.git(root, "init", "-q", "-b", "main", "--template=")
         self.git(root, "add", "-A")
         self.git(root, "commit", "-qm", "base")
         self.git(root, "tag", "base")
@@ -102,7 +122,9 @@ class CommitFilesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
             copy = Path(tmp) / "copy"
             shutil.copytree(root, copy)
-            subprocess.run(command, shell=True, cwd=copy, capture_output=True)
+            # A command that waits for input or for an editor ends, and its test fails.
+            script = f"exec </dev/null\n{command}"
+            run_bounded([self.shell, "-c", script], cwd=copy, timeout=RUN_SECONDS)
             return self.git(copy, "diff", "--name-only", "--no-renames", "base", "main").split()
 
     def refused(self, root: Path, command: str) -> bool:
@@ -113,24 +135,43 @@ class CommitFilesTest(unittest.TestCase):
         reason = result.get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
         return "commit gate" in reason
 
-    def test_the_gate_agrees_with_git(self) -> None:
+    # One test for each change, so that CI spreads them over its jobs.
+
+    def test_the_gate_agrees_with_git_on_an_untracked_file(self) -> None:
+        self.check_against_git("untracked")
+
+    def test_the_gate_agrees_with_git_on_an_edited_file(self) -> None:
+        self.check_against_git("edited")
+
+    def test_the_gate_agrees_with_git_on_a_deleted_file(self) -> None:
+        self.check_against_git("deleted")
+
+    def test_the_gate_agrees_with_git_on_a_file_that_is_not_governed(self) -> None:
+        self.check_against_git("not governed")
+
+    def test_the_gate_agrees_with_git_on_a_file_edited_elsewhere(self) -> None:
+        self.check_against_git("edited elsewhere")
+
+    def test_the_gate_agrees_with_git_on_two_edited_files(self) -> None:
+        self.check_against_git("both edited")
+
+    def check_against_git(self, change: str) -> None:
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, IDENTITY):
             os.environ.pop("CLAUDE_PROJECT_DIR", None)
             cases = []
-            for change in CHANGES:
-                root = self.project(Path(tmp).resolve(), change)
-                suffix = ".txt" if change == "not governed" else ".py"
-                for place, (git, src, top, file) in FOLDERS.items():
-                    again = git.replace("cd src && ", "")
-                    for shape, template in COMMANDS.items():
-                        command = f"{git} " + template.format(
-                            file=file + suffix, src=src, top=top, suffix=suffix, git=again
-                        )
-                        if "commit" not in template:
-                            command += " && git commit -m x"
-                        # A program earlier in the command can still change a file it names.
-                        named = suffix == ".py" and shape.endswith((" file", " .."))
-                        cases.append((root, command, named, (change, place, shape)))
+            root = self.project(Path(tmp).resolve(), change)
+            suffix = ".txt" if change == "not governed" else ".py"
+            for place, (git, src, top, file) in FOLDERS.items():
+                again = git.replace("cd src && ", "")
+                for shape, template in COMMANDS.items():
+                    command = f"{git} " + template.format(
+                        file=file + suffix, src=src, top=top, suffix=suffix, git=again
+                    )
+                    if "commit" not in template:
+                        command += " && git commit -m x"
+                    # A program earlier in the command can still change a file it names.
+                    named = suffix == ".py" and shape.endswith((" file", " .."))
+                    cases.append((root, command, named, (place, shape)))
             with ThreadPoolExecutor() as pool:
                 commits = list(pool.map(lambda case: self.committed(*case[:2]), cases))
                 verdicts = list(pool.map(lambda case: self.refused(*case[:2]), cases))

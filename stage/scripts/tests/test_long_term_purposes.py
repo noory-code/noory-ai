@@ -55,10 +55,14 @@ SHORT_BODY = [
 ]
 
 
+# A call that waits for input or for a program it started fails its test.
+BOUNDS = {"stdin": subprocess.DEVNULL, "timeout": 120}
+
+
 def run(script: Path, root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(script), "--project-root", str(root), *args],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        capture_output=True, text=True, encoding="utf-8", errors="replace", **BOUNDS,
     )
 
 
@@ -276,11 +280,11 @@ class LongTermPurposesTest(unittest.TestCase):
         self.assertEqual(self.audit_errors(root), [])
 
     def close(self, root: Path, *extra: str) -> subprocess.CompletedProcess:
-        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True, **BOUNDS)
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True, **BOUNDS)
         subprocess.run(
             ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x"],
-            cwd=root, check=True,
+            cwd=root, check=True, **BOUNDS,
         )
         check = python_command("print(1)")
         return run(CLOSE, root, "W-00000001", "--check", check, *extra)

@@ -56,6 +56,8 @@ class SessionStartTest(unittest.TestCase):
             cwd=self.root,
             check=True,
             capture_output=True,
+            stdin=subprocess.DEVNULL,
+            timeout=60,
         )
 
     def test_the_text_does_not_grow_with_the_number_of_records(self):
@@ -164,6 +166,8 @@ class SessionStartTest(unittest.TestCase):
             [sys.executable, str(script), "--project-root", str(self.root)],
             check=True,
             capture_output=True,
+            stdin=subprocess.DEVNULL,
+            timeout=60,
         ).stdout.decode("utf-8")
 
         self.assertIn("| W-00000001 | Some card |", printed)

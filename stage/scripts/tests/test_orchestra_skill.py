@@ -346,7 +346,7 @@ class OrchestraSkillTest(unittest.TestCase):
         # (DE-00000106).
         self.assertIn("(<which criterion>). <the device-session sentence>` |\n", section)
         self.assertIn(
-            "written in the project's\n    document language (`.stage/settings.json`, `language`)",
+            "written in the project's\n    document language (`language` in the settings file)",
             section,
         )
         self.assertIn(

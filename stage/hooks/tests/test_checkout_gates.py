@@ -58,7 +58,7 @@ class CheckoutGateTest(unittest.TestCase):
         subprocess.run(
             ["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
              "-c", "protocol.file.allow=always", *args],
-            cwd=cwd, check=True, capture_output=True,
+            cwd=cwd, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=60,
         )
 
     def repository(self, name: str) -> Path:
