@@ -7,11 +7,12 @@ milestone:
 autonomous: false
 acceptance:
   - "python3 -m unittest discover -s tests -q"
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000481
-promotion: pending
+promotion: not_applicable
 review: not_required
 scope: AGENTS.md,CLAUDE.md,README.md,.claude/,.agents/,.codex/,stage/AGENTS.md,stage/CLAUDE.md,evonest/AGENTS.md,evonest/CLAUDE.md,evonest/.claude/,rag/AGENTS.md,rag/CLAUDE.md,plainly/AGENTS.md,plainly/CLAUDE.md,ai-instructions/AGENTS.md,ai-instructions/CLAUDE.md,ai-instructions/GEMINI.md,tests/
 promotes:
@@ -88,3 +89,6 @@ decision_refs:
   - evonest 의 CHANGELOG 제목에 대괄호가 있는 것과 없는 것이 섞여 있다.
   - "커밋하기 전에 물으라"는 규칙이, 일을 받아 PR 까지 여는 세션에도 걸리는지 적혀 있지 않다.
 - 범위 밖을 고친 것: `.github/workflows/plugin-contracts.yml`(새 테스트의 경로), `evonest/`, `rag/`, `stage/`, `plainly/` 의 `CHANGELOG.md`(릴리스 노트 규칙).
+
+- Checks at close 2027-01-01: 1 passed — `python3 -m unittest discover -s tests -q`
+- Load at close 2027-01-01: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
