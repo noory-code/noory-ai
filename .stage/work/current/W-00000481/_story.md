@@ -75,3 +75,6 @@ decision_refs:
 
 - Checked 2027-01-01 on macOS arm64: 세 도구를 저장소 맨 위와 플러그인 폴더에서 열고 파일 이름을 알려 주지 않고 물으면 그 자리에 걸리는 규칙을 답한다 — held; `claude -p`, `codex exec -s read-only`, `agy -p` 에 질문 열한 개씩 물었다 — 서른세 번 모두 맞게 답했다. 그 폴더에서 열면 셋 다 저절로 읽었다. 맨 위에서 열고 폴더의 파일을 다루면 클로드는 그 파일을 읽을 때 불러오거나 스스로 열었고, 코덱스와 agy 는 루트의 첫 규칙을 따라 스스로 열었다.
 - Checked 2027-01-01 on macOS arm64: 전에 있던 규칙이 모두 남아 있고 규칙마다 원본이 하나다 — held; 옛 글을 문장으로 나눠 새 글에서 찾고, 그대로 없는 문장은 옮긴 자리를 하나씩 대조했다 — 사라진 규칙이 없었다.
+- Checked 2027-01-01 on macOS arm64: 커밋 뒤 알림 훅 `.agents/hooks/encoding_notice.py` — held; 임시 clone 에서 `encoding` 없는 `read_text()` 를 커밋하게 했다 — agy 는 `.agents/hooks.json` 으로, 클로드는 `--settings` 로 같은 설정을 넘겨 알림을 받았다. 코덱스는 설정의 명령을 직접 실행해 알림이 나오는 것만 봤다. 코덱스는 사용자가 `/hooks` 에서 믿는다고 해야 훅을 실행한다.
+- 남은 것: `.claude/settings.json` 에 훅을 걸지 않았다. 쓰기가 거절됐고, 걸지는 사용자가 정한다. Windows 와 Linux 에서 실행하지 않았다.
+- 범위 밖을 고친 것: `.github/workflows/plugin-contracts.yml`(새 테스트의 경로), `evonest/`, `rag/`, `stage/`, `plainly/` 의 `CHANGELOG.md`(릴리스 노트 규칙).
