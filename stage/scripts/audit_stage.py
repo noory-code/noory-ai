@@ -43,6 +43,7 @@ from stage_record_paths import (  # noqa: E402
     work_record_scale,
 )
 from stage_paths import ACTIVE_TOPOLOGY_V4, active_topology, read_settings  # noqa: E402
+from stage_purposes import load_purposes  # noqa: E402
 from stage_records import AuditedItem, RecordGraph  # noqa: E402
 
 
@@ -1932,6 +1933,13 @@ class Audit:
                 "LANG001",
                 f"settings.json language `{language}` is not a lowercase IETF-style tag "
                 "(e.g. `en`, `ko`, `pt-br`); hooks fall back to English.",
+                settings_path,
+            )
+        purposes = load_purposes(self.stage_root)
+        if purposes is not None and purposes.problem:
+            self.error(
+                "PURPOSE001",
+                f"{purposes.problem}; no card can be registered until it is fixed.",
                 settings_path,
             )
         governance = stage_guard.load_governance(self.stage_root)

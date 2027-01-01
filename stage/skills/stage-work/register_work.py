@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -50,6 +51,13 @@ from stage_work import (  # noqa: E402
     cloud_environment_error,
     environment_venue_error,
     venue_exception_error,
+)
+from stage_purposes import (  # noqa: E402
+    MAINTENANCE_MARK,
+    SERVES_FIELD,
+    Purposes,
+    load_purposes,
+    purpose_name,
 )
 import stage_roadmap  # noqa: E402
 from stage_model_tiers import TierConfig, load_tier_config  # noqa: E402
@@ -131,6 +139,88 @@ def as_maintenance_card(text: str) -> str:
             flags=re.MULTILINE | re.DOTALL,
         )
     return text.rstrip() + "\n"
+
+
+def as_short_card(text: str, args: argparse.Namespace) -> str:
+    """The card of a project with long-term purposes: the one it serves, and three sections."""
+
+    end = text.index("\n---", 4) + len("\n---")
+    frontmatter = re.sub(r"^milestone:[^\n]*\n", "", text[:end], flags=re.MULTILINE)
+    if args.maintenance:
+        frontmatter = set_optional_field(frontmatter, "maintenance", "true", after="kind")
+    frontmatter = set_optional_field(frontmatter, SERVES_FIELD, args.serves, after="venue")
+    title = next(line for line in text[end:].splitlines() if line.startswith("# "))
+    criteria = "\n".join(f"- {criterion}" for criterion in args.success_criterion)
+    return (
+        f"{frontmatter}\n\n{title}\n\n## Purpose\n\n{args.purpose}\n\n"
+        f"## Success criteria\n\n{criteria}\n\n## Next action\n\n{args.next_action}".rstrip()
+        + "\n"
+    )
+
+
+def rerun_command(argv: list[str]) -> str:
+    """This command again, with a place for the long-term purpose."""
+
+    kept: list[str] = []
+    skip = False
+    for token in argv:
+        if not skip and token != "--serves" and not token.startswith("--serves="):
+            kept.append(token)
+        skip = not skip and token == "--serves"
+    command = ["python3", Path(__file__).resolve().as_posix(), *kept]
+    return f'{shlex.join(command)} --serves "<name>"'
+
+
+def purposes_refusal(purposes: Purposes | None, args: argparse.Namespace) -> tuple[str, int]:
+    """Settle `args.serves` on one listed purpose, or return why no card is made and the code."""
+
+    if purposes is None:
+        if args.serves is not None or args.next_action:
+            return "--serves and --next-action need `purposes` in .stage/settings.json", 2
+        return "", 0
+    if purposes.problem:
+        return f"refusing: {purposes.problem}", 1
+    if args.milestone:
+        return (
+            f"refusing: this project has no --milestone; a card names one purpose of "
+            f"`{purposes.path}` with --serves",
+            1,
+        )
+    if args.scale == "epic":
+        return (
+            "refusing: this project has no --scale epic; register each story and name its "
+            f"purpose of `{purposes.path}` with --serves",
+            1,
+        )
+    name = purpose_name(args.serves or "")
+    if args.maintenance:
+        if not purposes.maintenance:
+            return (
+                f"refusing: no heading in `{purposes.path}` ends with `{MAINTENANCE_MARK}`; "
+                "--maintenance needs that purpose",
+                1,
+            )
+        if name and name != purposes.maintenance:
+            return (
+                f"refusing: a --maintenance card serves `{purposes.maintenance}`; leave out "
+                "--serves, or leave out --maintenance",
+                1,
+            )
+        name = purposes.maintenance
+    if name not in purposes.texts:
+        given = f"`{name}` is not in" if name else "--serves must name one purpose of"
+        names = "\n".join(
+            f"- {entry}" + (" (use --maintenance)" if entry == purposes.maintenance else "")
+            for entry in purposes.texts
+        )
+        return (
+            f"refusing: {given} `{purposes.path}`. Long-term purposes:\n{names}\n"
+            "When none fits, ask the human; only they add one.\n"
+            f"Run again: {rerun_command(sys.argv[1:])}",
+            1,
+        )
+    args.serves = name
+    return "", 0
 
 
 def fill_list_section(text: str, heading: str, values: list[str]) -> str:
@@ -371,6 +461,8 @@ def register_backlog_card(stage_root: Path, args) -> int:
             text = set_field(text, "priority", args.priority)
         text = text.replace("## Purpose\n\n", f"## Purpose\n\n{args.purpose}\n", 1)
         text = fill_list_section(text, "Success criteria", args.success_criterion)
+        if args.serves:
+            return as_short_card(text, args)
         return as_maintenance_card(text) if args.maintenance else text
 
     parent_path = None
@@ -603,6 +695,17 @@ def main() -> int:
         "what broke (--purpose) and how it stands again (--success-criterion), "
         "and hangs from no milestone.",
     )
+    parser.add_argument(
+        "--serves",
+        default=None,
+        help="The long-term purpose this card serves: one heading of the file that `purposes` "
+        "in settings.json names. Required there, except with --maintenance.",
+    )
+    parser.add_argument(
+        "--next-action",
+        default="",
+        help="The first thing to do, written under Next action (with `purposes` only).",
+    )
     args = parser.parse_args()
     args.scope = join_scope_args(args.scope)
     stage_root = Path(args.project_root).expanduser().resolve() / ".stage"
@@ -686,6 +789,12 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    args.next_action = args.next_action.strip()
+    refusal, code = purposes_refusal(load_purposes(stage_root), args)
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return code
 
     args.tier, tier_refusal = resolve_tier(
         load_tier_config(stage_root), args.tier, args.kind, args.scale
@@ -816,7 +925,7 @@ def main() -> int:
             return 1
 
     def content_for(item_id: str) -> str:
-        return fill_item(
+        text = fill_item(
             template,
             item_id=item_id,
             title=args.title,
@@ -832,8 +941,9 @@ def main() -> int:
             milestone=args.milestone,
             environment=args.environment.strip().lower(),
             tier=args.tier,
-            maintenance=args.maintenance,
+            maintenance=args.maintenance and not args.serves,
         )
+        return as_short_card(text, args) if args.serves else text
 
     def item_path_for(item_id: str) -> Path:
         if hierarchy_paths is None:

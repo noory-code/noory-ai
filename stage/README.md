@@ -49,6 +49,9 @@ Stage creates a `.stage/` directory inside the project and connects three axes.
   item's venue from it, exceptions require a linked decision record, and the audit reports
   missing, unknown, and policy-contradicting venues. No policy declared → venue stays a purely
   advisory per-item field.
+- A project can list its long-term purposes in one file (`settings.json` `purposes`, off by default).
+  Each new card then names one of them with `--serves`, has three sections, and hangs from no
+  milestone (`docs/SCHEMA_V5.md`, "Long-term purposes").
 - Human-readable `.stage/` documents follow the project's declared language (`settings.json`
   `language`, default `en`; `ko` templates are bundled, other tags fall back to English while
   still governing generated records). Machine-readable tokens — IDs, paths, frontmatter keys,

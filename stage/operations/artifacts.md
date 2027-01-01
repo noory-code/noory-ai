@@ -41,6 +41,7 @@ individual records as their own files, and a `_template.md` to copy.
 | `terminal_disposition` | on a closed card: `accepted` or `rejected` (the archive index derives from it) |
 | `decision_refs` | optional IDs or paths of linked decision records |
 | `milestone` | optional roadmap attribution, `0..1`: the single milestone that claims this card's completion credit |
+| `serves` | the long-term purpose this card serves, in a project that lists them (`docs/SCHEMA_V5.md`, "Long-term purposes") |
 | `priority` | optional, planned cards only: ordering hint for the planned view |
 | `venue` | optional execution-surface routing; project-defined values, derived from `settings.json` `venue_routing` when declared |
 

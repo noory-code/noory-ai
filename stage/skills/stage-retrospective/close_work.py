@@ -62,6 +62,7 @@ from stage_paths import (  # noqa: E402
     resolve_review_command,
     schema_migration_banner,
 )
+from stage_purposes import sections_on_demand, with_section  # noqa: E402
 from stage_work import (  # noqa: E402
     GATE_FIELD_DEFAULTS,
     VENUE_EXCEPTION_AUTHORIZATION,
@@ -503,7 +504,8 @@ def record_rejected_review(
             line += f"\n{traces_line}"
         text = item_path.read_text(encoding="utf-8")
         item_path.write_text(
-            append_to_section(text, "Verification", line), encoding="utf-8"
+            append_to_section(with_section(text, "Verification"), "Verification", line),
+            encoding="utf-8",
         )
     except (OSError, RuntimeError, ValueError):
         return False
@@ -1215,7 +1217,8 @@ def main() -> int:
         )
         return 1
 
-    if "## Verification\n" not in text:
+    fills_sections = sections_on_demand(stage_root, parse_frontmatter(item_path))
+    if "## Verification\n" not in text and not fills_sections:
         print(f"{args.item}: no '## Verification' section to record evidence into; refusing", file=sys.stderr)
         return 1
 
@@ -1421,7 +1424,7 @@ def main() -> int:
     evidence += "\n" + work_load.load_record_lines(
         work_load.count_load(log_text, text), close_date
     )
-    if report_lines and "## Progress\n" not in text:
+    if report_lines and "## Progress\n" not in text and not fills_sections:
         print(
             f"{args.item}: no '## Progress' section to record the executor report into; "
             "work item unchanged",
@@ -1429,10 +1432,10 @@ def main() -> int:
         )
         return 1
     try:
-        updated = append_to_section(text, "Verification", evidence)
+        updated = append_to_section(with_section(text, "Verification"), "Verification", evidence)
         if report_lines:
             updated = append_to_section(
-                updated,
+                with_section(updated, "Progress"),
                 "Progress",
                 f"### Executor report at close — {close_date}\n\n```\n"
                 + "\n".join(report_lines)

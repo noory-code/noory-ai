@@ -25,6 +25,15 @@
   rules, the cards of the current branch, and how many records are open. The list it used to carry is
   printed by `python3 <plugin>/hooks/stage_context.py --project-root .`. The briefs of cloud sessions
   keep the index.
+- **A project can list its long-term purposes, and its cards stay short** (`W-00000483`). Off by
+  default. `"purposes": ".stage/purposes.md"` in `.stage/settings.json` names a file with one
+  `## <name>` heading per purpose. Every new card, planned ones included, then needs
+  `--serves "<name>"`; an empty or unknown name makes no card and prints the names and the command to
+  run again. `--maintenance` takes the heading that ends with `(maintenance)`. The card has
+  `Purpose`, `Success criteria`, and `Next action` (`--next-action`), and the record sections appear
+  with their first line. `--milestone` and `--scale epic` are refused, the session texts leave
+  milestones out, and a card's context gives its long-term purpose. Earlier cards stay valid. A
+  project without the setting registers, starts, and closes cards as before.
 
 ## 0.73.2 — 2026-12-27
 

@@ -58,6 +58,45 @@ worked before. It carries `maintenance: true` in frontmatter after `kind:`, asks
 and omits `User value`, `Risks`, `Next action`, and `Related truth`. It has no `milestone:`.
 Cards registered before these rules keep the sections they were written with.
 
+### Long-term purposes
+
+A project can list what its work is for in one file and have each new card name one entry. It is
+off until `.stage/settings.json` names the file, relative to the project root:
+
+```json
+"purposes": ".stage/purposes.md"
+```
+
+Each `## <name>` heading in that file is one long-term purpose, with one or two lines under it:
+
+```markdown
+## Readers find an answer fast
+
+A reader opens the page and sees the answer first.
+
+## Keep what works working (maintenance)
+
+What worked yesterday works today.
+```
+
+`(maintenance)` at the end of one heading marks the purpose a `--maintenance` card takes. The mark
+is not part of the name. `hooks/stage_purposes.py` is the only reader of the setting and the file.
+
+With the setting:
+
+- `register_work.py` needs `--serves "<name>"` on every card, planned cards and actions included.
+  With an empty or unknown name it makes no card, and prints the names and the command to run again.
+  `--maintenance` fills the name in, and is refused when no heading carries the mark.
+- The card carries that name in `serves:` and has no `milestone:`. Its sections are `Purpose`,
+  `Success criteria`, and `Next action` (`--next-action`). `Verification`, `Progress`, and
+  `Sessions` are added with their first line; `close_work.py` adds the first two.
+- `--milestone` and `--scale epic` are refused. The session-start text and the session index leave
+  milestones out, and a card's context gives the long-term purpose in place of its theme and
+  milestone.
+- Cards without `serves:` stay valid, and keep their milestone, parent, and sections.
+- The audit reports `PURPOSE001` when the file cannot be read, has no `##` heading, repeats one, or
+  marks more than one as maintenance.
+
 ## Rejected planned work
 
 `rejected` is a terminal status in both `work/planned/` and `work/current/`, but the two locations

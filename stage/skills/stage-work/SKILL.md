@@ -13,6 +13,12 @@ Registering mid-task leaves early commits ungated (R-00000001's learning).
 `.stage/` itself is not governed source, so the item file is free to create. No list file restates
 the card: the active, review, and planned views are derived from its `status`.
 
+## A project that lists its long-term purposes
+
+When `.stage/settings.json` has a non-empty `purposes`, read the file it names and
+[long-term-purposes.md](long-term-purposes.md) before asking anything: each card names one listed
+purpose, the milestone question is skipped, and the affected-place table stays.
+
 ## Tell maintenance from achievement first
 
 One question decides which procedure applies:

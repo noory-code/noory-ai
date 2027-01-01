@@ -1,0 +1,368 @@
+"""Cards of a project that lists its long-term purposes, and of one that does not."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+STAGE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(STAGE / "hooks"))
+sys.path.insert(0, str(STAGE / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from python_shell_command import python_command  # noqa: E402
+import close_pm_card  # noqa: E402
+import stage_context  # noqa: E402
+from stage_card_context import card_context  # noqa: E402
+from stage_purposes import load_purposes  # noqa: E402
+from stage_work import parse_frontmatter  # noqa: E402
+
+REGISTER = STAGE / "skills" / "stage-work" / "register_work.py"
+CLOSE = STAGE / "skills" / "stage-retrospective" / "close_work.py"
+ARCHIVE = STAGE / "skills" / "stage-archive" / "archive_work.py"
+START = STAGE / "scripts" / "start_work.py"
+AUDIT = STAGE / "scripts" / "audit_stage.py"
+INIT = STAGE / "scripts" / "init_stage.py"
+
+PURPOSES = """# Long-term purposes
+
+What this project is for.
+
+## Readers find an answer fast
+
+A reader opens the page and sees the answer first.
+It works on a slow connection too.
+
+More background that a card does not need.
+
+## Keep what works working (maintenance)
+
+What worked yesterday works today.
+"""
+NAME = "Readers find an answer fast"
+MAINTENANCE = "Keep what works working"
+SHORT_BODY = [
+    "# W-00000001 Shorten the page",
+    "## Purpose",
+    "## Success criteria",
+    "## Next action",
+]
+
+
+def run(script: Path, root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(script), "--project-root", str(root), *args],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+
+
+def headings(text: str) -> list[str]:
+    return [line for line in text.splitlines() if line.startswith("#")]
+
+
+class LongTermPurposesTest(unittest.TestCase):
+    def make(self, listed: str | None = PURPOSES, **settings: object) -> Path:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name).resolve()
+        self.assertEqual(run(INIT, root).returncode, 0)
+        for name in ("settings.json", "settings.jsonc"):
+            (root / ".stage" / name).unlink(missing_ok=True)
+        if listed is not None:
+            (root / ".stage/purposes.md").write_text(listed, encoding="utf-8")
+            settings.setdefault("purposes", ".stage/purposes.md")
+        (root / ".stage/settings.json").write_text(
+            json.dumps({"schema_version": 5, "language": "en", **settings}), encoding="utf-8"
+        )
+        return root
+
+    def register(self, root: Path, *args: str) -> subprocess.CompletedProcess:
+        base = {"--scale": "story", "--kind": "chore", "--title": "Shorten the page",
+                "--scope": "src", "--purpose": "Show the answer first",
+                "--success-criterion": "The answer is the first line", "--id": "W-00000001"}
+        for flag, value in base.items():
+            if flag not in args:
+                args = (*args, flag, value)
+        return run(REGISTER, root, *args)
+
+    def card(self, root: Path, lifecycle: str = "current") -> Path:
+        return root / ".stage/work" / lifecycle / "W-00000001/_story.md"
+
+    def cards(self, root: Path) -> list[Path]:
+        return [path for path in (root / ".stage/work").rglob("*.md")
+                if path.parent.name.startswith("W-")]
+
+    def audit_errors(self, root: Path) -> list[str]:
+        return [line for line in run(AUDIT, root).stdout.splitlines() if line.startswith("ERROR")]
+
+    # Registering
+
+    def test_a_card_names_its_long_term_purpose_and_has_three_sections(self) -> None:
+        root = self.make()
+        done = self.register(root, "--serves", NAME, "--next-action", "Move the answer up")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        text = self.card(root).read_text(encoding="utf-8")
+        self.assertEqual(headings(text), SHORT_BODY)
+        self.assertIn("## Next action\n\nMove the answer up\n", text)
+        self.assertIn("## Purpose\n\nShow the answer first\n", text)
+        self.assertIn("## Success criteria\n\n- The answer is the first line\n", text)
+        fields = parse_frontmatter(self.card(root))
+        self.assertEqual(fields["serves"], NAME)
+        self.assertNotIn("milestone", fields)
+        self.assertEqual(self.audit_errors(root), [])
+
+    def test_a_missing_empty_or_unknown_name_makes_no_card(self) -> None:
+        for backlog in ((), ("--backlog",)):
+            for name in ((), ("--serves", ""), ("--serves", "  "), ("--serves", "Something else")):
+                with self.subTest(backlog=backlog, name=name):
+                    root = self.make()
+                    refused = self.register(root, *backlog, *name)
+                    self.assertEqual(refused.returncode, 1)
+                    self.assertEqual(self.cards(root), [])
+                    self.assertIn(f"- {NAME}\n", refused.stderr)
+                    self.assertIn(MAINTENANCE, refused.stderr)
+                    command = refused.stderr.split("Run again:", 1)[1]
+                    self.assertIn("register_work.py", command)
+                    self.assertEqual(command.count("--serves"), 1)
+                    self.assertIn("Shorten the page", command)
+                    self.assertEqual("--backlog" in command, bool(backlog))
+
+    def test_milestone_and_epic_are_refused(self) -> None:
+        for args in (("--milestone", "M-00000001"), ("--scale", "epic")):
+            for backlog in ((), ("--backlog",)):
+                with self.subTest(args=args, backlog=backlog):
+                    root = self.make()
+                    refused = self.register(root, "--serves", NAME, *args, *backlog)
+                    self.assertEqual(refused.returncode, 1)
+                    self.assertIn(args[0], refused.stderr)
+                    self.assertEqual(self.cards(root), [])
+
+    def test_an_action_names_its_long_term_purpose_too(self) -> None:
+        root = self.make()
+        self.register(root, "--serves", NAME)
+        args = ("--scale", "action", "--parent", "W-00000001", "--id", "W-00000002")
+        self.assertEqual(self.register(root, *args).returncode, 1)
+        self.assertEqual(self.register(root, *args, "--serves", NAME).returncode, 0)
+        self.assertEqual(self.audit_errors(root), [])
+
+    def test_maintenance_takes_the_marked_purpose(self) -> None:
+        for lifecycle, extra in (("current", ()), ("planned", ("--backlog",))):
+            with self.subTest(lifecycle=lifecycle):
+                root = self.make()
+                done = self.register(root, "--maintenance", "--next-action", "Undo it", *extra)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                fields = parse_frontmatter(self.card(root, lifecycle))
+                self.assertEqual((fields["serves"], fields["maintenance"]), (MAINTENANCE, "true"))
+                text = self.card(root, lifecycle).read_text(encoding="utf-8")
+                self.assertEqual(headings(text), SHORT_BODY)
+                self.assertIn("Undo it", text)
+
+    def test_maintenance_is_refused_without_a_marked_purpose_or_under_another(self) -> None:
+        root = self.make(PURPOSES.replace(" (maintenance)", ""))
+        refused = self.register(root, "--maintenance")
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("(maintenance)", refused.stderr)
+        self.assertEqual(self.cards(root), [])
+        root = self.make()
+        self.assertEqual(self.register(root, "--maintenance", "--serves", NAME).returncode, 1)
+        self.assertEqual(self.cards(root), [])
+
+    def test_a_file_that_gives_no_usable_names_makes_no_card(self) -> None:
+        broken = {
+            "missing": (None, {"purposes": ".stage/purposes.md"}),
+            "no heading": ("# Only a title\n\n```\n## In code\n```\n", {}),
+            "twice": ("## Same\n\n## Same\n", {}),
+            "two maintenance": ("## A (maintenance)\n\n## B (maintenance)\n", {}),
+            "not a path": (None, {"purposes": ["a"]}),
+            "outside the project": (None, {"purposes": "../purposes.md"}),
+        }
+        for label, (text, settings) in broken.items():
+            with self.subTest(label):
+                root = self.make(text, **settings)
+                refused = self.register(root, "--serves", "Same")
+                self.assertEqual(refused.returncode, 1)
+                self.assertIn("purposes", refused.stderr)
+                self.assertEqual(self.cards(root), [])
+                self.assertIn("PURPOSE001", run(AUDIT, root).stdout)
+
+    # The rest of a card's life
+
+    def test_starting_a_planned_card_keeps_its_shape_and_purpose(self) -> None:
+        root = self.make()
+        done = self.register(root, "--backlog", "--serves", NAME, "--next-action", "Measure it")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        started = run(START, root, "W-00000001", "--scope", "src")
+        self.assertEqual(started.returncode, 0, started.stderr)
+        self.assertEqual(headings(self.card(root).read_text(encoding="utf-8")), SHORT_BODY)
+        self.assertEqual(parse_frontmatter(self.card(root))["serves"], NAME)
+        self.assertEqual(self.audit_errors(root), [])
+
+    def close(self, root: Path, *extra: str) -> subprocess.CompletedProcess:
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x"],
+            cwd=root, check=True,
+        )
+        check = python_command("print(1)")
+        return run(CLOSE, root, "W-00000001", "--check", check, *extra)
+
+    def finish(self, root: Path, **fields: str) -> None:
+        path = self.card(root)
+        text = path.read_text(encoding="utf-8")
+        for key, value in {"retrospective": "completed", "retrospective_ref": "R-00000001",
+                           "promotion": "not_applicable", **fields}.items():
+            old = next(line for line in text.splitlines() if line.startswith(f"{key}:"))
+            text = text.replace(old, f"{key}: {value}", 1)
+        path.write_text(text, encoding="utf-8")
+        (root / ".stage/work/retrospectives/R-00000001.md").write_text(
+            "---\nid: R-00000001\nwork_item: W-00000001\n---\n\n# R-00000001 Shorten the page\n",
+            encoding="utf-8",
+        )
+
+    def reviewer(self, root: Path, verdict: str) -> dict[str, object]:
+        script = root / "reviewer.py"
+        script.write_text(
+            "import json, os\n"
+            "from pathlib import Path\n"
+            "Path(os.environ['STAGE_REVIEW_VERDICT_FILE']).write_text(json.dumps({'criteria': [\n"
+            f"    {{'criterion': 'c', 'verdict': {verdict!r}, 'method': 'ran', 'reason': 'r'}}],\n"
+            f"    'approved': {verdict == 'PASS'}}}), encoding='utf-8')\n",
+            encoding="utf-8",
+        )
+        command = subprocess.list2cmdline([sys.executable, str(script)])
+        return {"strengths": {"standard": command}, "stages": {"implementation": "standard"}}
+
+    def test_a_short_card_closes_and_archives_with_a_review(self) -> None:
+        root = self.make()
+        self.register(root, "--serves", NAME, "--review")
+        self.finish(root)
+        for verdict, code in (("FAIL", 1), ("PASS", 0)):
+            settings = json.loads((root / ".stage/settings.json").read_text(encoding="utf-8"))
+            settings["review"] = self.reviewer(root, verdict)
+            (root / ".stage/settings.json").write_text(json.dumps(settings), encoding="utf-8")
+            closed = self.close(root)
+            self.assertEqual(closed.returncode, code, closed.stdout + closed.stderr)
+            text = self.card(root).read_text(encoding="utf-8")
+            self.assertEqual(headings(text), [*SHORT_BODY, "## Verification"])
+        self.assertEqual(parse_frontmatter(self.card(root))["status"], "completed")
+        self.assertIn("rejected", text.split("## Verification")[1].lower())
+        archived = run(ARCHIVE, root, "W-00000001")
+        self.assertEqual(archived.returncode, 0, archived.stdout + archived.stderr)
+        self.assertEqual(self.audit_errors(root), [])
+
+    def test_an_executor_report_opens_the_progress_section(self) -> None:
+        root = self.make()
+        self.register(root, "--serves", NAME)
+        self.finish(root)
+        log = root / ".stage/.runtime/driver/logs/W-00000001.md"
+        log.parent.mkdir(parents=True)
+        log.write_text(
+            "### Executor report\n\nStatus: completed\nWhat changed: the page\n"
+            "Why: asked\nChanged paths (JSON): []\nDecisions made: None\nWork not done: None\n",
+            encoding="utf-8",
+        )
+        closed = self.close(root)
+        self.assertEqual(closed.returncode, 0, closed.stdout + closed.stderr)
+        text = self.card(root).read_text(encoding="utf-8")
+        self.assertIn("## Verification", headings(text))
+        self.assertIn("What changed: the page", text.split("## Progress\n", 1)[1])
+
+    def test_a_same_model_review_line_opens_the_verification_section(self) -> None:
+        root = self.make()
+        self.register(root, "--serves", NAME)
+        stage_root = root / ".stage"
+        path = self.card(root)
+        self.assertTrue(close_pm_card.record_same_model_review(stage_root, path, "2026-01-01"))
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual(headings(text), [*SHORT_BODY, "## Verification"])
+        self.assertIn("Close review 2026-01-01", text)
+        self.assertFalse(close_pm_card.record_same_model_review(stage_root, path, "2026-01-01"))
+
+    # What a session reads
+
+    def test_card_guidance_gives_the_long_term_purpose(self) -> None:
+        root = self.make()
+        self.register(root, "--serves", NAME)
+        text = card_context(root, "s", ["src/a.py"])
+        self.assertIn(
+            f"Long-term purpose {NAME}: A reader opens the page and sees the answer first. "
+            "It works on a slow connection too.",
+            text,
+        )
+        self.assertNotIn("More background", text)
+        self.assertIn("Story W-00000001: Show the answer first", text)
+
+    def test_a_session_reads_no_milestones(self) -> None:
+        for purposes, shown in ((PURPOSES, False), (None, True)):
+            with self.subTest(shown=shown):
+                root = self.make(purposes)
+                start = stage_context.session_context(root)
+                index = stage_context.session_index(root)
+                self.assertEqual("milestones" in start, shown)
+                self.assertEqual("Active milestones" in index, shown)
+
+    # Cards from before, and projects without the setting
+
+    def test_cards_from_before_the_setting_still_work(self) -> None:
+        root = self.make(None)
+        self.assertEqual(self.register(root, "--backlog").returncode, 0)
+        settings = {"schema_version": 5, "purposes": ".stage/purposes.md"}
+        (root / ".stage/settings.json").write_text(json.dumps(settings), encoding="utf-8")
+        (root / ".stage/purposes.md").write_text(PURPOSES, encoding="utf-8")
+        before = headings(self.card(root, "planned").read_text(encoding="utf-8"))
+        self.assertEqual(self.audit_errors(root), [])
+        started = run(START, root, "W-00000001", "--scope", "src")
+        self.assertEqual(started.returncode, 0, started.stderr)
+        self.assertEqual(headings(self.card(root).read_text(encoding="utf-8")), before)
+        self.assertEqual(self.audit_errors(root), [])
+        self.assertIn("Story W-00000001", card_context(root, "s", ["src/a.py"]))
+        self.finish(root)
+        closed = self.close(root)
+        self.assertEqual(closed.returncode, 0, closed.stdout + closed.stderr)
+
+    def test_without_the_setting_a_card_is_the_template_filled_in(self) -> None:
+        templates = STAGE / "templates/v4/project-stage/work"
+        for value in (None, "", "absent"):
+            for lifecycle, extra in (("current", ()), ("planned", ("--backlog",))):
+                with self.subTest(value=value, lifecycle=lifecycle):
+                    root = self.make(None, **({} if value == "absent" else {"purposes": value}))
+                    self.assertIsNone(load_purposes(root / ".stage"))
+                    done = self.register(root, *extra)
+                    self.assertEqual(done.returncode, 0, done.stderr)
+                    card = self.card(root, lifecycle)
+                    template = templates / lifecycle / "_story.md"
+                    self.assertEqual(
+                        headings(card.read_text(encoding="utf-8"))[1:],
+                        headings(template.read_text(encoding="utf-8"))[1:],
+                    )
+                    self.assertNotIn("serves", parse_frontmatter(card))
+                    self.assertIn("milestone", parse_frontmatter(card))
+
+    def test_without_the_setting_the_new_arguments_are_refused(self) -> None:
+        for args in (("--serves", NAME), ("--next-action", "Go")):
+            with self.subTest(args=args):
+                root = self.make(None)
+                refused = self.register(root, *args)
+                self.assertEqual(refused.returncode, 2)
+                self.assertIn("purposes", refused.stderr)
+                self.assertEqual(self.cards(root), [])
+
+    def test_without_the_setting_a_card_with_no_verification_section_does_not_close(self) -> None:
+        root = self.make(None)
+        self.register(root)
+        self.finish(root)
+        path = self.card(root)
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("## Verification\n", ""), encoding="utf-8")
+        closed = self.close(root)
+        self.assertEqual(closed.returncode, 1)
+        self.assertIn("no '## Verification' section", closed.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -90,7 +90,8 @@ record in `state/questions/` when durable records still cite it without presenti
 
 A session gets the context of a card once: the leaf's scope, the instruction to report every scope
 boundary crossing, and the first sentence of each purpose from the theme down to the card, the
-card's own last. It comes with the first call that changes the project (a write tool, a shell write,
+card's own last. In a project with long-term purposes (`docs/SCHEMA_V5.md`), the one the card serves
+stands in place of the theme and the milestone. It comes with the first call that changes the project (a write tool, a shell write,
 or a `git commit`), or with a denial, after the reason. The same card comes again only when that text
 changed, which is when its scope or a purpose above it changed; a new `## Progress` line does not
 count. Work that moves to another card brings that card's text.

@@ -26,6 +26,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
 )
 import stage_topology  # noqa: E402
 import stage_roadmap  # noqa: E402
+from stage_purposes import load_purposes  # noqa: E402
 from stage_programs import read_git  # noqa: E402
 from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     ACTIVE_VIEW_STATUSES,
@@ -280,7 +281,7 @@ def open_count_line(stage_root: Path) -> str:
         (len(open_observation_lines(stage_root)), "observations"),
         (len(open_question_lines(stage_root, sys.maxsize)), "questions"),
     ]
-    if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4:
+    if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4 and load_purposes(stage_root) is None:
         counts.append((len(stage_roadmap.active_milestones(stage_root)), "milestones"))
     return "- Open: " + ", ".join(f"{count} {name}" for count, name in counts) + "."
 
@@ -387,7 +388,8 @@ def session_index(workspace_root: Path, limit: int = SESSION_CONTEXT_CHAR_LIMIT)
 
     blocks: list[Block] = []
     if v4:
-        blocks.append(_fixed_block("", "\n" + active_milestone_table(stage_root)))
+        if load_purposes(stage_root) is None:
+            blocks.append(_fixed_block("", "\n" + active_milestone_table(stage_root)))
         # The two tables below carry every current card once; the tree adds only parent
         # and child relations, so it does not repeat a card they list (W-00000410).
         hierarchy = work_hierarchy_view(stage_root, ACTIVE_VIEW_STATUSES + REVIEW_VIEW_STATUSES)
