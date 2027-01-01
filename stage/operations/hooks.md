@@ -52,7 +52,8 @@ files, and what each `git add` and `git commit` of the same command takes from t
 itself reads their paths, so a folder, `.`, or a pattern stands for the changed files it covers when
 the hook runs. Deleted files count. A path that names one file counts even when nothing changed in
 it yet. A file that an earlier program of the same command will create is not seen under a folder or a
-pattern. At least one work item must be open, but an
+pattern. A commit that names paths is judged by those paths alone, unless it has `--include`. A
+pattern such as `src/*` also counts the hidden files the shell would leave out. At least one work item must be open, but an
 outside-scope target passes. Independently, a target owned by a completed work item remains blocked
 until that item's verification, retrospective, and promotion decision are final.
 

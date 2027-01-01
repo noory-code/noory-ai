@@ -45,6 +45,14 @@ PATHS = {
 COMMANDS = {
     **{f"add {shape}": f"add {path}" for shape, path in PATHS.items()},
     **{f"commit {shape}": f"commit -m x -- {path}" for shape, path in PATHS.items()},
+    # What is added and what the commit names differ.
+    "add folder, commit other path": "add {src} && {git} commit -m x -- {top}/src/a.txt",
+    "add folder, commit folder": "add {src} && {git} commit -m x -- {src}",
+    "add other path, commit folder": "add {top}/b.py && {git} commit -m x -- {src}",
+    "add folder, include other path": "add {src} && {git} commit -m x -i -- {top}/src/a.txt",
+    "add -A, commit other path, commit": (
+        "add -A && {git} commit -m x -- {top}/src/a.txt; git commit -m y"
+    ),
     "add -A": "add -A",
     "add -A dot": "add -A .",
     "add -u": "add -u",
@@ -53,7 +61,9 @@ COMMANDS = {
     "commit -a": "commit -am x",
     "commit without a path": "commit -m x",
 }
-CHANGES = ("untracked", "edited", "deleted", "not governed", "edited elsewhere")
+CHANGES = (
+    "untracked", "edited", "deleted", "not governed", "edited elsewhere", "both edited"
+)
 
 
 class CommitFilesTest(unittest.TestCase):
@@ -82,6 +92,8 @@ class CommitFilesTest(unittest.TestCase):
         else:
             name = {"not governed": "src/a.txt", "edited elsewhere": "b.py"}.get(change, "src/a.py")
             (root / name).write_text("changed\n", encoding="utf-8")
+        if change == "both edited":
+            (root / "src/a.txt").write_text("changed\n", encoding="utf-8")
         return root
 
     def committed(self, root: Path, command: str) -> list[str]:
@@ -109,11 +121,12 @@ class CommitFilesTest(unittest.TestCase):
                 root = self.project(Path(tmp).resolve(), change)
                 suffix = ".txt" if change == "not governed" else ".py"
                 for place, (git, src, top, file) in FOLDERS.items():
+                    again = git.replace("cd src && ", "")
                     for shape, template in COMMANDS.items():
                         command = f"{git} " + template.format(
-                            file=file + suffix, src=src, top=top, suffix=suffix
+                            file=file + suffix, src=src, top=top, suffix=suffix, git=again
                         )
-                        if not template.startswith("commit"):
+                        if "commit" not in template:
                             command += " && git commit -m x"
                         # A program earlier in the command can still change a file it names.
                         named = suffix == ".py" and shape.endswith((" file", " .."))

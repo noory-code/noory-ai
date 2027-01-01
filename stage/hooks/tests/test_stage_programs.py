@@ -117,10 +117,17 @@ class ReadGitTest(unittest.TestCase):
             self.git("config", key, command)
         self.git("config", "filter.own.required", "true")
 
-        self.assertEqual(self.taken("git add -A"), ["changed.txt"])
+        self.assertEqual(self.taken("git add -A && git commit"), ["changed.txt"])
         self.assertEqual(self.taken("git commit"), [])
         self.assertFalse(stage_work.merge_in_progress(self.root))
         self.assertFalse(self.started.exists())
+
+    def test_reading_leaves_the_index_as_it_is(self) -> None:
+        index = self.root / ".git/index"
+        os.utime(self.root / "same.py", (1_000_000, 1_000_000))
+        before = index.read_bytes()
+        self.assertEqual(self.taken("git add -A && git commit -am x"), [])
+        self.assertEqual(before, index.read_bytes())
 
     def taken(self, command: str) -> list[str]:
         return stage_work.commit_files(self.root, iter_git_commands(command, self.root))
@@ -131,7 +138,7 @@ class ReadGitTest(unittest.TestCase):
         (self.root / "\ud55c \uae00.md").write_text("new\n", encoding="utf-8")
         self.git("config", "diff.relative", "true")
         self.assertEqual(
-            self.taken("git add -A"), ["moved.txt", "renamed.txt", "\ud55c \uae00.md"]
+            self.taken("git add -A && git commit"), ["moved.txt", "renamed.txt", "\ud55c \uae00.md"]
         )
 
 

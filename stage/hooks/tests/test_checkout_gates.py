@@ -141,6 +141,7 @@ class CheckoutGateTest(unittest.TestCase):
             f"git -C .stage add {self.root}/app.py && git commit -m x",
             "git commit -m x .",
             "git stage app.py && git commit -m x",
+            "git add src/new.py && git commit -m x -- src",
             "git add --pathspec-from-file=list && git commit -m x",
         ):
             with self.subTest(command=command):

@@ -99,3 +99,9 @@ decision_refs: DE-00000127
   - `hooks/tests/test_commit_files.py` 는 명령 285개를 진짜 git 으로 돌려, 커밋에 들어간 파일과 훅의 판정을 견준다. 직전
     커밋에서는 71개, 이 작업 전의 코드에서는 102개가 어긋났고 지금은 모두 맞는다. 폴더 이름, 지운 파일, 경로 없는
     `git add`, 하위 폴더의 패턴에서 어긋났다.
+- Fourth review 2027-01-01 by the same vendor's model: nothing blocking, 3 findings.
+  1. Accept: 훅이 부른 git 이 `.git/index` 를 새로 썼다. 훅이 git 을 읽기로 부르는 한 곳에서
+     자동 갱신을 끄고, 수정 시각만 바뀐 파일은 내용을 견줘 뺀다.
+  2. Accept: 경로를 적은 `git commit` 을 앞에서 추가한 다른 파일까지 보고 막았다. `--include` 가 아니면 그 경로만 본다.
+     표 시험에 추가한 것과 커밋한 것이 다른 조합을 더해 명령이 432개가 됐다.
+  3. Recorded as a limit: `src/*` 는 셸이 빼는 숨김 파일까지 센다. 막는 쪽으로만 틀리므로 설명에 적는다.

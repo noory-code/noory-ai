@@ -740,6 +740,8 @@ def _git_files(folder: Path, *args: str) -> list[str]:
     except OSError:
         return []
     names = os.fsdecode(result.stdout).split("\0") if result.returncode == 0 else []
+    if "--numstat" in args:  # `<added> TAB <deleted> TAB <name>`
+        names = [name.split("\t", 2)[-1] for name in names]
     return [normalize_path_text(name) for name in names if name]
 
 
@@ -752,33 +754,42 @@ def commit_files(checkout: Path, commands: list[GitCommand]) -> list[str]:
     """
 
     # `dirty`: a commit takes a submodule's new commit, never its uncommitted files.
-    diff = ("diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=dirty")
-    files = _git_files(checkout, *diff, "--cached")
-    for name, args, folder in commands:
-        name = "add" if name == "stage" else name
-        if name not in _SWEEPING_OPTIONS:
-            continue
+    # `--numstat` compares contents: a file with only a new modification time is not listed.
+    diff = ("diff", "--numstat", "-z", "--no-renames", "--ignore-submodules=dirty")
+    others = ("ls-files", "--others", "--full-name", "-z")
+    staged = _git_files(checkout, *diff, "--cached")
+    missing: list[str] = []  # added by name, and not on disk yet
+    taken: list[str] = []
+    adds = [("add", *rest) for name, *rest in commands if name in {"add", "stage"}]
+    for name, args, folder in adds + [entry for entry in commands if entry[0] == "commit"]:
         paths, options = git_operands(args)
         unread = not folder.is_dir() or any(re.search(r"[$`]", path) for path in paths)
-        if unread or (not paths and options & _SWEEPING_OPTIONS[name]):
-            where, specs = checkout, []
-        elif paths:
-            where, specs = folder, [os.path.expanduser(path) for path in paths]
-        else:
-            continue
-        files += _git_files(where, *diff, "--", *specs)
-        if name == "add" and not options & {"-u", "--update"}:
-            ignored = [] if options & {"-f", "--force"} else ["--exclude-standard"]
-            files += _git_files(
-                where, "ls-files", "--others", "--full-name", "-z", *ignored, "--", *specs
-            )
+        whole = unread or (not paths and bool(options & _SWEEPING_OPTIONS[name]))
+        where = checkout if whole else folder
+        specs = [] if whole else [os.path.expanduser(path) for path in paths]
+        files = _git_files(where, *diff, "--", *specs) if whole or specs else []
         for path in paths:
             target = folder / os.path.expanduser(path)
             if re.search(r"[$`]", path):
                 files.append(path)
             elif not re.search(r"^:|[*?[]", path) and not target.is_dir():
-                files.append(entry_relative_to_workspace(str(target), checkout))
-    return list(dict.fromkeys(files))
+                file = entry_relative_to_workspace(str(target), checkout)
+                if name == "add" and file not in files and not os.path.lexists(target):
+                    missing.append(file)
+                files.append(file)
+        if name == "add":
+            if (whole or specs) and not options & {"-u", "--update"}:
+                ignored = [] if options & {"-f", "--force"} else ["--exclude-standard"]
+                files += _git_files(where, *others, *ignored, "--", *specs)
+            staged += files
+        elif specs and not options & {"-i", "--include"}:
+            # This commit leaves the rest of what is staged.
+            new = set(_git_files(where, *others, "--", *specs)) | set(missing)
+            taken += files + _git_files(where, *diff, "--cached", "--", *specs)
+            taken += [file for file in staged if file in new]
+        else:
+            taken += files + staged
+    return list(dict.fromkeys(taken))
 
 
 def has_open_work(root: Path) -> bool:

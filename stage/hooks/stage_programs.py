@@ -29,6 +29,8 @@ GIT_READ_OPTIONS = (
     "safe.bareRepository=explicit",
     "-c",
     "diff.relative=false",
+    "-c",
+    "diff.autoRefreshIndex=false",  # a `git diff` would write the index
 )
 # Reading a repository fetches nothing: no protocol is called `none`.
 GIT_READ_ENVIRONMENT = {"GIT_ALLOW_PROTOCOL": "none", "GIT_NO_LAZY_FETCH": "1"}
