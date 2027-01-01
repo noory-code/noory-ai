@@ -4,13 +4,11 @@ This document owns the Stage hook rules.
 
 ## Rules
 
-- `SessionStart` injects the Stage context: the standing rules and an index derived from the
-  records, within 10,000 characters (`cloud-execution.md`, "Session index"). The standing rules
-  carry only what a session needs before its first tool call; they share the limit with the
-  index, so a rule that a refusal, a skill, or an operations document states is named, not
-  repeated (`hooks/README.md`).
-- `PreToolUse` blocks likely rule violations and routes purpose context when a call carries a
-  signal.
+- `SessionStart` injects the rules a session needs before its first tool call, the cards of the
+  current branch, and how many records are open, within 2,000 characters. The list of records is a
+  command the text names (`hooks/README.md`).
+- `PreToolUse` blocks likely rule violations and gives a session the context of the card it works
+  under, once.
 - `PostToolUse` completes two-phase intent reservations after the tool actually ran (never blocks).
 - `Stop` leaves a summary the next session can pick up.
 - Hooks assist the Stage core principles; they do not replace artifact promotion itself.
@@ -23,9 +21,10 @@ that opens `.stage/official/` and writes to it passes without an intent, and the
 that consumes an intent never fires. The same applies to any editor, git operation, or process
 outside this session.
 
-This is a boundary, not a defect to route around. Refusing inline interpreter code (below) closes
-the case where the code is invisible on the command line; closing the general case would mean the
-guard interpreting arbitrary programs, which it does not attempt.
+Inline code is the same: the guard does not read what `python -c`, `node -e`, `bash -c`, or an
+interpreter heredoc does, whether or not it names `.stage`. This is a boundary, not a defect to
+route around. Closing it would mean the guard interpreting arbitrary programs, which it does not
+attempt.
 
 So an intent is a declaration, not a defence. It records which work item authorized a change to
 official truth, and the guard enforces it on the writes it can see. An agent that reaches around
@@ -41,22 +40,23 @@ nothing downstream will say so. When a bulk change needs a program, run it and t
 - Modifying governed files when no work item is open in `work/current/`.
 - Deleting a governed source file (`rm`/`del`/`erase`/`Remove-Item`/`ri`) when no work item is open.
 - OS-specific executable scripts inside `.stage`.
-- A shell command that runs inline interpreter code (`python -c`, `node -e`, `bash -c`, or an
-  interpreter heredoc) and mentions `.stage`, read-only code included. A named script file and a
-  `-m` module invocation stay allowed. `SessionStart` states this rule in the Stage context so a
-  session reads it before a call is refused.
 
 ## Registration gate scope
 
-The registration gate covers nearly all workspace files by default — code, documents, configuration, and design artifacts alike. `.stage/`, `.git/`, and `.discuss/` are excluded. It asks only whether open work exists; a work item's scope is an advisory signal, not write authorization. An outside-scope target passes and the purpose context names the crossing so the executor reports it. Projects adjust governance in `.stage/settings.json` (`governance.exclude_paths`/`exclude_extensions`); every narrowing is reported by the audit. When `settings.json` exists but is unreadable, writes outside `.stage/` are denied until it is repaired (fail-closed). A shell target that starts with a variable assigned earlier in the same command, or set in the hook's environment, is expanded before the gate judges it, so `S=/tmp/x && cat > "$S/a.md"` is not refused as a workspace write; a variable the hook cannot expand keeps the target as written.
+The registration gate covers nearly all workspace files by default — code, documents, configuration, and design artifacts alike. `.stage/`, `.git/`, and `.discuss/` are excluded. It asks only whether open work exists; a work item's scope is an advisory signal, not write authorization. An outside-scope target passes, and the executor reports the crossing. A target outside the project passes. A target in a checkout nested in the project, such as a linked worktree or a clone in `.worktree/`, is judged by the cards of that checkout's own `.stage`, and passes when it has none; a submodule is part of the project. Projects adjust governance in `.stage/settings.json` (`governance.exclude_paths`/`exclude_extensions`); every narrowing is reported by the audit. When `settings.json` exists but is unreadable, writes outside `.stage/` are denied until it is repaired (fail-closed). A shell target that starts with a variable assigned earlier in the same command, or set in the hook's environment, is expanded before the gate judges it, so `S=/tmp/x && cat > "$S/a.md"` is not refused as a workspace write; a target that starts with a variable the hook cannot read passes, because nothing says where it lands. "Shell targets" below has the details.
 
 ## Commit gate
 
 The commit gate applies the same registration rule to staged files, same-command `git add`
 targets, `git commit -a` changes, and commit pathspecs. At least one work item must be open, but an
-outside-scope target passes and the purpose context names the crossing. Independently, a target
-owned by a completed work item remains blocked until that item's verification, retrospective, and
-promotion decision are final.
+outside-scope target passes. Independently, a target owned by a completed work item remains blocked
+until that item's verification, retrospective, and promotion decision are final.
+
+Each `git commit` is judged where it runs, following every `cd` as taken and `git -C <dir>`. A
+commit outside the project passes. One in a checkout nested in the project is judged by that
+checkout's staged files and cards, or by a card open in the project, and passes when the checkout
+has no `.stage`. A folder the hook cannot read, such as `cd -` or `cd "$UNKNOWN"`, counts as the
+project.
 
 A commit that concludes a merge passes the commit gate with no open work item, whichever command
 creates it (DE-00000107).
@@ -66,8 +66,8 @@ merge_commit:
   git_merge_continue: not judged by the commit gate
   git_commit:
     passes_when_all:
-      - "`MERGE_HEAD` exists in the checkout the hook runs in, read before the command runs"
-      - "every git subcommand in the shell command is one of `add`, `commit`, `diff`, `log`, `mv`,
+      - "`MERGE_HEAD` exists in the checkout of the commit, read before the command runs"
+      - "every git subcommand up to the last commit is one of `add`, `commit`, `diff`, `log`, `mv`,
         `rm`, `show`, `status`, or a `git checkout` with `--ours` or `--theirs`"
     otherwise: the commit gate applies as to any other commit
   passing_skips: both commit gate refusals, the missing open work item and the unfinished completed item
@@ -82,32 +82,39 @@ Writing a work item whose `parent` does not exist, points at itself, or opens a 
 
 Before `AskUserQuestion` reaches the user, the hook reminds once per question: derive the answer from the work item's Purpose and `official/canon/principles.md` first; ask only when the decision genuinely belongs to the user. Re-asking after the reminder passes.
 
-At `SessionStart`, the open-question view omits a question whose `## Status` section starts with the
+The count at `SessionStart` and the session index omit a question whose `## Status` section starts with the
 machine state token `answered` (Markdown emphasis is allowed). This exception keeps an answered
 record in `state/questions/` when durable records still cite it without presenting it as open.
 
-## Purpose context
+## Card context
 
-A `PreToolUse` result sends live purpose context when active work exists **and the call carries a
-signal** — it was denied, or a recognized write or commit call left the leaf scope. An allowed call
-that crosses nothing returns empty output. The context never blocks. Only a denied call carries the
-hierarchy's purpose first sentences; an allowed crossing carries the leaf scope, the instruction to
-report the crossing, and the crossed paths (DE-00000120). The hook selects the
-driver-provided item when `STAGE_WORK_ITEM_PATH` names an active card; otherwise it renders every
-active leaf and its ancestors.
+A session gets the context of a card once: the leaf's scope, the instruction to report every scope
+boundary crossing, and the first sentence of each purpose from the theme down to the card, the
+card's own last. It comes with the first call that changes the project (a write tool, a shell write,
+or a `git commit`), or with a denial, after the reason. The same card comes again only when that text
+changed, which is when its scope or a purpose above it changed; a new `## Progress` line does not
+count. Work that moves to another card brings that card's text.
 
-For an allowed scope crossing, `systemMessage` contains only `Scope boundary crossed: <paths>.` and
-is shown to the user. Targets come from the tool input only, never from the hook envelope (such as
-`transcript_path`). A relative shell target is read from the folder the shell starts in — the
-hook's `cwd` when it names an existing folder, else the workspace root — so a command run from a
-folder outside the workspace writes there, for the report and the registration gate alike. The
-same targets follow each `cd`: a `cd`, `pushd`, or `mkdir` operand that starts with a variable is
-expanded the way a target is (below), and a `cd` joined to the commands around it only by `&&` is
-read as taken for the rest of that chain, since a later `&&` command runs only if the `cd` did.
-When the chain ends at `;` or a newline, or meets `||`, `|`, or `&`, the folder from before the
-`cd` counts again. The `.stage` delete gate keeps every possible folder. A shell target that
-starts with a variable is judged under every value the variable may hold where the command uses it,
-and is left out only when all of them land outside the workspace:
+The card is the one `STAGE_WORK_ITEM_PATH` names, else the active leaves whose scope holds a target
+of the call, else every active leaf. With more than three candidates the text is one line that names
+the folder. Reading, and writing outside the project, bring nothing. On Antigravity it comes before a
+model turn (`PreInvocation`), because an allowed call carries no text there.
+
+The hook does not name a crossing. The executor has the scope and reports one.
+
+## Shell targets
+
+The registration gate reads its targets from the tool input only, never from the hook envelope (such
+as `transcript_path`). A relative shell target is read from the folder the shell starts in, which is
+the hook's `cwd` when it names an existing folder and the workspace root otherwise. The targets
+follow each `cd`: a `cd`, `pushd`, or `mkdir` operand that starts with a variable is expanded the way
+a target is (below), and a `cd` joined to the commands around it only by `&&` is read as taken for
+the rest of that chain, since a later `&&` command runs only if the `cd` did. When the chain ends at
+`;` or a newline, or meets `||`, `|`, or `&`, the folder from before the `cd` counts again. The
+`.stage` delete gate keeps every possible folder and denies when one of them reaches `.stage`. The
+registration gate does the reverse: it reads an operand under every folder and every value it may
+have, and denies only when all of them need a card. So a write that lands in the project in one
+reading and outside it in another passes; the commit gate still sees the file. The readings are:
 
 - In a command that runs once from start to end, that is the last assignment before that point (a
   command of its own, or after `export`), or else the hook's environment. An assignment after `&&`,
@@ -121,19 +128,17 @@ and is left out only when all of them land outside the workspace:
   empty after it, so `${P}lib/a.py` may be `lib/a.py`. `${P:=lib}` sets it. Right behind `then`,
   `do`, or `{` it is taken so inside that block too. A `cd` to an empty value leaves the shell
   where it was.
-- A part of the path that the hook cannot read, such as `*`, `{a,b}`, or a second variable, may
-  stand for any name, over several folders where it can hold a slash: `../*/a.md` counts as a
-  project path, and `/tmp/x/*` does not.
+- A part of the path that the hook cannot read, such as `*`, `{a,b}`, or a second variable, stays as
+  written: `src/$name.py` is a project path, and `../*/a.md` is not one.
 - A command with a comment is read twice, with the comment's words and without them, and the
   targets of both readings count. The `.stage` delete gate judges both readings too.
 - `NAME=value command` sets the variable for that command's environment alone and does not count.
-- A value the hook cannot read keeps the target in the report as written, from whatever folder the
-  command writes: one that names a variable or a substitution, an array, `NAME+=`, and
-  `NAME[i]=`. So does a name that nothing defines.
+- An operand that starts with a value the hook cannot read is left out: one that names a variable or
+  a substitution, an array, `NAME+=`, and `NAME[i]=`. So is a name that nothing defines.
 - What `read`, or a loop over a substitution, puts in a variable is read as a name in the folder
   the shell is in, and so is `NAME=$(pwd)` when no `cd` follows it. `$PWD` is that folder, and
   `$(date …)` or `$(basename …)` is a name. After a second `cd` the hook may not know that
-  folder, so both stay in the report as written.
+  folder, so both are left out.
 - A `cd` to `$OLDPWD`, to `~-`, or to a variable that took `$PWD` or `$(pwd)` before the first `cd`
   may lead back, so the folder it names counts beside the one the shell was in.
 - A command with a subshell is taken apart: `a; (b; c) > d` is judged as `a; : > d` and as
@@ -145,25 +150,9 @@ and is left out only when all of them land outside the workspace:
 - A `cp`, `mv`, `tee`, `sed -i`, or `rm` inside a quoted `$(…)` is not a target; a redirect is.
 - `eval`, `trap`, a sourced file, and a variable in the middle of an operand are not followed.
 
-The report leaves out every target that lands outside the workspace — devices (`/dev/…`, `NUL` on
-Windows), temporary files, notes, paths that start with `~`, and other folders — because scope plans project files and the
-registration gate does not govern those paths either. Commit targets are left out the same way when
-every `git` in the command runs outside the workspace, following each `cd` as taken and `git -C
-<dir>`; a `cd -` or a directory named through an unknown variable counts as inside. These
-exclusions apply to the report only, except that the registration gate expands the same variables;
-the `.stage` gates see every target. If another check already supplied a `systemMessage`, the boundary line follows
-it. The full context is returned as `hookSpecificOutput.additionalContext`, with
-`hookEventName: PreToolUse`, so the agent receives the scopes, report instruction, crossed paths,
-and purpose chain. A denied call keeps the full context in `permissionDecisionReason` after the
-original denial reason.
-
-Each branch contributes its leaf scope, an explicit report instruction, and the crossed path. Those
-signals come first in the agent context. The live theme, milestone, epic, story, and action purpose
-first sentences follow in hierarchy order, one line per level, so the current action purpose is the
-final agent-context line returned for the tool call.
-
-Silence on a clean call is the point. A context printed on every allowed call stacks up on the
-screen, and the reader stops seeing the one call that actually crossed something.
+Devices (`/dev/…`), temporary files, paths that start with `~`, and other folders are outside the
+project. These readings are for the registration gate only; the `.stage` gates see every target as
+written.
 
 ## Promotion intent
 

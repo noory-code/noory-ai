@@ -94,8 +94,9 @@ is a research session whose task is the list (DE-00000103). The `stage-orchestra
 when the task is given ("The rule-candidates task"): before a milestone is closed, and when 20 or
 more retrospectives are newer than the list.
 
-The list is `.stage/state/rule-candidates.md`. The session index shows its `proposed: promote`
-lines to every session, one line each, carries the count of the other candidates, and counts the
+The list is `.stage/state/rule-candidates.md`. The session index
+(`operations/cloud-execution.md`, "Session index") shows its `proposed: promote` lines, one line
+each, carries the count of the other candidates, and counts the
 retrospectives newer than its `through:` id (DE-00000104).
 
 ```markdown

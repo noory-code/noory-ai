@@ -143,11 +143,14 @@ def handle_agy_event(event: str, payload: dict[str, Any]) -> dict[str, Any]:
 
     if normalized in {"pre-invocation", "preinvocation"}:
         workspace_root = stage_guard.resolve_workspace_root(translated)
-        context, _ = stage_guard.purpose_tool_context(workspace_root, translated)
-        return _inject_message(context)
+        return _inject_message(
+            stage_guard.card_context(workspace_root, stage_guard.session_slot(translated))
+        )
 
     if normalized in {"pre-tool-use", "pretooluse"}:
-        result = stage_guard.handle_event("pre-tool-use", translated)
+        # An allowed call has no field for a message here, so the card context it would carry
+        # must not count as given; PreInvocation gives it.
+        result = stage_guard.handle_pre_tool(translated, context_on_allow=False)
         hook_output = result.get("hookSpecificOutput")
         if isinstance(hook_output, dict) and hook_output.get("permissionDecision") == "deny":
             reason = str(

@@ -818,6 +818,33 @@ def is_source_path(path: str, workspace_root: Path, follows_symlink: bool = Fals
     return any(_form_included(form, governance, workspace_root) for form in forms)
 
 
+def containing_checkout(path: str, workspace_root: Path, follows_symlink: bool = False) -> Path:
+    """The Git checkout a write target belongs to: the deepest one at or above it.
+
+    A linked worktree or a clone kept in a folder of the project holds its own files and its own
+    cards. A submodule is part of the project. A target outside the workspace, and one in no
+    nested checkout, belongs to `workspace_root`.
+    """
+    form = relative_to_workspace if follows_symlink else entry_relative_to_workspace
+    relative = form(path, workspace_root)
+    found = folder = workspace_root
+    if is_outside_workspace(relative):
+        return found
+    for part in Path(relative).parts:
+        folder = folder / part
+        dot_git = folder / ".git"
+        if dot_git.is_dir():
+            found = folder
+        elif dot_git.is_file():
+            try:
+                pointer = dot_git.read_text(encoding="utf-8").replace("\\", "/")
+            except (OSError, UnicodeDecodeError):
+                continue
+            if "/modules/" not in pointer:
+                found = folder
+    return found
+
+
 def _governance_prefix_forms(raw_prefix: str, workspace_root: Path) -> set[str]:
     """Canonical AND lexical forms of a configured prefix. A prefix that is a
     symlink needs both: the canonical form matches writes that reach its target

@@ -1,13 +1,12 @@
 # The hook must run wherever `python3` points on a host machine (3.9+), so this
 # module keeps the same annotation-laziness contract as stage_guard.py.
-"""The record-derived index a session starts with, and the cap on its size (DE-00000100).
+"""The record-derived list of what is open and decided, and the cap on its size (DE-00000100).
 
-A session's top layer carries one line per record — never a body — so the session knows
-which decisions and rule candidates exist and opens the body itself. Every line is derived
-from the records when the layer is built; nothing here is stored. The SessionStart hook
-(`stage_context.session_context`) and the cloud brief (`scripts/subsession_brief.py`) both
-build their index through `stage_context.session_index`, which fits its blocks with
-`fit_blocks` below.
+The list carries one line per record — never a body — so a session knows which decisions and rule
+candidates exist and opens the body itself. Every line is derived from the records when the list is
+built; nothing here is stored. Running `stage_context.py` and the cloud brief
+(`scripts/subsession_brief.py`) both build it through `stage_context.session_index`, which fits its
+blocks with `fit_blocks` below.
 """
 from __future__ import annotations
 

@@ -68,8 +68,8 @@ read those commands first.
 
 Stage ships one core hook engine in `hooks/` used by all three hosts: Claude Code and Codex run `hooks/hooks.json`, and Antigravity runs plugin-root `hooks.json` via `hooks/agy_adapter.py`.
 
-- `SessionStart`: injects Stage's standing rules and an index derived from the records (`hooks/README.md`).
-- `PreInvocation` (Antigravity): injects the active work item's scope and purpose chain before each model turn.
+- `SessionStart`: injects Stage's standing rules, the cards of the current branch, and how many records are open, in at most 2,000 characters (`hooks/README.md`).
+- `PreInvocation` (Antigravity): injects the active work item's scope and purpose chain once per session, and again when they change.
 - `PreToolUse`: blocks `.stage` destruction, unregistered governed-file modification, hierarchy violations, and `official/` modification without a promotion intent; reminds once per question to derive answers from purpose and principles first.
 - `PostToolUse`: completes two-phase intent reservations after the tool actually ran (never blocks).
 - `SubagentStop` (Claude Code / Codex): records the model and effort each subagent actually ran with (never blocks; Antigravity has no `SubagentStop` event).

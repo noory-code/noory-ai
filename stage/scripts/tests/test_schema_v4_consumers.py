@@ -327,14 +327,11 @@ class SchemaV4ConsumerDispatchTest(unittest.TestCase):
 
         self.assertEqual("allow", permission_decision(first_result))
         self.assertEqual("allow", permission_decision(second_result))
-        for result in (first_result, second_result):
-            self.assertEqual(
-                result["systemMessage"],
-                "Scope boundary crossed: .stage/work/current/W-00000095/_story.md.",
-            )
-            context = result["hookSpecificOutput"]["additionalContext"]
-            self.assertIn("Stage work context:", context)
-            self.assertIn("Scope boundary crossed:", context)
+        # A card's own file is no governed write, and the card's context comes once a session.
+        context = first_result["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Stage work context:", context)
+        self.assertIn("W-00000095", context)
+        self.assertEqual({}, second_result)
 
     def test_v3_guard_denies_mutable_legacy_roots_with_migration_banner(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -377,7 +374,7 @@ class SchemaV4ConsumerDispatchTest(unittest.TestCase):
                 path = stage_root / relative
                 path.write_text(f"# {record_id} Index fixture\n", encoding="utf-8")
 
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertNotIn("Lifecycle view", context)
         self.assertIn("| W-00000109 | W-00000109 |", context)

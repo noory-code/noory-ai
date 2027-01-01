@@ -27,7 +27,7 @@ Stage 의 코드는 일곱 레이어로 나뉜다. 각 레이어는 한 가지 �
 |---|---|---|---|
 | 기록 | 무엇을 어디에 적는가 | `templates/`, 프로젝트의 `.stage/` | [SCHEMA_V5.md](SCHEMA_V5.md), [artifacts.md](../operations/artifacts.md) |
 | 경로와 규칙 | 기록이 어디에 있고 어떤 값이 허용되는가 | `hooks/stage_topology.py`, `hooks/stage_paths.py`, `hooks/stage_record_paths.py`, `hooks/stage_work.py`, `hooks/stage_roadmap.py`, `hooks/stage_roadmap_closure.py`, `hooks/stage_model_tiers.py`, `hooks/stage_process.py`, `hooks/stage_programs.py`, `hooks/stage_runtime_paths.py`, `scripts/lifecycle_paths.py`, `scripts/stage_record_ids.py`, `scripts/stage_id_blocks.py` | [SCHEMA_V5.md](SCHEMA_V5.md) |
-| 관문 | 지금 이 쓰기와 커밋을 허용하는가 | `hooks.json`, `hooks/hooks.json`, `hooks/agy_adapter.py`, `hooks/stage_guard.py`, `hooks/stage_shell.py`, `hooks/stage_git.py`, `hooks/stage_runtime.py`, `hooks/stage_context.py`, `hooks/stage_memory_index.py`, `hooks/stage_roadmap_gate.py`, `hooks/stage_agent_tier.py` | [hooks/README.md](../hooks/README.md) |
+| 관문 | 지금 이 쓰기와 커밋을 허용하는가 | `hooks.json`, `hooks/hooks.json`, `hooks/agy_adapter.py`, `hooks/stage_guard.py`, `hooks/stage_shell.py`, `hooks/stage_git.py`, `hooks/stage_runtime.py`, `hooks/stage_context.py`, `hooks/stage_memory_index.py`, `hooks/stage_card_context.py`, `hooks/stage_roadmap_gate.py`, `hooks/stage_agent_tier.py` | [hooks/README.md](../hooks/README.md) |
 | 절차 | 기록을 한 상태에서 다음 상태로 어떻게 옮기는가 | `skills/`, `scripts/start_work.py`, `scripts/promote_intent.py`, `scripts/close_record.py`, `scripts/close_pm_card.py`, `scripts/escalate_work.py`, `scripts/init_stage.py`, `scripts/migrate_stage.py`, `scripts/stage_schema_v*_migration.py`, `scripts/refresh_guidance.py`, `scripts/guidance_docs.py`, `scripts/refresh_decision_index.py`, `scripts/refresh_index_titles.py`, `scripts/handoff_*.py`, `scripts/subsession_brief.py`, `scripts/started_cards.py` | 각 스킬의 `SKILL.md`, [operations/](../operations/) |
 | 검증 | 일이 목적에 닿았는가 | `skills/stage-retrospective/close_work.py`, `skills/stage-retrospective/worktree_guard.py`, `skills/stage-retrospective/review_material.py`, `skills/stage-retrospective/review_containment.py`, `scripts/run_review.py`, `scripts/claude_review_companion.py`, `scripts/codex_companion.py`, `scripts/agy_review_companion.py`, `scripts/work_load.py`, `scripts/ran_floor.py` | [review.md](../operations/review.md), [verification.md](../operations/verification.md) |
 | 드라이버 | 등록된 일을 사람 대신 누가 실행하는가 | `scripts/drive.py`, `scripts/drive_parallel.py`, `scripts/driver_*.py`, `scripts/land_run.py`, `scripts/import_executor_report.py` | `skills/stage-drive/SKILL.md` |
@@ -208,11 +208,19 @@ Stage 의 코드에는 "PO 세션", "PM 세션", "검토 세션"이라는 상태
   것만 사용자의 판정을 기다린다. 닫기 리뷰어나 CI 가 잡은 것과 누가 잡았는지 적히지 않은 것은 hold 다
   (DE-00000104).
 
-### 세션이 처음 받는 글은 규칙 문장과 기록에서 만든 색인이다
+### 세션이 처음 받는 글은 크기가 정해져 있고, 색인은 부르면 나온다
 
-세션이 시작할 때 받는 글은 두 부분이다. 앞은 매번 같은 규칙 문장이고, 뒤는 그때 기록에서 만든 색인이다
-(DE-00000100). 색인의 한 줄은 기록 하나를 가리키고 본문은 싣지 않는다. 세션은 줄을 보고 그 기록이 있다는 것을
-알고, 본문은 스스로 연다.
+세션이 처음 받은 글은 세션이 끝날 때까지 문맥에 남는다. 그래서 세션 시작 글은 기록이 늘어도 커지지 않는다
+(`stage_context.session_context()`, 2,000자, `SESSION_START_CHAR_LIMIT`). 꼭 지킬 규칙 몇 줄, 지금 가지의 카드,
+종류마다 열린 기록이 몇 건인지, 목록을 보는 명령이 전부다. 지금 가지의 카드는 가지 이름에 번호가 있는 카드이고,
+없으면 그 가지에서 바뀐 열린 카드이며 다섯 장까지 싣는다. 넘으면 카드부터, 그다음 문서 언어와 venue 배정 줄을
+덜어낸다.
+
+카드의 범위와 목적은 세션마다 한 번 준다(`hooks/stage_card_context.py`). 그 카드로 처음 무언가를 고칠 때 싣고,
+범위나 위쪽 목적이 바뀌면 다시 싣는다.
+
+색인은 그때 기록에서 만든다(DE-00000100). 색인의 한 줄은 기록 하나를 가리키고 본문은 싣지 않는다. 세션은 줄을
+보고 그 기록이 있다는 것을 알고, 본문은 스스로 연다.
 
 | 색인의 조각 | 한 줄 | 만드는 곳 |
 |---|---|---|
@@ -222,22 +230,20 @@ Stage 의 코드에는 "PO 세션", "PM 세션", "검토 세션"이라는 상태
 | 규칙 후보 | `.stage/state/rule-candidates.md` 의 `proposed: promote` 후보 한 줄씩, 나머지 후보가 몇 건인지, 그리고 그 목록보다 새 회고가 몇 건인지 | `hooks/stage_memory_index.py` |
 | 찾는 법 | 결정 본문과 회고가 있는 자리 | `hooks/stage_memory_index.py` |
 
-- 색인을 만드는 함수는 `stage_context.session_index()` 하나다. SessionStart 훅은 규칙 문장 뒤에 이것을 붙이고,
+- 색인을 만드는 함수는 `stage_context.session_index()` 하나다. 기기의 세션은 `hooks/stage_context.py` 를 실행해서 보고,
   `scripts/subsession_brief.py` 는 브리핑 뒤에 붙인다. 클라우드 세션에서는 훅이 돌지 않으므로 브리핑이 그 세션이
   색인을 받는 유일한 길이다.
 - 색인은 파일로 두지 않는다. 읽을 때마다 기록에서 만들어서 기록이 바뀌어도 낡은 복사본이 남지 않는다.
-- 전체 상한은 10,000자다(`SESSION_CONTEXT_CHAR_LIMIT`). 훅에서는 규칙 문장과 색인을 합친 길이이고, 브리핑에서는
-  브리핑과 색인을 합친 길이다. 넘으면 `fit_blocks()` 가 정해진 순서로 줄을 덜어낸다: 규칙 후보, 오래된 결정 제목,
+- 전체 상한은 10,000자다(`SESSION_CONTEXT_CHAR_LIMIT`). 브리핑에서는 브리핑과 색인을 합친
+  길이다. 넘으면 `fit_blocks()` 가 정해진 순서로 줄을 덜어낸다: 규칙 후보, 오래된 결정 제목,
   지난 세션의 인계문, 프로젝트 지시 파일 목록, `.stage/operations/` 파일 목록. 규칙 후보는 `proposed: promote` 인
   것만 싣고 뒤에서부터 덜어낸다. 나머지 후보는 몇 건인지 한 줄로만 싣고 그 줄은 덜어내지 않는다. 후보를 결정보다 먼저
   덜어내는 까닭은 결정은 일을 묶고 후보는 아직 규칙이 아니기 때문이다. 후보가 39건일 때 후보 36건이 실리고 결정
-  제목은 한 건도 실리지 않았다(W-00000413). 지금 하는 일과 규칙 문장은 덜어내지
-  않는다. 덜어낸 조각은 몇 건을 덜어냈고 어디서 읽는지를 한 줄로 남긴다. 덜어낼 것이 없는데도 넘으면 끝을 자르고
+  제목은 한 건도 실리지 않았다(W-00000413). 지금 하는 일은 덜어내지 않는다. 덜어낸 조각은 몇 건을 덜어냈고 어디서 읽는지를 한 줄로 남긴다. 덜어낼 것이 없는데도 넘으면 끝을 자르고
   마지막 줄에 그렇다고 적는다.
-- 10,000자는 잰 값이 아니다. 정할 때의 크기(6,484자)에서 역산한 처음 값이다. 규칙 문장과 색인이 한 상한을
-  나눠 쓰므로 규칙 문장의 한 글자는 색인이 못 싣는 한 글자다. 그래서 규칙 문장은 세션이 첫 도구 호출 전에 알아야
-  하는 것만 한 줄씩 싣고(`standing_rule_lines()`), 훅의 거부 문구나 스킬이나 운영 문서가 이미 말하는 것은 그 자리를
-  가리키기만 한다. 3,400자쯤이던 것을 1,400자쯤으로 줄였고(W-00000417), 결정이 더 늘면 다시 오래된 제목부터 빠진다.
+- 10,000자는 잰 값이 아니다. 정할 때의 크기(6,484자)에서 역산한 처음 값이다.
+- 규칙 문장은 세션이 첫 도구 호출 전에 알아야 하는 것만 한 줄씩 싣고(`standing_rule_lines()`), 훅의 거부 문구나
+  스킬이나 운영 문서가 이미 말하는 것은 그 자리를 가리키기만 한다.
 - 결정 색인 파일에도 제목 칸이 있다. `scripts/refresh_decision_index.py` 가 대기 중 결정 색인을 통째로 만들고,
   손으로 쓰는 공식 결정 색인에서는 제목 칸만 기록의 제목으로 채운다. 감사의 `DECISION005` 가 제목이 없거나 기록과
   다른 공식 색인을 잡는다. 작업 보관 색인의 줄은 `archive_work.py` 가 보관할 때 제목을 끝 칸에 적는다.

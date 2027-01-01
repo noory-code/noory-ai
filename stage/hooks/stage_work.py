@@ -24,6 +24,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     active_topology,
     load_environment_venues,
     clean_path_text,
+    containing_checkout,
     entry_relative_to_workspace,
     is_outside_workspace,
     is_source_path,
@@ -774,17 +775,40 @@ def changed_files(workspace_root: Path, *, include_untracked: bool = False) -> l
     return paths
 
 
+def has_open_work(root: Path) -> bool:
+    return any(item_is_open(item) for item in load_work_items(root / ".stage"))
+
+
+def _governed_in_its_checkout(path: str, workspace_root: Path, follows_symlink: bool) -> bool:
+    """Whether a target needs an open card, judged by the checkout that holds it."""
+
+    root = containing_checkout(path, workspace_root, follows_symlink)
+    if root == workspace_root:
+        return is_source_path(path, workspace_root, follows_symlink)
+    if not (root / ".stage").is_dir() or has_open_work(root):
+        return False
+    return is_source_path(str(workspace_root / clean_path_text(path)), root, follows_symlink)
+
+
 def source_registration_blocker(
-    workspace_root: Path, paths: list[str], follows_symlink: bool = False
+    workspace_root: Path, operands: list[list[str]], follows_symlink: bool = False
 ) -> str:
-    source_paths = [path for path in paths if is_source_path(path, workspace_root, follows_symlink)]
-    if not source_paths:
+    """Refuse a write to governed files while no card is open.
+
+    Each operand lists every path it may name. It is refused only when all of them need a card:
+    a write that may land outside the project is not taken for a project write, and the commit
+    gate still sees the file if it did land inside.
+    """
+    # Scope is an execution signal, not an authorization boundary, so any open card will do.
+    if not operands or has_open_work(workspace_root):
         return ""
-    open_items = [item for item in load_work_items(workspace_root / ".stage") if item_is_open(item)]
-    # Scope is an execution signal, not an authorization boundary. The hook
-    # reports crossings in the per-tool purpose context; registration blocks
-    # only when no open work exists at all.
-    if open_items:
+    source_paths = [
+        paths[0]
+        for paths in operands
+        if paths
+        and all(_governed_in_its_checkout(path, workspace_root, follows_symlink) for path in paths)
+    ]
+    if not source_paths:
         return ""
     if active_topology(workspace_root / ".stage") == ACTIVE_TOPOLOGY_V4:
         current_root = stage_topology.card_location_for_status("active")
@@ -803,15 +827,17 @@ def source_registration_blocker(
     )
 
 
-def commit_blocker(workspace_root: Path, paths: list[str]) -> str:
-    source_paths = [path for path in paths if is_source_path(path, workspace_root)]
+def commit_blocker(checkout: Path, paths: list[str], workspace_root: Path | None = None) -> str:
+    """Judge a commit in `checkout`; a card open in the session's workspace covers it too."""
+
+    source_paths = [path for path in paths if is_source_path(path, checkout)]
     if not source_paths:
         return ""
 
-    items = load_work_items(workspace_root / ".stage")
+    items = load_work_items(checkout / ".stage")
     blockers: list[str] = []
     for path in source_paths:
-        matched = [item for item in items if item_matches_path(item, path, workspace_root)]
+        matched = [item for item in items if item_matches_path(item, path, checkout)]
         for item in matched:
             if item_is_completed(item):
                 blockers.extend(item_completion_blockers(item))
@@ -821,7 +847,7 @@ def commit_blocker(workspace_root: Path, paths: list[str]) -> str:
             "Stage completion gate violation: close the completed item's verification, retrospective, "
             "and promotion decision first. " + " / ".join(blockers)
         )
-    if not any(item_is_open(item) for item in items):
+    if not has_open_work(checkout) and not has_open_work(workspace_root or checkout):
         return (
             "Stage commit gate violation: before committing governed files, register an open work "
             "item — run the stage-work skill, or `skills/stage-work/register_work.py`. "

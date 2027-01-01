@@ -5,6 +5,27 @@
 
 ## Unreleased
 
+- **Inline code is no longer refused** (`W-00000482`). A shell command that ran `python -c`,
+  `node -e`, `bash -c`, or an interpreter heredoc and mentioned `.stage` was denied, and most
+  refusals hit read-only code. The gate is removed. Writes that the command itself shows
+  (redirects, `cp`, `sed -i`, `rm`) and write tools are judged as before, so `.stage/official/` still
+  needs an intent there. Inline code that writes `.stage/official/` or a card, or deletes `.stage`,
+  now passes, as a named script always did.
+- **The registration and commit gates judge a call by the checkout it lands in** (`W-00000482`). A
+  `git commit` in another repository was judged by this project's staged files, and a write in a
+  worktree or clone kept inside the project by this project's cards. A commit outside the project now
+  passes, and a nested checkout is judged by its own `.stage`. A shell write is refused only when
+  every path it may name needs a card, so a target that starts with a variable the hook cannot read
+  passes. A `git push` after a commit that concludes a merge no longer brings the refusal back. With no
+  open card, writes and commits in the project are refused as before.
+- **A card's scope and purposes come once per session** (`W-00000482`), with the first call that
+  changes the project under that card, and again when that text changes. The line
+  `Scope boundary crossed: <paths>.` is gone: the executor has the scope and reports a crossing.
+- **The session-start text has a fixed size** (`W-00000482`): at most 2,000 characters, with the
+  rules, the cards of the current branch, and how many records are open. The list it used to carry is
+  printed by `python3 <plugin>/hooks/stage_context.py --project-root .`. The briefs of cloud sessions
+  keep the index.
+
 ## 0.73.2 — 2026-12-27
 
 - Remove two functions in the hooks that nothing called: `targets_root` in `stage_guard.py` and

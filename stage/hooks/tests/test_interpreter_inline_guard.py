@@ -60,30 +60,44 @@ class InterpreterInlineGuardTest(unittest.TestCase):
             "tool_input": {"command": command},
         }
 
-    def test_denies_opaque_inline_interpreters_that_reference_stage(self) -> None:
+    def test_inline_code_that_reads_or_writes_elsewhere_passes(self) -> None:
         commands = (
-            (
-                "python3 - <<'EOF'\n"
-                "import shutil\n"
-                "shutil.copyfile('source.md', '.stage/official/x.md')\n"
-                "EOF"
-            ),
-            """python3 -c "open('.stage/official/x.md', 'w').write('x')\"""",
-            """/usr/bin/python3.11 -W ignore -c "print('.stage')\"""",
-            """node -e "fs.writeFileSync('.stage/official/x.md', 'x')\"""",
-            """perl -e 'open my $fh, ">", ".stage/official/x.md"'""",
+            """python3 -c "print(open('.stage/settings.json').read())\"""",
+            "python3 - <<'EOF'\nprint(open('.stage/index.md').read())\nEOF",
+            """node -e "console.log(require('fs').readFileSync('.stage/settings.json','utf8'))\"""",
+            "bash -c 'ls .stage/work/current'",
+            "python3 - <<'EOF'\nopen('/tmp/out.txt','w').write(open('.stage/index.md').read())\nEOF",
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.create_stage(root)
-
             for command in commands:
                 with self.subTest(command=command):
-                    self.assertTrue(stage_guard.interpreter_inline_stage_write(command))
-
                     result = stage_guard.validate_pre_tool(self.payload(root, command))
+                    self.assertEqual(decision(result), "allow")
 
-                    self.assertNotEqual(decision(result), "allow")
+    def test_visible_official_writes_still_need_an_intent(self) -> None:
+        """Inline code is not read, so the gates judge every write the command itself shows."""
+        commands = (
+            "echo x > .stage/official/x.md",
+            "cp note.md .stage/official/x.md",
+            "cat > .stage/official/x.md <<'EOF'\nx\nEOF",
+            """python3 -c "print('.stage')" > .stage/official/x.md""",
+            "rm -rf .stage",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.create_stage(root)
+            for command in commands:
+                with self.subTest(command=command):
+                    result = stage_guard.validate_pre_tool(self.payload(root, command))
+                    self.assertEqual(decision(result), "deny")
+            write = {
+                "tool_name": "Write",
+                "cwd": str(root),
+                "tool_input": {"file_path": ".stage/official/x.md", "content": "x"},
+            }
+            self.assertEqual(decision(stage_guard.validate_pre_tool(write)), "deny")
 
     def test_allows_non_opaque_or_non_stage_shell_commands(self) -> None:
         commands = (
@@ -98,8 +112,6 @@ class InterpreterInlineGuardTest(unittest.TestCase):
 
             for command in commands:
                 with self.subTest(command=command):
-                    self.assertFalse(stage_guard.interpreter_inline_stage_write(command))
-
                     result = stage_guard.validate_pre_tool(self.payload(root, command))
 
                     self.assertEqual(decision(result), "allow")
@@ -125,8 +137,6 @@ class InterpreterInlineGuardTest(unittest.TestCase):
 
             for command in commands:
                 with self.subTest(command=command):
-                    self.assertFalse(stage_guard.interpreter_inline_stage_write(command))
-
                     result = stage_guard.validate_pre_tool(self.payload(root, command))
 
                     self.assertEqual(decision(result), "allow")

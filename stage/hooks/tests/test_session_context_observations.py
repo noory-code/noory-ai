@@ -59,7 +59,7 @@ class OpenObservationViewTest(unittest.TestCase):
             ids = self.write_observations(
                 stage_root / "state" / "observations", DOUBLED_OBSERVATION_COUNT
             )
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertIn("### Open observations", context)
         # Every ID, not a count: a count passes while the tail is dropped, which
@@ -74,7 +74,7 @@ class OpenObservationViewTest(unittest.TestCase):
             self.write_observations(
                 stage_root / "state" / "observations", DOUBLED_OBSERVATION_COUNT
             )
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertNotIn("Body text that must never reach the session payload", context)
         section = context.split("### Open observations\n", 1)[1].split("\n\n", 1)[0]
@@ -91,7 +91,7 @@ class OpenObservationViewTest(unittest.TestCase):
                 stage_root / "present" / "state" / "observations",
                 DOUBLED_OBSERVATION_COUNT,
             )
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertIn("### Open observations", context)
         missing = [record_id for record_id in ids if record_id not in context]
@@ -162,7 +162,7 @@ class OpenObservationViewTest(unittest.TestCase):
                 "- [O-00000001](observations/O-00000001.md) — index prose\n",
                 encoding="utf-8",
             )
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertNotIn("### Current state", context)
         self.assertNotIn("index prose", context)

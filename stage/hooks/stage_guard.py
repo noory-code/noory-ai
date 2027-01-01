@@ -29,6 +29,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     active_topology,
     clean_path_text,
     configured_write_tools,
+    containing_checkout,
     entry_relative_to_workspace,
     governance_broken,
     is_outside_workspace,
@@ -68,13 +69,14 @@ from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
     _variable_values,
     command_deletes_stage,
     expand_variable_operand,
-    interpreter_inline_stage_write,
     shell_mutation_targets,
+    shell_readings,
     shell_tokens,
 )
 from stage_git import (  # noqa: E402  (after sys.path bootstrap)
     command_has_git_commit,
     command_keeps_merge_in_progress,
+    git_commands_in,
     git_commit_all_requested,
     git_commit_pathspec_files,
     iter_git_commands,
@@ -106,15 +108,14 @@ from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     frontmatter_field_from_text,
     git_add_paths_from_command,
     item_completion_blockers,
+    load_work_items,
+    parse_frontmatter,
     item_from_fields,
     item_is_completed,
     item_is_open,
-    item_matches_path,
     item_promotes_path,
     load_all_work_items,
-    load_work_items,
     merge_in_progress,
-    parse_frontmatter,
     parse_index_rows,
     projected_file_text,
     projected_patch_text,
@@ -135,7 +136,7 @@ from stage_runtime import (  # noqa: E402  (after sys.path bootstrap)
     migrate_legacy_runtime,
     pending_intent_files_for_work_item,
     promotion_blocker,
-    prune_question_ack_markers,
+    prune_session_markers,
     prune_session_summaries,
     runtime_slot_name,
     write_intent_file,
@@ -155,6 +156,10 @@ from stage_context import (  # noqa: E402  (after sys.path bootstrap)
     summarize_stage,
 )
 
+from stage_card_context import (  # noqa: E402  (after sys.path bootstrap)
+    card_context,
+    current_leaves,
+)
 
 SHELL_TOOLS = {"Bash", "run_in_terminal"}
 WRITE_TOOLS = {
@@ -476,90 +481,6 @@ def question_purpose_reminder(workspace_root: Path, payload: dict[str, Any]) -> 
     )
 
 
-def markdown_section(path: Path, heading: str) -> str:
-    """Return one Markdown H2 body without copying durable purpose into hook code."""
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError:
-        return ""
-    match = re.search(
-        rf"^##[ \t]+{re.escape(heading)}[ \t]*$(.*?)(?=^##[ \t]+|\Z)",
-        text,
-        re.MULTILINE | re.DOTALL,
-    )
-    return match.group(1).strip() if match is not None else ""
-
-
-def purpose_record_path(stage_root: Path, record_id: str) -> Path | None:
-    try:
-        candidates = stage_topology.resolve_artifact_reference(record_id).candidate_paths
-    except ValueError:
-        return None
-    paths = tuple(stage_root / candidate for candidate in candidates)
-    return next((path for path in paths if path.is_file()), None)
-
-
-def first_sentence(text: str) -> str:
-    """Collapse Markdown prose and return its first sentence on one line."""
-    one_line = " ".join(text.split())
-    match = re.match(r"^.*?[.!?](?=\s|$)", one_line)
-    return match.group(0) if match is not None else one_line
-
-
-def active_work_chains(stage_root: Path) -> tuple[tuple[WorkItem, ...], ...]:
-    """Return ancestor-to-leaf chains for the selected or active leaf work."""
-    items = load_work_items(stage_root)
-    by_id = {item.item_id: item for item in items}
-    active_items = [item for item in items if item.status == "active"]
-    selected_path = os.environ.get("STAGE_WORK_ITEM_PATH", "")
-    selected = next(
-        (
-            item
-            for item in active_items
-            if selected_path and item.path.resolve() == Path(selected_path).expanduser().resolve()
-        ),
-        None,
-    )
-    if selected is not None:
-        leaves = [selected]
-    else:
-        active_parent_ids = {item.parent for item in active_items if item.parent}
-        leaves = [item for item in active_items if item.item_id not in active_parent_ids]
-
-    chains: list[tuple[WorkItem, ...]] = []
-    for leaf in sorted(leaves, key=lambda item: (item.item_id, item.path.as_posix())):
-        chain: list[WorkItem] = []
-        seen: set[str] = set()
-        current: WorkItem | None = leaf
-        while current is not None and current.item_id not in seen:
-            seen.add(current.item_id)
-            chain.append(current)
-            current = by_id.get(current.parent)
-        chains.append(tuple(reversed(chain)))
-    return tuple(chains)
-
-
-def current_leaves(stage_root: Path) -> list[WorkItem]:
-    """The leaf of every chain `active_work_chains` selects; [] when unreadable."""
-
-    if not stage_root.is_dir():
-        return []
-    try:
-        return [chain[-1] for chain in active_work_chains(stage_root) if chain]
-    except Exception:  # noqa: BLE001 - the model-tier hook must never break a call
-        return []
-
-
-def work_scale_label(stage_root: Path, item: WorkItem) -> str:
-    if active_topology(stage_root) != ACTIVE_TOPOLOGY_V4:
-        return "Work"
-    items_root = stage_root / stage_topology.card_location_for_status("active")
-    try:
-        return work_record_scale(items_root, item.path).title()
-    except ValueError:
-        return "Work"
-
-
 def commit_target_files(workspace_root: Path, command: str) -> list[str]:
     """Return every path the commit gate can observe for one shell command."""
     files = staged_files(workspace_root)
@@ -578,224 +499,79 @@ def commit_target_files(workspace_root: Path, command: str) -> list[str]:
     return files
 
 
-def purpose_context_targets(
-    workspace_root: Path, payload: dict[str, Any]
-) -> tuple[list[str], bool]:
-    name = tool_name(payload)
-    stage_root = workspace_root / ".stage"
-    write_tools = WRITE_TOOLS | configured_write_tools(stage_root)
-    if name not in SHELL_TOOLS and name not in write_tools:
-        return [], False
-    command, explicit_paths, _written, shell_targets = mutation_targets(
-        payload, name, workspace_root
-    )
-    follows_symlinks = name in {"Write", "Edit", "MultiEdit"} or (
-        name not in WRITE_TOOLS
-        and isinstance(tool_input(payload).get("content"), str)
-    )
-    targets = list(explicit_paths if name in write_tools else shell_targets)
-    if (
-        name in SHELL_TOOLS
-        and command
-        and command_has_git_commit(command)
-        and not git_runs_outside_workspace(command, workspace_root)
-    ):
-        targets.extend(
-            path
-            for path in commit_target_files(workspace_root, command)
-            if path not in targets
-        )
-    return targets, follows_symlinks
+def commit_checkouts(command: str, start: Path, workspace_root: Path) -> list[Path]:
+    """The checkouts whose commit gate a command's `git commit`s meet, in order.
 
-
-# Only known device names, so a workspace such as C:/dev/proj is never taken for one.
-WINDOWS_ANCHORED_DEVICE_RE = re.compile(
-    r"^[A-Za-z]:/dev/(?:null|zero|full|random|urandom|tty|stdin|stdout|stderr|fd/\d+)$"
-)
-
-
-def git_runs_outside_workspace(command: str, workspace_root: Path) -> bool:
-    """Return whether every `git` in a command runs in a directory outside the workspace.
-
-    `cd ../other-repo && git add README.md && git commit` stages and commits another
-    repository's files, yet the commit-target paths read as workspace-relative. The scope
-    report follows each `cd` as taken and honors `git -C <dir>`; a `cd` it cannot place
-    leaves the directory unknown, which counts as inside. Only the report uses this —
-    the commit gate keeps its fail-closed view of every possible directory.
+    `cd ../other-repo && git add README.md && git commit` commits another repository's files. The
+    folder follows each `cd` as taken and honors `git -C <dir>`. A commit outside the workspace
+    is left out, one in a checkout nested in the workspace is judged there, and one in a folder
+    the hook cannot place counts as the workspace's own.
     """
 
+    if not command_has_git_commit(command):
+        return []
     try:
         root = workspace_root.resolve()
     except (OSError, RuntimeError):
-        return False
+        return [workspace_root]
 
     def enter(current: Path | None, operand: str, values: VariableValues) -> Path | None:
         if current is None:
             return None
-        forms = expand_variable_operand(operand, values, for_cd=True)
-        text = forms[0]
-        if len(forms) > 1 or "$" in text or "`" in text:
-            return None
-        try:
-            path = Path(text).expanduser()
-            return (path if path.is_absolute() else current / path).resolve()
-        except (OSError, RuntimeError):
-            return None
+        folders: list[Path] = []
+        readable = True
+        for form in expand_variable_operand(operand, values, for_cd=True):
+            known = re.split(r"[$`]", form, maxsplit=1)[0]
+            readable = readable and known == form
+            try:
+                path = Path(known if known == form else known.rpartition("/")[0]).expanduser()
+                folders.append((path if path.is_absolute() else current / path).resolve())
+            except (OSError, RuntimeError):
+                return None
+        if readable and len(folders) == 1:
+            return folders[0]
+        # An unread name inside a folder that neither holds the workspace nor lies in it cannot
+        # lead into the workspace.
+        outside = all(
+            not is_relative_to(folder, root) and not is_relative_to(root, folder)
+            for folder in folders
+        )
+        return folders[0] if folders and outside else None
 
-    current: Path | None = root
-    git_dirs: list[Path | None] = []
-    timeline = _variable_values(command)
-    for (_anchors, name, group), values in zip(_command_groups(command, None), timeline):
-        tokens = [_restore_sentinels(token) for token in group]
-        operands = [token for token in tokens[1:] if token != "--" and not token.startswith("-")]
-        if name == "cd":
-            if "-" in tokens[1:]:
-                current = None  # `cd -` returns to a directory the report cannot see
-            elif len(operands) == 1:
-                current = enter(current, operands[0], values)
-            elif not operands:
-                current = enter(current, "~", values)
-            continue
-        if name != "git":
-            continue
-        directory = current
-        for index, token in enumerate(tokens[1:-1], start=1):
-            if token == "-C":
-                directory = enter(directory, tokens[index + 1], values)
-        git_dirs.append(directory)
-    return bool(git_dirs) and all(
-        directory is not None and not is_relative_to(directory, root) for directory in git_dirs
-    )
-
-
-def outside_report_target(target: str, workspace_root: Path) -> bool:
-    """Return whether a write target lands outside the workspace.
-
-    Scope is a plan for project files, so a scope report leaves out devices, temporary
-    copies, notes, and every other path outside the workspace; the registration gate
-    does not govern them either. Only the report uses this: the `.stage` gates still
-    see every target.
-    """
-
-    # A POSIX device path such as /dev/null has no drive on Windows, so path math there
-    # turns it into <drive>:/dev/null, and the shell parser already anchors it so;
-    # judge it from the text first.
-    text = str(target).replace("\\", "/")
-    if text.startswith("/dev/") or WINDOWS_ANCHORED_DEVICE_RE.match(text):
-        return True
-    try:
-        path = Path(target).expanduser()  # the shell parser hands `~/notes.txt` on as written
-    except RuntimeError:
-        return False
-    if not path.is_absolute():
-        # Relative targets name workspace paths, whatever the hook process's cwd is.
-        path = workspace_root / path
-    named = _pattern_names_project(path, workspace_root)
-    if named is not None:
-        return not named
-    try:
-        resolved = path.resolve()
-    except (OSError, RuntimeError):
-        return False
-    if sys.platform == "win32" and path.name.lower() == "nul":
-        return True
-    try:
-        return not is_relative_to(resolved, workspace_root.resolve())
-    except (OSError, RuntimeError):
-        return False
-
-
-# The parts of a path the hook cannot read. `one` stays inside one folder name: a glob, a brace
-# expansion without a slash, and the output of `date` or `basename`, which the shell parser hands
-# on as `$date`. `any` may hold slashes: a variable, another substitution, `**`, or a brace
-# expansion with a slash.
-PATTERN_RE = re.compile(
-    r"(?P<one>\$(?:date|basename|whoami|hostname|uname|uuidgen)\b|\{[^{}/$`]*\}"
-    r"|\[[!^]?\]?(?:\[[:.=][^\]/]*\]|[^\]/])*\]|(?<!\*)\*(?![*(])|\?(?!\())"
-    r"|(?P<any>[!@+?*]\(.*|\*\*+|\$\{\w+\}|\$\w+|\{[^{}$`]*\}|\$\([^()]*\)|`[^`]*`|[$`{\[].*)",
-    re.DOTALL,
-)
-
-
-MAX_PATTERN_LENGTH = 4096  # no real path is longer, and matching takes time by its square
-
-
-def _pattern_names_project(path: Path, workspace_root: Path) -> bool | None:
-    """Whether a path that holds a pattern may name something in the project; None without one.
-
-    `../*/x` may, and so may `../$name/x`, because the pattern can stand for the project's folder.
-    `/tmp/x/*` may not. The path is never resolved as a whole: Windows cannot resolve a `*`.
-    """
-
-    whole = "/".join(path.parts)
-    if len(whole) > MAX_PATTERN_LENGTH:
-        return True
-    if not PATTERN_RE.search(whole):
-        return None
-    first = next((i for i, part in enumerate(path.parts) if PATTERN_RE.search(part)), 0)
-    rest = "/".join(path.parts[first:])
-    if ".." in path.parts[first:]:
-        return True
-    try:
-        root, fixed = workspace_root.resolve(), Path(*path.parts[:first]).resolve()
-    except (OSError, RuntimeError):
-        return True
-    if not is_relative_to(root, fixed):
-        return is_relative_to(fixed, root)
-    below = "/".join(root.parts[len(fixed.parts) :])
-    return not below or _pattern_reaches(rest, below)
-
-
-def _pattern_reaches(pattern: str, folder: str) -> bool:
-    """Whether some path that a pattern can stand for is `folder` or lies below it."""
-
-    steps: list[str] = []  # a literal character, or "one" / "any" for a run of characters
-    position = 0
-    for match in PATTERN_RE.finditer(pattern):
-        steps += [*pattern[position : match.start()].lower(), match.lastgroup or "any"]
-        position = match.end()
-    steps += pattern[position:].lower()
-
-    def with_empty_runs(places: set[int]) -> set[int]:
-        for place in sorted(places):
-            while place < len(steps) and steps[place] in {"one", "any"}:
-                place += 1
-                places.add(place)
-        return places
-
-    places = with_empty_runs({0})
-    for char in folder.lower() + "/":
-        reached: set[int] = set()
-        for place in places:
-            if place == len(steps):
+    found: list[Path] = []
+    placed = False
+    for reading in shell_readings(command):
+        current: Path | None = start
+        timeline = _variable_values(reading)
+        for (_anchors, name, group), values in zip(_command_groups(reading, None), timeline):
+            tokens = [_restore_sentinels(token) for token in group]
+            operands = [
+                token for token in tokens[1:] if token != "--" and not token.startswith("-")
+            ]
+            if name == "cd":
+                if "-" in tokens[1:]:
+                    current = None  # `cd -` returns to a directory the hook cannot see
+                elif len(operands) <= 1:
+                    current = enter(current, operands[0] if operands else "~", values)
                 continue
-            step = steps[place]
-            if step == "any" or (step == "one" and char != "/"):
-                reached.add(place)
-            elif step == char:
-                reached.add(place + 1)
-        before, places = places, with_empty_runs(reached)
-    return bool(places) or len(steps) in before
-
-
-def _project_form(value: str, written: str, workspace_root: Path) -> str:
-    """A target that may name the project only through a pattern, as the command wrote it.
-
-    The registration gate judges the paths it is given, and `/home/*/a.py` is none of the
-    project's by its text; the operand `$d/a.py` it came from is.
-    """
-
-    path = Path(value)
-    if (
-        not path.is_absolute()
-        or not _pattern_names_project(path, workspace_root)
-        or any(is_relative_to(path, root) for root in (workspace_root, workspace_root.resolve()))
-        and ".." not in path.parts
-    ):
-        return value
-    parts = Path(written).parts
-    start = next((i for i, part in enumerate(parts) if part.startswith("$")), None)
-    return value if start is None else "/".join(parts[start:])
+            if not any(subcommand == "commit" for subcommand, _args in git_commands_in(group)):
+                continue
+            placed = True
+            directory = current
+            for index, token in enumerate(tokens[1:-1], start=1):
+                if token == "-C":
+                    directory = enter(directory, tokens[index + 1], values)
+            if directory is None:
+                checkout = workspace_root
+            elif not is_relative_to(directory, root):
+                continue
+            elif directory == root:
+                checkout = workspace_root
+            else:
+                checkout = containing_checkout(str(directory), workspace_root, True)
+            if checkout not in found:
+                found.append(checkout)
+    return found if placed else [workspace_root]
 
 
 def is_relative_to(path: Path, base: Path) -> bool:
@@ -806,127 +582,49 @@ def is_relative_to(path: Path, base: Path) -> bool:
     return True
 
 
-def purpose_tool_context(
-    workspace_root: Path, payload: dict[str, Any], *, include_purpose: bool = True
-) -> tuple[str, str]:
-    """Render scope signals first and one purpose sentence per hierarchy level last.
+def call_targets(payload: dict[str, Any], workspace_root: Path) -> list[str]:
+    """Project paths one call may write or commit; [] when it changes nothing in the project."""
 
-    Returns the rendered context and the one-line boundary message for the user.
-    A caller that only reports signals uses the empty message to stay silent on a clean call.
-    `include_purpose=False` leaves out the purpose sentences and keeps the scope signals.
-    """
-    stage_root = workspace_root / ".stage"
-    if not stage_root.exists():
-        return "", ""
-    chains = active_work_chains(stage_root)
-    if not chains:
-        return "", ""
-
-    targets, follows_symlinks = purpose_context_targets(workspace_root, payload)
-    leaves = tuple(chain[-1] for chain in chains)
-    crossed: list[str] = []
-    for target in targets:
-        if outside_report_target(target, workspace_root):
-            continue
-        if any(
-            item_matches_path(item, target, workspace_root, follows_symlinks)
-            for item in leaves
-        ):
-            continue
-        relative = entry_relative_to_workspace(target, workspace_root)
-        if relative and relative not in crossed:
-            crossed.append(relative)
-
-    lines = [
-        "Stage work context:",
-        *(
-            f"Scope for {leaf.item_id}: {', '.join(leaf.scope) if leaf.scope else '(none)'}"
-            for leaf in leaves
-        ),
-        "Report every scope boundary crossing.",
+    name = tool_name(payload)
+    write_tools = WRITE_TOOLS | configured_write_tools(workspace_root / ".stage")
+    if name not in SHELL_TOOLS and name not in write_tools:
+        return []
+    command, explicit_paths, _written, operands = mutation_targets(payload, name, workspace_root)
+    targets = (
+        explicit_paths
+        if name in write_tools
+        else [path for operand in operands for path in operand]
+    )
+    targets = [
+        path
+        for path in targets
+        if not is_outside_workspace(entry_relative_to_workspace(path, workspace_root))
     ]
-    boundary_message = ""
-    if crossed:
-        boundary_message = f"Scope boundary crossed: {', '.join(crossed)}."
-        lines.append(boundary_message)
-
-    purpose_lines: list[str] = []
-    seen_records: set[str] = set()
-    for chain in chains if include_purpose else ():
-        milestone_id = ""
-        for item in chain:
-            candidate = str(parse_frontmatter(item.path).get("milestone") or "").strip()
-            if candidate:
-                milestone_id = candidate
-                break
-        if milestone_id:
-            milestone_path = purpose_record_path(stage_root, milestone_id)
-            if milestone_path is not None:
-                milestone_fields = parse_frontmatter(milestone_path)
-                theme_id = str(milestone_fields.get("theme") or "").strip()
-                if theme_id and theme_id not in seen_records:
-                    theme_path = purpose_record_path(stage_root, theme_id)
-                    if theme_path is not None:
-                        intent = first_sentence(markdown_section(theme_path, "Intent"))
-                        if intent:
-                            purpose_lines.append(f"Theme {theme_id}: {intent}")
-                            seen_records.add(theme_id)
-                if milestone_id not in seen_records:
-                    purpose = first_sentence(markdown_section(milestone_path, "Purpose"))
-                    if purpose:
-                        purpose_lines.append(f"Milestone {milestone_id}: {purpose}")
-                        seen_records.add(milestone_id)
-        for item in chain:
-            if item.item_id in seen_records:
-                continue
-            purpose = first_sentence(markdown_section(item.path, "Purpose"))
-            if purpose:
-                purpose_lines.append(
-                    f"{work_scale_label(stage_root, item)} {item.item_id}: {purpose}"
-                )
-                seen_records.add(item.item_id)
-    return "\n".join([*lines, *purpose_lines]), boundary_message
+    start = shell_start_folder(payload, workspace_root)
+    if workspace_root in commit_checkouts(command, start, workspace_root):
+        targets.extend(commit_target_files(workspace_root, command))
+    return targets
 
 
-def append_purpose_context(
+def append_card_context(
     result: dict[str, Any], workspace_root: Path, payload: dict[str, Any]
 ) -> dict[str, Any]:
+    """Add the card context to a call that changes the project or was refused."""
+
     hook_output = result.get("hookSpecificOutput")
     denied = isinstance(hook_output, dict) and hook_output.get("permissionDecision") == "deny"
-    # An allowed crossing carries the scope and the crossed paths only. Cloud cards ran
-    # without the purpose sentences and showed no extra silent crossing (DE-00000120).
-    context, boundary_message = purpose_tool_context(
-        workspace_root, payload, include_purpose=denied
-    )
+    targets = call_targets(payload, workspace_root)
+    if not denied and not targets:
+        return result
+    context = card_context(workspace_root, session_slot(payload), targets)
     if not context:
         return result
-    output = dict(result)
-    if denied:
-        updated_hook = dict(hook_output)
-        existing = str(updated_hook.get("permissionDecisionReason") or "").rstrip()
-        updated_hook["permissionDecisionReason"] = (
-            f"{existing}\n\n{context}" if existing else context
-        )
-        output["hookSpecificOutput"] = updated_hook
-        return output
-    if not boundary_message:
-        # Nothing was blocked and nothing left the scope: say nothing. A context
-        # printed on every allowed call buries the one that carries a signal.
-        return result
-    updated_hook = dict(hook_output) if isinstance(hook_output, dict) else {}
-    existing_context = str(updated_hook.get("additionalContext") or "").rstrip()
-    updated_hook["hookEventName"] = "PreToolUse"
-    updated_hook["additionalContext"] = (
-        f"{existing_context}\n\n{context}" if existing_context else context
-    )
-    output["hookSpecificOutput"] = updated_hook
-    existing_message = str(output.get("systemMessage") or "").rstrip()
-    output["systemMessage"] = (
-        f"{existing_message}\n{boundary_message}"
-        if existing_message
-        else boundary_message
-    )
-    return output
+    updated = dict(hook_output) if isinstance(hook_output, dict) else {}
+    field = "permissionDecisionReason" if denied else "additionalContext"
+    existing = str(updated.get(field) or "").rstrip()
+    updated["hookEventName"] = "PreToolUse"
+    updated[field] = f"{existing}\n\n{context}" if existing else context
+    return {**result, "hookSpecificOutput": updated}
 
 
 def hierarchy_item_targets(workspace_root: Path, payload: dict[str, Any], name: str) -> list[tuple[str, str]]:
@@ -1111,12 +809,11 @@ def shell_start_folder(payload: dict[str, Any], workspace_root: Path) -> Path:
 
 def mutation_targets(
     payload: dict[str, Any], name: str, workspace_root: Path
-) -> tuple[str, list[str], list[str], list[str]]:
-    """(command, explicit paths, shell write+delete targets, the same expanded) for one call.
+) -> tuple[str, list[str], list[str], list[list[str]]]:
+    """(command, explicit paths, shell write+delete targets, what each operand may name).
 
-    The `.stage` gates judge the shell targets as written. The expanded list replaces a leading
-    variable with what it held where the command used it; the scope report and the registration
-    gate judge that list, so a write outside the workspace is not taken for a project write.
+    The `.stage` gates judge the shell targets as written. The registration gate judges the
+    operands, each with every path it may name where the command uses it.
 
     Shell semantics apply only to shell tools: on Codex, apply_patch carries
     its PATCH BODY under tool_input.command, and parsing that as a shell
@@ -1127,17 +824,10 @@ def mutation_targets(
     command = command_text(payload) if name in SHELL_TOOLS else ""
     explicit_paths = collect_explicit_paths(payload)
     shell_write_targets: list[str] = []
-    expanded_targets: list[str] = []
+    operands: list[list[str]] = []
     if command:
         start = shell_start_folder(payload, workspace_root)
-        shell_write_targets, expansions = shell_mutation_targets(command, start)
-        expanded_targets = list(
-            dict.fromkeys(
-                _project_form(value, path, workspace_root)
-                for path in shell_write_targets
-                for value in expansions[path]
-            )
-        )
+        shell_write_targets, operands = shell_mutation_targets(command, start)
         for path in shell_write_targets:
             if path and path not in explicit_paths:
                 explicit_paths.append(path)
@@ -1148,7 +838,7 @@ def mutation_targets(
                 cleaned = clean_path_text(match.group("path") or match.group("move") or "")
                 if cleaned and cleaned not in explicit_paths:
                     explicit_paths.append(cleaned)
-    return command, explicit_paths, shell_write_targets, expanded_targets
+    return command, explicit_paths, shell_write_targets, operands
 
 
 def claim_owner_id(payload: dict[str, Any]) -> str:
@@ -1174,7 +864,7 @@ def handle_post_tool(payload: dict[str, Any]) -> dict[str, Any]:
     write_tools = WRITE_TOOLS | configured_write_tools(stage_root)
     if name not in SHELL_TOOLS and name not in write_tools:
         return {}
-    _command, explicit_paths, shell_write_targets, _expanded = mutation_targets(
+    _command, explicit_paths, shell_write_targets, _operands = mutation_targets(
         payload, name, workspace_root
     )
 
@@ -1214,8 +904,11 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
     if name and name not in SHELL_TOOLS and name not in write_tools:
         return pre_tool_allow()
 
-    command, explicit_paths, shell_write_targets, expanded_targets = mutation_targets(
+    command, explicit_paths, shell_write_targets, operands = mutation_targets(
         payload, name, workspace_root
+    )
+    commits = commit_checkouts(
+        command, shell_start_folder(payload, workspace_root), workspace_root
     )
 
     schema_targets = explicit_paths if name in write_tools else shell_write_targets
@@ -1223,7 +916,7 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
         name not in WRITE_TOOLS
         and isinstance(tool_input(payload).get("content"), str)
     )
-    governed_mutation = bool(command and command_has_git_commit(command)) or any(
+    governed_mutation = bool(commits) or any(
         is_stage_internal_path(raw, workspace_root)
         or is_source_path(raw, workspace_root, follows_symlinks)
         for raw in schema_targets
@@ -1342,7 +1035,9 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
         follows = name in {"Write", "Edit", "MultiEdit"} or (
             name not in WRITE_TOOLS and isinstance(tool_input(payload).get("content"), str)
         )
-        blocker = source_registration_blocker(workspace_root, explicit_paths, follows)
+        blocker = source_registration_blocker(
+            workspace_root, [[path] for path in explicit_paths], follows
+        )
         if blocker:
             return deny(blocker)
 
@@ -1361,44 +1056,23 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
             return deny(blocker)
 
     if stage_root.exists() and name in SHELL_TOOLS and command:
-        if interpreter_inline_stage_write(command):
-            return deny(
-                "Stage guard cannot verify what opaque inline interpreter code writes, so a "
-                "command that runs inline code (for example, python -c, node/perl -e, or an "
-                "interpreter heredoc) and references `.stage` is refused. Use Write/Edit, which "
-                "are gated and flow through work registration/promotion, or a named script file "
-                "instead of inline interpreter code."
-            )
         blocker = reattribution_blocker(
             workspace_root, payload, name, shell_write_targets
         )
         if blocker:
             return deny(blocker)
-        # Judge what each target named where the command used it, so a write through a variable
-        # that lands outside the workspace is not refused as a project write. A variable the
-        # hook cannot expand keeps its target, so the gate still fails closed.
-        blocker = source_registration_blocker(workspace_root, expanded_targets)
+        blocker = source_registration_blocker(workspace_root, operands)
         if blocker:
             return deny(blocker)
 
-    # A commit that concludes a merge passes the commit gate, as `git merge --continue` does
-    # (DE-00000107).
-    concludes_merge = bool(
-        command
-        and command_has_git_commit(command)
-        and command_keeps_merge_in_progress(command)
-        and merge_in_progress(workspace_root)
-    )
-    if (
-        stage_root.exists()
-        and name in SHELL_TOOLS
-        and command
-        and command_has_git_commit(command)
-        and not concludes_merge
-    ):
-        blocker = commit_blocker(
-            workspace_root, commit_target_files(workspace_root, command)
-        )
+    for checkout in commits if stage_root.exists() else ():
+        # A commit that concludes a merge passes the commit gate, as `git merge --continue` does
+        # (DE-00000107).
+        if command_keeps_merge_in_progress(command) and merge_in_progress(checkout):
+            continue
+        if checkout != workspace_root and not (checkout / ".stage").is_dir():
+            continue
+        blocker = commit_blocker(checkout, commit_target_files(checkout, command), workspace_root)
         if blocker:
             return deny(blocker)
 
@@ -1425,7 +1099,7 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
 
 def handle_session_start(payload: dict[str, Any]) -> dict[str, Any]:
     workspace_root = resolve_workspace_root(payload)
-    prune_question_ack_markers(workspace_root / ".stage")
+    prune_session_markers(workspace_root / ".stage")
     return {
         "hookSpecificOutput": {
             "hookEventName": "SessionStart",
@@ -1461,18 +1135,25 @@ def handle_stop(payload: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def handle_pre_tool(payload: dict[str, Any], *, context_on_allow: bool = True) -> dict[str, Any]:
+    """Gate one call, then add the card context and the subagent tier review."""
+
+    workspace_root = resolve_workspace_root(payload)
+    stage_root = workspace_root / ".stage"
+    result = validate_pre_tool(payload)
+    if result or context_on_allow:
+        result = append_card_context(result, workspace_root, payload)
+    if not result and tool_name(payload) == stage_agent_tier.AGENT_TOOL:
+        return stage_agent_tier.review_agent_call(payload, stage_root, current_leaves(stage_root))
+    return result
+
+
 def handle_event(event: str, payload: dict[str, Any]) -> dict[str, Any]:
     normalized = normalize_event(event, payload)
     if normalized in {"session-start", "sessionstart"}:
         return handle_session_start(payload)
     if normalized in {"pre-tool-use", "pretooluse"}:
-        workspace_root = resolve_workspace_root(payload)
-        result = append_purpose_context(validate_pre_tool(payload), workspace_root, payload)
-        if not result and tool_name(payload) == stage_agent_tier.AGENT_TOOL:
-            return stage_agent_tier.review_agent_call(
-                payload, workspace_root / ".stage", current_leaves(workspace_root / ".stage")
-            )
-        return result
+        return handle_pre_tool(payload)
     if normalized in {"post-tool-use", "posttooluse"}:
         if tool_name(payload) == stage_agent_tier.AGENT_TOOL:
             stage_root = resolve_workspace_root(payload) / ".stage"

@@ -33,26 +33,6 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
 FIND_PRE_PATH_FLAGS = {"-H", "-L", "-P", "-E", "-X", "-x", "-s", "-d"}
 FIND_PRE_PATH_CLUSTER_RE = re.compile(r"-[HLPEXdsx]+")
 SHELL_SEPARATORS = {"&&", "||", ";", "|", "&", "\n"}
-INLINE_INTERPRETERS = {
-    "python",
-    "python2",
-    "python3",
-    "node",
-    "nodejs",
-    "deno",
-    "bun",
-    "ruby",
-    "perl",
-    "sh",
-    "bash",
-    "zsh",
-}
-INLINE_E_INTERPRETERS = {"node", "nodejs", "ruby", "perl"}
-INTERPRETER_VERSION_SUFFIX_RE = re.compile(r"(?:\d+(?:\.\d+)*|\.\d+(?:\.\d+)*)")
-# normalize_shell_control masks quoted `<` and leaves arithmetic shifts inside
-# `$((...))` embedded in non-command tokens. A real heredoc redirect is either
-# a redirection token (optionally fd-prefixed) or attached to a command word.
-HEREDOC_TOKEN_RE = re.compile(r"^(?:\d*|[^$()=<> \t]+)<<-?(?!<)")
 
 
 SHELL_OPERATOR_CHARS = ";&|"
@@ -1522,68 +1502,6 @@ def _command_groups(
     return groups
 
 
-def _interpreter_family(command_word: str) -> str | None:
-    """Explicit interpreter family for a case-sensitive command basename.
-
-    Version suffixes are accepted so names such as `python3.11` count without
-    broad prefix matching that would misclassify unrelated commands such as
-    `python-config` or `shred`.
-    """
-    basename = Path(command_word).name
-    for name in sorted(INLINE_INTERPRETERS, key=len, reverse=True):
-        if basename == name:
-            return name
-        if basename.startswith(name) and INTERPRETER_VERSION_SUFFIX_RE.fullmatch(
-            basename[len(name) :]
-        ):
-            return name
-    return None
-
-
-def _has_inline_option(family: str, arguments: list[str]) -> bool:
-    """Whether interpreter options select inline code before a script/module."""
-    for argument in arguments:
-        if argument == "--":
-            return False
-        if argument == "-m":
-            return False
-        if argument == "-c" and family in INLINE_INTERPRETERS:
-            return True
-        if argument == "-e" and family in INLINE_E_INTERPRETERS:
-            return True
-    return False
-
-
-def interpreter_inline_stage_write(command: str) -> bool:
-    """Whether opaque inline interpreter code may act on the Stage tree.
-
-    The `.stage` check deliberately scans the unmodified command, including
-    heredoc bodies, so computed paths such as `Path('.stage') / relative` are
-    visible. Interpreter bodies remain opaque: `-c`, supported `-e`, or a
-    structural heredoc on the interpreter's own command group therefore fail
-    closed, while named scripts and `-m` module invocations remain inspectable
-    command forms.
-    """
-    if ".stage" not in command:
-        return False
-
-    for _anchors, _name, raw_group in _command_groups(command):
-        group_has_heredoc = any(HEREDOC_TOKEN_RE.match(token) for token in raw_group)
-        group = [_restore_sentinels(token) for token in raw_group]
-        if not group:
-            continue
-        command_word = group[0]
-        heredoc_match = HEREDOC_TOKEN_RE.match(command_word)
-        if heredoc_match and heredoc_match.end() < len(command_word):
-            command_word = command_word[: command_word.find("<<")]
-        family = _interpreter_family(command_word)
-        if family is None:
-            continue
-        if group_has_heredoc or _has_inline_option(family, group[1:]):
-            return True
-    return False
-
-
 def command_deletes_stage(command: str, workspace_root: Path | None = None) -> bool:
     """Whether either reading of a shell command removes the whole `.stage` tree."""
 
@@ -1813,17 +1731,18 @@ def _positional_operands(tokens: list[str]) -> list[str]:
 
 
 class _TargetList:
-    """Targets of one command: as written, and with a leading variable expanded.
+    """Targets of one command: as written, and as what each operand may name.
 
-    The `.stage` gates judge `paths`, where a variable passes through as a literal. The scope
-    report and the registration gate judge `expansions`, which maps each of those paths to what
-    it may name where the command uses it. One path used under two values keeps both.
+    The `.stage` gates judge `paths`, where a variable passes through as a literal. The
+    registration gate judges `operands`: for each operand, every path it may name where the
+    command uses it, one per possible folder and variable value. An operand that starts with a
+    variable the hook cannot read has no entry there, because nothing says where it lands.
     """
 
     def __init__(self, command: str) -> None:
         self.quotes_a_tilde = _quotes_a_tilde(command)
         self.paths: list[str] = []
-        self.expansions: dict[str, list[str]] = {}
+        self.operands: list[list[str]] = []
 
     def add(self, raw: str, anchors: list[Path], values: VariableValues) -> None:
         raw = _without_group_end(raw.strip("\"'"))  # a lone `)` ends a subshell and is no file
@@ -1833,26 +1752,16 @@ class _TargetList:
             return
         if text.startswith("~") and raw.startswith("./"):
             text = f"./{text}"  # `./~/a` is in a folder named ~ here, not in the home folder
-        written = self._anchored(text, anchors)
-        # A variable the hook cannot read may name the project from any folder, so its target
-        # stays relative, which the callers read as a project path.
-        unread = SHELL_VARIABLE_RE.match(text) is not None
-        expanded = [
-            [form] if unread and form == text else self._anchored(form, anchors)
-            for form in expand_variable_operand(text, values)
-        ]
-        if text.startswith("~") and self.quotes_a_tilde and anchors:
-            expanded.append([str(anchor / text) for anchor in anchors])
-        for index, path in enumerate(written):
+        for path in self._anchored(text, anchors):
             if path not in self.paths:
                 self.paths.append(path)
-            named = self.expansions.setdefault(path, [])
-            for form in expanded:
-                # An expanded absolute path has one form whatever the possible folders are, and a
-                # ~ path is written once whatever they are.
-                last = len(form) - 1
-                values_here = form if len(form) > len(written) else [form[min(index, last)]]
-                named.extend(value for value in values_here if value not in named)
+        forms = expand_variable_operand(text, values)
+        if any(form.startswith(("$", "`")) for form in forms):
+            return
+        named = [path for form in forms for path in self._anchored(form, anchors)]
+        if text.startswith("~") and self.quotes_a_tilde:
+            named.extend(str(anchor / text) for anchor in anchors)
+        self.operands.append(list(dict.fromkeys(named)))
 
     @staticmethod
     def _anchored(text: str, anchors: list[Path]) -> list[str]:
@@ -1984,18 +1893,15 @@ def _delete_targets(command: str, workspace_root: Path) -> _TargetList:
 
 def shell_mutation_targets(
     command: str, workspace_root: Path
-) -> tuple[list[str], dict[str, list[str]]]:
-    """Write and delete targets of a command, and what each one names once expanded.
+) -> tuple[list[str], list[list[str]]]:
+    """Write and delete targets of a command as written, and what each operand may name."""
 
-    The first value holds the targets as written; the second maps each to its expanded forms.
-    """
-
-    expansions: dict[str, list[str]] = {}
+    paths: list[str] = []
+    operands: list[list[str]] = []
     for reading in shell_readings(command):
         for found in (
             _write_targets(reading, workspace_root), _delete_targets(reading, workspace_root)
         ):
-            for path in found.paths:
-                named = expansions.setdefault(path, [])
-                named.extend(value for value in found.expansions[path] if value not in named)
-    return list(expansions), expansions
+            paths.extend(path for path in found.paths if path not in paths)
+            operands.extend(named for named in found.operands if named not in operands)
+    return paths, operands

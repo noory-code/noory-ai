@@ -324,11 +324,13 @@ class DriveParallelTest(unittest.TestCase):
                     "work_item_path": os.environ["STAGE_WORK_ITEM_PATH"],
                     "hook_payload_root": payload["cwd"],
                     "hook_allowed": hook.returncode == 0 and hook_decision == "allow",
-                    "hook_message": hook_output.get("systemMessage", ""),
+                    "hook_context": hook_output.get("hookSpecificOutput", {}).get(
+                        "additionalContext", ""
+                    ),
                     "hook_allowed_out_of_scope": (
                         boundary_hook.returncode == 0 and boundary_decision == "allow"
                     ),
-                    "hook_boundary_message": boundary_output.get("systemMessage", ""),
+                    "hook_boundary_output": boundary_output,
                     "git_root": git_root,
                 }
                 observed_path.write_text(
@@ -377,7 +379,7 @@ class DriveParallelTest(unittest.TestCase):
                 assert Path(observed["git_root"]).resolve() == root
                 assert observed["hook_allowed"]
                 assert observed["hook_allowed_out_of_scope"]
-                assert "Scope boundary crossed:" in observed["hook_boundary_message"]
+                assert "Stage work context:" in observed["hook_context"]
                 assert Path(observed["work_item_path"]).is_relative_to(root)
                 print(f"acceptance observed isolated root {root}")
                 """
@@ -400,7 +402,7 @@ class DriveParallelTest(unittest.TestCase):
                 assert observed["project_root"] == str(root)
                 assert observed["hook_allowed"]
                 assert observed["hook_allowed_out_of_scope"]
-                assert "Scope boundary crossed:" in observed["hook_boundary_message"]
+                assert "Stage work context:" in observed["hook_context"]
                 report = (
                     "CRITERIA VERDICT:\\n"
                     f"- isolated worktree root: PASS - reviewer opened {changed[0]} in {root}\\n"
@@ -574,14 +576,11 @@ class DriveParallelTest(unittest.TestCase):
             self.assertEqual(str(tree), observed["legacy_project_root"])
             self.assertEqual(str(tree), observed["hook_payload_root"])
             self.assertEqual(tree, Path(observed["git_root"]).resolve())
-            self.assertTrue(observed["hook_allowed"], observed["hook_message"])
-            self.assertTrue(
-                observed["hook_allowed_out_of_scope"],
-                observed["hook_boundary_message"],
-            )
-            # An in-scope write reports nothing; only the crossing speaks.
-            self.assertEqual("", observed["hook_message"])
-            self.assertIn("Scope boundary crossed:", observed["hook_boundary_message"])
+            self.assertTrue(observed["hook_allowed"])
+            self.assertTrue(observed["hook_allowed_out_of_scope"])
+            # The first write carries the selected card's scope; the second has nothing new.
+            self.assertIn(f"Scope for {target}:", observed["hook_context"])
+            self.assertEqual({}, observed["hook_boundary_output"])
             self.assertTrue(Path(observed["work_item_path"]).is_relative_to(tree))
             log = tree / f".stage/.runtime/driver/logs/{target}.md"
             log_text = log.read_text(encoding="utf-8")

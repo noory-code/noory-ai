@@ -31,14 +31,14 @@
 | 작업 분류·검증 | 구현됨(확정) | `kind` 필드 + `operations/verification.md` kind별 `passed` 기준 표 + 감사 KIND001 |
 | 계보 | 구현됨(확정) | B↔W 양방향(`source`/`realized_by`) + state `work_items` — 감사 WORK020, BACKLOG004/005, STATE001 |
 | 결정 기록 | 구현됨(확정) | `present/work/decisions/` 패밀리 + `decision_refs` 역링크 + 원칙 인용 강제(WORK014-016, WORK021/022) |
-| 원칙 코어 고정 | 구현됨 | canon 코어(사고·완료·행위) 삭제 시 감사 CANON001 error + SessionStart 코어 원칙 요약 주입 |
+| 원칙 코어 고정 | 구현됨 | canon 코어(사고·완료·행위) 삭제 시 감사 CANON001 error + SessionStart 가 원칙 문서의 자리를 알림 |
 | 질문 게이트 | 구현됨 | `AskUserQuestion` 직전 목적·원칙 상기 1회 리마인드(재질문 통과) |
-| 산출물 카탈로그 | 구현됨(확정) | `operations/artifacts.md` §Artifact catalog + FAMILY001(형태 발명 warning) + SessionStart 압축 맵 주입 |
+| 산출물 카탈로그 | 구현됨(확정) | `operations/artifacts.md` §Artifact catalog + FAMILY001(형태 발명 warning) + SessionStart 가 기록 지도의 자리를 알림 |
 | 언어 규칙 | 구현됨 | 실행 자산 전부 영어(CLAUDE.md §Language), `docs/`·`.discuss/`만 한국어(사용자 승인 예외) |
 | Codex 훅 호환 | 구현됨(확정) | 동일 `hooks/hooks.json`을 Codex가 자동 발견 + 출력·도구명 계약 정렬 + 신뢰 승인 후 e2e(deny→등재→허용→Stop) 확인 — `hooks/README.md` §Host contract |
 | 다중 세션 `.runtime/` | 구현됨 | intent·세션 요약·질문 마커의 세션/항목 차원 분리 — `hooks/README.md` §Runtime concurrency |
 | 의미 기반 감사 | 구현됨 | 정본 중복(SSOT001)·소유 경계(OWN001)·라우팅 누락(ROUTE001/002) — 카탈로그 lock-step 선언 포함 |
-| 소비측 컨텍스트 활용 | 구현됨 | SessionStart 호스트 지시 인벤토리 + use-and-challenge 지시문 + before/during 게이트·Truth Gate 규칙 |
+| 소비측 컨텍스트 활용 | 구현됨 | SessionStart 가 호스트 지시 파일 이름을 알림 + 세션 색인의 인벤토리와 use-and-challenge 지시문 + before/during 게이트·Truth Gate 규칙 |
 
 ## Phase A: Discovery
 

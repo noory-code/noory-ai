@@ -1,0 +1,152 @@
+"""The registration and commit gates judge a call by the checkout it lands in."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+
+HOOK_ROOT = Path(__file__).resolve().parents[1]
+if str(HOOK_ROOT) not in sys.path:
+    sys.path.insert(0, str(HOOK_ROOT))
+
+import stage_guard  # noqa: E402
+
+
+CARD = (
+    "---\nid: W-00000001\ntitle: Open card\nstatus: active\nverification: pending\n"
+    "retrospective: pending\npromotion: pending\nscope: '*'\n---\n"
+)
+
+
+class CheckoutGateTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.root = self.repository("project")
+        self.other = self.repository("other")
+        self.stage(self.root, card=False)
+
+    def git(self, cwd: Path, *args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+             "-c", "protocol.file.allow=always", *args],
+            cwd=cwd, check=True, capture_output=True,
+        )
+
+    def repository(self, name: str) -> Path:
+        path = self.base / name
+        path.mkdir(parents=True)
+        self.git(path, "init", "-q", "-b", "main")
+        (path / "app.py").write_text("x\n", encoding="utf-8")
+        self.git(path, "add", "-A")
+        self.git(path, "commit", "-qm", "base")
+        (path / "app.py").write_text("y\n", encoding="utf-8")
+        self.git(path, "add", "app.py")
+        return path
+
+    def stage(self, root: Path, card: bool) -> None:
+        folder = root / ".stage" / "work" / "current" / "W-00000001"
+        folder.mkdir(parents=True, exist_ok=True)
+        (root / ".stage" / "settings.json").write_text('{"schema_version": 5}\n', encoding="utf-8")
+        if card:
+            (folder / "_story.md").write_text(CARD, encoding="utf-8")
+
+    def reason(self, command: str, tool: str = "Bash", cwd: Path | None = None) -> str:
+        tool_input = (
+            {"command": command} if tool == "Bash" else {"file_path": command, "content": "x"}
+        )
+        with patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(self.root)}):
+            result = stage_guard.handle_event(
+                "pre-tool-use",
+                {"tool_name": tool, "cwd": str(cwd or self.root), "tool_input": tool_input},
+            )
+        return result.get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+
+    def test_without_a_card_project_writes_and_commits_are_refused(self) -> None:
+        for command in (
+            "git commit -m x",
+            "git add app.py && git commit -m x",
+            f"cd {self.other} && cd {self.root} && git commit -m x",
+            f"git -C {self.root} commit -m x",
+            'cd "$STAGE_TEST_UNSET" && git commit -m x',
+            f"cd {self.other} && git commit -m x; cd {self.root} && git commit -m x",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("commit gate", self.reason(command))
+        for command in ("echo x > app.py", "cd src; echo x > $NAME/../a.py || rm app.py"):
+            with self.subTest(command=command):
+                self.assertIn("registration gate", self.reason(command))
+        self.assertIn("registration gate", self.reason("app.py", "Write"))
+
+    def test_a_commit_in_another_repository_is_not_judged(self) -> None:
+        for command in (
+            f"cd {self.other} && git add app.py && git commit -m x",
+            f"git -C {self.other} commit -m x",
+            f"W={self.other}; git -C $W commit -m x",
+            f"(cd {self.other} && git commit -m x)",
+            f'for t in a b; do git -C "{self.base}/clones/$t" commit -m x; done',
+        ):
+            with self.subTest(command=command):
+                self.assertEqual("", self.reason(command))
+        self.assertEqual("", self.reason("git commit -m x", cwd=self.other))
+
+    def test_writes_outside_the_project_pass(self) -> None:
+        for command in (
+            f"echo x > {self.other}/a.py",
+            f"mkdir -p {self.base}/new && cd {self.base}/new && echo x > a.py",
+            f'D={self.other}; for f in a b; do echo x > "$D/$f"; done',
+            'echo x > "$STAGE_TEST_UNSET/key.txt"',
+        ):
+            with self.subTest(command=command):
+                self.assertEqual("", self.reason(command))
+        self.assertEqual("", self.reason(f"{self.other}/a.py", "Write"))
+
+    def test_a_nested_checkout_is_judged_by_its_own_cards(self) -> None:
+        nested = self.root / ".worktree" / "task"
+        self.git(self.root, "worktree", "add", "-q", "-b", "task", str(nested))
+        (nested / "app.py").write_text("z\n", encoding="utf-8")
+        self.git(nested, "add", "app.py")
+        calls = (
+            ("cd .worktree/task && echo x > a.py", "Bash"),
+            ("cd .worktree/task && git commit -m x", "Bash"),
+            (".worktree/task/a.py", "Write"),
+        )
+        for command, tool in calls:
+            with self.subTest(state="no stage folder", command=command):
+                self.assertEqual("", self.reason(command, tool))
+        self.stage(nested, card=False)
+        for command, tool in calls:
+            with self.subTest(state="no card", command=command):
+                self.assertIn("gate violation", self.reason(command, tool))
+        self.stage(nested, card=True)
+        for command, tool in calls:
+            with self.subTest(state="open card", command=command):
+                self.assertEqual("", self.reason(command, tool))
+        # The nested card does not cover the project's own files.
+        self.assertIn("registration gate", self.reason("echo x > app.py"))
+
+    def test_a_submodule_is_part_of_the_project(self) -> None:
+        self.git(self.root, "submodule", "add", "-q", str(self.other), "sub")
+        self.assertIn("registration gate", self.reason("echo x > sub/app.py"))
+
+    def test_a_concluded_merge_followed_by_a_push_passes(self) -> None:
+        self.git(self.root, "commit", "-qm", "main change")
+        self.git(self.root, "checkout", "-qb", "side", "HEAD~1")
+        (self.root / "b.py").write_text("b\n", encoding="utf-8")
+        self.git(self.root, "add", "b.py")
+        self.git(self.root, "commit", "-qm", "side change")
+        self.git(self.root, "merge", "--no-commit", "--no-ff", "main")
+
+        self.assertEqual("", self.reason("git add -A && git commit -m merge && git push"))
+        self.assertIn("commit gate", self.reason("git reset -q && git commit -am x"))
+
+
+if __name__ == "__main__":
+    unittest.main()

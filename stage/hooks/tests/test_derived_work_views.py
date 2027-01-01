@@ -62,7 +62,7 @@ class DerivedWorkViewTest(unittest.TestCase):
             write_card(stage_root, "W-00000002", "Stuck card", "blocked")
             write_card(stage_root, "W-00000003", "Closed card", "completed")
             write_card(stage_root, "W-00000004", "Declined card", "rejected")
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
             listed = [
                 relative
                 for relative in stage_topology.RETIRED_WORK_LISTS
@@ -89,7 +89,7 @@ class DerivedWorkViewTest(unittest.TestCase):
                 "| W-00000099 | development | claude | Closed long ago | active |\n",
                 encoding="utf-8",
             )
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertNotIn("W-00000099", context)
         self.assertIn("W-00000001", section(context, "Active work"))
@@ -97,7 +97,7 @@ class DerivedWorkViewTest(unittest.TestCase):
     def test_no_view_section_when_no_card_qualifies(self):
         tmp, root, _stage_root = self.make_stage()
         with tmp:
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertNotIn("### Active work", context)
         self.assertNotIn("### Review candidates", context)
@@ -107,7 +107,7 @@ class DerivedWorkViewTest(unittest.TestCase):
         with tmp:
             write_card(stage_root, "W-00000001", "Running card", "active")
             write_card(stage_root, "W-00000003", "Closed card", "completed")
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertEqual(context.count("Running card"), 1)
         self.assertEqual(context.count("Closed card"), 1)
@@ -130,7 +130,7 @@ class DerivedWorkViewTest(unittest.TestCase):
                     encoding="utf-8",
                 )
             write_card(stage_root, "W-00000005", "Alone", "active")
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         hierarchy = section(context, "Current work hierarchy")
         self.assertIn("- W-00000001 [active]\n  - W-00000002 [active]", hierarchy)
