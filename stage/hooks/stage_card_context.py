@@ -23,7 +23,12 @@ import stage_topology  # noqa: E402
 from stage_purposes import card_purpose, load_purposes  # noqa: E402
 from stage_record_paths import work_record_scale  # noqa: E402
 from stage_runtime import CARD_CONTEXT_DIR, runtime_slot_name  # noqa: E402
-from stage_runtime_paths import is_plain_file, is_writable_slot, runtime_dir  # noqa: E402
+from stage_runtime_paths import (  # noqa: E402
+    is_plain_file,
+    is_writable_slot,
+    real_path,
+    runtime_dir,
+)
 from stage_work import (  # noqa: E402
     WorkItem,
     item_matches_path,
@@ -75,7 +80,7 @@ def active_work_chains(stage_root: Path) -> tuple[tuple[WorkItem, ...], ...]:
         (
             item
             for item in active_items
-            if selected_path and item.path.resolve() == Path(selected_path).expanduser().resolve()
+            if selected_path and real_path(item.path) == real_path(os.path.expanduser(selected_path))
         ),
         None,
     )

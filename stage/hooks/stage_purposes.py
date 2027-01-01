@@ -30,6 +30,7 @@ if _HOOKS_DIR not in sys.path:
     sys.path.insert(0, _HOOKS_DIR)
 
 from stage_paths import read_settings  # noqa: E402
+from stage_runtime_paths import real_path  # noqa: E402
 from stage_work import parse_frontmatter, parse_yaml_string  # noqa: E402
 
 PURPOSES_KEY = "purposes"
@@ -101,8 +102,8 @@ def load_purposes(stage_root: Path) -> Purposes | None:
         return None
     if not isinstance(value, str):
         return Purposes(problem="settings.json `purposes` must be the path of a file")
-    project = stage_root.parent.resolve()
-    target = (project / value).resolve()
+    project = real_path(stage_root.parent)
+    target = real_path(project / value)
     if project not in target.parents:
         return Purposes(
             value, problem=f"settings.json `purposes` names a path outside the project: `{value}`"

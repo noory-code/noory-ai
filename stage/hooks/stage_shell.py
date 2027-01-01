@@ -24,6 +24,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     normalize_path_text,
     stage_real_root,
 )
+from stage_runtime_paths import real_path  # noqa: E402
 
 
 # find options legal BEFORE the start paths (GNU `-H/-L/-P/-O/-D`, BSD adds
@@ -706,13 +707,10 @@ def _targets_stage_root(
             )
             base = Path(text).expanduser()
             if not base.is_absolute():
-                anchor = base_dir if base_dir is not None else workspace_root.resolve()
+                anchor = base_dir if base_dir is not None else real_path(workspace_root)
                 base = anchor / text
             stage_real = stage_real_root(workspace_root)
-            try:
-                logical_entry = workspace_root.resolve() / ".stage"
-            except (OSError, RuntimeError):
-                logical_entry = workspace_root / ".stage"
+            logical_entry = real_path(workspace_root) / ".stage"
 
             def removes_stage(candidate: Path) -> bool:
                 # The real tree, or the workspace's logical `.stage` ENTRY (an
@@ -739,9 +737,9 @@ def _targets_stage_root(
             # `.stage` basename (`cd build && rm -rf .stage` = build/.stage)
             # would be denied by spelling alone.
             if trailing_slash:
-                return removes_stage(base.resolve())
+                return removes_stage(real_path(base))
             name = base.name
-            parent_real = base.parent.resolve()
+            parent_real = real_path(base.parent)
             if name in ("", "."):
                 target = parent_real
             elif name == "..":
@@ -749,7 +747,7 @@ def _targets_stage_root(
             else:
                 target = parent_real / name
             if follow_symlinks and name not in ("", ".", ".."):
-                target = target.resolve()
+                target = real_path(target)
             if removes_stage(target):
                 # A final symlink operand deletes the link, not the tree —
                 # unless the tool follows it (find -H/-L/-follow), and never
@@ -1388,10 +1386,7 @@ def _command_groups(
     passes neither, so it keeps every possible cwd."""
     anchors: list[Path] = []
     if workspace_root is not None:
-        try:
-            anchors = [workspace_root.resolve()]
-        except (OSError, RuntimeError):
-            anchors = [workspace_root]
+        anchors = [real_path(workspace_root)]
     tracker = _CwdTracker(anchors)
 
     entries = _command_entries(command)

@@ -30,6 +30,9 @@
   rules, the cards of the current branch, and how many records are open. The list it used to carry is
   printed by `python3 <plugin>/hooks/stage_context.py --project-root .`. The briefs of cloud sessions
   keep the index.
+- **A path with a character Windows allows in no file name is judged there too** (`W-00000482`). With
+  Python 3.9 on Windows, `rm src/*/a.py` passed without a card, because the hook could not resolve
+  `*`.
 - **A project can list its long-term purposes, and its cards stay short** (`W-00000483`). Off by
   default. `"purposes": ".stage/purposes.md"` in `.stage/settings.json` names a file with one
   `## <name>` heading per purpose. Every new card, planned ones included, then needs

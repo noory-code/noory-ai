@@ -140,6 +140,7 @@ from stage_runtime import (  # noqa: E402  (after sys.path bootstrap)
 )
 from stage_runtime_paths import (  # noqa: E402  (after sys.path bootstrap)
     is_link,
+    real_path,
     runtime_dir,
     runtime_refusal,
 )
@@ -489,7 +490,7 @@ def commits_by_checkout(
 
     if not command_has_git_commit(command):
         return []
-    root = workspace_root.resolve()
+    root = real_path(workspace_root)
 
     def checkout_at(place: Path) -> tuple[Path, Path] | None:
         """The checkout that holds a folder, and the folder; the root when it cannot be read."""
@@ -497,13 +498,10 @@ def commits_by_checkout(
         readable = re.split(r"[$`]", str(place), maxsplit=1)[0]
         if readable != str(place):
             # An unread name can lead into the workspace only from a folder around or in it.
-            folder = Path(os.path.dirname(readable)).resolve()
+            folder = real_path(os.path.dirname(readable))
             around = is_relative_to(folder, root) or is_relative_to(root, folder)
             return (workspace_root, root) if around else None
-        try:
-            folder = place.resolve()
-        except (OSError, RuntimeError):
-            return workspace_root, root
+        folder = real_path(place)
         if not is_relative_to(folder, root):
             return None
         return containing_checkout(str(folder), workspace_root, True), folder

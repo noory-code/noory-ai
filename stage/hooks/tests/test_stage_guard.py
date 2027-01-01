@@ -2834,7 +2834,7 @@ class StageGuardTest(unittest.TestCase):
             for operand in operands
             for path in operand
             if not path.startswith("~")
-            and stage_guard.is_relative_to((root / path).resolve(), project)
+            and stage_guard.is_relative_to(stage_guard.real_path(root / path), project)
         ]
         return ", ".join(dict.fromkeys(relative))
 

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import stage_topology
-from stage_runtime_paths import is_link
+from stage_runtime_paths import is_link, real_path
 
 # Current authorization-zone constants. Read-only consumers can still inspect
 # schema-v3 projects so audit and migration never strand an older harness.
@@ -294,11 +294,8 @@ def stage_real_root(workspace_root: Path) -> Path | None:
     Returns None for a degenerate root (`.stage -> .` or `-> ..`) that equals or
     contains the workspace — otherwise every ordinary write would remap into a
     logical `.stage/...` and be excluded from governance."""
-    try:
-        workspace_resolved = workspace_root.resolve()
-        stage = (workspace_root / ".stage").resolve()
-    except (OSError, RuntimeError):  # RuntimeError = symlink loop on Python 3.9
-        return None
+    workspace_resolved = real_path(workspace_root)
+    stage = real_path(workspace_root / ".stage")
     if stage == workspace_resolved:
         return None
     try:
@@ -317,7 +314,7 @@ def relative_to_workspace(path: str | Path, workspace_root: Path) -> str:
     `.stage/present`), `.stage/../src`, and a symlinked `.stage -> data` all
     classify by where the write truly lands, not how it was spelled. A path that
     escapes the workspace keeps its lexical form so outside-workspace checks
-    still fire; unresolvable input degrades to lexical.
+    still fire.
     """
     text = clean_path_text(str(path))
     try:
@@ -326,15 +323,8 @@ def relative_to_workspace(path: str | Path, workspace_root: Path) -> str:
         # `~user` with no such account raises on POSIX (e.g. `~draft.py`) — it is
         # an ordinary workspace-relative filename, not a home reference.
         candidate = Path(text)
-    try:
-        workspace_resolved = workspace_root.resolve()
-    except (OSError, RuntimeError):
-        workspace_resolved = workspace_root
-    base = candidate if candidate.is_absolute() else (workspace_resolved / text)
-    try:
-        resolved = base.resolve()
-    except (OSError, RuntimeError):  # RuntimeError = symlink loop on Python 3.9
-        return normalize_path_text(text)
+    workspace_resolved = real_path(workspace_root)
+    resolved = real_path(candidate if candidate.is_absolute() else workspace_resolved / text)
 
     stage_real = stage_real_root(workspace_root)
     if stage_real is not None:

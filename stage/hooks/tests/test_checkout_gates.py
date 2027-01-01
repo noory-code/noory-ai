@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -154,6 +156,46 @@ class CheckoutGateTest(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertEqual("", self.reason(command))
+
+    def test_a_path_the_platform_cannot_resolve_is_still_judged(self) -> None:
+        # Python 3.9 on Windows raises for a name with a character that no file there can have.
+        def refusing(original):
+            def resolve(path, *args, **kwargs):
+                if re.search(r'[*?<>"|]', os.fspath(path)):
+                    raise OSError(22, "The filename, directory name is incorrect", str(path))
+                return original(path, *args, **kwargs)
+
+            return resolve
+
+        root, other = self.root.as_posix(), self.other.as_posix()
+        calls = (
+            ("rm src/*/a.py", "registration gate"),
+            (f"rm {root}/src/*/a.py", "registration gate"),
+            (f"rm {root}/../project/s?c/a.py", "registration gate"),
+            (f"rm -rf {root}/*/../.stage", ".stage"),
+            (f"git -C '{root}/a*/b'$NAME commit -m x", "commit gate"),
+            (f"git -C '{root}/a*' commit -m x", "commit gate"),
+            (f"git add '{root}/s?c/*.py' app.py && git commit -m x", "commit gate"),
+            (f"rm {other}/*/a.py", ""),
+            (f"git -C '{other}/a*/b'$NAME commit -m x", ""),
+        )
+        settings = self.root / ".stage/settings.json"
+        for purposes in ("", "docs/*/purposes.md"):
+            settings.write_text(
+                json.dumps({"schema_version": 5, "purposes": purposes}), encoding="utf-8"
+            )
+            with patch.object(Path, "resolve", refusing(Path.resolve)), \
+                    patch.object(os.path, "realpath", refusing(os.path.realpath)):
+                for command, expected in calls:
+                    with self.subTest(command=command, purposes=purposes):
+                        reason = self.reason(command)
+                        self.assertIn(expected, reason) if expected else self.assertEqual("", reason)
+                self.stage_context_is_given()
+
+    def stage_context_is_given(self) -> None:
+        with patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(self.root)}):
+            result = stage_guard.handle_event("session-start", {"cwd": str(self.root)})
+        self.assertIn("Stage context", json.dumps(result))
 
     def test_removing_a_link_to_another_checkout_changes_the_project(self) -> None:
         link = self.root / "link"
