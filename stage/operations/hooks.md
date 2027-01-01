@@ -43,7 +43,7 @@ nothing downstream will say so. When a bulk change needs a program, run it and t
 
 ## Registration gate scope
 
-The registration gate covers nearly all workspace files by default — code, documents, configuration, and design artifacts alike. `.stage/`, `.git/`, and `.discuss/` are excluded. It asks only whether open work exists; a work item's scope is an advisory signal, not write authorization. An outside-scope target passes, and the executor reports the crossing. A target outside the project passes. A target in a checkout nested in the project, such as a linked worktree or a clone in `.worktree/`, is judged by the cards of that checkout's own `.stage`, and passes when it has none; a submodule is part of the project. Projects adjust governance in `.stage/settings.json` (`governance.exclude_paths`/`exclude_extensions`); every narrowing is reported by the audit. When `settings.json` exists but is unreadable, writes outside `.stage/` are denied until it is repaired (fail-closed). A shell target that starts with a variable assigned earlier in the same command, or set in the hook's environment, is expanded before the gate judges it, so `S=/tmp/x && cat > "$S/a.md"` is not refused as a workspace write; a target that starts with a variable the hook cannot read passes, because nothing says where it lands. "Shell targets" below has the details.
+The registration gate covers nearly all workspace files by default — code, documents, configuration, and design artifacts alike. `.stage/`, `.git/`, and `.discuss/` are excluded. It asks only whether open work exists; a work item's scope is an advisory signal, not write authorization. An outside-scope target passes, and the executor reports the crossing. A target outside the project passes. A target in a checkout nested in the project, such as a linked worktree or a clone in `.worktree/`, is judged only by the cards of that checkout's own `.stage`, and passes when it has no `.stage`; a submodule is part of the project. Projects adjust governance in `.stage/settings.json` (`governance.exclude_paths`/`exclude_extensions`); every narrowing is reported by the audit. When `settings.json` exists but is unreadable, writes outside `.stage/` are denied until it is repaired (fail-closed). A shell target that starts with a variable assigned earlier in the same command, or set in the hook's environment, is expanded before the gate judges it, so `S=/tmp/x && cat > "$S/a.md"` is not refused as a workspace write; a target that starts with a variable the hook cannot read passes, because nothing says where it lands. "Shell targets" below has the details.
 
 ## Commit gate
 
@@ -52,11 +52,13 @@ targets, `git commit -a` changes, and commit pathspecs. At least one work item m
 outside-scope target passes. Independently, a target owned by a completed work item remains blocked
 until that item's verification, retrospective, and promotion decision are final.
 
-Each `git commit` is judged where it runs, following every `cd` as taken and `git -C <dir>`. A
-commit outside the project passes. One in a checkout nested in the project is judged by that
-checkout's staged files and cards, or by a card open in the project, and passes when the checkout
-has no `.stage`. A folder the hook cannot read, such as `cd -` or `cd "$UNKNOWN"`, counts as the
-project.
+Each `git commit` is judged in the checkout where it runs, by that checkout's staged files, the
+`git add`s that run there, and its own cards. The hook follows `cd` and `git -C <dir>`. A commit
+outside the project passes, and so does one in a nested checkout without `.stage`. A `cd` that may
+not have run (`false && cd ../other; git commit`) or that fails leaves the earlier folder possible
+too, and a folder the hook cannot read counts as the project. So a `cd` into a folder that only an
+earlier `git clone` or `git worktree add` of the same command creates counts as the project; commit
+there in a separate command.
 
 A commit that concludes a merge passes the commit gate with no open work item, whichever command
 creates it (DE-00000107).
@@ -95,6 +97,9 @@ stands in place of the theme and the milestone. It comes with the first call tha
 or a `git commit`), or with a denial, after the reason. The same card comes again only when that text
 changed, which is when its scope or a purpose above it changed; a new `## Progress` line does not
 count. Work that moves to another card brings that card's text.
+
+Work in a checkout nested in the project brings the context of that checkout's cards. Two calls at
+once may both bring a text.
 
 The card is the one `STAGE_WORK_ITEM_PATH` names, else the active leaves whose scope holds a target
 of the call, else every active leaf. With more than three candidates the text is one line that names

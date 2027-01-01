@@ -32,6 +32,12 @@ GIT_READ_OPTIONS = (
 GIT_READ_ENVIRONMENT = {"GIT_ALLOW_PROTOCOL": "none", "GIT_NO_LAZY_FETCH": "1"}
 
 
+def python_name() -> str:
+    """How a person starts Python 3 on this platform: an installer for Windows adds no `python3`."""
+
+    return "python" if sys.platform == "win32" else "python3"
+
+
 def find_program(name: str) -> str | None:
     """`shutil.which` that, on Windows, looks only in the absolute folders of `PATH`."""
 

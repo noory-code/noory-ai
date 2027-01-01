@@ -27,7 +27,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
 import stage_topology  # noqa: E402
 import stage_roadmap  # noqa: E402
 from stage_purposes import load_purposes  # noqa: E402
-from stage_programs import read_git  # noqa: E402
+from stage_programs import python_name, read_git  # noqa: E402
 from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     ACTIVE_VIEW_STATUSES,
     REVIEW_VIEW_STATUSES,
@@ -345,7 +345,7 @@ def session_context(workspace_root: Path) -> str:
     if (stage_root / "operations").is_dir():
         ending.append("- Project procedures: read the files in `.stage/operations/` your work uses.")
     ending.append(
-        f'- To see the list: `python3 "{Path(__file__).resolve().as_posix()}" --project-root .`. '
+        f'- To see the list: `{python_name()} "{Path(__file__).resolve().as_posix()}" --project-root .`. '
         "Earlier sessions' handoffs: `.stage/.runtime/sessions/`."
     )
     # Over the limit the cards give way first, then the language and routing lines.

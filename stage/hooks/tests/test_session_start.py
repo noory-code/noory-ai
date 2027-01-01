@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 STAGE_ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +19,7 @@ if str(HOOK_ROOT) not in sys.path:
 
 import stage_context  # noqa: E402
 import stage_paths  # noqa: E402
+import stage_programs  # noqa: E402
 
 
 V4_TEMPLATE_ROOT = STAGE_ROOT / "templates" / "v4" / "project-stage"
@@ -127,7 +129,11 @@ class SessionStartTest(unittest.TestCase):
         self.write_card(1, "Some card")
         context = stage_context.session_context(self.root)
         script = HOOK_ROOT / "stage_context.py"
-        self.assertIn(f'python3 "{script.as_posix()}" --project-root .', context)
+        for platform, name in (("darwin", "python3"), ("win32", "python")):
+            with patch.object(stage_programs.sys, "platform", platform):
+                self.assertEqual(name, stage_programs.python_name())
+        name = stage_programs.python_name()
+        self.assertIn(f'`{name} "{script.as_posix()}" --project-root .`', context)
 
         printed = subprocess.run(
             [sys.executable, str(script), "--project-root", str(self.root)],

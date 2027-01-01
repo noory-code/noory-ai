@@ -52,7 +52,7 @@ def uncovered_targets(root, payload):
     follows = payload["tool_name"] == "Write"
     return [
         stage_guard.entry_relative_to_workspace(path, root)
-        for path in stage_guard.call_targets(payload, root)
+        for path in stage_guard.call_targets(payload, root).get(root, [])
         if not any(stage_work.item_matches_path(item, path, root, follows) for item in items)
     ]
 
@@ -72,20 +72,22 @@ class GitAddPathsFromCommandTest(unittest.TestCase):
             with self.subTest(redirection=redirection):
                 command = f"git add stage/CHANGELOG.md {redirection}"
                 self.assertEqual(
-                    stage_guard.git_add_paths_from_command(command, root),
+                    stage_guard.git_add_paths(stage_guard.iter_git_commands(command), root),
                     ["stage/CHANGELOG.md"],
                 )
 
     def test_keeps_multiple_explicit_paths(self):
         self.assertEqual(
-            stage_guard.git_add_paths_from_command("git add a b", Path("workspace")),
+            stage_guard.git_add_paths(
+                stage_guard.iter_git_commands("git add a b"), Path("workspace")
+            ),
             ["a", "b"],
         )
 
     def test_dot_expands_changed_files_without_redirection(self):
         with patch("stage_work.changed_files", return_value=["changed.py", "new.py"]):
-            paths = stage_guard.git_add_paths_from_command(
-                "git add . 2>/dev/null", Path("workspace")
+            paths = stage_guard.git_add_paths(
+                stage_guard.iter_git_commands("git add . 2>/dev/null"), Path("workspace")
             )
 
         self.assertEqual(paths, ["changed.py", "new.py"])
@@ -429,12 +431,15 @@ class StageGuardTest(unittest.TestCase):
         # F4: git commit -- <path> commits unstaged changes; it must be gated.
         self.assertEqual(
             stage_guard.git_commit_pathspec_files(
-                'git commit -m "x" -- src/app.py docs/readme.md', Path("/ws")
+                stage_guard.iter_git_commands('git commit -m "x" -- src/app.py docs/readme.md')
             ),
             ["src/app.py", "docs/readme.md"],
         )
         self.assertEqual(
-            stage_guard.git_commit_pathspec_files("git commit -am msg", Path("/ws")), []
+            stage_guard.git_commit_pathspec_files(
+                stage_guard.iter_git_commands("git commit -am msg")
+            ),
+            [],
         )
 
     def test_hierarchy_atomic_patch_uses_post_state_parent(self):
@@ -2728,6 +2733,19 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual({}, again)
         self.assertEqual({}, out_of_scope)
 
+    def test_card_context_of_a_session_at_work_survives_the_pruning_of_old_markers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            self.assertNotEqual({}, self.write_call(root, "src/app.py", "s"))
+            marker = root / ".stage/.runtime/card-context/s"
+            os.utime(marker, (1_000_000, 1_000_000))
+            self.assertEqual({}, self.write_call(root, "src/app.py", "s"))
+            stage_guard.handle_event("session-start", {"cwd": tmp, "session_id": "other"})
+
+            self.assertEqual({}, self.write_call(root, "src/app.py", "s"))
+            self.assertEqual(["s"], [path.name for path in marker.parent.iterdir()])
+
     def test_card_context_comes_again_when_the_card_or_a_purpose_changed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2861,7 +2879,7 @@ class StageGuardTest(unittest.TestCase):
                 "commit in another repository after cd": {
                     "tool_name": "Bash",
                     "tool_input": {
-                        "command": f"cd {outside.parent} && git add README.md web "
+                        "command": f"cd {scratch} && git add README.md web "
                         "&& git commit -qm x",
                     },
                 },

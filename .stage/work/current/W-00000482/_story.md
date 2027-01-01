@@ -73,3 +73,14 @@ decision_refs: DE-00000127
 - 훅, 시험, 설명을 고쳤다. 전체 훅 시험과 스크립트 시험을 돌렸다
 
 ## Verification
+
+- Review 2027-01-01 by another vendor's model: changes requested, 7 findings. Each one was reproduced first, and
+  each fix has a test that failed before it.
+  1. Accept: 프로젝트의 카드가 안쪽 체크아웃의 쓰기와 커밋까지 통과시켰다. 그 체크아웃의 카드만 본다.
+  2. Accept: 실행되지 않았거나 실패한 `cd` 를 따라가 프로젝트의 커밋을 놓쳤다. 쓰기 대상이 쓰는 폴더 추적을 같이 쓴다.
+  3. Accept: 다른 체크아웃을 가리키는 링크를 카드 없이 지울 수 있었다. 링크는 링크가 놓인 체크아웃에서 판정한다.
+  4. Accept: 다른 저장소의 `git add` 가 프로젝트의 커밋을 막았다. git 명령을 체크아웃별로 모은다.
+  5. Accept in part: 기억 파일을 통째로 바꿔 쓰고, 쓰는 세션의 기록은 정리에 지워지지 않는다. 동시에 부른 두 호출이
+     같은 글을 한 번씩 받는 것은 그대로 둔다. 잠금보다 단순하고 해가 없다.
+  6. Accept: 안쪽 체크아웃의 일에 그 카드의 안내가 나오지 않았다. 체크아웃마다 안내를 준다.
+  7. Accept: Windows 에서는 목록 명령을 `python` 으로 적는다.

@@ -14,7 +14,8 @@
 - **The registration and commit gates judge a call by the checkout it lands in** (`W-00000482`). A
   `git commit` in another repository was judged by this project's staged files, and a write in a
   worktree or clone kept inside the project by this project's cards. A commit outside the project now
-  passes, and a nested checkout is judged by its own `.stage`. A shell write is refused only when
+  passes, and a nested checkout is judged by its own files and cards alone. When a `cd` may not have
+  run, or enters a folder that does not exist yet, the commit counts as the project's. A shell write is refused only when
   every path it may name needs a card, so a target that starts with a variable the hook cannot read
   passes. A `git push` after a commit that concludes a merge no longer brings the refusal back. With no
   open card, writes and commits in the project are refused as before.

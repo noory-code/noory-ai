@@ -175,11 +175,16 @@ def _unseen(stage_root: Path, session: str, texts: dict[str, str]) -> list[str]:
         key: hashlib.sha256(text.encode("utf-8")).hexdigest()[:16] for key, text in texts.items()
     }
     unseen = [key for key, digest in digests.items() if seen.get(key) != digest]
-    if unseen:
-        try:
-            marker.write_text(json.dumps({**seen, **digests}), encoding="utf-8")
-        except OSError:
-            return []
+    try:
+        if unseen:
+            # Two calls at once may both give a text; neither may read half a file.
+            staged = folder / f"{session}.{os.getpid()}.tmp"
+            staged.write_text(json.dumps({**seen, **digests}), encoding="utf-8")
+            os.replace(staged, marker)
+        else:
+            os.utime(marker)  # a session at work keeps its record when old ones are pruned
+    except OSError:
+        return []
     return unseen
 
 

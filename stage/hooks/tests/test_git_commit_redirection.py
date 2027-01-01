@@ -17,12 +17,10 @@ for _name in ("stage_paths", "stage_shell", "stage_git"):
     _spec.loader.exec_module(_mod)
 stage_git = sys.modules["stage_git"]
 
-WS = Path(".").resolve()
-
 
 class GitCommitRedirectionTest(unittest.TestCase):
     def paths(self, command: str) -> list[str]:
-        return stage_git.git_commit_pathspec_files(command, WS)
+        return stage_git.git_commit_pathspec_files(stage_git.iter_git_commands(command))
 
     def test_redirection_is_not_a_pathspec(self):
         self.assertEqual(self.paths("git commit -F /tmp/msg.txt 2>&1 | tail -5"), [])

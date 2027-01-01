@@ -63,7 +63,6 @@ from stage_roadmap_gate import (  # noqa: E402
     reattribution_blocker,
 )
 from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
-    VariableValues,
     _command_groups,
     _restore_sentinels,
     _variable_values,
@@ -75,6 +74,7 @@ from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
 )
 from stage_git import (  # noqa: E402  (after sys.path bootstrap)
     command_has_git_commit,
+    GitCommand,
     command_keeps_merge_in_progress,
     git_commands_in,
     git_commit_all_requested,
@@ -106,7 +106,7 @@ from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     changed_files,
     commit_blocker,
     frontmatter_field_from_text,
-    git_add_paths_from_command,
+    git_add_paths,
     item_completion_blockers,
     load_work_items,
     parse_frontmatter,
@@ -481,97 +481,65 @@ def question_purpose_reminder(workspace_root: Path, payload: dict[str, Any]) -> 
     )
 
 
-def commit_target_files(workspace_root: Path, command: str) -> list[str]:
-    """Return every path the commit gate can observe for one shell command."""
-    files = staged_files(workspace_root)
-    files.extend(
-        path
-        for path in git_add_paths_from_command(command, workspace_root)
-        if path not in files
-    )
-    files.extend(
-        path
-        for path in git_commit_pathspec_files(command, workspace_root)
-        if path not in files
-    )
-    if git_commit_all_requested(command):
-        files.extend(path for path in changed_files(workspace_root) if path not in files)
-    return files
+def commit_target_files(checkout: Path, commands: list[GitCommand]) -> list[str]:
+    """Every path the commit gate can observe for the git commands that run in one checkout."""
+
+    files = staged_files(checkout) + git_add_paths(commands, checkout)
+    files += git_commit_pathspec_files(commands)
+    if git_commit_all_requested(commands):
+        files += changed_files(checkout)
+    return list(dict.fromkeys(files))
 
 
-def commit_checkouts(command: str, start: Path, workspace_root: Path) -> list[Path]:
-    """The checkouts whose commit gate a command's `git commit`s meet, in order.
+def commits_by_checkout(
+    command: str, start: Path, workspace_root: Path
+) -> list[tuple[Path, list[GitCommand]]]:
+    """Each checkout of the workspace a command commits in, with the git commands it runs there.
 
-    `cd ../other-repo && git add README.md && git commit` commits another repository's files. The
-    folder follows each `cd` as taken and honors `git -C <dir>`. A commit outside the workspace
-    is left out, one in a checkout nested in the workspace is judged there, and one in a folder
-    the hook cannot place counts as the workspace's own.
+    The folder of a git command comes from the tracking the write targets use, and from
+    `git -C`. A `cd` that may not have run, or that fails, leaves the earlier folder possible too.
+    A commit outside the workspace is left out, and one the hook cannot place is the workspace's.
     """
 
     if not command_has_git_commit(command):
         return []
-    try:
-        root = workspace_root.resolve()
-    except (OSError, RuntimeError):
-        return [workspace_root]
+    root = workspace_root.resolve()
 
-    def enter(current: Path | None, operand: str, values: VariableValues) -> Path | None:
-        if current is None:
+    def checkout_at(place: Path) -> Path | None:
+        readable = re.split(r"[$`]", str(place), maxsplit=1)[0]
+        if readable != str(place):
+            # An unread name can lead into the workspace only from a folder around or in it.
+            folder = Path(os.path.dirname(readable)).resolve()
+            around = is_relative_to(folder, root) or is_relative_to(root, folder)
+            return workspace_root if around else None
+        try:
+            folder = place.resolve()
+        except (OSError, RuntimeError):
+            return workspace_root
+        if not is_relative_to(folder, root):
             return None
-        folders: list[Path] = []
-        readable = True
-        for form in expand_variable_operand(operand, values, for_cd=True):
-            known = re.split(r"[$`]", form, maxsplit=1)[0]
-            readable = readable and known == form
-            try:
-                path = Path(known if known == form else known.rpartition("/")[0]).expanduser()
-                folders.append((path if path.is_absolute() else current / path).resolve())
-            except (OSError, RuntimeError):
-                return None
-        if readable and len(folders) == 1:
-            return folders[0]
-        # An unread name inside a folder that neither holds the workspace nor lies in it cannot
-        # lead into the workspace.
-        outside = all(
-            not is_relative_to(folder, root) and not is_relative_to(root, folder)
-            for folder in folders
-        )
-        return folders[0] if folders and outside else None
+        return containing_checkout(str(folder), workspace_root, True)
 
-    found: list[Path] = []
+    found: list[tuple[Path, list[GitCommand]]] = []
     placed = False
     for reading in shell_readings(command):
-        current: Path | None = start
-        timeline = _variable_values(reading)
-        for (_anchors, name, group), values in zip(_command_groups(reading, None), timeline):
-            tokens = [_restore_sentinels(token) for token in group]
-            operands = [
-                token for token in tokens[1:] if token != "--" and not token.startswith("-")
-            ]
-            if name == "cd":
-                if "-" in tokens[1:]:
-                    current = None  # `cd -` returns to a directory the hook cannot see
-                elif len(operands) <= 1:
-                    current = enter(current, operands[0] if operands else "~", values)
-                continue
-            if not any(subcommand == "commit" for subcommand, _args in git_commands_in(group)):
-                continue
-            placed = True
-            directory = current
-            for index, token in enumerate(tokens[1:-1], start=1):
-                if token == "-C":
-                    directory = enter(directory, tokens[index + 1], values)
-            if directory is None:
-                checkout = workspace_root
-            elif not is_relative_to(directory, root):
-                continue
-            elif directory == root:
-                checkout = workspace_root
-            else:
-                checkout = containing_checkout(str(directory), workspace_root, True)
-            if checkout not in found:
-                found.append(checkout)
-    return found if placed else [workspace_root]
+        here: dict[Path, list[GitCommand]] = {}
+        groups = _command_groups(reading, start, True, True)
+        for (places, _name, group), values in zip(groups, _variable_values(reading)):
+            for folders, subcommand, args in git_commands_in(group):
+                placed = placed or subcommand == "commit"
+                for folder in folders:
+                    places = [
+                        root if form[:1] in {"$", "`"} else place / Path(form).expanduser()
+                        for place in places
+                        for form in expand_variable_operand(folder, values, for_cd=True)
+                    ]
+                for checkout in {checkout_at(place) for place in places} - {None}:
+                    here.setdefault(checkout, []).append((subcommand, args))
+        for entry in here.items():
+            if entry not in found and any(name == "commit" for name, _args in entry[1]):
+                found.append(entry)
+    return found if placed else [(workspace_root, iter_git_commands(command))]
 
 
 def is_relative_to(path: Path, base: Path) -> bool:
@@ -582,28 +550,31 @@ def is_relative_to(path: Path, base: Path) -> bool:
     return True
 
 
-def call_targets(payload: dict[str, Any], workspace_root: Path) -> list[str]:
-    """Project paths one call may write or commit; [] when it changes nothing in the project."""
+def call_targets(payload: dict[str, Any], workspace_root: Path) -> dict[Path, list[str]]:
+    """The paths one call may write or commit, by the checkout of the workspace that holds them."""
 
     name = tool_name(payload)
     write_tools = WRITE_TOOLS | configured_write_tools(workspace_root / ".stage")
     if name not in SHELL_TOOLS and name not in write_tools:
-        return []
+        return {}
     command, explicit_paths, _written, operands = mutation_targets(payload, name, workspace_root)
-    targets = (
+    targets: dict[Path, list[str]] = {}
+    for path in (
         explicit_paths
         if name in write_tools
         else [path for operand in operands for path in operand]
-    )
-    targets = [
-        path
-        for path in targets
-        if not is_outside_workspace(entry_relative_to_workspace(path, workspace_root))
-    ]
+    ):
+        if is_outside_workspace(entry_relative_to_workspace(path, workspace_root)):
+            continue
+        follows = name in {"Write", "Edit", "MultiEdit"}
+        checkout = containing_checkout(path, workspace_root, follows)
+        if checkout != workspace_root:
+            path = str(workspace_root / path)
+        targets.setdefault(checkout, []).append(path)
     start = shell_start_folder(payload, workspace_root)
-    if workspace_root in commit_checkouts(command, start, workspace_root):
-        targets.extend(commit_target_files(workspace_root, command))
-    return targets
+    for checkout, commands in commits_by_checkout(command, start, workspace_root):
+        targets.setdefault(checkout, []).extend(commit_target_files(checkout, commands))
+    return {checkout: paths for checkout, paths in targets.items() if paths}
 
 
 def append_card_context(
@@ -614,9 +585,12 @@ def append_card_context(
     hook_output = result.get("hookSpecificOutput")
     denied = isinstance(hook_output, dict) and hook_output.get("permissionDecision") == "deny"
     targets = call_targets(payload, workspace_root)
-    if not denied and not targets:
-        return result
-    context = card_context(workspace_root, session_slot(payload), targets)
+    if denied and not targets:
+        targets = {workspace_root: []}
+    texts = [
+        card_context(checkout, session_slot(payload), paths) for checkout, paths in targets.items()
+    ]
+    context = "\n\n".join(text for text in texts if text)
     if not context:
         return result
     updated = dict(hook_output) if isinstance(hook_output, dict) else {}
@@ -907,7 +881,7 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
     command, explicit_paths, shell_write_targets, operands = mutation_targets(
         payload, name, workspace_root
     )
-    commits = commit_checkouts(
+    commits = commits_by_checkout(
         command, shell_start_folder(payload, workspace_root), workspace_root
     )
 
@@ -1065,14 +1039,14 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
         if blocker:
             return deny(blocker)
 
-    for checkout in commits if stage_root.exists() else ():
+    for checkout, commands in commits if stage_root.exists() else ():
         # A commit that concludes a merge passes the commit gate, as `git merge --continue` does
         # (DE-00000107).
-        if command_keeps_merge_in_progress(command) and merge_in_progress(checkout):
+        if command_keeps_merge_in_progress(commands) and merge_in_progress(checkout):
             continue
         if checkout != workspace_root and not (checkout / ".stage").is_dir():
             continue
-        blocker = commit_blocker(checkout, commit_target_files(checkout, command), workspace_root)
+        blocker = commit_blocker(checkout, commit_target_files(checkout, commands))
         if blocker:
             return deny(blocker)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -58,7 +59,7 @@ class CheckoutGateTest(unittest.TestCase):
         if card:
             (folder / "_story.md").write_text(CARD, encoding="utf-8")
 
-    def reason(self, command: str, tool: str = "Bash", cwd: Path | None = None) -> str:
+    def call(self, command: str, tool: str = "Bash", cwd: Path | None = None) -> dict:
         tool_input = (
             {"command": command} if tool == "Bash" else {"file_path": command, "content": "x"}
         )
@@ -67,7 +68,10 @@ class CheckoutGateTest(unittest.TestCase):
                 "pre-tool-use",
                 {"tool_name": tool, "cwd": str(cwd or self.root), "tool_input": tool_input},
             )
-        return result.get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+        return result.get("hookSpecificOutput", {})
+
+    def reason(self, command: str, tool: str = "Bash", cwd: Path | None = None) -> str:
+        return self.call(command, tool, cwd).get("permissionDecisionReason", "")
 
     def test_without_a_card_project_writes_and_commits_are_refused(self) -> None:
         for command in (
@@ -96,6 +100,43 @@ class CheckoutGateTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual("", self.reason(command))
         self.assertEqual("", self.reason("git commit -m x", cwd=self.other))
+
+    def test_a_cd_that_may_not_run_leaves_the_commit_in_the_project(self) -> None:
+        for command in (
+            f"false && cd {self.other}; git commit -m x",
+            "cd ../missing || git commit -m x",
+            "cd ../missing; git commit -m x",
+            f"true || cd {self.other}; git commit -m x",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("commit gate", self.reason(command))
+
+    def test_each_checkout_is_judged_by_the_files_its_own_git_commands_name(self) -> None:
+        self.git(self.root, "reset", "-q", "--hard")
+        self.git(self.root, "add", ".stage/settings.json")
+        for command in (
+            f"git -C {self.other} add app.py && git commit -m x",
+            f"git -C {self.other} commit -am x && git commit -m x",
+            f"git -C {self.other} commit -m x app.py; git commit -m x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual("", self.reason(command))
+        (self.root / "app.py").write_text("z\n", encoding="utf-8")
+        command = f"git -C {self.other} commit -m x && git add app.py && git commit -m x"
+        self.assertIn("commit gate", self.reason(command))
+
+    def test_removing_a_link_to_another_checkout_changes_the_project(self) -> None:
+        link = self.root / "link"
+        if os.name == "nt":  # a junction needs no privilege
+            import _winapi
+
+            _winapi.CreateJunction(str(self.other), str(link))
+        else:
+            link.symlink_to(self.other, target_is_directory=True)
+        for command in ("rm link", "rm -rf link"):
+            with self.subTest(command=command):
+                self.assertIn("registration gate", self.reason(command))
+        self.assertEqual("", self.reason("echo x > link/a.py"))
 
     def test_writes_outside_the_project_pass(self) -> None:
         for command in (
@@ -129,8 +170,28 @@ class CheckoutGateTest(unittest.TestCase):
         for command, tool in calls:
             with self.subTest(state="open card", command=command):
                 self.assertEqual("", self.reason(command, tool))
-        # The nested card does not cover the project's own files.
+        # The nested card does not cover the project's own files, nor the project's card the nested.
         self.assertIn("registration gate", self.reason("echo x > app.py"))
+        (nested / ".stage/work/current/W-00000001/_story.md").unlink()
+        self.stage(self.root, card=True)
+        for command, tool in calls:
+            with self.subTest(state="card in the project only", command=command):
+                self.assertIn("gate violation", self.reason(command, tool))
+
+    def test_work_in_a_nested_checkout_brings_the_context_of_its_card(self) -> None:
+        nested = self.root / "nested"
+        self.git(self.root, "clone", "-q", str(self.other), str(nested))
+        self.stage(nested, card=True)
+        for command, tool in (
+            ("echo x > nested/app.py", "Bash"),
+            ("git -C nested commit -am x", "Bash"),
+            ("nested/app.py", "Write"),
+        ):
+            with self.subTest(command=command):
+                shutil.rmtree(nested / ".stage/.runtime", ignore_errors=True)
+                (nested / "app.py").write_text("z\n", encoding="utf-8")
+                context = self.call(command, tool).get("additionalContext", "")
+                self.assertIn("Scope for W-00000001", context)
 
     def test_a_submodule_is_part_of_the_project(self) -> None:
         self.git(self.root, "submodule", "add", "-q", str(self.other), "sub")

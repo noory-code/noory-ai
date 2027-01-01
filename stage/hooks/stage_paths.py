@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import stage_topology
+from stage_runtime_paths import is_link
 
 # Current authorization-zone constants. Read-only consumers can still inspect
 # schema-v3 projects so audit and migration never strand an older harness.
@@ -830,8 +831,11 @@ def containing_checkout(path: str, workspace_root: Path, follows_symlink: bool =
     found = folder = workspace_root
     if is_outside_workspace(relative):
         return found
-    for part in Path(relative).parts:
+    parts = Path(relative).parts
+    for depth, part in enumerate(parts, start=1):
         folder = folder / part
+        if depth == len(parts) and not follows_symlink and is_link(folder):
+            break  # removing or replacing a link changes the checkout that holds the link
         dot_git = folder / ".git"
         if dot_git.is_dir():
             found = folder

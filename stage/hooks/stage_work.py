@@ -32,7 +32,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     relative_to_workspace,
     stage_relative_forms,
 )
-from stage_git import _is_shell_redirection, iter_git_commands  # noqa: E402
+from stage_git import GitCommand, _is_shell_redirection  # noqa: E402
 from stage_programs import read_git  # noqa: E402
 import stage_topology  # noqa: E402
 from stage_record_paths import (  # noqa: E402
@@ -783,25 +783,23 @@ def _governed_in_its_checkout(path: str, workspace_root: Path, follows_symlink: 
     """Whether a target needs an open card, judged by the checkout that holds it."""
 
     root = containing_checkout(path, workspace_root, follows_symlink)
-    if root == workspace_root:
-        return is_source_path(path, workspace_root, follows_symlink)
+    # Scope is an execution signal, not an authorization boundary, so any open card will do.
     if not (root / ".stage").is_dir() or has_open_work(root):
         return False
+    if root == workspace_root:
+        return is_source_path(path, workspace_root, follows_symlink)
     return is_source_path(str(workspace_root / clean_path_text(path)), root, follows_symlink)
 
 
 def source_registration_blocker(
     workspace_root: Path, operands: list[list[str]], follows_symlink: bool = False
 ) -> str:
-    """Refuse a write to governed files while no card is open.
+    """Refuse a write to governed files while the checkout that holds them has no open card.
 
     Each operand lists every path it may name. It is refused only when all of them need a card:
     a write that may land outside the project is not taken for a project write, and the commit
     gate still sees the file if it did land inside.
     """
-    # Scope is an execution signal, not an authorization boundary, so any open card will do.
-    if not operands or has_open_work(workspace_root):
-        return ""
     source_paths = [
         paths[0]
         for paths in operands
@@ -827,8 +825,8 @@ def source_registration_blocker(
     )
 
 
-def commit_blocker(checkout: Path, paths: list[str], workspace_root: Path | None = None) -> str:
-    """Judge a commit in `checkout`; a card open in the session's workspace covers it too."""
+def commit_blocker(checkout: Path, paths: list[str]) -> str:
+    """Judge a commit in `checkout` by the cards of that checkout."""
 
     source_paths = [path for path in paths if is_source_path(path, checkout)]
     if not source_paths:
@@ -847,7 +845,7 @@ def commit_blocker(checkout: Path, paths: list[str], workspace_root: Path | None
             "Stage completion gate violation: close the completed item's verification, retrospective, "
             "and promotion decision first. " + " / ".join(blockers)
         )
-    if not has_open_work(checkout) and not has_open_work(workspace_root or checkout):
+    if not has_open_work(checkout):
         return (
             "Stage commit gate violation: before committing governed files, register an open work "
             "item — run the stage-work skill, or `skills/stage-work/register_work.py`. "
@@ -856,9 +854,9 @@ def commit_blocker(checkout: Path, paths: list[str], workspace_root: Path | None
     return ""
 
 
-def git_add_paths_from_command(command: str, workspace_root: Path) -> list[str]:
+def git_add_paths(commands: list[GitCommand], workspace_root: Path) -> list[str]:
     paths: list[str] = []
-    for subcommand, args in iter_git_commands(command):
+    for subcommand, args in commands:
         if subcommand != "add":
             continue
         explicit: list[str] = []

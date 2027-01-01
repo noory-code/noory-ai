@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import List, Tuple
 
 # Sibling modules load by bare name; make the hooks dir importable whether this
 # module is reached through stage_guard (already bootstrapped) or imported on
@@ -24,21 +25,30 @@ from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
 GIT_GLOBAL_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 
 
-def iter_git_commands(command: str) -> list[tuple[str, list[str]]]:
-    return git_commands_in(shell_tokens(command))
+# A git subcommand and its arguments.
+GitCommand = Tuple[str, List[str]]
 
 
-def git_commands_in(tokens: list[str]) -> list[tuple[str, list[str]]]:
-    commands: list[tuple[str, list[str]]] = []
+def iter_git_commands(command: str) -> list[GitCommand]:
+    return [(name, args) for _folders, name, args in git_commands_in(shell_tokens(command))]
+
+
+def git_commands_in(tokens: list[str]) -> list[tuple[list[str], str, list[str]]]:
+    """(the `-C` folders, subcommand, arguments) of each git command among the tokens."""
+
+    commands: list[tuple[list[str], str, list[str]]] = []
 
     for index, token in enumerate(tokens):
         if Path(token).name != "git":
             continue
 
+        folders: list[str] = []
         cursor = index + 1
         while cursor < len(tokens):
             current = tokens[cursor]
             if current in GIT_GLOBAL_OPTIONS_WITH_VALUE:
+                if current == "-C":
+                    folders += map(_restore_sentinels, tokens[cursor + 1 : cursor + 2])
                 cursor += 2
                 continue
             if current.startswith("--git-dir=") or current.startswith("--work-tree="):
@@ -52,7 +62,7 @@ def git_commands_in(tokens: list[str]) -> list[tuple[str, list[str]]]:
             while arg_cursor < len(tokens) and tokens[arg_cursor] not in SHELL_SEPARATORS:
                 args.append(_restore_sentinels(tokens[arg_cursor]))
                 arg_cursor += 1
-            commands.append((_restore_sentinels(current), args))
+            commands.append((folders, _restore_sentinels(current), args))
             break
     return commands
 
@@ -69,14 +79,12 @@ GIT_MERGE_KEEPING_SUBCOMMANDS = {"add", "commit", "diff", "log", "mv", "rm", "sh
 GIT_CHECKOUT_CONFLICT_SIDE_FLAGS = {"--ours", "--theirs"}
 
 
-def command_keeps_merge_in_progress(command: str) -> bool:
+def command_keeps_merge_in_progress(commands: list[GitCommand]) -> bool:
     """True when every git subcommand up to the last commit leaves a merge in progress untouched.
     A `git checkout` counts only when it takes one side of a conflict."""
 
-    commands = iter_git_commands(command)
-    while commands and commands[-1][0] != "commit":
-        commands.pop()
-    for subcommand, args in commands:
+    last = max((i for i, (name, _args) in enumerate(commands) if name == "commit"), default=-1)
+    for subcommand, args in commands[: last + 1]:
         if subcommand in GIT_MERGE_KEEPING_SUBCOMMANDS:
             continue
         if subcommand == "checkout" and GIT_CHECKOUT_CONFLICT_SIDE_FLAGS.intersection(args):
@@ -99,13 +107,13 @@ def _is_shell_redirection(token: str) -> bool:
     return bool(_REDIRECTION_RE.match(_restore_sentinels(token)))
 
 
-def git_commit_pathspec_files(command: str, workspace_root: Path) -> list[str]:
+def git_commit_pathspec_files(commands: list[GitCommand]) -> list[str]:
     """Files a `git commit` names directly as pathspec — `git commit -- a b`,
     `git commit --only path`, or trailing paths — which commit unstaged tracked
     changes without ever being `git add`-ed, bypassing the staged-files check.
     """
     paths: list[str] = []
-    for subcommand, args in iter_git_commands(command):
+    for subcommand, args in commands:
         if subcommand != "commit":
             continue
         after_ddash = False
@@ -140,8 +148,8 @@ def git_commit_pathspec_files(command: str, workspace_root: Path) -> list[str]:
     return normalized
 
 
-def git_commit_all_requested(command: str) -> bool:
-    for subcommand, args in iter_git_commands(command):
+def git_commit_all_requested(commands: list[GitCommand]) -> bool:
+    for subcommand, args in commands:
         if subcommand != "commit":
             continue
         for arg in args:
