@@ -61,7 +61,7 @@
   그렇게 한다. git 이 union 으로 합치므로 줄을 손으로 고치지 않는다. push 하면 PR 의 head 가 바뀌어 CI 가 다시 실행되므로, 새 head 의 CI 를 읽은 뒤에 버튼을 누른다.
   절차는 `stage/operations/cloud-execution.md` 의 "Merge a pull request" 가 소유한다.
 - 릴리스 PR 도 같다. `git merge origin/main` 이 `Already up to date.` 라고 하면 그대로 진행한다. main 에 새 커밋이
-  있어 실제로 합쳐졌으면 push 하기 전에 릴리스 검사를 실행하고, 실패하면 저장소 `CLAUDE.md` 의 Plugin Changes
-  3번대로 그 줄을 `## Unreleased` 로 옮긴다. `stage/` 의 릴리스 검사는 CI(`.github/workflows/stage.yml`)가 실행하는
+  있어 실제로 합쳐졌으면 push 하기 전에 릴리스 검사를 실행하고, 실패하면 스킬 `release-plugin`
+  (`.agents/skills/release-plugin/SKILL.md`)대로 그 줄을 `## Unreleased` 로 옮긴다. `stage/` 의 릴리스 검사는 CI(`.github/workflows/stage.yml`)가 실행하는
   명령과 같다: `python3 stage/scripts/release_plugin.py stage --check-released`. 검사가 시작하는 버전은
   `stage/CHANGELOG.md` 맨 위의 `<!-- check-released-since: x.y.z -->` 줄이 정한다(DE-00000110).

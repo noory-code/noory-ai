@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added development rules in `AGENTS.md` (`W-00000481`). Nothing changes for users.
 - README and plugin description: they did not say what the plugin changes for someone who does not
   read Korean. They now do, with an English before and after, and say that the Korean section
   applies only to Korean.

@@ -7,6 +7,10 @@ All notable changes to Evonest are documented here.
 
 ## Unreleased
 
+### Changed
+
+- Moved development rules to `AGENTS.md` (`W-00000481`). Nothing changes for users.
+
 ## 1.3.1 — 2026-12-24
 
 ### Security

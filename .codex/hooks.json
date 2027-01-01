@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$(git rev-parse --show-toplevel)/.agents/hooks/encoding_notice.py\" --host codex 2>/dev/null; exit 0",
+            "commandWindows": "git -c alias.encoding-notice=\"!python -I .agents/hooks/encoding_notice.py --host codex; exit 0\" encoding-notice",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

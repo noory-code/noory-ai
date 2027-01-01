@@ -128,8 +128,8 @@ Korean and is not a plugin.
 git clone https://github.com/noory-code/noory-ai.git
 ```
 
-Each package is independent: work inside its own directory. Claude Code reads
-[CLAUDE.md](CLAUDE.md); Codex starts from [AGENTS.md](AGENTS.md), which points to the same rules.
+Work in each independent package's directory. Claude Code reads [CLAUDE.md](CLAUDE.md), which
+imports [AGENTS.md](AGENTS.md), the shared rules Codex and Antigravity (`agy`) read directly.
 
 ## License
 

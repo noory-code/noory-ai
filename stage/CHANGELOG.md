@@ -40,6 +40,7 @@
   milestones out, and a card's context and a
   session's brief give its long-term purpose. Earlier cards stay valid. A
   project without the setting registers, starts, and closes cards as before.
+- Moved development rules to `AGENTS.md` (`W-00000481`). Nothing changes for users.
 
 ## 0.73.2 — 2026-12-27
 
