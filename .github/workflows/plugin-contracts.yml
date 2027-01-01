@@ -13,6 +13,9 @@ on:
       - "rag/**"
       - "stage/**"
       - "tests/test_plugin_contracts.py"
+      - "tests/test_encoding_notice.py"
+      - ".claude/**"
+      - ".codex/**"
       - ".github/workflows/plugin-contracts.yml"
   pull_request:
     paths:
@@ -24,6 +27,9 @@ on:
       - "rag/**"
       - "stage/**"
       - "tests/test_plugin_contracts.py"
+      - "tests/test_encoding_notice.py"
+      - ".claude/**"
+      - ".codex/**"
       - ".github/workflows/plugin-contracts.yml"
 
 permissions:

@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+- Moved development rules to `AGENTS.md` (`W-00000481`). Nothing changes for users.
+
 ## 0.73.2 — 2026-12-27
 
 - Remove two functions in the hooks that nothing called: `targets_root` in `stage_guard.py` and
