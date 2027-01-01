@@ -33,7 +33,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     stage_relative_forms,
 )
 from stage_git import GitCommand, git_operands  # noqa: E402
-from stage_programs import read_git  # noqa: E402
+from stage_programs import read_git, script_command  # noqa: E402
 import stage_topology  # noqa: E402
 from stage_record_paths import (  # noqa: E402
     hierarchy_parent_record_path,
@@ -42,6 +42,7 @@ from stage_record_paths import (  # noqa: E402
 )
 
 
+REGISTER_SCRIPT = Path(_HOOKS_DIR).parent / "skills" / "stage-work" / "register_work.py"
 WORK_OPEN_STATUSES = {"active", "review", "blocked"}
 WORK_FINAL_STATUSES = {"completed", "archived", "rejected"}
 # Planned work cards (DE-00000007) live in future/backlog/items/ and move to
@@ -825,19 +826,13 @@ def source_registration_blocker(
     ]
     if not source_paths:
         return ""
+    folder = "present/work/items"
     if active_topology(workspace_root / ".stage") == ACTIVE_TOPOLOGY_V4:
-        current_root = stage_topology.card_location_for_status("active")
-        return (
-            "Stage registration gate violation: before modifying governed files, establish a story "
-            "first, then register an active work item in "
-            f"`.stage/{current_root}/` — run the stage-work skill, or "
-            "`skills/stage-work/register_work.py`. "
-            "Targets without active work: " + ", ".join(source_paths[:5])
-        )
+        folder = stage_topology.card_location_for_status("active")
     return (
         "Stage registration gate violation: before modifying governed files, establish a story "
-        "first, then register an active work item in "
-        "`.stage/present/work/items/`. "
+        f"first, then register an active work item in `.stage/{folder}/` — run the stage-work "
+        f"skill, or `{script_command(REGISTER_SCRIPT)}`. "
         "Targets without active work: " + ", ".join(source_paths[:5])
     )
 
@@ -865,7 +860,7 @@ def commit_blocker(checkout: Path, paths: list[str]) -> str:
     if not has_open_work(checkout):
         return (
             "Stage commit gate violation: before committing governed files, register an open work "
-            "item — run the stage-work skill, or `skills/stage-work/register_work.py`. "
+            f"item — run the stage-work skill, or `{script_command(REGISTER_SCRIPT)}`. "
             "Targets without open work: " + ", ".join(source_paths[:5])
         )
     return ""

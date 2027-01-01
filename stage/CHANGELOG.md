@@ -26,9 +26,15 @@
 - **A card's scope and purposes come once per session** (`W-00000482`), with the first call that
   changes the project under that card, and again when that text changes. The line
   `Scope boundary crossed: <paths>.` is gone: the executor has the scope and reports a crossing.
-- **On Antigravity the cards of the changed files come, not every open card** (`W-00000482`). With
-  more than three open cards no scope came at all. What the allowed calls of a turn change now
-  decides the cards that come before the next one; nothing comes before the first change.
+- **With several open cards, only the cards of the changed files come** (`W-00000482`), by one rule on
+  every host. A file in no card's scope brought every open card, and they then did not come when the
+  work reached them; it now brings one line that says so, once per session. A write to a card's own
+  file brings that card. On Antigravity, what the allowed calls of a turn change decides the cards
+  that come before the next one; nothing comes before the first change.
+- **A refusal for want of a card gives the command to run** (`W-00000482`), with the full path of
+  `register_work.py` in the plugin that is running.
+- **A rejected action no longer rejects the other actions of its story** (`W-00000483`) when
+  `start_work.py` starts that story. A rejected story still takes its actions along.
 - **Git is known by more of its spellings** (`W-00000482`). `git.exe commit` passed without a card.
   `--git-dir=<dir>/.git` now places a commit like `git -C <dir>`, and any other `--git-dir` counts as
   the project.
@@ -45,7 +51,8 @@
   default. `"purposes": ".stage/purposes.md"` in `.stage/settings.json` names a file with one
   `## <name>` heading per purpose. Every new card, planned ones included, then needs
   `--serves "<name>"`; an empty or unknown name makes no card and prints the names and the command to
-  run again. A card in progress needs `--next-action` too, and one refusal names all that is missing. `--maintenance` takes the heading that ends with `(maintenance)`. The card has
+  run again. A card in progress needs `--next-action` too, and one refusal names all that is wrong or missing.
+  `--maintenance` takes the heading that ends with `(maintenance)`. The card has
   `Purpose`, `Success criteria`, and `Next action` (`--next-action`), and the record sections appear
   with their first line. `--milestone` and `--scale epic` are refused, the session texts leave
   milestones out, and a card's context and a

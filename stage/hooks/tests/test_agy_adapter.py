@@ -135,6 +135,11 @@ class AgyAdapterTest(unittest.TestCase):
 
             self.assertEqual("{}", turn())
             self.assertEqual("{}", turn({"name": "run_command", "args": {"command": "ls src"}}))
+            readme = {"name": "write_to_file", "args": {"TargetFile": str(root / "README.md")}}
+            outside = turn(readme)
+            self.assertEqual([], scopes(outside))
+            self.assertIn("no open card's scope covers", outside)
+            self.assertEqual("{}", turn(readme))
             self.assertEqual(["2"], scopes(turn(edit(2))))
             self.assertEqual("{}", turn(edit(2, "b.py")))
             shell = {"name": "run_command", "args": {"command": "echo x > src/3/a.py"}}

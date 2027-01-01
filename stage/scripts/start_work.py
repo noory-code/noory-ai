@@ -517,10 +517,12 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    # A rejected story takes its actions along. A rejected action stands for itself only.
     rejected_containers = {
         path.parent
         for path in source_records
-        if (parse_frontmatter(path).get("status") or "").strip().lower()
+        if path.name.startswith("_")
+        and (parse_frontmatter(path).get("status") or "").strip().lower()
         == "rejected"
     }
     unplanned = [

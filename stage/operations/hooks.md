@@ -110,10 +110,12 @@ count. Work that moves to another card brings that card's text.
 Work in a checkout nested in the project brings the context of that checkout's cards. Two calls at
 once may both bring the same card's text.
 
-The card is the one `STAGE_WORK_ITEM_PATH` names, else the active leaves whose scope holds a target
-of the call, else every active leaf. With more than three candidates the text is one line that names
-the folder. Reading, and writing outside the project, bring nothing. On Antigravity it comes before a
-model turn (`PreInvocation`), because an allowed call carries no text there: the files the calls of one turn
+The card is the one `STAGE_WORK_ITEM_PATH` names, or the only active leaf, whatever the call changes.
+With several active leaves it is each one a target of the call falls under: a card's own file is that
+card's, and any other file is judged by the scopes, where `*` holds every file. More than three such
+cards give one line that names the folder. When a governed file is in no scope, no card comes, only
+one line that says so, once per session. This rule is the same on every host. Reading, and writing
+outside the project, bring nothing. On Antigravity it comes before a model turn (`PreInvocation`), because an allowed call carries no text there: the files the calls of one turn
 may change decide the cards that come before the next. A session that changed nothing yet gets none,
 as on the other hosts; the session-start text already names the cards of the branch.
 

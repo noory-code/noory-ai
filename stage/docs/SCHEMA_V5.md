@@ -86,13 +86,14 @@ With the setting:
 
 - `register_work.py` needs `--serves "<name>"` on every card, planned cards and actions included.
   With an empty or unknown name it makes no card, and prints the names and the command to run again.
-  A current card that is not a maintenance card also needs `--next-action`. One refusal names every
-  answer that is missing.
+  A current card that is not a maintenance card also needs `--next-action`. One refusal names all
+  that is wrong or missing, and its command leaves out the options that were wrong.
   `--maintenance` fills the name in, and is refused when no heading carries the mark.
 - The card carries that name in `serves:` and has no `milestone:`. Its sections are `Purpose`,
   `Success criteria`, and `Next action` (`--next-action`). `Verification`, `Progress`, and
   `Sessions` are added with their first line; `close_work.py` adds the first two.
 - `start_work.py` starts no card with `serves:` and an empty `Next action`, a maintenance card aside.
+  It looks at every card of the tree that is not rejected.
 - `--milestone` and `--scale epic` are refused. The session-start text and the session index leave
   milestones out, and a card's context gives the long-term purpose in place of its theme and
   milestone.

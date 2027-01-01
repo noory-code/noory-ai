@@ -18,7 +18,12 @@ _HOOKS_DIR = str(Path(__file__).resolve().parent)
 if _HOOKS_DIR not in sys.path:
     sys.path.insert(0, _HOOKS_DIR)
 
-from stage_paths import ACTIVE_TOPOLOGY_V4, active_topology  # noqa: E402
+from stage_paths import (  # noqa: E402
+    ACTIVE_TOPOLOGY_V4,
+    active_topology,
+    entry_relative_to_workspace,
+    is_source_path,
+)
 import stage_topology  # noqa: E402
 from stage_purposes import card_purpose, load_purposes  # noqa: E402
 from stage_record_paths import work_record_scale  # noqa: E402
@@ -174,37 +179,48 @@ def _unseen(stage_root: Path, session: str, texts: dict[str, str]) -> list[str]:
     return unseen
 
 
+def _covering(
+    chains: Iterable[tuple[WorkItem, ...]], path: str, workspace_root: Path
+) -> list[tuple[WorkItem, ...]]:
+    """The cards a path falls under: a card's own file is that card's, whatever the scopes say."""
+
+    target = entry_relative_to_workspace(path, workspace_root)
+    return [
+        chain
+        for chain in chains
+        if target in {entry_relative_to_workspace(str(item.path), workspace_root) for item in chain}
+    ] or [chain for chain in chains if item_matches_path(chain[-1], path, workspace_root)]
+
+
 def card_context(workspace_root: Path, session: str, targets: Iterable[str] = ()) -> str:
     """The scope and purposes of the cards a call falls under, or "" when already given.
 
-    The cards are the driver's selected one, else the active leaves whose scope holds a target,
-    else every active leaf.
+    The cards are the driver's selected one or the only active leaf, else the active leaves a
+    target falls under. When none does, a governed file brings one line and no card.
     """
 
     stage_root = workspace_root / ".stage"
     if not stage_root.is_dir():
         return ""
     chains = active_work_chains(stage_root)
+    found = ""
     if len(chains) > 1:
         paths = list(targets)
-        chains = (
-            tuple(
-                chain
-                for chain in chains
-                if any(item_matches_path(chain[-1], path, workspace_root) for path in paths)
-            )
-            or chains
-        )
-    if not chains:
-        return ""
-    if len(chains) > CARD_CONTEXT_MAX_CARDS:
+        covering = [chain for path in paths for chain in _covering(chains, path, workspace_root)]
+        chains = tuple(chain for chain in chains if chain in covering)
+        if len(chains) > CARD_CONTEXT_MAX_CARDS:
+            found = f"more than {CARD_CONTEXT_MAX_CARDS} open cards may cover"
+        elif not chains and any(is_source_path(path, workspace_root) for path in paths):
+            found = "no open card's scope covers"
+    if found:
         folder = stage_topology.card_location_for_status("active")
         text = (
-            f"Stage work context: more than {CARD_CONTEXT_MAX_CARDS} open cards may cover this "
-            f"work. Read the one you work under in `.stage/{folder}/`, and report every scope "
-            "boundary crossing."
+            f"Stage work context: {found} this work. Read the one you work under in "
+            f"`.stage/{folder}/`, and report every scope boundary crossing."
         )
-        return text if _unseen(stage_root, session, {"*": text}) else ""
+        return text if _unseen(stage_root, session, {"*" if chains else "none": text}) else ""
+    if not chains:
+        return ""
 
     scopes = {
         chain[-1].item_id: f"Scope for {chain[-1].item_id}: {', '.join(chain[-1].scope) or '(none)'}"

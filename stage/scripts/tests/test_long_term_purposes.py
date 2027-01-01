@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -198,6 +199,112 @@ class LongTermPurposesTest(unittest.TestCase):
             path.write_text(f"{text}\n\nMeasure it\n", encoding="utf-8")
         started = run(START, root, "W-00000001", "--scope", "src")
         self.assertEqual(started.returncode, 0, started.stderr)
+
+    def test_every_refusal_says_all_and_its_command_makes_the_card(self) -> None:
+        names = {"no name": (), "unknown": ("--serves", "Else"), "known": ("--serves", NAME),
+                 "the marked one": ("--serves", MAINTENANCE)}
+        others = {
+            "nothing": ((), ()),
+            "answers": ((), ("--purpose", "--success-criterion")),
+            "a milestone": (("--milestone", "M-00000001"), ()),
+            "an epic": (("--scale", "epic"), ("--next-action",)),
+            "two sentences": (("--purpose", "One. Two."), ()),
+            "a heading": (("--next-action", "# Go"), ()),
+        }
+        for marked in (True, False):
+            root = self.make(PURPOSES if marked else PURPOSES.replace(" (maintenance)", ""))
+            for maintenance in (True, False):
+                for name, serves in names.items():
+                    for other, (extra, without) in others.items():
+                        with self.subTest(
+                            marked=marked, maintenance=maintenance, name=name, other=other
+                        ):
+                            flags = ("--maintenance",) if maintenance else ()
+                            done = self.register(root, *flags, *serves, *extra, without=without)
+                            right = (
+                                marked and name in ("no name", "the marked one") if maintenance
+                                else name in ("known", "the marked one")
+                            )
+                            self.assertEqual(done.returncode == 0, right and other == "nothing")
+                            self.assertEqual(bool(self.cards(root)), done.returncode == 0)
+                            if done.returncode:
+                                text = done.stderr
+                                self.assertEqual(f"- {NAME}\n" in text, not right)
+                                for flag in (*without, *extra[:1]):
+                                    if flag != "--next-action" or not (maintenance and marked):
+                                        self.assertIn(flag, text.split("Run again:")[0])
+                                again = shlex.split(
+                                    text.split("Run again:", 1)[1]
+                                    .replace("<name>", NAME).replace("<story or action>", "story")
+                                )
+                                made = run(Path(again[1]), root, *again[4:])
+                                self.assertEqual(made.returncode, 0, made.stderr)
+                            for card in self.cards(root):
+                                shutil.rmtree(card.parent)
+
+    def test_a_list_with_a_problem_is_refused_with_all_that_is_missing(self) -> None:
+        root = self.make("# Nothing listed\n")
+        for serves, kept in ((("--serves", NAME), True), ((), False), (("--maintenance",), True)):
+            with self.subTest(serves=serves):
+                done = self.register(root, *serves, without=("--purpose",))
+                self.assertEqual(done.returncode, 1)
+                self.assertEqual(self.cards(root), [])
+                said, _, again = done.stderr.partition("Run again:")
+                self.assertIn("has no `## <name>` heading", said)
+                self.assertIn("--purpose", said)
+                self.assertNotIn("--serves", said if kept else "")
+                self.assertTrue(all(part in again for part in serves))
+                self.assertEqual('--serves "<name>"' in again, not kept)
+
+    def test_starting_looks_at_every_card_that_is_not_rejected(self) -> None:
+        story, one, two = "_story.md", "W-00000002.md", "W-00000003.md"
+        nested = "W-00000004/_story.md", "W-00000004/W-00000005.md"
+        # Each record: its status, and whether it says what to do next.
+        shapes = {
+            "alone": ({story: ("captured", False)}, [story]),
+            "a rejected action": (
+                {story: ("captured", False), one: ("rejected", False)}, [story]
+            ),
+            "a rejected action beside an open one": (
+                {story: ("captured", True), one: ("rejected", False), two: ("captured", False)},
+                [two],
+            ),
+            "only the rejected one is empty": (
+                {story: ("captured", True), one: ("rejected", False), two: ("captured", True)}, []
+            ),
+            "a rejected story in an epic": (
+                {"_epic.md": ("captured", True), nested[0]: ("rejected", False),
+                 nested[1]: ("captured", False)}, []
+            ),
+            "a story in an epic": (
+                {"_epic.md": ("captured", True), nested[0]: ("captured", False),
+                 nested[1]: ("captured", False)}, list(nested)
+            ),
+        }
+        for shape, (records, empty) in shapes.items():
+            with self.subTest(shape=shape):
+                root = self.make()
+                unit = root / ".stage/work/planned/W-00000001"
+                for name, (status, planned) in records.items():
+                    path = unit / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    own = path.parent.name if path.name.startswith("_") else path.stem
+                    path.write_text(
+                        f"---\nid: {own}\ntitle: T\nkind: chore\nvenue:\nserves: {NAME}\n"
+                        f"status: {status}\nscope: src\n---\n\n# {own} T\n\n## Purpose\n\nP\n\n"
+                        "## Success criteria\n\n- C\n\n## Next action\n"
+                        + ("\nGo\n" if planned else ""),
+                        encoding="utf-8",
+                    )
+                done = run(START, root, "W-00000001", "--scope", "src")
+                self.assertEqual(done.returncode, int(bool(empty)), done.stderr)
+                for name in records:
+                    path = f".stage/work/planned/W-00000001/{name}"
+                    self.assertEqual(path in done.stderr, name in empty, name)
+                for name, (status, _planned) in records.items() if not empty else ():
+                    fields = parse_frontmatter(root / ".stage/work/current/W-00000001" / name)
+                    gone = status == "rejected" or name == nested[1]
+                    self.assertEqual(fields["status"], "rejected" if gone else "active", name)
 
     def test_milestone_and_epic_are_refused(self) -> None:
         for args in (("--milestone", "M-00000001"), ("--scale", "epic")):

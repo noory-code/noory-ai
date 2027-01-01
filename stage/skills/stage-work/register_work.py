@@ -167,7 +167,8 @@ def rerun_command(argv: list[str], needed: dict[str, str], drop: set[str]) -> st
     index = 0
     while index < len(argv):
         flag, attached, value = argv[index].partition("=")
-        width = 1 if attached or flag not in {*needed, *drop} else 2
+        takes_value = flag in {*needed, *drop} - {"--maintenance"}
+        width = 2 if takes_value and not attached else 1
         if width == 2:
             value = "".join(argv[index + 1 : index + 2])
         if flag not in drop and (flag not in needed or value.strip()):
@@ -207,62 +208,70 @@ def purposes_refusal(
         if args.serves is not None or args.next_action:
             return f"--serves and --next-action need `purposes` in {settings}", 2
         return "", 0
-    if purposes.problem:
-        return f"refusing: {purposes.problem}", 1
-    if any(args.milestone):
-        return (
-            f"refusing: this project has no --milestone; a card names one purpose of "
-            f"`{purposes.path}` with --serves",
-            1,
-        )
-    if args.scale == "epic":
-        return (
-            "refusing: this project has no --scale epic; register each story and name its "
-            f"purpose of `{purposes.path}` with --serves",
-            1,
-        )
     # A line break in an argument would start another section in the card.
     args.purpose = " ".join(args.purpose.split())
     args.next_action = " ".join(args.next_action.split())
     args.success_criterion = [" ".join(line.split()) for line in args.success_criterion]
-    if args.purpose.startswith("#") or args.next_action.startswith("#"):
-        return "refusing: --purpose and --next-action are one sentence, not a heading", 1
-    name, problem = purpose_name(args.serves or ""), ""
-    if args.maintenance:
-        if not purposes.maintenance:
-            return (
-                f"refusing: no heading in `{purposes.path}` ends with `{MAINTENANCE_MARK}`; "
-                "--maintenance needs that purpose",
-                1,
-            )
+    # What is wrong, and the options that the next call leaves out or answers again.
+    problems, drop = [], set()
+    name = purpose_name(args.serves or "")
+    if purposes.problem:
+        problems.append(purposes.problem)
+    elif args.maintenance and not purposes.maintenance:
+        problems.append(
+            f"no heading in `{purposes.path}` ends with `{MAINTENANCE_MARK}`, which "
+            "--maintenance needs; ask the human to mark one, or name a purpose with --serves"
+        )
+        drop.add("--maintenance")
+        args.maintenance = False
+    elif args.maintenance:
         if name and name != purposes.maintenance:
-            problem = f"a --maintenance card serves `{purposes.maintenance}`, without --serves"
+            problems.append(f"a --maintenance card serves `{purposes.maintenance}`, without --serves")
+            drop.add("--serves")
         name = purposes.maintenance
-    elif name not in purposes.texts:
-        problem = f"`{name}` is not in `{purposes.path}`" if name else ""
+    # A list with a problem settles no name, so the given one stays for the next call.
+    if name not in purposes.texts and not (name and purposes.problem):
+        if name:
+            problems.append(f"`{name}` is not in `{purposes.path}`")
+        drop.add("--serves")
         name = ""
+    if any(args.milestone):
+        problems.append("this project has no --milestone; a card names one purpose with --serves")
+        drop.add("--milestone")
+    if args.scale == "epic":
+        problems.append("this project has no --scale epic; register each story")
+        drop.add("--scale")
+    if args.purpose.startswith("#") or purpose_has_multiple_sentences(args.purpose):
+        problems.append("--purpose is one sentence, not a heading")
+        drop.add("--purpose")
+        args.purpose = ""
+    if args.next_action.startswith("#"):
+        problems.append("--next-action is one sentence, not a heading")
+        drop.add("--next-action")
+        args.next_action = ""
     needed = missing_options(args)
-    if not name:
+    if "--scale" in drop:
+        needed["--scale"] = "story or action"
+    if not name and not (args.maintenance and purposes.problem):
         needed["--serves"] = "name"
-    if needed or problem:
-        lines = [f"refusing: {problem}"] if problem else []
-        if needed:
-            lines.append(
-                f"{'The' if problem else 'refusing: the'} card needs {', '.join(needed)}. "
-                "Ask the human for what you do not know."
-            )
-        if problem or not name:
-            lines.append(f"Long-term purposes of `{purposes.path}`:")
-            lines += [
-                f"- {entry}" + (" (use --maintenance)" if entry == purposes.maintenance else "")
-                for entry in purposes.texts
-            ]
-            lines.append("When none fits, ask the human; only they add one.")
-        drop = {"--serves"} if problem or not name else set()
-        lines.append(f"Run again: {rerun_command(sys.argv[1:], needed, drop)}")
-        return "\n".join(lines), 1
-    args.serves = name
-    return "", 0
+    if not needed and not problems:
+        args.serves = name
+        return "", 0
+    lines = [f"refusing: {problem}" for problem in problems]
+    if needed:
+        lines.append(
+            f"{'The' if problems else 'refusing: the'} card needs {', '.join(needed)}. "
+            "Ask the human for what you do not know."
+        )
+    if not purposes.problem and drop & {"--serves", "--maintenance"}:
+        lines.append(f"Long-term purposes of `{purposes.path}`:")
+        lines += [
+            f"- {entry}" + (" (use --maintenance)" if entry == purposes.maintenance else "")
+            for entry in purposes.texts
+        ]
+        lines.append("When none fits, ask the human; only they add one.")
+    lines.append(f"Run again: {rerun_command(sys.argv[1:], needed, drop)}")
+    return "\n".join(lines), 1
 
 
 def fill_list_section(text: str, heading: str, values: list[str]) -> str:

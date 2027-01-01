@@ -42,6 +42,12 @@ def python_name() -> str:
     return "python" if sys.platform == "win32" else "python3"
 
 
+def script_command(script: Path) -> str:
+    """The start of a command that runs this script of the running plugin."""
+
+    return f'{python_name()} "{script.as_posix()}"'
+
+
 def find_program(name: str) -> str | None:
     """`shutil.which` that, on Windows, looks only in the absolute folders of `PATH`."""
 

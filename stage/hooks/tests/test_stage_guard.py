@@ -2780,6 +2780,35 @@ class StageGuardTest(unittest.TestCase):
         self.assertNotIn("W-0001", second)
         self.assertEqual({}, back)
 
+    def test_card_context_outside_every_scope_is_one_line_and_gives_no_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_work_item(root, item_id="W-0001", scope="one")
+            self.write_work_item(root, item_id="W-0002", scope="two")
+
+            def given(path: str, session: str = "s") -> str:
+                return additional_context(self.write_call(root, path, session))
+
+            self.assertEqual("", given(".stage/state/notes.md"))
+            outside = given("README.md")
+            self.assertIn("no open card's scope covers", outside)
+            self.assertNotIn("W-000", outside)
+            self.assertEqual("", given("docs/a.md"))
+            denied = stage_guard.handle_event(
+                "pre-tool-use",
+                {"tool_name": "Bash", "cwd": tmp, "tool_input": {"command": "rm -rf .stage"}},
+            )
+            self.assertEqual("deny", decision(denied))
+            self.assertNotIn("W-000", reason(denied))
+            covered = given("one/a.py")
+            self.assertIn("W-0001", covered)
+            self.assertNotIn("W-0002", covered)
+
+            self.write_work_item(root, item_id="W-0003", scope="'*'")
+            anywhere = given("README.md", "t")
+            self.assertIn("W-0003", anywhere)
+            self.assertNotIn("W-0001", anywhere)
+
     def test_card_context_of_many_candidate_cards_is_one_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2793,6 +2822,45 @@ class StageGuardTest(unittest.TestCase):
         self.assertNotIn("W-0001", first)
         self.assertEqual(1, len(first.splitlines()))
         self.assertEqual({}, again)
+
+    def test_a_write_to_a_card_brings_that_card_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cards = [
+                self.write_work_item(
+                    root, item_id=f"W-{number:04}", scope="'*'" if number == 8 else "src"
+                )
+                for number in range(1, 9)
+            ]
+            relative = additional_context(
+                self.write_call(root, cards[1].relative_to(root).as_posix())
+            )
+            absolute = additional_context(self.write_call(root, str(cards[2])))
+
+        for number, context in ((2, relative), (3, absolute)):
+            self.assertIn(f"Scope for W-{number:04}: src", context)
+            self.assertEqual(1, context.count("Scope for W-"))
+
+    def test_a_refusal_for_want_of_a_card_gives_the_command_of_this_plugin(self):
+        script = Path(stage_guard.__file__).resolve().parents[1]
+        script = script / "skills/stage-work/register_work.py"
+        self.assertTrue(script.is_file())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_work_item(root, item_id="W-0001", status="completed")
+            (root / "a.py").write_text("x\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            commit = {"tool_name": "Bash", "tool_input": {"command": "git add a.py && git commit -m x"}}
+            write = {"tool_name": "Write", "tool_input": {"file_path": "a.py", "content": "x"}}
+            for platform, python in (("darwin", "python3"), ("win32", "python")):
+                for call in (commit, write):
+                    with self.subTest(platform=platform, call=call["tool_name"]):
+                        with patch("stage_programs.python_name", return_value=python):
+                            result = stage_guard.handle_event(
+                                "pre-tool-use", {"cwd": tmp, **call}
+                            )
+                        self.assertEqual("deny", decision(result))
+                        self.assertIn(f'`{python} "{script.as_posix()}"`', reason(result))
 
     def test_card_context_is_silent_for_calls_that_change_nothing_in_the_project(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
