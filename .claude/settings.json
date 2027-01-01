@@ -1,5 +1,19 @@
 {
   "enabledPlugins": {
     "plugin-dev@claude-plugins-official": true
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"$OS\" in Windows_NT) p=python;; *) p=python3;; esac; \"$p\" -I \"${CLAUDE_PROJECT_DIR}/.agents/hooks/encoding_notice.py\" --host claude 2>/dev/null; exit 0",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
   }
 }

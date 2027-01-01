@@ -15,7 +15,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = Path(".agents/hooks/encoding_notice.py")
-CONFIGS = (".codex/hooks.json", ".agents/hooks.json")
+CONFIGS = (".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json")
 BAD = "open('a')\n"
 
 
@@ -269,9 +269,11 @@ class ConfigTest(RepoCase):
             "result": "done",
         }
         cases = (
+            (".claude/settings.json", "Bash|PowerShell", payload("git commit", self.repo), "sub"),
             (".codex/hooks.json", "^Bash$", payload("git commit", self.repo), "sub"),
             (".agents/hooks.json", "run_command", agy_input, ".agents"),
         )
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
         for name, matcher, data, cwd in cases:
             with self.subTest(config=name):
                 config = json.loads((self.repo / name).read_text(encoding="utf-8"))
@@ -280,17 +282,43 @@ class ConfigTest(RepoCase):
                 hook = group["hooks"][0]
                 self.assertEqual((matcher, 20), (group["matcher"], hook["timeout"]))
                 command = hook["command"]
+                claude = name.startswith(".claude")
+                if claude and os.name == "nt":
+                    continue  # Claude Code runs this command in a POSIX shell, not cmd.exe
                 if os.name == "nt":
                     command = hook.get("commandWindows", command)
                 done = subprocess.run(
                     command,
                     shell=True,
                     cwd=self.repo / cwd,
+                    env={**env, "CLAUDE_PROJECT_DIR": str(self.repo)} if claude else env,
                     input=json.dumps(data).encode("utf-8"),
                     capture_output=True,
                 )
                 self.assertEqual(0, done.returncode)
                 self.assertIn(b"a.py:1", done.stdout)
+
+    @unittest.skipIf(os.name == "nt", "Claude Code runs this command in a POSIX shell")
+    def test_claude_command_on_windows_and_without_the_script(self) -> None:
+        self.commit("a.py", BAD)
+        config = json.loads((self.repo / CONFIGS[0]).read_text(encoding="utf-8"))
+        command = config["hooks"]["PostToolUse"][0]["hooks"][0]["command"]
+        bin_dir = self.repo / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "python").symlink_to(sys.executable)
+        (bin_dir / "python3").symlink_to("/usr/bin/false")  # Windows has no usable python3
+        env = {**os.environ, "OS": "Windows_NT", "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+        for project, notice in ((self.repo, True), (self.repo / "missing", False)):
+            with self.subTest(project=project.name):
+                done = subprocess.run(
+                    command,
+                    shell=True,
+                    cwd=self.repo,
+                    env={**env, "CLAUDE_PROJECT_DIR": str(project)},
+                    input=json.dumps(payload("git commit", self.repo)).encode("utf-8"),
+                    capture_output=True,
+                )
+                self.assertEqual((0, notice), (done.returncode, b"a.py:1" in done.stdout))
 
 
 if __name__ == "__main__":
