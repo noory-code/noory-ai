@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -2840,6 +2841,62 @@ class StageGuardTest(unittest.TestCase):
         for number, context in ((2, relative), (3, absolute)):
             self.assertIn(f"Scope for W-{number:04}: src", context)
             self.assertEqual(1, context.count("Scope for W-"))
+
+    def test_a_write_to_a_record_brings_its_own_card_and_hides_no_other(self):
+        story = {"W-1/_story.md": "", "W-1/W-2.md": "src/2", "W-1/W-3.md": "src/3"}
+        epic = {"W-1/_epic.md": "", "W-1/W-4/_story.md": "", "W-1/W-4/W-2.md": "src/2",
+                "W-1/W-4/W-3.md": "src/3"}
+        alone = {"W-1/_story.md": "src/1", "W-5/_story.md": "src/5"}
+        single = {"W-1/_story.md": "", "W-1/W-2.md": "src/2"}
+        everything = {**story, "W-5/_story.md": "'*'"}
+        # The cards, the driver's card, the changed record, the cards it brings, and the cards a
+        # write to src/2/a.py brings after it.
+        table = (
+            (story, "", "W-1/_story.md", [], ["W-2"]),
+            (story, "", "W-1/W-2.md", ["W-2"], []),
+            (story, "", "W-1/notes.md", [], ["W-2"]),
+            (story, "W-1/W-2.md", "W-1/_story.md", ["W-2"], []),
+            (story, "W-1/W-2.md", "W-1/W-3.md", ["W-2"], []),
+            (epic, "", "W-1/_epic.md", [], ["W-2"]),
+            (epic, "", "W-1/W-4/_story.md", [], ["W-2"]),
+            (epic, "", "W-1/W-4/W-3.md", ["W-3"], ["W-2"]),
+            (epic, "", "W-1/W-4/notes.md", [], ["W-2"]),
+            (alone, "", "W-1/_story.md", ["W-1"], []),
+            (alone, "", "W-1/notes.md", [], []),
+            (single, "", "W-1/_story.md", ["W-2"], []),
+            (single, "", "W-1/notes.md", ["W-2"], []),
+            (everything, "", "W-1/_story.md", [], ["W-2", "W-5"]),
+            (everything, "", "W-1/W-2.md", ["W-2"], ["W-5"]),
+            (everything, "", "W-1/notes.md", ["W-5"], ["W-2"]),
+        )
+        for cards, selected, changed, first, second in table:
+            with self.subTest(cards=list(cards), selected=selected, changed=changed):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    for name, scope in cards.items():
+                        path = Path(name)
+                        under = path.parent
+                        own = path.stem
+                        if own.startswith("_"):
+                            own, under = under.name, under.parent
+                        self.write_stage_file(
+                            root,
+                            f"work/current/{name}",
+                            f"---\nid: {own}\ntitle: T\nstatus: active\nparent: {under.name}\n"
+                            f"scope: {scope}\n---\n# {own} T\n",
+                        )
+                    self.write_stage_file(root, "settings.json", '{"schema_version": 5}')
+                    current = root / ".stage/work/current"
+                    driver = str(current / selected) if selected else ""
+                    with patch.dict(os.environ, {"STAGE_WORK_ITEM_PATH": driver}):
+                        given = [
+                            re.findall(
+                                r"Scope for (W-\d)",
+                                additional_context(self.write_call(root, path, "s")),
+                            )
+                            for path in (f".stage/work/current/{changed}", "src/2/a.py")
+                        ]
+                self.assertEqual([first, second], given)
 
     def test_a_refusal_for_want_of_a_card_gives_the_command_of_this_plugin(self):
         script = Path(stage_guard.__file__).resolve().parents[1]

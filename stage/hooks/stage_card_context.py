@@ -180,16 +180,26 @@ def _unseen(stage_root: Path, session: str, texts: dict[str, str]) -> list[str]:
 
 
 def _covering(
-    chains: Iterable[tuple[WorkItem, ...]], path: str, workspace_root: Path
-) -> list[tuple[WorkItem, ...]]:
-    """The cards a path falls under: a card's own file is that card's, whatever the scopes say."""
+    chains: tuple[tuple[WorkItem, ...], ...], paths: Iterable[str], workspace_root: Path
+) -> tuple[tuple[WorkItem, ...], ...]:
+    """The leaves these paths fall under. A card's own file is that card's alone, so the file of
+    a card with open children brings none of them."""
 
-    target = entry_relative_to_workspace(path, workspace_root)
-    return [
+    owners = {
+        entry_relative_to_workspace(str(item.path), workspace_root): item.path
+        for item in load_work_items(workspace_root / ".stage")
+    }
+    targets = [
+        (path, owners.get(entry_relative_to_workspace(path, workspace_root))) for path in paths
+    ]
+    return tuple(
         chain
         for chain in chains
-        if target in {entry_relative_to_workspace(str(item.path), workspace_root) for item in chain}
-    ] or [chain for chain in chains if item_matches_path(chain[-1], path, workspace_root)]
+        if any(
+            owner == chain[-1].path if owner else item_matches_path(chain[-1], path, workspace_root)
+            for path, owner in targets
+        )
+    )
 
 
 def card_context(workspace_root: Path, session: str, targets: Iterable[str] = ()) -> str:
@@ -206,8 +216,7 @@ def card_context(workspace_root: Path, session: str, targets: Iterable[str] = ()
     found = ""
     if len(chains) > 1:
         paths = list(targets)
-        covering = [chain for path in paths for chain in _covering(chains, path, workspace_root)]
-        chains = tuple(chain for chain in chains if chain in covering)
+        chains = _covering(chains, paths, workspace_root)
         if len(chains) > CARD_CONTEXT_MAX_CARDS:
             found = f"more than {CARD_CONTEXT_MAX_CARDS} open cards may cover"
         elif not chains and any(is_source_path(path, workspace_root) for path in paths):
