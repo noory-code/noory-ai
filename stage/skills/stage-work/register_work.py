@@ -42,6 +42,7 @@ from stage_paths import (  # noqa: E402
     load_venue_routing,
     resolve_review_command,
     schema_migration_banner,
+    settings_name,
 )
 from stage_work import (  # noqa: E402
     VENUE_SPLIT_TOKEN,
@@ -159,29 +160,56 @@ def as_short_card(text: str, args: argparse.Namespace) -> str:
     )
 
 
-def rerun_command(argv: list[str]) -> str:
-    """This command again, with a place for the long-term purpose."""
+def rerun_command(argv: list[str], needed: dict[str, str], drop: set[str]) -> str:
+    """This command again, with a place for each needed option and without those in `drop`."""
 
     kept: list[str] = []
-    skip = False
-    for token in argv:
-        if not skip and token != "--serves" and not token.startswith("--serves="):
-            kept.append(token)
-        skip = not skip and token == "--serves"
+    index = 0
+    while index < len(argv):
+        flag, attached, value = argv[index].partition("=")
+        width = 1 if attached or flag not in {*needed, *drop} else 2
+        if width == 2:
+            value = "".join(argv[index + 1 : index + 2])
+        if flag not in drop and (flag not in needed or value.strip()):
+            kept += argv[index : index + width]
+        index += width
     command = [python_name(), Path(__file__).resolve().as_posix(), *kept]
-    return f'{shlex.join(command)} --serves "<name>"'
+    return " ".join([shlex.join(command), *(f'{flag} "<{text}>"' for flag, text in needed.items())])
 
 
-def purposes_refusal(purposes: Purposes | None, args: argparse.Namespace) -> tuple[str, int]:
+def missing_options(args: argparse.Namespace) -> dict[str, str]:
+    """Each option the card still needs, with what to write there."""
+
+    table = (
+        ("--purpose", not args.purpose, "one sentence: what the human wants to achieve"),
+        (
+            "--success-criterion",
+            not args.success_criterion or not all(args.success_criterion),
+            "how the human will know it is done",
+        ),
+        (
+            "--next-action",
+            not (args.next_action or args.backlog or args.maintenance),
+            "the first thing to do",
+        ),
+        ("--parent", args.scale == "action" and not args.parent, "the story's W-NNNNNNNN"),
+        ("--acceptance", args.autonomous and not args.acceptance, "a command that checks it"),
+    )
+    return {flag: text for flag, missing, text in table if missing}
+
+
+def purposes_refusal(
+    purposes: Purposes | None, args: argparse.Namespace, settings: str
+) -> tuple[str, int]:
     """Settle `args.serves` on one listed purpose, or return why no card is made and the code."""
 
     if purposes is None:
         if args.serves is not None or args.next_action:
-            return "--serves and --next-action need `purposes` in .stage/settings.json", 2
+            return f"--serves and --next-action need `purposes` in {settings}", 2
         return "", 0
     if purposes.problem:
         return f"refusing: {purposes.problem}", 1
-    if args.milestone:
+    if any(args.milestone):
         return (
             f"refusing: this project has no --milestone; a card names one purpose of "
             f"`{purposes.path}` with --serves",
@@ -199,7 +227,7 @@ def purposes_refusal(purposes: Purposes | None, args: argparse.Namespace) -> tup
     args.success_criterion = [" ".join(line.split()) for line in args.success_criterion]
     if args.purpose.startswith("#") or args.next_action.startswith("#"):
         return "refusing: --purpose and --next-action are one sentence, not a heading", 1
-    name = purpose_name(args.serves or "")
+    name, problem = purpose_name(args.serves or ""), ""
     if args.maintenance:
         if not purposes.maintenance:
             return (
@@ -208,24 +236,31 @@ def purposes_refusal(purposes: Purposes | None, args: argparse.Namespace) -> tup
                 1,
             )
         if name and name != purposes.maintenance:
-            return (
-                f"refusing: a --maintenance card serves `{purposes.maintenance}`; leave out "
-                "--serves, or leave out --maintenance",
-                1,
-            )
+            problem = f"a --maintenance card serves `{purposes.maintenance}`, without --serves"
         name = purposes.maintenance
-    if name not in purposes.texts:
-        given = f"`{name}` is not in" if name else "--serves must name one purpose of"
-        names = "\n".join(
-            f"- {entry}" + (" (use --maintenance)" if entry == purposes.maintenance else "")
-            for entry in purposes.texts
-        )
-        return (
-            f"refusing: {given} `{purposes.path}`. Long-term purposes:\n{names}\n"
-            "When none fits, ask the human; only they add one.\n"
-            f"Run again: {rerun_command(sys.argv[1:])}",
-            1,
-        )
+    elif name not in purposes.texts:
+        problem = f"`{name}` is not in `{purposes.path}`" if name else ""
+        name = ""
+    needed = missing_options(args)
+    if not name:
+        needed["--serves"] = "name"
+    if needed or problem:
+        lines = [f"refusing: {problem}"] if problem else []
+        if needed:
+            lines.append(
+                f"{'The' if problem else 'refusing: the'} card needs {', '.join(needed)}. "
+                "Ask the human for what you do not know."
+            )
+        if problem or not name:
+            lines.append(f"Long-term purposes of `{purposes.path}`:")
+            lines += [
+                f"- {entry}" + (" (use --maintenance)" if entry == purposes.maintenance else "")
+                for entry in purposes.texts
+            ]
+            lines.append("When none fits, ask the human; only they add one.")
+        drop = {"--serves"} if problem or not name else set()
+        lines.append(f"Run again: {rerun_command(sys.argv[1:], needed, drop)}")
+        return "\n".join(lines), 1
     args.serves = name
     return "", 0
 
@@ -541,7 +576,7 @@ def resolve_tier(
         return "", "model tier settings are invalid: " + "; ".join(config.errors)
     if requested.strip():
         if config.tiers is None:
-            return "", "--tier needs `model_tiers` in .stage/settings.json"
+            return "", "--tier needs `model_tiers` in the Stage settings"
         name = requested.strip().lower()
         if config.rank(name) is None:
             return "", (
@@ -726,6 +761,13 @@ def main() -> int:
     args.success_criterion = [
         " ".join(criterion.split()) for criterion in args.success_criterion
     ]
+    args.next_action = args.next_action.strip()
+    refusal, code = purposes_refusal(
+        load_purposes(stage_root), args, settings_name(stage_root)
+    )
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return code
     if not args.purpose:
         print(
             "refusing: ask the human what they want to achieve, then pass the answer "
@@ -796,12 +838,6 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-
-    args.next_action = args.next_action.strip()
-    refusal, code = purposes_refusal(load_purposes(stage_root), args)
-    if refusal:
-        print(refusal, file=sys.stderr)
-        return code
 
     args.tier, tier_refusal = resolve_tier(
         load_tier_config(stage_root), args.tier, args.kind, args.scale
@@ -1017,7 +1053,7 @@ def main() -> int:
         command, _err = resolve_review_command(load_review_config(stage_root), "implementation")
         if not command:
             print(
-                f"{item_id}: WARNING review: pending, but settings.json configures no implementation "
+                f"{item_id}: WARNING review: pending, but {settings_name(stage_root)} configures no implementation "
                 "review command — close_work will refuse to close this item until one is set (or the "
                 "review field is cleared).",
                 file=sys.stderr,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -110,6 +111,44 @@ class AgyAdapterTest(unittest.TestCase):
                 allowed = agy_adapter.handle_agy_event("pre-tool-use", {**base, "toolCall": call})
             self.assertEqual({"decision": "allow"}, allowed)
 
+    def test_only_the_cards_of_a_changed_file_come_before_the_next_turn(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            _init_minimal_stage(root)
+            cards = {n: _write_active_card(root, f"W-0000000{n}", f"src/{n}/") for n in range(1, 6)}
+            base = {"cwd": str(root), "conversationId": "s"}
+
+            def turn(*calls: dict) -> str:
+                for call in calls:
+                    allowed = agy_adapter.handle_agy_event(
+                        "pre-tool-use", {**base, "toolCall": call}
+                    )
+                    self.assertEqual({"decision": "allow"}, allowed)
+                return json.dumps(agy_adapter.handle_agy_event("pre-invocation", base))
+
+            def edit(n: int, name: str = "a.py") -> dict:
+                target = str(root / "src" / str(n) / name)
+                return {"name": "write_to_file", "args": {"TargetFile": target}}
+
+            def scopes(text: str) -> list[str]:
+                return re.findall(r"Scope for W-0000000(\d)", text)
+
+            self.assertEqual("{}", turn())
+            self.assertEqual("{}", turn({"name": "run_command", "args": {"command": "ls src"}}))
+            self.assertEqual(["2"], scopes(turn(edit(2))))
+            self.assertEqual("{}", turn(edit(2, "b.py")))
+            shell = {"name": "run_command", "args": {"command": "echo x > src/3/a.py"}}
+            self.assertEqual(["3", "4"], scopes(turn(edit(4), shell)))
+            self.assertEqual("{}", turn())
+            text = cards[2].read_text(encoding="utf-8")
+            cards[2].write_text(
+                text.replace("scope: src/2/", "scope: src/2/, docs/"), encoding="utf-8"
+            )
+            self.assertEqual("{}", turn())
+            self.assertEqual(["2"], scopes(turn(edit(2))))
+            other = {**base, "conversationId": "t"}
+            self.assertEqual({}, agy_adapter.handle_agy_event("pre-invocation", other))
+
     def test_session_start_injects_context_and_indexes_antigravity_rules(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
@@ -144,6 +183,10 @@ class AgyAdapterTest(unittest.TestCase):
             self.assertEqual({}, idle)
 
             _write_active_card(root)
+            call = {"name": "write_to_file", "args": {"TargetFile": str(root / "src/app.py")}}
+            agy_adapter.handle_agy_event(
+                "pre-tool-use", {"conversationId": "conv-2", "cwd": str(root), "toolCall": call}
+            )
             active = agy_adapter.handle_agy_event(
                 "pre-invocation",
                 {"conversationId": "conv-2", "cwd": str(root), "hookEventName": "PreInvocation"},

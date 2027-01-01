@@ -332,7 +332,7 @@ written_on_the_card:
     merged under the trial rule of `operations/verification.md`, and the user was not asked
   - under `## Next action` — the line of the table above, one per open criterion
   - the device-session sentence is one sentence on the same line, written in the project's
-    document language (`.stage/settings.json`, `language`). It says four things: the session
+    document language (`language` in the settings file). It says four things: the session
     that runs this check writes its `- Checked` line in a new file under
     `.stage/state/checks/<this card's id>/`, it does not edit this card, it opens a pull
     request, and it does not close the card. It ends with the pointer, kept in English as written:

@@ -79,7 +79,10 @@ def _parse(path: str, text: str) -> Purposes:
     problem = ""
     if not names:
         problem = "has no `## <name>` heading"
-    elif any(name in {"", "[]"} or parse_yaml_string(name) != name for name in names):
+    elif any(
+        not name or re.fullmatch(r"\[.*\]", name) or parse_yaml_string(name) != name
+        for name in names
+    ):
         problem = "has a heading with no name, or with a name in quotes or brackets"
     elif len(set(names)) != len(names):
         problem = "has the same heading twice"
@@ -96,17 +99,17 @@ def _parse(path: str, text: str) -> Purposes:
 def load_purposes(stage_root: Path) -> Purposes | None:
     """The project's long-term purposes, or None when it sets none."""
 
-    _settings_path, data, error = read_settings(stage_root)
+    settings_path, data, error = read_settings(stage_root)
     value = data.get(PURPOSES_KEY) if error is None and isinstance(data, dict) else None
     if value is None or value == "":
         return None
     if not isinstance(value, str):
-        return Purposes(problem="settings.json `purposes` must be the path of a file")
+        return Purposes(problem=f"{settings_path.name} `purposes` must be the path of a file")
     project = real_path(stage_root.parent)
     target = real_path(project / value)
     if project not in target.parents:
         return Purposes(
-            value, problem=f"settings.json `purposes` names a path outside the project: `{value}`"
+            value, problem=f"{settings_path.name} `purposes` names a path outside the project: `{value}`"
         )
     try:
         return _parse(value, target.read_text(encoding="utf-8"))

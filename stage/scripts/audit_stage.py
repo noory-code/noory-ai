@@ -42,7 +42,12 @@ from stage_record_paths import (  # noqa: E402
     record_paths,
     work_record_scale,
 )
-from stage_paths import ACTIVE_TOPOLOGY_V4, active_topology, read_settings  # noqa: E402
+from stage_paths import (  # noqa: E402
+    ACTIVE_TOPOLOGY_V4,
+    active_topology,
+    read_settings,
+    settings_name,
+)
 from stage_purposes import load_purposes  # noqa: E402
 from stage_records import AuditedItem, RecordGraph  # noqa: E402
 
@@ -380,7 +385,7 @@ class Audit:
                         "Stage guidance differs from the current localized template. Run "
                         "`python3 stage/scripts/refresh_guidance.py --project-root "
                         f"<project-root> {relative.as_posix()}` or declare the path in "
-                        "settings.json guidance_overrides.",
+                        f"{settings_name(self.stage_root)} guidance_overrides.",
                         target,
                     )
 
@@ -1702,7 +1707,8 @@ class Audit:
                 self.error(
                     "OPS002",
                     f"`operations/{name}` shadows a plugin-owned common doc without a declared "
-                    "override; add it to settings.json operations_overrides or remove it.",
+                    f"override; add it to {settings_name(self.stage_root)} operations_overrides "
+                    "or remove it.",
                     path,
                 )
 
@@ -1908,7 +1914,7 @@ class Audit:
             if self.topology == ACTIVE_TOPOLOGY_V4:
                 self.warning(
                     "SCHEMA001",
-                    "settings.json schema_version "
+                    f"{settings_path.name} schema_version "
                     f"`{schema_version if schema_version is not None else 'missing'}` differs from "
                     f"the active topology's contract version `{expected_schema_version}` — the "
                     "harness was initialized by a different plugin generation.",
@@ -1917,7 +1923,7 @@ class Audit:
             else:
                 self.warning(
                     "SCHEMA001",
-                    "settings.json schema_version "
+                    f"{settings_path.name} schema_version "
                     f"`{schema_version if schema_version is not None else 'missing'}` differs from "
                     f"the plugin's contract version `{stage_guard.STAGE_SCHEMA_VERSION}` — the "
                     "project is behind the enforced contract; run the stage-migrate skill. "
@@ -1931,7 +1937,7 @@ class Audit:
         ):
             self.warning(
                 "LANG001",
-                f"settings.json language `{language}` is not a lowercase IETF-style tag "
+                f"{settings_path.name} language `{language}` is not a lowercase IETF-style tag "
                 "(e.g. `en`, `ko`, `pt-br`); hooks fall back to English.",
                 settings_path,
             )

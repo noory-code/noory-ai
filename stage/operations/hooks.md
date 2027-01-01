@@ -43,7 +43,7 @@ nothing downstream will say so. When a bulk change needs a program, run it and t
 
 ## Registration gate scope
 
-The registration gate covers nearly all workspace files by default — code, documents, configuration, and design artifacts alike. `.stage/`, `.git/`, and `.discuss/` are excluded. It asks only whether open work exists; a work item's scope is an advisory signal, not write authorization. An outside-scope target passes, and the executor reports the crossing. A target outside the project passes. A target in a checkout nested in the project, such as a linked worktree or a clone in `.worktree/`, is judged only by the cards of that checkout's own `.stage`, and passes when it has no `.stage`; a submodule is part of the project. Projects adjust governance in `.stage/settings.json` (`governance.exclude_paths`/`exclude_extensions`); every narrowing is reported by the audit. When `settings.json` exists but is unreadable, writes outside `.stage/` are denied until it is repaired (fail-closed). A shell target that starts with a variable assigned earlier in the same command, or set in the hook's environment, is expanded before the gate judges it, so `S=/tmp/x && cat > "$S/a.md"` is not refused as a workspace write; a target that starts with a variable the hook cannot read passes, because nothing says where it lands. "Shell targets" below has the details.
+The registration gate covers nearly all workspace files by default — code, documents, configuration, and design artifacts alike. `.stage/`, `.git/`, and `.discuss/` are excluded. It asks only whether open work exists; a work item's scope is an advisory signal, not write authorization. An outside-scope target passes, and the executor reports the crossing. A target outside the project passes. A target in a checkout nested in the project, such as a linked worktree or a clone in `.worktree/`, is judged only by the cards of that checkout's own `.stage`, and passes when it has no `.stage`; a submodule is part of the project. Projects adjust governance in `.stage/settings.jsonc` (or `settings.json`) (`governance.exclude_paths`/`exclude_extensions`); every narrowing is reported by the audit. When `settings.json` exists but is unreadable, writes outside `.stage/` are denied until it is repaired (fail-closed). A shell target that starts with a variable assigned earlier in the same command, or set in the hook's environment, is expanded before the gate judges it, so `S=/tmp/x && cat > "$S/a.md"` is not refused as a workspace write; a target that starts with a variable the hook cannot read passes, because nothing says where it lands. "Shell targets" below has the details.
 
 ## Commit gate
 
@@ -58,13 +58,16 @@ outside-scope target passes. Independently, a target owned by a completed work i
 until that item's verification, retrospective, and promotion decision are final.
 
 Each `git commit` is judged in the checkout where it runs, by that checkout's staged files, the
-`git add`s that run there, and its own cards. The hook follows `cd` and `git -C <dir>`, and reads each
+`git add`s that run there, and its own cards. The hook follows `cd`, `git -C <dir>`, and
+`--git-dir=<dir>/.git`, and reads each
 path a `git add` or `git commit` names from the folder that command runs in. A commit
 outside the project passes, and so does one in a nested checkout without `.stage`. A `cd` that may
 not have run (`false && cd ../other; git commit`) or that fails leaves the earlier folder possible
 too, and a folder the hook cannot read counts as the project. So a `cd` into a folder that only an
 earlier `git clone` or `git worktree add` of the same command creates counts as the project; commit
-there in a separate command.
+there in a separate command. Any other `--git-dir` counts as the project too. `--work-tree`, and
+`GIT_DIR` or `GIT_WORK_TREE` in the environment, are not read: paths written from another work tree
+are looked up in the checkout.
 
 A commit that concludes a merge passes the commit gate with no open work item, whichever command
 creates it (DE-00000107).
@@ -110,8 +113,9 @@ once may both bring the same card's text.
 The card is the one `STAGE_WORK_ITEM_PATH` names, else the active leaves whose scope holds a target
 of the call, else every active leaf. With more than three candidates the text is one line that names
 the folder. Reading, and writing outside the project, bring nothing. On Antigravity it comes before a
-model turn (`PreInvocation`), because an allowed call carries no text there; the cards of a nested
-checkout come before the turn after the first call that changed it.
+model turn (`PreInvocation`), because an allowed call carries no text there: the files the calls of one turn
+may change decide the cards that come before the next. A session that changed nothing yet gets none,
+as on the other hosts; the session-start text already names the cards of the branch.
 
 The hook does not name a crossing. The executor has the scope and reports one.
 

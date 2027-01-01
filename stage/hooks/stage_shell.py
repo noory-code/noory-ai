@@ -605,7 +605,7 @@ class _CwdTracker:
 
     def _home(self) -> list[Path]:
         try:
-            return [Path.home().resolve()]
+            return [real_path(Path.home())]
         except (OSError, RuntimeError):
             return list(self.anchors)
 

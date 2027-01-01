@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -25,6 +26,23 @@ CARD = (
     "---\nid: W-00000001\ntitle: Open card\nstatus: active\nverification: pending\n"
     "retrospective: pending\npromotion: pending\nscope: '*'\n---\n"
 )
+
+
+@contextmanager
+def unresolvable_names():
+    """Python 3.9 on Windows raises for a name with a character that no file there can have."""
+
+    def refusing(original):
+        def resolve(path, *args, **kwargs):
+            if re.search(r'[*?<>"|]', os.fspath(path)):
+                raise OSError(22, "The filename, directory name is incorrect", str(path))
+            return original(path, *args, **kwargs)
+
+        return resolve
+
+    with patch.object(Path, "resolve", refusing(Path.resolve)), \
+            patch.object(os.path, "realpath", refusing(os.path.realpath)):
+        yield
 
 
 class CheckoutGateTest(unittest.TestCase):
@@ -158,15 +176,6 @@ class CheckoutGateTest(unittest.TestCase):
                 self.assertEqual("", self.reason(command))
 
     def test_a_path_the_platform_cannot_resolve_is_still_judged(self) -> None:
-        # Python 3.9 on Windows raises for a name with a character that no file there can have.
-        def refusing(original):
-            def resolve(path, *args, **kwargs):
-                if re.search(r'[*?<>"|]', os.fspath(path)):
-                    raise OSError(22, "The filename, directory name is incorrect", str(path))
-                return original(path, *args, **kwargs)
-
-            return resolve
-
         root, other = self.root.as_posix(), self.other.as_posix()
         calls = (
             ("rm src/*/a.py", "registration gate"),
@@ -184,13 +193,57 @@ class CheckoutGateTest(unittest.TestCase):
             settings.write_text(
                 json.dumps({"schema_version": 5, "purposes": purposes}), encoding="utf-8"
             )
-            with patch.object(Path, "resolve", refusing(Path.resolve)), \
-                    patch.object(os.path, "realpath", refusing(os.path.realpath)):
+            with unresolvable_names():
                 for command, expected in calls:
                     with self.subTest(command=command, purposes=purposes):
                         reason = self.reason(command)
                         self.assertIn(expected, reason) if expected else self.assertEqual("", reason)
                 self.stage_context_is_given()
+
+    @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
+    def test_a_link_before_an_unresolvable_name_is_followed(self) -> None:
+        settings = {"schema_version": 5, "governance": {"paths": ["src"]}}
+        (self.root / ".stage/settings.json").write_text(json.dumps(settings), encoding="utf-8")
+        (self.root / "src").mkdir()
+        (self.root / "alias").symlink_to("src")
+        (self.root / "docs").mkdir()
+        with unresolvable_names():
+            for command, refused in (
+                ("rm alias/*/a.py", True),
+                (f"rm {self.root}/alias/*/a.py", True),
+                ("rm docs/*/../../alias/a.py", True),
+                ("rm docs/*/a.py", False),
+            ):
+                with self.subTest(command=command):
+                    self.assertEqual("registration gate" in self.reason(command), refused)
+
+    def test_hook_code_resolves_paths_in_one_place(self) -> None:
+        allowed = {"stage_runtime_paths.py": 2}  # the check of a `.stage` link refuses on an error
+        for path in HOOK_ROOT.glob("*.py"):
+            text = path.read_text(encoding="utf-8").replace("Path(__file__).resolve()", "")
+            self.assertEqual(text.count(".resolve()"), allowed.get(path.name, 0), path.name)
+
+    def test_git_is_known_by_its_windows_name_and_its_git_dir(self) -> None:
+        project, other = self.root.as_posix(), self.other.as_posix()
+        for command, refused in (
+            ("git.exe commit -m x", True),
+            ("git.exe add app.py && git.exe commit -m x", True),
+            (f"git.exe -C {other} commit -m x", False),
+            (f"git --git-dir={other}/.git --work-tree={other} commit -m x", False),
+            (f"git --git-dir {other}/.git --work-tree {other} commit -m x", False),
+            (f"D={other}; git --git-dir=$D/.git commit -m x", False),
+            ("git --git-dir=.git --work-tree=. commit -m x", True),
+            ("git --git-dir .git commit -m x", True),
+            (f"cd {other} && git --git-dir={project}/.git --work-tree={project} commit -m x", True),
+            (f"cd {other} && git --git-dir=../project/.git commit -m x", True),
+            (f"git --git-dir=../project/.git -C {other} commit -m x", True),
+            # A folder of Git's with another name is not placed, so it counts as the project's.
+            (f"cd {other} && git --git-dir=$UNKNOWN commit -m x", True),
+            (f"cd {other} && git --git-dir={other}/store commit -m x", True),
+            (f"cd {other} && git --work-tree=. commit -m x", False),
+        ):
+            with self.subTest(command=command):
+                self.assertEqual("commit gate" in self.reason(command), refused)
 
     def stage_context_is_given(self) -> None:
         with patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(self.root)}):

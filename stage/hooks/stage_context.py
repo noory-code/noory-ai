@@ -23,11 +23,13 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     load_language,
     load_venue_routing,
     normalize_path_text,
+    settings_name,
 )
 import stage_topology  # noqa: E402
 import stage_roadmap  # noqa: E402
 from stage_purposes import load_purposes  # noqa: E402
 from stage_programs import python_name, read_git  # noqa: E402
+from stage_runtime_paths import real_path  # noqa: E402
 from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     ACTIVE_VIEW_STATUSES,
     REVIEW_VIEW_STATUSES,
@@ -74,7 +76,7 @@ def read_if_exists(path: Path, limit: int = 1400) -> str:
 
 
 def standing_rule_lines(
-    lifecycle: str, principles_path: str, current_work: str, official_root: str
+    settings: str, lifecycle: str, principles_path: str, current_work: str, official_root: str
 ) -> list[str]:
     """The rules every session starts with, one line each.
 
@@ -85,7 +87,7 @@ def standing_rule_lines(
         "## Stage context",
         f"- Lifecycle: {lifecycle}. Where each record kind lives: `.stage/index.md`; "
         f"principles: `{principles_path}`.",
-        f"- Modifying governed files (nearly all files; see `.stage/settings.json`) needs an "
+        f"- Modifying governed files (nearly all files; see `{settings}`) needs an "
         f"active work item in `.stage/{current_work}/`; modifying `.stage/{official_root}/` "
         "needs a promotion intent, not a new work item. The hook's refusal names the command.",
     ]
@@ -250,9 +252,9 @@ def branch_cards(workspace_root: Path) -> list[WorkItem]:
         ),
     ]
     changed = {
-        (workspace_root / name).resolve() for line in listed for name in line.split("\0") if name
+        real_path(workspace_root / name) for line in listed for name in line.split("\0") if name
     }
-    return [item for item in items if item.path.resolve() in changed]
+    return [item for item in items if real_path(item.path) in changed]
 
 
 def branch_card_lines(workspace_root: Path) -> list[str]:
@@ -305,6 +307,7 @@ def session_context(workspace_root: Path) -> str:
             if path.endswith("principles.md")
         )
         parts = standing_rule_lines(
+            settings_name(stage_root),
             "`planned` is intended, `current` is in progress, `official` is settled truth",
             principles_path,
             current_work,
@@ -312,29 +315,30 @@ def session_context(workspace_root: Path) -> str:
         )
     else:
         parts = standing_rule_lines(
+            settings_name(stage_root),
             "`past` is official, `present` is in progress, `future` is planned",
             "past/canon/principles.md",
             "present/work/items",
             "past",
         )
 
+    declared: list[str] = []  # the settings' lines, the least needed last
+    language = load_language(stage_root)
+    if language != DEFAULT_LANGUAGE:
+        declared.append(
+            f"- Stage document language: `{language}` for human-readable content. Machine "
+            "tokens stay as templates declare: IDs, paths, frontmatter keys and enum values, "
+            "work kinds, venue and principle names, record section headings."
+        )
     routing = load_venue_routing(stage_root)
     if routing:
         routing_text = ", ".join(f"{kind} -> {venue}" for kind, venue in sorted(routing.items()))
-        parts.append(
+        declared.append(
             f"- Venue routing (declared role policy): {routing_text}. `register_work.py` "
             "derives `venue` from it; do not ask the human during normal routing. Exceptions "
             "and `split` kinds: the `stage-work` skill. For execution, spawn a teammate agent "
             "for `claude`-venue work and hand `codex`-venue work to the driver; read "
             "`.stage/operations/claude-venue.md` for the procedure."
-        )
-
-    language = load_language(stage_root)
-    if language != DEFAULT_LANGUAGE:
-        parts.append(
-            f"- Stage document language: `{language}` for human-readable content. Machine "
-            "tokens stay as templates declare: IDs, paths, frontmatter keys and enum values, "
-            "work kinds, venue and principle names, record section headings."
         )
 
     ending = ["", "### Open now", open_count_line(stage_root)]
@@ -348,17 +352,17 @@ def session_context(workspace_root: Path) -> str:
         f'- To see the list: `{python_name()} "{Path(__file__).resolve().as_posix()}" --project-root .`. '
         "Earlier sessions' handoffs: `.stage/.runtime/sessions/`."
     )
-    # Over the limit the cards give way first, then the language and routing lines.
+    # Over the limit the settings' lines give way first, then the oldest cards.
     cards = branch_card_lines(workspace_root)
     while True:
         middle = ["", "### Cards of this branch", *cards] if cards else []
-        text = "\n".join([*parts, *middle, *ending])
+        text = "\n".join([*parts, *declared, *middle, *ending])
         if len(text) <= SESSION_START_CHAR_LIMIT:
             return text
-        if cards:
+        if declared:
+            declared.pop()
+        elif cards:
             cards.pop(0)
-        elif len(parts) > 3:  # the heading and the two rules always stay
-            parts.pop()
         else:
             return text[:SESSION_START_CHAR_LIMIT]
 
@@ -565,10 +569,7 @@ UNOWNED_DIR_NAMES = {
 
 
 def child_directories(directory: Path, workspace_root: Path) -> list[Path]:
-    try:
-        resolved_root = workspace_root.resolve()
-    except OSError:
-        resolved_root = workspace_root
+    resolved_root = real_path(workspace_root)
     children: list[Path] = []
     try:
         entries = sorted(directory.iterdir())
@@ -581,7 +582,7 @@ def child_directories(directory: Path, workspace_root: Path) -> list[Path]:
             if not entry.is_dir():
                 continue
             # A symlink escaping the workspace is not project-owned either.
-            if not entry.resolve().is_relative_to(resolved_root):
+            if not real_path(entry).is_relative_to(resolved_root):
                 continue
         except OSError:
             continue
@@ -929,7 +930,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    print(session_index(args.project_root.resolve()).strip())
+    print(session_index(real_path(args.project_root)).strip())
     return 0
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -81,12 +82,16 @@ class LongTermPurposesTest(unittest.TestCase):
         )
         return root
 
-    def register(self, root: Path, *args: str) -> subprocess.CompletedProcess:
+    def register(
+        self, root: Path, *args: str, without: tuple[str, ...] = ()
+    ) -> subprocess.CompletedProcess:
         base = {"--scale": "story", "--kind": "chore", "--title": "Shorten the page",
                 "--scope": "src", "--purpose": "Show the answer first",
                 "--success-criterion": "The answer is the first line", "--id": "W-00000001"}
+        if load_purposes(root / ".stage") is not None:
+            base["--next-action"] = "Move the answer up"
         for flag, value in base.items():
-            if flag not in args:
+            if flag not in args and flag not in without:
                 args = (*args, flag, value)
         return run(REGISTER, root, *args)
 
@@ -132,6 +137,64 @@ class LongTermPurposesTest(unittest.TestCase):
                     self.assertIn("Shorten the page", command)
                     self.assertEqual("--backlog" in command, bool(backlog))
 
+    def test_one_refusal_names_everything_that_is_missing(self) -> None:
+        flags = ("--purpose", "--success-criterion", "--serves", "--next-action")
+        for blank in ((), ("--purpose", " ", "--success-criterion=", "--next-action", "")):
+            for extra, needed in (((), flags), (("--backlog",), flags[:3])):
+                with self.subTest(blank=blank, extra=extra):
+                    root = self.make()
+                    given = blank[:3] if extra else blank
+                    refused = self.register(root, *given, *extra, without=flags)
+                    self.assertEqual(refused.returncode, 1)
+                    self.assertEqual(self.cards(root), [])
+                    self.assertIn(f"- {NAME}\n", refused.stderr)
+                    first, command = refused.stderr.split("Run again:", 1)
+                    again = shlex.split(command.replace('"<name>"', f'"{NAME}"'))
+                    for flag in flags:
+                        self.assertEqual(flag in first, flag in needed, flag)
+                        self.assertEqual(again.count(flag), int(flag in needed), flag)
+                    self.assertEqual(run(Path(again[1]), root, *again[4:]).returncode, 0)
+
+    def test_an_action_hears_of_its_parent_and_acceptance_at_once(self) -> None:
+        root = self.make()
+        refused = self.register(
+            root, "--scale", "action", "--autonomous", "--success-criterion", "Kept",
+            without=("--purpose",),
+        )
+        again = shlex.split(refused.stderr.split("Run again:", 1)[1])
+        for text in ("--purpose", "--serves", "--parent", "--acceptance", "Kept"):
+            self.assertEqual(again.count(text), 1, text)
+
+    def test_a_current_card_needs_its_next_action(self) -> None:
+        root = self.make()
+        refused = self.register(root, "--serves", NAME, without=("--next-action",))
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn('--next-action "<', refused.stderr)
+        self.assertNotIn("Long-term purposes:", refused.stderr)
+        self.assertEqual(self.cards(root), [])
+        done = self.register(root, "--maintenance", without=("--next-action",))
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_starting_a_card_needs_its_next_action(self) -> None:
+        root = self.make()
+        no_next = ("--next-action",)
+        self.register(root, "--backlog", "--serves", NAME, without=no_next)
+        action = ("--backlog", "--scale", "action", "--parent", "W-00000001", "--id")
+        self.register(root, *action, "W-00000002", "--serves", NAME, without=no_next)
+        self.register(root, *action, "W-00000003", "--maintenance", without=no_next)
+        story = self.card(root, "planned")
+        refused = run(START, root, "W-00000001", "--scope", "src")
+        self.assertEqual(refused.returncode, 1)
+        for name, listed in (("_story.md", True), ("W-00000002.md", True), ("W-00000003.md", False)):
+            path = f".stage/work/planned/W-00000001/{name}"
+            self.assertEqual(path in refused.stderr, listed, name)
+        self.assertFalse(self.card(root).exists())
+        for path in (story, story.parent / "W-00000002.md"):
+            text = path.read_text(encoding="utf-8").rstrip()
+            path.write_text(f"{text}\n\nMeasure it\n", encoding="utf-8")
+        started = run(START, root, "W-00000001", "--scope", "src")
+        self.assertEqual(started.returncode, 0, started.stderr)
+
     def test_milestone_and_epic_are_refused(self) -> None:
         for args in (("--milestone", "M-00000001"), ("--scale", "epic")):
             for backlog in ((), ("--backlog",)):
@@ -169,8 +232,14 @@ class LongTermPurposesTest(unittest.TestCase):
         self.assertIn("(maintenance)", refused.stderr)
         self.assertEqual(self.cards(root), [])
         root = self.make()
-        self.assertEqual(self.register(root, "--maintenance", "--serves", NAME).returncode, 1)
-        self.assertEqual(self.cards(root), [])
+        for name in (NAME, "Something else"):
+            refused = self.register(root, "--maintenance", "--serves", name)
+            self.assertEqual(refused.returncode, 1)
+            self.assertEqual(self.cards(root), [])
+            self.assertIn(f"- {NAME}\n", refused.stderr)
+        again = shlex.split(refused.stderr.split("Run again:", 1)[1])
+        self.assertNotIn("--serves", again)
+        self.assertEqual(run(Path(again[1]), root, *again[4:]).returncode, 0)
 
     def test_a_file_that_gives_no_usable_names_makes_no_card(self) -> None:
         broken = {
@@ -180,6 +249,7 @@ class LongTermPurposesTest(unittest.TestCase):
             "empty name": ("## A\n\n## (maintenance)\n", {}),
             "blank in quotes": ('## "  "\n', {}),
             "a list to YAML": ("## []\n", {}),
+            "in brackets": ("## [Same]\n\n## Same\n", {}),
             "two maintenance": ("## A (maintenance)\n\n## B (maintenance)\n", {}),
             "not a path": (None, {"purposes": ["a"]}),
             "outside the project": (None, {"purposes": "../purposes.md"}),

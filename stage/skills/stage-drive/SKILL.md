@@ -180,8 +180,8 @@ inside it; the two do not substitute for each other.
 
 ## Two settings gates, both fail closed
 
-**`executors` must exist before anything runs.** The `executors` object in `.stage/settings.json`
-(or `settings.jsonc`) maps each venue to the command that carries out that venue's work. An absent
+**`executors` must exist before anything runs.** The `executors` object in `.stage/settings.jsonc`
+(or `settings.json`) maps each venue to the command that carries out that venue's work. An absent
 section, a missing venue, a malformed map, or an empty command stops the driver where it stands
 with an escalation recommendation — it never falls back to running the work itself. The driver
 passes the selected card through `STAGE_WORK_ITEM` and `STAGE_WORK_ITEM_PATH`, its root-first
@@ -268,7 +268,7 @@ unreported choices only from the code.
 
 ## Optional per-venue turn reaping
 
-Configure optional `reapers.<venue>` commands in `.stage/settings.json` (`null` when synchronous) to clean up card- and role-scoped external jobs after executor or reviewer turns. See [unattended-and-reapers.md](unattended-and-reapers.md) for inherited environment variables and warning behavior.
+Configure optional `reapers.<venue>` commands in `.stage/settings.jsonc` (or `settings.json`) (`null` when synchronous) to clean up card- and role-scoped external jobs after executor or reviewer turns. See [unattended-and-reapers.md](unattended-and-reapers.md) for inherited environment variables and warning behavior.
 
 ## One `--execute` step, and what it deliberately leaves undone
 

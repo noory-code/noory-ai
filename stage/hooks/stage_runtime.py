@@ -29,6 +29,7 @@ from stage_runtime_paths import (  # noqa: E402  (after sys.path bootstrap)
     is_link,
     is_plain_file,
     is_writable_slot,
+    real_path,
     runtime_dir,
     runtime_files,
     runtime_refusal,
@@ -206,10 +207,7 @@ def write_intent_file(stage_root: Path, intent: dict[str, Any], path_value: str)
     with a DIFFERENT logical (item, path) pair falls through to a numbered
     suffix instead of overwriting someone else's pending authorization.
     """
-    try:
-        workspace_root = stage_root.parent.resolve()
-    except OSError:
-        workspace_root = stage_root.parent
+    workspace_root = real_path(stage_root.parent)
     normalized = entry_relative_to_workspace(path_value, workspace_root)
     record = {**intent, "paths": [normalized]}
     item = str(intent.get("work_item") or "intent")

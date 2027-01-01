@@ -137,7 +137,7 @@ These checks run only when `active_topology(.stage) == ACTIVE_TOPOLOGY_V4`.
 
 ## Model tier finding codes
 
-These checks run only when `.stage/settings.json` declares `model_tiers` or a card names a `tier:`
+These checks run only when `.stage/settings.jsonc` (or `settings.json`) declares `model_tiers` or a card names a `tier:`
 (`docs/SCHEMA_V5.md` → `Model and effort tiers`). They compare cards in the current work zone only.
 
 | Code | Meaning |

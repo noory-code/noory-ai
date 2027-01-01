@@ -182,6 +182,12 @@ def read_settings(
         return settings_path, None, exc
 
 
+def settings_name(stage_root: Path) -> str:
+    """The project's settings file, as a message names it."""
+
+    return f".stage/{read_settings(stage_root)[0].name}"
+
+
 def active_topology(stage_root: Path) -> str:
     """Return the topology selected by this project's settings.
 
@@ -574,13 +580,13 @@ def load_limits_config(stage_root: Path) -> tuple[dict[str, int] | None, str]:
     section returns ``(None, error)``; callers must fail closed on that error.
     """
 
-    _settings_path, data, error = read_settings(stage_root)
+    path, data, error = read_settings(stage_root)
     if isinstance(error, OSError):
-        return None, f"cannot read settings.json: {error}"
+        return None, f"cannot read {path.name}: {error}"
     if isinstance(error, json.JSONDecodeError):
-        return None, f"settings.json is not valid JSON: {error}"
+        return None, f"{path.name} is not valid JSON: {error}"
     if not isinstance(data, dict):
-        return None, "settings.json must contain a JSON object"
+        return None, f"{path.name} must contain a JSON object"
     if "limits" not in data:
         return None, ""
 

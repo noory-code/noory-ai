@@ -32,6 +32,7 @@ from stage_paths import (  # noqa: E402
     load_venue_routing,
     schema_migration_banner,
 )
+from stage_card_context import markdown_section  # noqa: E402
 from stage_purposes import SERVES_FIELD, load_purposes  # noqa: E402
 from stage_work import (  # noqa: E402
     VENUE_SPLIT_TOKEN,
@@ -522,6 +523,23 @@ def main() -> int:
         if (parse_frontmatter(path).get("status") or "").strip().lower()
         == "rejected"
     }
+    unplanned = [
+        path.relative_to(project_root).as_posix()
+        for path in source_records
+        if short_cards
+        and not any(folder in path.parents for folder in rejected_containers)
+        and (record := parse_frontmatter(path)).get(SERVES_FIELD)
+        and (record.get("status") or "").strip().lower() != "rejected"
+        and not is_maintenance(record)
+        and not markdown_section(path, "Next action")
+    ]
+    if unplanned:
+        print(
+            "refusing: write the first thing to do under `## Next action` in "
+            f"{', '.join(unplanned)}, then run this again",
+            file=sys.stderr,
+        )
+        return 1
     # An epic that closes with a review hands that review to each of its stories, so a story
     # is judged on its own success criteria when it closes (W-00000432).
     epic_review_pending = (

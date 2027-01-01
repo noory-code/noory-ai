@@ -60,6 +60,7 @@ if str(SCRIPT_ROOT) not in sys.path:
 from stage_paths import (  # noqa: E402
     STAGE_SCHEMA_VERSION,
     read_settings,
+    settings_name,
     write_setting_preserving_comments,
 )
 from stage_record_paths import record_paths  # noqa: E402
@@ -564,7 +565,7 @@ def migrate(project_root: Path, dry_run: bool) -> int:
         return 1
     settings = load_settings(stage_root)
     if settings is None:
-        print("settings.json is missing or unreadable; repair it first.")
+        print(f"{settings_name(stage_root)} is missing or unreadable; repair it first.")
         return 1
     schema_version = settings.get("schema_version")
     if type(schema_version) is int and schema_version > STAGE_SCHEMA_VERSION:
@@ -598,7 +599,7 @@ def migrate(project_root: Path, dry_run: bool) -> int:
         for origin, destination in checked.moves:
             print(f"  move   .stage/{origin} -> .stage/{destination}")
         print("  patch  .stage/index.md (recognized topology section only)")
-        print(f"  stamp  settings.json schema_version = {V4_SCHEMA_VERSION} (marker-last)")
+        print(f"  stamp  {settings_name(stage_root)} schema_version = {V4_SCHEMA_VERSION} (marker-last)")
         print("  continue with the schema-v4 to schema-v5 hierarchy migration")
         print("Migration plan complete (dry run); no files or git state changed.")
         return 0
@@ -642,7 +643,7 @@ def migrate(project_root: Path, dry_run: bool) -> int:
             )
 
         stamp_schema_version(stage_root, settings, V4_SCHEMA_VERSION, False)
-        print(f"  stamp  settings.json schema_version = {V4_SCHEMA_VERSION}")
+        print(f"  stamp  {settings_name(stage_root)} schema_version = {V4_SCHEMA_VERSION}")
         v4_migration.stage_changes(project_root)
 
         v4_migration.finish(stage_root, journal)

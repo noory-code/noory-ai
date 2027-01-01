@@ -26,8 +26,16 @@
 - **A card's scope and purposes come once per session** (`W-00000482`), with the first call that
   changes the project under that card, and again when that text changes. The line
   `Scope boundary crossed: <paths>.` is gone: the executor has the scope and reports a crossing.
+- **On Antigravity the cards of the changed files come, not every open card** (`W-00000482`). With
+  more than three open cards no scope came at all. What the allowed calls of a turn change now
+  decides the cards that come before the next one; nothing comes before the first change.
+- **Git is known by more of its spellings** (`W-00000482`). `git.exe commit` passed without a card.
+  `--git-dir=<dir>/.git` now places a commit like `git -C <dir>`, and any other `--git-dir` counts as
+  the project.
+- **Messages name the settings file the project has** (`W-00000482`), `settings.jsonc` in a new one.
 - **The session-start text has a fixed size** (`W-00000482`): at most 2,000 characters, with the
-  rules, the cards of the current branch, and how many records are open. The list it used to carry is
+  rules, the cards of the current branch, and how many records are open. Long settings give way
+  before the cards. The list it used to carry is
   printed by `python3 <plugin>/hooks/stage_context.py --project-root .`. The briefs of cloud sessions
   keep the index.
 - **A path with a character Windows allows in no file name is judged there too** (`W-00000482`). With
@@ -37,7 +45,7 @@
   default. `"purposes": ".stage/purposes.md"` in `.stage/settings.json` names a file with one
   `## <name>` heading per purpose. Every new card, planned ones included, then needs
   `--serves "<name>"`; an empty or unknown name makes no card and prints the names and the command to
-  run again. `--maintenance` takes the heading that ends with `(maintenance)`. The card has
+  run again. A card in progress needs `--next-action` too, and one refusal names all that is missing. `--maintenance` takes the heading that ends with `(maintenance)`. The card has
   `Purpose`, `Success criteria`, and `Next action` (`--next-action`), and the record sections appear
   with their first line. `--milestone` and `--scale epic` are refused, the session texts leave
   milestones out, and a card's context and a

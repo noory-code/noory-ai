@@ -15,7 +15,7 @@ the card: the active, review, and planned views are derived from its `status`.
 
 ## A project that lists its long-term purposes
 
-When `.stage/settings.json` (or `settings.jsonc`) has a non-empty `purposes`, read the file it names and
+When `.stage/settings.jsonc` (or `settings.json`) has a non-empty `purposes`, read the file it names and
 [long-term-purposes.md](long-term-purposes.md) before asking anything: each card names one listed
 purpose, the milestone question is skipped, and the affected-place table stays.
 
@@ -390,7 +390,7 @@ criterion_only_one_machine_can_show:
    criteria. Get confirmation before executing — this is the one human checkpoint in the flow.
 2. Run `register_work.py` with the confirmed `--purpose` and one or more
    `--success-criterion` values. The CLI writes both answers, the card, and the active index row in
-   the topology selected by `.stage/settings.json`.
+   the topology selected by `.stage/settings.jsonc` (or `settings.json`).
 3. Verify: `python3 <stage-plugin-root>/scripts/audit_stage.py --project-root <project-root>` (expect errors=0).
 
 ## Then work

@@ -46,6 +46,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     path_targets_stage_official,
     resolve_review_command,
     schema_migration_banner,
+    settings_name,
     path_targets_stage_past,
     path_targets_stage_root,
     relative_to_workspace,
@@ -237,7 +238,7 @@ def _linked_git_dir(dot_git_file: Path) -> Path | None:
     target = Path(first_line[len(prefix):].strip()).expanduser()
     if not target.is_absolute():
         target = dot_git_file.parent / target
-    return target.resolve()
+    return real_path(target)
 
 
 def _git_common_dir(root: Path) -> Path | None:
@@ -245,7 +246,7 @@ def _git_common_dir(root: Path) -> Path | None:
 
     dot_git = root / ".git"
     if dot_git.is_dir():
-        return dot_git.resolve()
+        return real_path(dot_git)
     if not dot_git.is_file():
         return None
     git_dir = _linked_git_dir(dot_git)
@@ -256,7 +257,7 @@ def _git_common_dir(root: Path) -> Path | None:
         shared = commondir.read_text(encoding="utf-8").strip()
     except (OSError, UnicodeDecodeError):
         return git_dir
-    return (git_dir / shared).resolve() if shared else git_dir
+    return real_path(git_dir / shared) if shared else git_dir
 
 
 PINNED_ROOT_VARIABLES = ("PROJECT_ROOT", "STAGE_PROJECT_ROOT")
@@ -296,10 +297,10 @@ def resolve_workspace_root(payload: dict[str, Any]) -> Path:
     for key in ("CLAUDE_PROJECT_DIR", "PROJECT_ROOT"):
         value = os.environ.get(key)
         if value:
-            project_root = Path(value).expanduser().resolve()
+            project_root = real_path(Path(value).expanduser())
             cwd = payload.get("cwd")
             if isinstance(cwd, str) and cwd:
-                entered = _entered_worktree(Path(cwd).expanduser().resolve(), project_root)
+                entered = _entered_worktree(real_path(Path(cwd).expanduser()), project_root)
                 if entered is not None:
                     return entered
             return project_root
@@ -307,9 +308,9 @@ def resolve_workspace_root(payload: dict[str, Any]) -> Path:
     for key in ("cwd", "workspace_root", "workspaceRoot", "project_root", "projectRoot"):
         value = payload.get(key)
         if isinstance(value, str) and value:
-            return Path(value).expanduser().resolve()
+            return real_path(Path(value).expanduser())
 
-    return Path.cwd().resolve()
+    return real_path(Path.cwd())
 
 
 def normalize_event(event: str | None, payload: dict[str, Any]) -> str:
@@ -759,7 +760,7 @@ def shell_start_folder(payload: dict[str, Any], workspace_root: Path) -> Path:
     cwd = payload.get("cwd")
     if isinstance(cwd, str) and cwd:
         try:
-            folder = Path(cwd).expanduser().resolve()
+            folder = real_path(Path(cwd).expanduser())
             if folder.is_dir():
                 return folder
         except (OSError, RuntimeError):
@@ -969,9 +970,10 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
             path for path in write_targets if not is_stage_internal_path(path, workspace_root)
         ]
         if external_targets:
+            settings = settings_name(stage_root)
             return deny(
-                "Stage governance violation: `.stage/settings.json` exists but is unreadable or "
-                "malformed, so the governed scope cannot be trusted. Repair `.stage/settings.json` "
+                f"Stage governance violation: `{settings}` exists but is unreadable or "
+                f"malformed, so the governed scope cannot be trusted. Repair `{settings}` "
                 "before modifying other files."
             )
 

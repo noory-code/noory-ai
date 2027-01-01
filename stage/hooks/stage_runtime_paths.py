@@ -51,10 +51,16 @@ def real_path(path: str | Path) -> Path:
     raises refuses nothing.
     """
 
+    path = Path(path)
     try:
         return Path(os.path.realpath(path))
     except OSError:
-        return Path(os.path.abspath(path))
+        if path.parent == path:
+            return path
+        # The links before the name that cannot be looked up still count.
+        parent = real_path(path.parent)
+        joined = parent.parent if path.name == ".." else parent / path.name
+        return joined if joined == path else real_path(joined)
 
 
 def is_link(path: Path) -> bool:

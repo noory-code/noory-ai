@@ -131,19 +131,37 @@ def _inject_message(text: str) -> dict[str, Any]:
     return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
 
 
-def _nested_checkout(root: Path, session: str, changed: Path | None = None) -> Path | None:
-    """The nested checkout the session's calls changed last; `changed` records it."""
+def _remember_targets(root: Path, session: str, targets: dict[Path, list[str]]) -> None:
+    """Keep what an allowed call may change, for the card context before the next model turn."""
 
+    lines = [json.dumps([str(checkout), paths]) + "\n" for checkout, paths in targets.items()]
+    if not lines or not (root / ".stage").is_dir():
+        return
     try:
-        folder = runtime_dir(root / ".stage", CARD_CONTEXT_DIR, create=changed is not None)
-        slot = folder / f"{session}--checkout" if folder is not None else None
-        if slot is not None and changed is not None and is_writable_slot(slot):
-            slot.write_text(str(changed), encoding="utf-8")
-        elif slot is not None and is_plain_file(slot):
-            return Path(slot.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        folder = runtime_dir(root / ".stage", CARD_CONTEXT_DIR, create=True)
+        slot = folder / f"{session}--targets" if folder is not None else None
+        if slot is not None and is_writable_slot(slot):
+            with slot.open("a", encoding="utf-8") as handle:
+                handle.write("".join(lines))
+    except OSError:
         pass  # only the card context is lost
-    return changed
+
+
+def _take_targets(root: Path, session: str) -> dict[Path, list[str]]:
+    """What the calls since the last model turn may have changed, by checkout."""
+
+    targets: dict[Path, list[str]] = {}
+    try:
+        folder = runtime_dir(root / ".stage", CARD_CONTEXT_DIR)
+        slot = folder / f"{session}--targets" if folder is not None else None
+        if slot is not None and is_plain_file(slot):
+            lines = slot.read_text(encoding="utf-8").splitlines()
+            slot.unlink()
+            for checkout, paths in map(json.loads, lines):
+                targets.setdefault(Path(checkout), []).extend(paths)
+    except (OSError, ValueError):
+        pass
+    return targets
 
 
 def handle_agy_event(event: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -161,8 +179,10 @@ def handle_agy_event(event: str, payload: dict[str, Any]) -> dict[str, Any]:
     if normalized in {"pre-invocation", "preinvocation"}:
         workspace_root = stage_guard.resolve_workspace_root(translated)
         session = stage_guard.session_slot(translated)
-        roots = [workspace_root, _nested_checkout(workspace_root, session)]
-        texts = [stage_guard.card_context(root, session) for root in roots if root is not None]
+        texts = [
+            stage_guard.card_context(checkout, session, paths)
+            for checkout, paths in _take_targets(workspace_root, session).items()
+        ]
         return _inject_message("\n\n".join(text for text in texts if text))
 
     if normalized in {"pre-tool-use", "pretooluse"}:
@@ -181,9 +201,11 @@ def handle_agy_event(event: str, payload: dict[str, Any]) -> dict[str, Any]:
                 reason = f"{reason}\n\n{extra}"
             return {"decision": "deny", "reason": reason}
         workspace_root = stage_guard.resolve_workspace_root(translated)
-        for checkout in stage_guard.call_targets(translated, workspace_root):
-            if checkout != workspace_root and (workspace_root / ".stage").is_dir():
-                _nested_checkout(workspace_root, stage_guard.session_slot(translated), checkout)
+        _remember_targets(
+            workspace_root,
+            stage_guard.session_slot(translated),
+            stage_guard.call_targets(translated, workspace_root),
+        )
         # Antigravity treats `{}` on PreToolUse as a denial, so an allowed call
         # must emit an explicit allow decision.
         return {"decision": "allow"}

@@ -61,6 +61,7 @@ from stage_paths import (  # noqa: E402
     resolve_independent_reviewer_venue,
     resolve_review_command,
     schema_migration_banner,
+    settings_name,
 )
 from stage_purposes import load_purposes  # noqa: E402
 from stage_work import (  # noqa: E402
@@ -1253,7 +1254,7 @@ def main() -> int:
         exempt, exempt_error = ran_floor.exempt_checks(load_review_config(stage_root))
         if exempt is None:
             print(
-                f"{args.item}: review config unusable (fix .stage/settings.json): "
+                f"{args.item}: review config unusable (fix {settings_name(stage_root)}): "
                 f"{exempt_error}; work item unchanged",
                 file=sys.stderr,
             )
@@ -1288,7 +1289,7 @@ def main() -> int:
         if review_error:
             print(
                 f"{args.item}: independent review config unusable; autonomous item "
-                f"cannot close (fix .stage/settings.json):\n{review_error}",
+                f"cannot close (fix {settings_name(stage_root)}):\n{review_error}",
                 file=sys.stderr,
             )
             return 1
@@ -1338,10 +1339,10 @@ def main() -> int:
     elif (field(text, "review") or "not_required") == "pending":
         review_command, review_error = resolve_review_command(load_review_config(stage_root), args.review_stage)
         if review_error:
-            print(f"{args.item}: review config unusable (fix .stage/settings.json):\n{review_error}", file=sys.stderr)
+            print(f"{args.item}: review config unusable (fix {settings_name(stage_root)}):\n{review_error}", file=sys.stderr)
             return 1
         if not review_command:
-            print(f"{args.item}: review is pending but stage `{args.review_stage}` configures no review command in settings.json", file=sys.stderr)
+            print(f"{args.item}: review is pending but stage `{args.review_stage}` configures no review command in {settings_name(stage_root)}", file=sys.stderr)
             return 1
         try:
             passed, detail = run_close_review(

@@ -29,7 +29,7 @@ auditable, not just made.
 
 ## Configuring when a review runs (`settings.json`)
 
-The `review` block of `.stage/settings.json` declares, per lifecycle stage, HOW
+The `review` block of `.stage/settings.jsonc` (or `settings.json`) declares, per lifecycle stage, HOW
 STRONG a review runs — bound to a real command, never a bare label:
 
 - `strengths` maps each level (`off`, `light`, `standard`, `deep`, `red-team`) to

@@ -88,6 +88,31 @@ class SessionStartTest(unittest.TestCase):
         self.assertIn("needs an active work item in `.stage/work/current/`", context)
         self.assertIn("needs a promotion intent", context)
         self.assertIn("30 active cards", context)
+        self.assertIn("### Cards of this branch", context)
+        self.assertIn("W-00000030", context)
+        self.assertIn("To see the list:", context)
+
+    def test_the_rules_name_the_settings_file_that_exists(self):
+        folder = self.stage_root
+        for name in ("settings.jsonc", "settings.json"):
+            (folder / "settings.jsonc").replace(folder / name)
+            self.assertIn(f"see `.stage/{name}`", stage_context.session_context(self.root))
+
+    def test_a_card_name_the_platform_cannot_resolve_does_not_stop_the_start(self):
+        card = self.write_card(1, "Changed here")
+        self.git("init", "-q", "-b", "topic")
+        resolve = Path.resolve
+
+        def refusing(path, *args, **kwargs):
+            if "?" in str(path):
+                raise OSError(22, "The filename is incorrect", str(path))
+            return resolve(path, *args, **kwargs)
+
+        names = f".stage/bad?.md\0{card.relative_to(self.root).as_posix()}\0"
+        listed = lambda _root, *args: [names] if args[0] == "ls-files" else ["topic"]  # noqa: E731
+        with patch.object(Path, "resolve", refusing), \
+                patch.object(stage_context, "_git_lines", listed):
+            self.assertIn("Changed here", stage_context.session_context(self.root))
 
     def test_a_card_named_in_the_branch_is_shown_alone(self):
         self.write_card(12, "The branch card")

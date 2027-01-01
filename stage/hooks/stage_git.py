@@ -14,6 +14,7 @@ _HOOKS_DIR = str(Path(__file__).resolve().parent)
 if _HOOKS_DIR not in sys.path:
     sys.path.insert(0, _HOOKS_DIR)
 
+from stage_paths import clean_path_text  # noqa: E402
 from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
     SHELL_SEPARATORS,
     _restore_sentinels,
@@ -21,6 +22,7 @@ from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
 )
 
 
+GIT_PROGRAM_NAMES = {"git", "git.exe"}
 GIT_GLOBAL_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 
 
@@ -33,26 +35,32 @@ def iter_git_commands(command: str, folder: Path = Path()) -> list[GitCommand]:
 
 
 def git_commands_in(tokens: list[str]) -> list[tuple[list[str], str, list[str]]]:
-    """(the `-C` folders, subcommand, arguments) of each git command among the tokens."""
+    """(the folders to enter, subcommand, arguments) of each git command among the tokens.
+
+    The folders are those of `-C`, then the one whose `.git` the option `--git-dir` names. With any
+    other `--git-dir` the last one is `$`, a folder that cannot be read.
+    """
 
     commands: list[tuple[list[str], str, list[str]]] = []
 
     for index, token in enumerate(tokens):
-        if Path(token).name != "git":
+        if Path(token).name not in GIT_PROGRAM_NAMES:
             continue
 
         folders: list[str] = []
+        git_dir = ""
         cursor = index + 1
         while cursor < len(tokens):
             current = tokens[cursor]
             if current in GIT_GLOBAL_OPTIONS_WITH_VALUE:
                 if current == "-C":
                     folders += map(_restore_sentinels, tokens[cursor + 1 : cursor + 2])
+                elif current == "--git-dir":
+                    git_dir = "".join(tokens[cursor + 1 : cursor + 2])
                 cursor += 2
                 continue
-            if current.startswith("--git-dir=") or current.startswith("--work-tree="):
-                cursor += 1
-                continue
+            if current.startswith("--git-dir="):
+                git_dir = current.partition("=")[2]
             if current.startswith("-"):
                 cursor += 1
                 continue
@@ -61,6 +69,10 @@ def git_commands_in(tokens: list[str]) -> list[tuple[list[str], str, list[str]]]
             while arg_cursor < len(tokens) and tokens[arg_cursor] not in SHELL_SEPARATORS:
                 args.append(_restore_sentinels(tokens[arg_cursor]))
                 arg_cursor += 1
+            if git_dir:
+                # Git reads it from the folder that every `-C` leads to, wherever it is written.
+                place = Path(clean_path_text(_restore_sentinels(git_dir)))
+                folders.append(place.parent.as_posix() if place.name == ".git" else "$")
             commands.append((folders, _restore_sentinels(current), args))
             break
     return commands
