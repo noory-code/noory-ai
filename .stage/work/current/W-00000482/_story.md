@@ -93,3 +93,9 @@ decision_refs: DE-00000127
   2. Finding 5, accept: 서로 다른 카드의 기억을 동시에 쓰면 하나가 사라졌다. 카드마다 파일을 나눈다.
   3. Finding 6, accept: Antigravity 에서는 안쪽 체크아웃의 카드 안내가 나오지 않았다. 마지막으로 허용한 안쪽 체크아웃을
      적어 두고 다음 턴에 안내한다.
+- Third review 2027-01-01 by the same vendor's model: the 3 fixes hold, 1 new finding, from the last commit.
+  1. Accept: 확장자로 관리 대상을 정한 프로젝트에서 `git -C src add .` 이 카드 없이 통과했다. 훅이 바뀐 파일 대신 폴더를
+     봤다. 커밋할 파일의 집합을 한 함수가 구하고, 경로는 git 이 직접 읽는다.
+  - `hooks/tests/test_commit_files.py` 는 명령 285개를 진짜 git 으로 돌려, 커밋에 들어간 파일과 훅의 판정을 견준다. 직전
+    커밋에서는 71개, 이 작업 전의 코드에서는 102개가 어긋났고 지금은 모두 맞는다. 폴더 이름, 지운 파일, 경로 없는
+    `git add`, 하위 폴더의 패턴에서 어긋났다.

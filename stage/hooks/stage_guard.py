@@ -77,8 +77,6 @@ from stage_git import (  # noqa: E402  (after sys.path bootstrap)
     GitCommand,
     command_keeps_merge_in_progress,
     git_commands_in,
-    git_commit_all_requested,
-    git_pathspecs,
     iter_git_commands,
 )
 from stage_work import (  # noqa: E402  (after sys.path bootstrap)
@@ -103,7 +101,7 @@ from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     WorkItem,
     archive_target_item_id,
     archive_target_retro_id,
-    changed_files,
+    commit_files,
     commit_blocker,
     frontmatter_field_from_text,
     item_completion_blockers,
@@ -123,7 +121,6 @@ from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     source_registration_blocker,
     split_scope,
     stage_completion_blockers,
-    staged_files,
     work_item_enum_error,
     work_item_relative,
 )
@@ -480,32 +477,6 @@ def question_purpose_reminder(workspace_root: Path, payload: dict[str, Any]) -> 
     )
 
 
-def commit_target_files(checkout: Path, commands: list[GitCommand]) -> list[str]:
-    """Every path the commit gate can observe for the git commands that run in one checkout."""
-
-    files = staged_files(checkout)
-    for name, args, folder in commands:
-        if name not in {"add", "commit"}:
-            continue
-        paths = git_pathspecs(args)
-        if name == "add" and not paths:
-            untracked = not {"-u", "--update"} & set(args)
-            files += changed_files(checkout, include_untracked=untracked)
-        for path in paths:
-            # A magic pathspec (`:/a.py`) and a name the hook cannot read stay as written.
-            if path[:1] != ":" and not re.search(r"[$`]", path):
-                target = str(folder / Path(path).expanduser())
-                whole = os.path.realpath(target) == os.path.realpath(checkout)
-                path = "." if whole else entry_relative_to_workspace(target, checkout)
-            if path in {".", ":", ":/"}:
-                files += changed_files(checkout, include_untracked=name == "add")
-            else:
-                files.append(path)
-    if git_commit_all_requested(commands):
-        files += changed_files(checkout)
-    return list(dict.fromkeys(files))
-
-
 def commits_by_checkout(
     command: str, start: Path, workspace_root: Path
 ) -> list[tuple[Path, list[GitCommand]]]:
@@ -590,7 +561,7 @@ def call_targets(payload: dict[str, Any], workspace_root: Path) -> dict[Path, li
         targets.setdefault(checkout, []).append(path)
     start = shell_start_folder(payload, workspace_root)
     for checkout, commands in commits_by_checkout(command, start, workspace_root):
-        targets.setdefault(checkout, []).extend(commit_target_files(checkout, commands))
+        targets.setdefault(checkout, []).extend(commit_files(checkout, commands))
     return {checkout: paths for checkout, paths in targets.items() if paths}
 
 
@@ -1063,7 +1034,7 @@ def validate_pre_tool(payload: dict[str, Any]) -> dict[str, Any]:
             continue
         if checkout != workspace_root and not (checkout / ".stage").is_dir():
             continue
-        blocker = commit_blocker(checkout, commit_target_files(checkout, commands))
+        blocker = commit_blocker(checkout, commit_files(checkout, commands))
         if blocker:
             return deny(blocker)
 

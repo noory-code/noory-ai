@@ -140,6 +140,8 @@ class CheckoutGateTest(unittest.TestCase):
             'git -C .stage add "$F" && git commit -m x',
             f"git -C .stage add {self.root}/app.py && git commit -m x",
             "git commit -m x .",
+            "git stage app.py && git commit -m x",
+            "git add --pathspec-from-file=list && git commit -m x",
         ):
             with self.subTest(command=command):
                 self.assertIn("commit gate", self.reason(command))

@@ -92,8 +92,12 @@ def command_keeps_merge_in_progress(commands: list[GitCommand]) -> bool:
     return True
 
 
-GIT_COMMIT_VALUE_LONG_FLAGS = {"--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--gpg-sign"}
-GIT_COMMIT_VALUE_SHORT_LETTERS = set("mFCcS")
+# Options of `git add` and `git commit` whose value can be the next token.
+GIT_VALUE_LONG_FLAGS = {
+    "--author", "--cleanup", "--date", "--file", "--fixup", "--message", "--pathspec-from-file",
+    "--reedit-message", "--reuse-message", "--squash", "--template", "--trailer",
+}
+GIT_VALUE_SHORT_LETTERS = set("mFCct")
 
 # A shell redirection token (`>`, `>>`, `2>`, `2>&1`, `&>`, `>&2`, `<`, `<<`).
 # `>`/`<` are not in SHELL_OPERATOR_CHARS, so a token like `2>&1` survives whole
@@ -106,45 +110,33 @@ def _is_shell_redirection(token: str) -> bool:
     return bool(_REDIRECTION_RE.match(_restore_sentinels(token)))
 
 
-def git_pathspecs(args: list[str]) -> list[str]:
-    """The paths a `git add` or `git commit` names, as written, in the folder it runs in.
+def git_operands(args: list[str]) -> tuple[list[str], set[str]]:
+    """The paths a `git add` or `git commit` names, as written, and its options without values.
 
-    A commit takes the unstaged changes of a path it names without any `git add`.
+    A cluster of short options gives one entry per letter: `-am x` is `-a` and `-m`.
     """
     paths: list[str] = []
-    after_ddash = False
+    options: set[str] = set()
     index = 0
     while index < len(args):
         arg = args[index]
+        index += 1
         if _is_shell_redirection(arg):
             break  # redirection + everything after is not a git argument
-        if after_ddash:
-            paths.append(arg)
-        elif arg == "--":
-            after_ddash = True
-        elif arg.startswith("--"):
-            name = arg.split("=", 1)[0]
-            if name in GIT_COMMIT_VALUE_LONG_FLAGS and "=" not in arg:
-                index += 1  # value is the next token
+        if arg == "--":
+            rest = args[index:]
+            end = next((i for i, token in enumerate(rest) if _is_shell_redirection(token)), None)
+            return paths + rest[:end], options
+        if arg.startswith("--"):
+            name, attached, _value = arg.partition("=")
+            options.add(name)
+            index += name in GIT_VALUE_LONG_FLAGS and not attached
         elif arg.startswith("-"):
-            # Short cluster like -m, -am, -F: a value-taking letter as the
-            # LAST char consumes the next token (unless attached, -mMSG).
-            cluster = arg[1:]
-            if cluster and cluster[-1] in GIT_COMMIT_VALUE_SHORT_LETTERS:
-                index += 1
+            for position, letter in enumerate(arg[1:], start=2):
+                options.add(f"-{letter}")
+                if letter in GIT_VALUE_SHORT_LETTERS:
+                    index += position == len(arg)  # else the value is attached, as in -mMSG
+                    break
         else:
             paths.append(arg)
-        index += 1
-    return paths
-
-
-def git_commit_all_requested(commands: list[GitCommand]) -> bool:
-    for subcommand, args, _folder in commands:
-        if subcommand != "commit":
-            continue
-        for arg in args:
-            if arg == "--all" or arg.startswith("--all="):
-                return True
-            if arg.startswith("-") and not arg.startswith("--") and "a" in arg[1:]:
-                return True
-    return False
+    return paths, options

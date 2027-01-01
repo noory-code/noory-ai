@@ -17,7 +17,9 @@
   passes, and a nested checkout is judged by its own files and cards alone. When a `cd` may not have
   run, or enters a folder that does not exist yet, the commit counts as the project's. The paths of
   `git add` and `git commit` are read from the folder the command runs in: `git -C src add ../app.py`
-  no longer passes without a card, and `git -C .stage add settings.json` is no longer refused. A shell write is refused only when
+  no longer passes without a card, and `git -C .stage add settings.json` is no longer refused. A folder in those commands stands for its
+  changed files, and deleting a governed file counts, so both need a card in projects that govern by
+  file extension too. A shell write is refused only when
   every path it may name needs a card, so a target that starts with a variable the hook cannot read
   passes. A `git push` after a commit that concludes a merge no longer brings the refusal back. With no
   open card, writes and commits in the project are refused as before.

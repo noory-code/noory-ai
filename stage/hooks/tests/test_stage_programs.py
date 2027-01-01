@@ -15,6 +15,7 @@ sys.path.insert(0, str(STAGE_ROOT / "hooks"))
 
 import stage_programs  # noqa: E402
 import stage_work  # noqa: E402
+from stage_git import iter_git_commands  # noqa: E402
 
 
 class FindProgramTest(unittest.TestCase):
@@ -116,20 +117,21 @@ class ReadGitTest(unittest.TestCase):
             self.git("config", key, command)
         self.git("config", "filter.own.required", "true")
 
-        self.assertEqual(
-            stage_work.changed_files(self.root, include_untracked=True), ["changed.txt"]
-        )
-        self.assertEqual(stage_work.staged_files(self.root), [])
+        self.assertEqual(self.taken("git add -A"), ["changed.txt"])
+        self.assertEqual(self.taken("git commit"), [])
         self.assertFalse(stage_work.merge_in_progress(self.root))
         self.assertFalse(self.started.exists())
 
-    def test_a_staged_rename_is_listed_by_its_new_name(self) -> None:
+    def taken(self, command: str) -> list[str]:
+        return stage_work.commit_files(self.root, iter_git_commands(command, self.root))
+
+    def test_a_staged_rename_is_listed_by_both_names(self) -> None:
         self.git("mv", "moved.txt", "renamed.txt")
-        self.assertEqual(stage_work.staged_files(self.root), ["renamed.txt"])
-        (self.root / "new.md").write_text("new\n", encoding="utf-8")
+        self.assertEqual(self.taken("git commit"), ["moved.txt", "renamed.txt"])
+        (self.root / "\ud55c \uae00.md").write_text("new\n", encoding="utf-8")
+        self.git("config", "diff.relative", "true")
         self.assertEqual(
-            stage_work.changed_files(self.root, include_untracked=True),
-            ["renamed.txt", "new.md"],
+            self.taken("git add -A"), ["moved.txt", "renamed.txt", "\ud55c \uae00.md"]
         )
 
 

@@ -47,8 +47,12 @@ The registration gate covers nearly all workspace files by default — code, doc
 
 ## Commit gate
 
-The commit gate applies the same registration rule to staged files, same-command `git add`
-targets, `git commit -a` changes, and commit pathspecs. At least one work item must be open, but an
+The commit gate applies the same registration rule to every file the commit can take: the staged
+files, and what each `git add` and `git commit` of the same command takes from the working tree. Git
+itself reads their paths, so a folder, `.`, or a pattern stands for the changed files it covers when
+the hook runs. Deleted files count. A path that names one file counts even when nothing changed in
+it yet. A file that an earlier program of the same command will create is not seen under a folder or a
+pattern. At least one work item must be open, but an
 outside-scope target passes. Independently, a target owned by a completed work item remains blocked
 until that item's verification, retrospective, and promotion decision are final.
 

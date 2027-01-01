@@ -27,6 +27,8 @@ GIT_READ_OPTIONS = (
     "core.hooksPath=/dev/null",
     "-c",
     "safe.bareRepository=explicit",
+    "-c",
+    "diff.relative=false",
 )
 # Reading a repository fetches nothing: no protocol is called `none`.
 GIT_READ_ENVIRONMENT = {"GIT_ALLOW_PROTOCOL": "none", "GIT_NO_LAZY_FETCH": "1"}

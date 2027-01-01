@@ -32,6 +32,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     relative_to_workspace,
     stage_relative_forms,
 )
+from stage_git import GitCommand, git_operands  # noqa: E402
 from stage_programs import read_git  # noqa: E402
 import stage_topology  # noqa: E402
 from stage_record_paths import (  # noqa: E402
@@ -708,23 +709,6 @@ def stage_completion_blockers(workspace_root: Path) -> list[str]:
     return blockers
 
 
-def staged_files(workspace_root: Path) -> list[str]:
-    try:
-        result = read_git(
-            workspace_root, "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMR",
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    except OSError:
-        return []
-    if result.returncode != 0:
-        return []
-    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
-
-
 def merge_in_progress(workspace_root: Path) -> bool:
     """True when the checkout at `workspace_root` has a merge waiting for its commit.
     Git resolves `MERGE_HEAD` itself, so a linked worktree reads its own git dir."""
@@ -740,38 +724,61 @@ def merge_in_progress(workspace_root: Path) -> bool:
     return result.returncode == 0
 
 
-def changed_files(workspace_root: Path, *, include_untracked: bool = False) -> list[str]:
-    commands = [
-        # `dirty`: a commit takes a submodule's new commit, never its uncommitted files.
-        ["diff", "--name-only", "--diff-filter=ACMR", "--ignore-submodules=dirty"],
-        ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMR"],
-    ]
-    if include_untracked:
-        commands.append(["ls-files", "--others", "--exclude-standard"])
+# What makes a `git add` or `git commit` without a path take files of the whole checkout.
+_SWEEPING_OPTIONS = {
+    "add": {"-A", "--all", "-u", "--update", "-p", "--patch", "-i", "--interactive", "-e", "--edit",
+            "--pathspec-from-file"},
+    "commit": {"-a", "--all", "-p", "--patch", "--interactive", "--pathspec-from-file"},
+}
 
-    paths: list[str] = []
-    seen: set[str] = set()
-    for command in commands:
-        try:
-            result = read_git(
-                workspace_root,
-                *command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+
+def _git_files(folder: Path, *args: str) -> list[str]:
+    """The files one reading Git command lists, from the top of the checkout."""
+
+    try:
+        result = read_git(folder, *args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return []
+    names = os.fsdecode(result.stdout).split("\0") if result.returncode == 0 else []
+    return [normalize_path_text(name) for name in names if name]
+
+
+def commit_files(checkout: Path, commands: list[GitCommand]) -> list[str]:
+    """Every file the commits among these commands of one checkout can take.
+
+    Git itself reads the paths, in the folder the command runs in, so a folder, `.`, or a pattern
+    stands for the changed files it covers now. A deleted file counts. A path that names one file
+    also counts itself: a program earlier in the command can still write it.
+    """
+
+    # `dirty`: a commit takes a submodule's new commit, never its uncommitted files.
+    diff = ("diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=dirty")
+    files = _git_files(checkout, *diff, "--cached")
+    for name, args, folder in commands:
+        name = "add" if name == "stage" else name
+        if name not in _SWEEPING_OPTIONS:
+            continue
+        paths, options = git_operands(args)
+        unread = not folder.is_dir() or any(re.search(r"[$`]", path) for path in paths)
+        if unread or (not paths and options & _SWEEPING_OPTIONS[name]):
+            where, specs = checkout, []
+        elif paths:
+            where, specs = folder, [os.path.expanduser(path) for path in paths]
+        else:
+            continue
+        files += _git_files(where, *diff, "--", *specs)
+        if name == "add" and not options & {"-u", "--update"}:
+            ignored = [] if options & {"-f", "--force"} else ["--exclude-standard"]
+            files += _git_files(
+                where, "ls-files", "--others", "--full-name", "-z", *ignored, "--", *specs
             )
-        except OSError:
-            continue
-        if result.returncode != 0:
-            continue
-        for line in result.stdout.splitlines():
-            path = normalize_path_text(line.strip())
-            if path and path not in seen:
-                seen.add(path)
-                paths.append(path)
-    return paths
+        for path in paths:
+            target = folder / os.path.expanduser(path)
+            if re.search(r"[$`]", path):
+                files.append(path)
+            elif not re.search(r"^:|[*?[]", path) and not target.is_dir():
+                files.append(entry_relative_to_workspace(str(target), checkout))
+    return list(dict.fromkeys(files))
 
 
 def has_open_work(root: Path) -> bool:

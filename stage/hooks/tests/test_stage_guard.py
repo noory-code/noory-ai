@@ -30,6 +30,7 @@ assert SPEC.loader is not None
 sys.modules["stage_guard"] = stage_guard
 SPEC.loader.exec_module(stage_guard)
 import stage_card_context  # noqa: E402
+import stage_git  # noqa: E402
 import stage_context  # noqa: E402  (importable once stage_guard loaded)
 import stage_work  # noqa: E402
 
@@ -66,29 +67,23 @@ def additional_context(result):
     return result.get("hookSpecificOutput", {}).get("additionalContext", "")
 
 
-class GitAddPathsFromCommandTest(unittest.TestCase):
-    def test_stops_at_shell_redirections(self):
-        root = Path("workspace").resolve()
-        for redirection in ("2>/dev/null", ">out.txt", "2>&1"):
-            with self.subTest(redirection=redirection):
-                command = f"git add stage/CHANGELOG.md {redirection}"
-                self.assertEqual(
-                    stage_guard.commit_target_files(
-                        root, stage_guard.iter_git_commands(command, root)
-                    ),
-                    ["stage/CHANGELOG.md"],
-                )
-
-    def test_keeps_multiple_explicit_paths(self):
-        self.assertEqual(stage_guard.git_pathspecs(["a", "b"]), ["a", "b"])
-
-    def test_dot_expands_changed_files_without_redirection(self):
-        root = Path("workspace").resolve()
-        commands = stage_guard.iter_git_commands("git add . 2>/dev/null", root)
-        with patch.object(stage_guard, "changed_files", return_value=["changed.py", "new.py"]):
-            paths = stage_guard.commit_target_files(root, commands)
-
-        self.assertEqual(paths, ["changed.py", "new.py"])
+class GitOperandsTest(unittest.TestCase):
+    def test_reads_paths_and_options(self):
+        for command, paths, options in (
+            ("git add a b", ["a", "b"], set()),
+            ("git add stage/CHANGELOG.md 2>/dev/null", ["stage/CHANGELOG.md"], set()),
+            ("git add stage/CHANGELOG.md >out.txt", ["stage/CHANGELOG.md"], set()),
+            ("git add . 2>&1", ["."], set()),
+            ("git add -Av -- -x", ["-x"], {"-A", "-v"}),
+            ('git commit -m "x" -- src/app.py docs/readme.md', ["src/app.py", "docs/readme.md"], {"-m"}),
+            ("git commit -am msg", [], {"-a", "-m"}),
+            ("git commit -ma app.py", ["app.py"], {"-m"}),
+            ("git commit -S app.py", ["app.py"], {"-S"}),
+            ("git commit --message all --trailer=a app.py", ["app.py"], {"--message", "--trailer"}),
+        ):
+            with self.subTest(command=command):
+                ((_name, args, _folder),) = stage_guard.iter_git_commands(command)
+                self.assertEqual((paths, options), stage_git.git_operands(args))
 
 
 class StageGuardTest(unittest.TestCase):
@@ -424,14 +419,6 @@ class StageGuardTest(unittest.TestCase):
             result = stage_guard.handle_event("pre-tool-use", payload)
 
         self.assertEqual(decision(result), "allow")
-
-    def test_git_commit_pathspec_is_registration_checked(self):
-        # F4: git commit -- <path> commits unstaged changes; it must be gated.
-        self.assertEqual(
-            stage_guard.git_pathspecs(["-m", "x", "--", "src/app.py", "docs/readme.md"]),
-            ["src/app.py", "docs/readme.md"],
-        )
-        self.assertEqual(stage_guard.git_pathspecs(["-am", "msg"]), [])
 
     def test_hierarchy_atomic_patch_uses_post_state_parent(self):
         # F5: a patch that rejects the parent AND opens a child under it must deny.
