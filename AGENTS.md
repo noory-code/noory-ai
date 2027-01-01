@@ -24,6 +24,15 @@ and appear in both the Claude Code and Codex marketplaces.
 Create worktrees and temporary repositories only at `.worktree/<job>` inside this repository.
 Open the session there and follow [`work-folder`](.agents/skills/work-folder/SKILL.md).
 
+## Branches and Pull Requests
+
+- Work on a branch and open a pull request.
+- Before merging into `main`, ask the user once. After the user agrees, merge it yourself.
+- Before merging, follow
+  [Merge a pull request](stage/operations/cloud-execution.md#merge-a-pull-request).
+  Merge `origin/main` into the pull request branch and push it first because GitHub's merge button
+  ignores `merge=union`.
+
 ## Language
 
 - All documents, comments, commit messages, and code artifacts must be written in **English**

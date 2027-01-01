@@ -14,14 +14,14 @@ Immediately before creating the release commit, run `git fetch origin` and merge
 into the release branch with `git merge origin/main`. The release commit titles everything under
 `## Unreleased`. A card merged into the default branch after the last fetch will be missing.
 
-Do not merge the default branch into the release branch after the release commit. That merge puts
-intervening cards' entries in the already released section.
-`python3 stage/scripts/release_plugin.py <plugin-directory> --check-released` fails in this case.
-CI runs this check for `stage/`.
+After the release commit, merge `origin/main` into the release branch only as required
+[just before merging the release pull request](../../../AGENTS.md#branches-and-pull-requests)
+or when the branch must take a new card.
 
-If the default branch gained a card after the release commit and the release branch must take it,
-move the card's entry from the released section to `## Unreleased` after the merge. Run the
-`--check-released` command before pushing.
+The merge puts new entries in the released section, causing
+`python3 stage/scripts/release_plugin.py <plugin-directory> --check-released` to fail.
+CI runs this check for `stage/`. If the merge brought in any cards, move their entries to
+`## Unreleased` and run the check before pushing.
 
 ## Choose the plugin's version path
 
