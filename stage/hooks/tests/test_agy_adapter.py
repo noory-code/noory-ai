@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 HOOK_TEST_ROOT = Path(__file__).resolve().parent
 if str(HOOK_TEST_ROOT) not in sys.path:
@@ -89,6 +90,26 @@ class AgyHooksJsonTest(unittest.TestCase):
 
 
 class AgyAdapterTest(unittest.TestCase):
+    def test_a_nested_checkout_gives_its_card_on_the_next_turn(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            nested = root / "nested"
+            _init_minimal_stage(root)
+            _init_minimal_stage(nested)
+            (nested / ".git").mkdir()
+            _write_active_card(nested)
+            base = {"cwd": str(root), "conversationId": "s"}
+            turn = lambda: agy_adapter.handle_agy_event("pre-invocation", base)  # noqa: E731
+            self.assertEqual({}, turn())
+            call = {"name": "run_command", "args": {"command": "echo x > nested/a.py"}}
+            allowed = agy_adapter.handle_agy_event("pre-tool-use", {**base, "toolCall": call})
+            self.assertEqual({"decision": "allow"}, allowed)
+            self.assertIn("Scope for W-00000001", json.dumps(turn()))
+            self.assertEqual({}, turn())
+            with patch.object(agy_adapter, "runtime_dir", side_effect=OSError):
+                allowed = agy_adapter.handle_agy_event("pre-tool-use", {**base, "toolCall": call})
+            self.assertEqual({"decision": "allow"}, allowed)
+
     def test_session_start_injects_context_and_indexes_antigravity_rules(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)

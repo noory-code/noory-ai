@@ -125,6 +125,33 @@ class CheckoutGateTest(unittest.TestCase):
         command = f"git -C {self.other} commit -m x && git add app.py && git commit -m x"
         self.assertIn("commit gate", self.reason(command))
 
+    def test_git_paths_start_at_the_folder_the_command_runs_in(self) -> None:
+        self.git(self.root, "commit", "-qm", "base")
+        (self.root / "app.py").write_text("z\n", encoding="utf-8")
+        (self.root / "src").mkdir()
+        for command in (
+            "git -C src add ../app.py && git commit -m x",
+            "git -C src commit -m x -- ../app.py",
+            "cd src && git add ../app.py && git commit -m x",
+            "cd src; git add ../app.py; git commit -m x",
+            "git -C src add .. && git commit -m x",
+            "git -C .stage add :/app.py && git commit -m x",
+            "git -C .stage add -A && git commit -m x",
+            'git -C .stage add "$F" && git commit -m x',
+            f"git -C .stage add {self.root}/app.py && git commit -m x",
+            "git commit -m x .",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("commit gate", self.reason(command))
+        for command in (
+            "git -C .stage add settings.json && git commit -m x",
+            "git -C .stage add . && git commit -m x",
+            "cd .stage && git add -A . && git commit -m x",
+            "git -C src add ../.stage/settings.json && git commit -m x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual("", self.reason(command))
+
     def test_removing_a_link_to_another_checkout_changes_the_project(self) -> None:
         link = self.root / "link"
         if os.name == "nt":  # a junction needs no privilege

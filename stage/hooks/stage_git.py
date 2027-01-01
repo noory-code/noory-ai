@@ -14,7 +14,6 @@ _HOOKS_DIR = str(Path(__file__).resolve().parent)
 if _HOOKS_DIR not in sys.path:
     sys.path.insert(0, _HOOKS_DIR)
 
-from stage_paths import normalize_path_text  # noqa: E402  (after sys.path bootstrap)
 from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
     SHELL_SEPARATORS,
     _restore_sentinels,
@@ -25,12 +24,12 @@ from stage_shell import (  # noqa: E402  (after sys.path bootstrap)
 GIT_GLOBAL_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 
 
-# A git subcommand and its arguments.
-GitCommand = Tuple[str, List[str]]
+# A git subcommand, its arguments, and the folder it runs in.
+GitCommand = Tuple[str, List[str], Path]
 
 
-def iter_git_commands(command: str) -> list[GitCommand]:
-    return [(name, args) for _folders, name, args in git_commands_in(shell_tokens(command))]
+def iter_git_commands(command: str, folder: Path = Path()) -> list[GitCommand]:
+    return [(name, args, folder) for _folders, name, args in git_commands_in(shell_tokens(command))]
 
 
 def git_commands_in(tokens: list[str]) -> list[tuple[list[str], str, list[str]]]:
@@ -68,7 +67,7 @@ def git_commands_in(tokens: list[str]) -> list[tuple[list[str], str, list[str]]]
 
 
 def command_has_git_commit(command: str) -> bool:
-    return any(subcommand == "commit" for subcommand, _args in iter_git_commands(command))
+    return any(subcommand == "commit" for subcommand, _args, _folder in iter_git_commands(command))
 
 
 # Git subcommands that leave a merge in progress as it is. `MERGE_HEAD` is read before the
@@ -83,8 +82,8 @@ def command_keeps_merge_in_progress(commands: list[GitCommand]) -> bool:
     """True when every git subcommand up to the last commit leaves a merge in progress untouched.
     A `git checkout` counts only when it takes one side of a conflict."""
 
-    last = max((i for i, (name, _args) in enumerate(commands) if name == "commit"), default=-1)
-    for subcommand, args in commands[: last + 1]:
+    last = max((i for i, (name, _args, _folder) in enumerate(commands) if name == "commit"), default=-1)
+    for subcommand, args, _folder in commands[: last + 1]:
         if subcommand in GIT_MERGE_KEEPING_SUBCOMMANDS:
             continue
         if subcommand == "checkout" and GIT_CHECKOUT_CONFLICT_SIDE_FLAGS.intersection(args):
@@ -107,49 +106,40 @@ def _is_shell_redirection(token: str) -> bool:
     return bool(_REDIRECTION_RE.match(_restore_sentinels(token)))
 
 
-def git_commit_pathspec_files(commands: list[GitCommand]) -> list[str]:
-    """Files a `git commit` names directly as pathspec — `git commit -- a b`,
-    `git commit --only path`, or trailing paths — which commit unstaged tracked
-    changes without ever being `git add`-ed, bypassing the staged-files check.
+def git_pathspecs(args: list[str]) -> list[str]:
+    """The paths a `git add` or `git commit` names, as written, in the folder it runs in.
+
+    A commit takes the unstaged changes of a path it names without any `git add`.
     """
     paths: list[str] = []
-    for subcommand, args in commands:
-        if subcommand != "commit":
-            continue
-        after_ddash = False
-        index = 0
-        while index < len(args):
-            arg = args[index]
-            if _is_shell_redirection(arg):
-                break  # redirection + everything after is not a git argument
-            if after_ddash:
-                paths.append(arg)
-            elif arg == "--":
-                after_ddash = True
-            elif arg.startswith("--"):
-                name = arg.split("=", 1)[0]
-                if name in GIT_COMMIT_VALUE_LONG_FLAGS and "=" not in arg:
-                    index += 1  # value is the next token
-            elif arg.startswith("-"):
-                # Short cluster like -m, -am, -F: a value-taking letter as the
-                # LAST char consumes the next token (unless attached, -mMSG).
-                cluster = arg[1:]
-                if cluster and cluster[-1] in GIT_COMMIT_VALUE_SHORT_LETTERS:
-                    index += 1
-            else:
-                # A bare non-flag arg to commit is a pathspec (commit-only-these).
-                paths.append(arg)
-            index += 1
-    normalized: list[str] = []
-    for path in paths:
-        value = normalize_path_text(path)
-        if value and value not in {".", ":"} and value not in normalized:
-            normalized.append(value)
-    return normalized
+    after_ddash = False
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if _is_shell_redirection(arg):
+            break  # redirection + everything after is not a git argument
+        if after_ddash:
+            paths.append(arg)
+        elif arg == "--":
+            after_ddash = True
+        elif arg.startswith("--"):
+            name = arg.split("=", 1)[0]
+            if name in GIT_COMMIT_VALUE_LONG_FLAGS and "=" not in arg:
+                index += 1  # value is the next token
+        elif arg.startswith("-"):
+            # Short cluster like -m, -am, -F: a value-taking letter as the
+            # LAST char consumes the next token (unless attached, -mMSG).
+            cluster = arg[1:]
+            if cluster and cluster[-1] in GIT_COMMIT_VALUE_SHORT_LETTERS:
+                index += 1
+        else:
+            paths.append(arg)
+        index += 1
+    return paths
 
 
 def git_commit_all_requested(commands: list[GitCommand]) -> bool:
-    for subcommand, args in commands:
+    for subcommand, args, _folder in commands:
         if subcommand != "commit":
             continue
         for arg in args:

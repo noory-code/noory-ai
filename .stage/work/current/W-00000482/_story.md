@@ -81,7 +81,15 @@ decision_refs: DE-00000127
   2. Accept: 실행되지 않았거나 실패한 `cd` 를 따라가 프로젝트의 커밋을 놓쳤다. 쓰기 대상이 쓰는 폴더 추적을 같이 쓴다.
   3. Accept: 다른 체크아웃을 가리키는 링크를 카드 없이 지울 수 있었다. 링크는 링크가 놓인 체크아웃에서 판정한다.
   4. Accept: 다른 저장소의 `git add` 가 프로젝트의 커밋을 막았다. git 명령을 체크아웃별로 모은다.
-  5. Accept in part: 기억 파일을 통째로 바꿔 쓰고, 쓰는 세션의 기록은 정리에 지워지지 않는다. 동시에 부른 두 호출이
-     같은 글을 한 번씩 받는 것은 그대로 둔다. 잠금보다 단순하고 해가 없다.
+  5. Accept in part: 쓰는 세션의 기록은 정리에 지워지지 않는다. 동시에 부른 두 호출이 같은 카드의 글을 한 번씩 받는
+     것은 그대로 둔다. 잠금보다 단순하고 해가 없다.
   6. Accept: 안쪽 체크아웃의 일에 그 카드의 안내가 나오지 않았다. 체크아웃마다 안내를 준다.
   7. Accept: Windows 에서는 목록 명령을 `python` 으로 적는다.
+- Second review 2027-01-01 by the same vendor's model, of both cards' fixes: 12 of the 14 findings fixed, 2 in part, 1 new.
+  Each fix below has a test that failed before it.
+  1. New, accept: 하위 폴더에서 상대 경로로 `git add` 나 `git commit` 을 부르면 카드 없이 통과하거나 잘못 막혔다. 이
+     작업 전의 코드에도 똑같이 있던 문제다. git 명령마다 실행 폴더를 함께 갖고, 경로를 그 폴더에서 푼다.
+     `git commit .` 이 통과하던 것도 함께 막는다.
+  2. Finding 5, accept: 서로 다른 카드의 기억을 동시에 쓰면 하나가 사라졌다. 카드마다 파일을 나눈다.
+  3. Finding 6, accept: Antigravity 에서는 안쪽 체크아웃의 카드 안내가 나오지 않았다. 마지막으로 허용한 안쪽 체크아웃을
+     적어 두고 다음 턴에 안내한다.

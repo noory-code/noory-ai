@@ -3,12 +3,11 @@
 """What a session reads about the card it works under: the scope and why the work exists.
 
 A session gets one card's text once, and again when that text changed. Which text a session has
-seen is kept in `.stage/.runtime/card-context/<session_id>`.
+seen is kept in `.stage/.runtime/card-context/<session_id>--<card id>`.
 """
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 import sys
@@ -23,7 +22,7 @@ from stage_paths import ACTIVE_TOPOLOGY_V4, active_topology  # noqa: E402
 import stage_topology  # noqa: E402
 from stage_purposes import card_purpose, load_purposes  # noqa: E402
 from stage_record_paths import work_record_scale  # noqa: E402
-from stage_runtime import CARD_CONTEXT_DIR  # noqa: E402
+from stage_runtime import CARD_CONTEXT_DIR, runtime_slot_name  # noqa: E402
 from stage_runtime_paths import is_plain_file, is_writable_slot, runtime_dir  # noqa: E402
 from stage_work import (  # noqa: E402
     WorkItem,
@@ -150,36 +149,23 @@ def purpose_lines(stage_root: Path, chain: tuple[WorkItem, ...]) -> list[str]:
 def _unseen(stage_root: Path, session: str, texts: dict[str, str]) -> list[str]:
     """The keys whose text this session has not been given, recording that it now has.
 
+    Each key has its own file, so calls for different cards at once do not undo each other.
     With nowhere to record it, nothing is given: repeating it on every call is what this avoids.
     """
 
     folder = runtime_dir(stage_root, CARD_CONTEXT_DIR, create=True)
-    if folder is None:
-        return []
-    marker = folder / session
-    if not is_writable_slot(marker):
-        return []
-    seen: dict[str, str] = {}
-    if is_plain_file(marker):
+    unseen: list[str] = []
+    for key, text in texts.items() if folder is not None else ():
+        marker = folder / f"{session}--{runtime_slot_name(key)}"
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
         try:
-            loaded = json.loads(marker.read_text(encoding="utf-8"))
+            if is_plain_file(marker) and marker.read_text(encoding="utf-8") == digest:
+                os.utime(marker)  # a session at work keeps its record when old ones are pruned
+            elif is_writable_slot(marker):
+                marker.write_text(digest, encoding="utf-8")
+                unseen.append(key)
         except (OSError, ValueError):
-            loaded = {}
-        seen = loaded if isinstance(loaded, dict) else {}
-    digests = {
-        key: hashlib.sha256(text.encode("utf-8")).hexdigest()[:16] for key, text in texts.items()
-    }
-    unseen = [key for key, digest in digests.items() if seen.get(key) != digest]
-    try:
-        if unseen:
-            # Two calls at once may both give a text; neither may read half a file.
-            staged = folder / f"{session}.{os.getpid()}.tmp"
-            staged.write_text(json.dumps({**seen, **digests}), encoding="utf-8")
-            os.replace(staged, marker)
-        else:
-            os.utime(marker)  # a session at work keeps its record when old ones are pruned
-    except OSError:
-        return []
+            continue
     return unseen
 
 

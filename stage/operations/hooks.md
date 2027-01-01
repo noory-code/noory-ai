@@ -53,7 +53,8 @@ outside-scope target passes. Independently, a target owned by a completed work i
 until that item's verification, retrospective, and promotion decision are final.
 
 Each `git commit` is judged in the checkout where it runs, by that checkout's staged files, the
-`git add`s that run there, and its own cards. The hook follows `cd` and `git -C <dir>`. A commit
+`git add`s that run there, and its own cards. The hook follows `cd` and `git -C <dir>`, and reads each
+path a `git add` or `git commit` names from the folder that command runs in. A commit
 outside the project passes, and so does one in a nested checkout without `.stage`. A `cd` that may
 not have run (`false && cd ../other; git commit`) or that fails leaves the earlier folder possible
 too, and a folder the hook cannot read counts as the project. So a `cd` into a folder that only an
@@ -99,12 +100,13 @@ changed, which is when its scope or a purpose above it changed; a new `## Progre
 count. Work that moves to another card brings that card's text.
 
 Work in a checkout nested in the project brings the context of that checkout's cards. Two calls at
-once may both bring a text.
+once may both bring the same card's text.
 
 The card is the one `STAGE_WORK_ITEM_PATH` names, else the active leaves whose scope holds a target
 of the call, else every active leaf. With more than three candidates the text is one line that names
 the folder. Reading, and writing outside the project, bring nothing. On Antigravity it comes before a
-model turn (`PreInvocation`), because an allowed call carries no text there.
+model turn (`PreInvocation`), because an allowed call carries no text there; the cards of a nested
+checkout come before the turn after the first call that changed it.
 
 The hook does not name a crossing. The executor has the scope and reports one.
 

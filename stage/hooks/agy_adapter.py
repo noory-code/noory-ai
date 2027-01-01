@@ -17,6 +17,8 @@ if _HOOKS_DIR not in sys.path:
     sys.path.insert(0, _HOOKS_DIR)
 
 import stage_guard  # noqa: E402
+from stage_runtime import CARD_CONTEXT_DIR  # noqa: E402
+from stage_runtime_paths import is_plain_file, is_writable_slot, runtime_dir  # noqa: E402
 
 _EVENT_ALIASES = {
     "session-start": "SessionStart",
@@ -129,6 +131,21 @@ def _inject_message(text: str) -> dict[str, Any]:
     return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
 
 
+def _nested_checkout(root: Path, session: str, changed: Path | None = None) -> Path | None:
+    """The nested checkout the session's calls changed last; `changed` records it."""
+
+    try:
+        folder = runtime_dir(root / ".stage", CARD_CONTEXT_DIR, create=changed is not None)
+        slot = folder / f"{session}--checkout" if folder is not None else None
+        if slot is not None and changed is not None and is_writable_slot(slot):
+            slot.write_text(str(changed), encoding="utf-8")
+        elif slot is not None and is_plain_file(slot):
+            return Path(slot.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass  # only the card context is lost
+    return changed
+
+
 def handle_agy_event(event: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Run the matching Stage hook handler and return Antigravity hook JSON."""
     normalized = (
@@ -143,9 +160,10 @@ def handle_agy_event(event: str, payload: dict[str, Any]) -> dict[str, Any]:
 
     if normalized in {"pre-invocation", "preinvocation"}:
         workspace_root = stage_guard.resolve_workspace_root(translated)
-        return _inject_message(
-            stage_guard.card_context(workspace_root, stage_guard.session_slot(translated))
-        )
+        session = stage_guard.session_slot(translated)
+        roots = [workspace_root, _nested_checkout(workspace_root, session)]
+        texts = [stage_guard.card_context(root, session) for root in roots if root is not None]
+        return _inject_message("\n\n".join(text for text in texts if text))
 
     if normalized in {"pre-tool-use", "pretooluse"}:
         # An allowed call has no field for a message here, so the card context it would carry
@@ -162,6 +180,10 @@ def handle_agy_event(event: str, payload: dict[str, Any]) -> dict[str, Any]:
             if extra and extra not in reason:
                 reason = f"{reason}\n\n{extra}"
             return {"decision": "deny", "reason": reason}
+        workspace_root = stage_guard.resolve_workspace_root(translated)
+        for checkout in stage_guard.call_targets(translated, workspace_root):
+            if checkout != workspace_root and (workspace_root / ".stage").is_dir():
+                _nested_checkout(workspace_root, stage_guard.session_slot(translated), checkout)
         # Antigravity treats `{}` on PreToolUse as a denial, so an allowed call
         # must emit an explicit allow decision.
         return {"decision": "allow"}

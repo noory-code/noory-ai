@@ -20,7 +20,8 @@ stage_git = sys.modules["stage_git"]
 
 class GitCommitRedirectionTest(unittest.TestCase):
     def paths(self, command: str) -> list[str]:
-        return stage_git.git_commit_pathspec_files(stage_git.iter_git_commands(command))
+        ((_name, args, _folder),) = stage_git.iter_git_commands(command)
+        return stage_git.git_pathspecs(args)
 
     def test_redirection_is_not_a_pathspec(self):
         self.assertEqual(self.paths("git commit -F /tmp/msg.txt 2>&1 | tail -5"), [])

@@ -29,6 +29,7 @@ stage_guard = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 sys.modules["stage_guard"] = stage_guard
 SPEC.loader.exec_module(stage_guard)
+import stage_card_context  # noqa: E402
 import stage_context  # noqa: E402  (importable once stage_guard loaded)
 import stage_work  # noqa: E402
 
@@ -67,28 +68,25 @@ def additional_context(result):
 
 class GitAddPathsFromCommandTest(unittest.TestCase):
     def test_stops_at_shell_redirections(self):
-        root = Path("workspace")
+        root = Path("workspace").resolve()
         for redirection in ("2>/dev/null", ">out.txt", "2>&1"):
             with self.subTest(redirection=redirection):
                 command = f"git add stage/CHANGELOG.md {redirection}"
                 self.assertEqual(
-                    stage_guard.git_add_paths(stage_guard.iter_git_commands(command), root),
+                    stage_guard.commit_target_files(
+                        root, stage_guard.iter_git_commands(command, root)
+                    ),
                     ["stage/CHANGELOG.md"],
                 )
 
     def test_keeps_multiple_explicit_paths(self):
-        self.assertEqual(
-            stage_guard.git_add_paths(
-                stage_guard.iter_git_commands("git add a b"), Path("workspace")
-            ),
-            ["a", "b"],
-        )
+        self.assertEqual(stage_guard.git_pathspecs(["a", "b"]), ["a", "b"])
 
     def test_dot_expands_changed_files_without_redirection(self):
-        with patch("stage_work.changed_files", return_value=["changed.py", "new.py"]):
-            paths = stage_guard.git_add_paths(
-                stage_guard.iter_git_commands("git add . 2>/dev/null"), Path("workspace")
-            )
+        root = Path("workspace").resolve()
+        commands = stage_guard.iter_git_commands("git add . 2>/dev/null", root)
+        with patch.object(stage_guard, "changed_files", return_value=["changed.py", "new.py"]):
+            paths = stage_guard.commit_target_files(root, commands)
 
         self.assertEqual(paths, ["changed.py", "new.py"])
 
@@ -430,17 +428,10 @@ class StageGuardTest(unittest.TestCase):
     def test_git_commit_pathspec_is_registration_checked(self):
         # F4: git commit -- <path> commits unstaged changes; it must be gated.
         self.assertEqual(
-            stage_guard.git_commit_pathspec_files(
-                stage_guard.iter_git_commands('git commit -m "x" -- src/app.py docs/readme.md')
-            ),
+            stage_guard.git_pathspecs(["-m", "x", "--", "src/app.py", "docs/readme.md"]),
             ["src/app.py", "docs/readme.md"],
         )
-        self.assertEqual(
-            stage_guard.git_commit_pathspec_files(
-                stage_guard.iter_git_commands("git commit -am msg")
-            ),
-            [],
-        )
+        self.assertEqual(stage_guard.git_pathspecs(["-am", "msg"]), [])
 
     def test_hierarchy_atomic_patch_uses_post_state_parent(self):
         # F5: a patch that rejects the parent AND opens a child under it must deny.
@@ -2738,13 +2729,30 @@ class StageGuardTest(unittest.TestCase):
             root = Path(tmp)
             self.write_purpose_reminder_fixture(root)
             self.assertNotEqual({}, self.write_call(root, "src/app.py", "s"))
-            marker = root / ".stage/.runtime/card-context/s"
+            marker = root / ".stage/.runtime/card-context/s--W-0003"
             os.utime(marker, (1_000_000, 1_000_000))
             self.assertEqual({}, self.write_call(root, "src/app.py", "s"))
             stage_guard.handle_event("session-start", {"cwd": tmp, "session_id": "other"})
 
             self.assertEqual({}, self.write_call(root, "src/app.py", "s"))
-            self.assertEqual(["s"], [path.name for path in marker.parent.iterdir()])
+            self.assertEqual([marker.name], [path.name for path in marker.parent.iterdir()])
+
+    def test_cards_given_at_the_same_time_are_all_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage_root = Path(tmp) / ".stage"
+            stage_root.mkdir()
+            unseen = stage_card_context._unseen
+            write = Path.write_text
+
+            def other_card_first(path, *args, **kwargs):
+                with patch.object(Path, "write_text", write):
+                    unseen(stage_root, "s", {"W-2": "two"})
+                return write(path, *args, **kwargs)
+
+            with patch.object(Path, "write_text", other_card_first):
+                self.assertEqual(["W-1"], unseen(stage_root, "s", {"W-1": "one"}))
+
+            self.assertEqual([], unseen(stage_root, "s", {"W-1": "one", "W-2": "two"}))
 
     def test_card_context_comes_again_when_the_card_or_a_purpose_changed(self):
         with tempfile.TemporaryDirectory() as tmp:

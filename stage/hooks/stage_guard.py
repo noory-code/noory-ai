@@ -78,7 +78,7 @@ from stage_git import (  # noqa: E402  (after sys.path bootstrap)
     command_keeps_merge_in_progress,
     git_commands_in,
     git_commit_all_requested,
-    git_commit_pathspec_files,
+    git_pathspecs,
     iter_git_commands,
 )
 from stage_work import (  # noqa: E402  (after sys.path bootstrap)
@@ -106,7 +106,6 @@ from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     changed_files,
     commit_blocker,
     frontmatter_field_from_text,
-    git_add_paths,
     item_completion_blockers,
     load_work_items,
     parse_frontmatter,
@@ -484,8 +483,24 @@ def question_purpose_reminder(workspace_root: Path, payload: dict[str, Any]) -> 
 def commit_target_files(checkout: Path, commands: list[GitCommand]) -> list[str]:
     """Every path the commit gate can observe for the git commands that run in one checkout."""
 
-    files = staged_files(checkout) + git_add_paths(commands, checkout)
-    files += git_commit_pathspec_files(commands)
+    files = staged_files(checkout)
+    for name, args, folder in commands:
+        if name not in {"add", "commit"}:
+            continue
+        paths = git_pathspecs(args)
+        if name == "add" and not paths:
+            untracked = not {"-u", "--update"} & set(args)
+            files += changed_files(checkout, include_untracked=untracked)
+        for path in paths:
+            # A magic pathspec (`:/a.py`) and a name the hook cannot read stay as written.
+            if path[:1] != ":" and not re.search(r"[$`]", path):
+                target = str(folder / Path(path).expanduser())
+                whole = os.path.realpath(target) == os.path.realpath(checkout)
+                path = "." if whole else entry_relative_to_workspace(target, checkout)
+            if path in {".", ":", ":/"}:
+                files += changed_files(checkout, include_untracked=name == "add")
+            else:
+                files.append(path)
     if git_commit_all_requested(commands):
         files += changed_files(checkout)
     return list(dict.fromkeys(files))
@@ -505,20 +520,22 @@ def commits_by_checkout(
         return []
     root = workspace_root.resolve()
 
-    def checkout_at(place: Path) -> Path | None:
+    def checkout_at(place: Path) -> tuple[Path, Path] | None:
+        """The checkout that holds a folder, and the folder; the root when it cannot be read."""
+
         readable = re.split(r"[$`]", str(place), maxsplit=1)[0]
         if readable != str(place):
             # An unread name can lead into the workspace only from a folder around or in it.
             folder = Path(os.path.dirname(readable)).resolve()
             around = is_relative_to(folder, root) or is_relative_to(root, folder)
-            return workspace_root if around else None
+            return (workspace_root, root) if around else None
         try:
             folder = place.resolve()
         except (OSError, RuntimeError):
-            return workspace_root
+            return workspace_root, root
         if not is_relative_to(folder, root):
             return None
-        return containing_checkout(str(folder), workspace_root, True)
+        return containing_checkout(str(folder), workspace_root, True), folder
 
     found: list[tuple[Path, list[GitCommand]]] = []
     placed = False
@@ -534,12 +551,12 @@ def commits_by_checkout(
                         for place in places
                         for form in expand_variable_operand(folder, values, for_cd=True)
                     ]
-                for checkout in {checkout_at(place) for place in places} - {None}:
-                    here.setdefault(checkout, []).append((subcommand, args))
+                for checkout, folder in {checkout_at(place) for place in places} - {None}:
+                    here.setdefault(checkout, []).append((subcommand, args, folder))
         for entry in here.items():
-            if entry not in found and any(name == "commit" for name, _args in entry[1]):
+            if entry not in found and any(name == "commit" for name, *_rest in entry[1]):
                 found.append(entry)
-    return found if placed else [(workspace_root, iter_git_commands(command))]
+    return found if placed else [(workspace_root, iter_git_commands(command, root))]
 
 
 def is_relative_to(path: Path, base: Path) -> bool:

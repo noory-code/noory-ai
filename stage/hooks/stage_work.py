@@ -32,7 +32,6 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     relative_to_workspace,
     stage_relative_forms,
 )
-from stage_git import GitCommand, _is_shell_redirection  # noqa: E402
 from stage_programs import read_git  # noqa: E402
 import stage_topology  # noqa: E402
 from stage_record_paths import (  # noqa: E402
@@ -852,32 +851,6 @@ def commit_blocker(checkout: Path, paths: list[str]) -> str:
             "Targets without open work: " + ", ".join(source_paths[:5])
         )
     return ""
-
-
-def git_add_paths(commands: list[GitCommand], workspace_root: Path) -> list[str]:
-    paths: list[str] = []
-    for subcommand, args in commands:
-        if subcommand != "add":
-            continue
-        explicit: list[str] = []
-        for arg in args:
-            if _is_shell_redirection(arg):
-                break
-            if arg in {"-A", "--all", "-u", "--update"}:
-                explicit.extend(changed_files(workspace_root, include_untracked=arg in {"-A", "--all"}))
-            elif arg.startswith("-"):
-                continue
-            elif arg in {".", ":"}:
-                explicit.extend(changed_files(workspace_root, include_untracked=True))
-            else:
-                explicit.append(arg)
-        if not explicit:
-            explicit.extend(changed_files(workspace_root, include_untracked=True))
-        for path in explicit:
-            normalized = normalize_path_text(path)
-            if normalized not in paths:
-                paths.append(normalized)
-    return paths
 
 
 def frontmatter_field_from_text(text: str, field: str) -> str:
