@@ -91,6 +91,8 @@ _SENTINELS_DQ = {";": "", "&": "", "|": "", "<": "", ">": ""}
 _SOFT_REDIRECT_REVERSE = {0xE005: "<", 0xE006: ">"}
 _SENTINEL_REVERSE = {ord(v): k for k, v in _SENTINELS.items()}
 _SENTINEL_REVERSE.update({ord(v): k for k, v in _SENTINELS_DQ.items()})
+_OPEN_QUOTES = {"'": "\ue008", '"': "\ue009"}  # a quote that nothing closes
+_SENTINEL_REVERSE.update({ord(v): k for k, v in _OPEN_QUOTES.items()})
 
 
 def _restore_sentinels(text: str) -> str:
@@ -392,8 +394,8 @@ def _comment_readings(command: str) -> list[str]:
 
     A quote in a comment (`# it's here`) can swallow the lines up to the next one, and dropping
     comments can cut a `#` that is none. A backtick ends a substitution in one shell and escapes
-    the next character in the other. In `"C:\\dir\\"` the last quote ends the word on Windows, except
-    in a POSIX shell. The gates judge every reading, so no wrong guess hides a command.
+    the next character in the other. Quotes differ between the shells of Windows
+    (see _with_quotes_of_cmd). The gates judge every reading, so no wrong guess hides a command.
     """
 
     readings = [command]
@@ -403,9 +405,27 @@ def _comment_readings(command: str) -> list[str]:
             readings.pop()
     if "`" in command:
         readings.append(_with_powershell_escapes(command))
-    if BACKSLASH_IS_LITERAL and '\\"' in command:
-        readings.append(command.replace('\\"', '\\\\"'))
+    if BACKSLASH_IS_LITERAL:
+        readings += [_with_quotes_of_cmd(reading) for reading in readings]
     return readings
+
+
+def _with_quotes_of_cmd(command: str) -> str:
+    """A command in which only a quote that starts a word quotes, up to the next such quote.
+
+    `cmd` has no `'`, as in `del O'Brien.py`, and no shell of Windows but a POSIX one reads the
+    last quote of `"C:\\dir\\"` as escaped.
+    """
+
+    def word(token: str) -> str:
+        if len(token) > 1 and token[0] == token[-1] and token[0] in "'\"":
+            return re.sub(r'\\"$', r'\\\\"', token)
+        return re.sub("['\"]", "", token)
+
+    try:
+        return " ".join(map(word, _lexer(normalize_shell_control(command), posix=False)))
+    except ValueError:
+        return command
 
 
 def _with_powershell_escapes(command: str) -> str:
@@ -443,6 +463,27 @@ def _keep_backslashes(text: str) -> str:
     return re.sub(r"""'[^']*'|"(?:\\.|[^"\\])*"|\\["']?""", kept, text, flags=re.DOTALL)
 
 
+def _with_open_quotes_as_letters(command: str) -> str:
+    """A command in which a quote that nothing closes quotes nothing.
+
+    `cmd` runs `del O'Brien.py`, and `bash -c` runs the lines before one it cannot read.
+    """
+
+    return re.sub(
+        r"""'[^']*'|"(?:\\.|[^"\\])*"|\\.|['"]""",
+        lambda match: _OPEN_QUOTES.get(match.group(), match.group()),
+        command,
+        flags=re.DOTALL,
+    )
+
+
+def _lexer(text: str, posix: bool = True) -> shlex.shlex:
+    lexer = shlex.shlex(text, posix=posix, punctuation_chars=SHELL_OPERATOR_CHARS)
+    lexer.whitespace_split = True
+    lexer.commenters = ""  # shlex.split does not treat `#` as a comment
+    return lexer
+
+
 def shell_tokens(command: str) -> list[str]:
     """Tokenize a command with shell control operators (`;`, `&`, `&&`, `|`,
     `||`) as their OWN tokens even without surrounding whitespace, so the
@@ -451,19 +492,19 @@ def shell_tokens(command: str) -> list[str]:
     spliced, heredoc bodies are dropped, and unquoted newlines become `;`
     separators — the whole command is tokenized once so multiline quotes
     survive. Comments stay in as words, so nothing the gates judge is lost to a wrong guess about
-    a `#`; only when an open quote stops the tokenizer (`# it's here`) are they dropped."""
-    for drop_comments in (False, True):
-        reading = normalize_shell_control(command, True) if drop_comments else command
+    a `#`; only when an open quote stops the tokenizer (`# it's here`) are they dropped. An open quote
+    that is in no comment is read as a letter, so that no command passes for want of words."""
+    for reading in (
+        command,
+        normalize_shell_control(command, drop_comments=True),
+        _with_open_quotes_as_letters(command),
+    ):
         text = normalize_shell_control(reading)
-        lexer = shlex.shlex(
-            _keep_backslashes(text) if BACKSLASH_IS_LITERAL else text,
-            posix=True,
-            punctuation_chars=SHELL_OPERATOR_CHARS,
-        )
-        lexer.whitespace_split = True
-        lexer.commenters = ""  # shlex.split does not treat `#` as a comment
         try:
-            return [_leading_operator(token) for token in lexer]
+            return [
+                _leading_operator(token)
+                for token in _lexer(_keep_backslashes(text) if BACKSLASH_IS_LITERAL else text)
+            ]
         except ValueError:
             continue
     return []

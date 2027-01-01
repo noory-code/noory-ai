@@ -5466,28 +5466,6 @@ class StageGuardTest(unittest.TestCase):
                         tokens = stage_guard.shell_tokens(f"rm {word} && ls")
                     self.assertEqual(["rm", expected, "&&", "ls"], tokens)
 
-    def test_a_windows_folder_that_ends_in_a_backslash_hides_no_command(self):
-        # PowerShell and cmd end the quote there; a POSIX shell goes on to the next one.
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_stage_file(root, "index.md", "# Stage\n")
-            with patch.object(stage_shell, "BACKSLASH_IS_LITERAL", True):
-                for command, expected in (
-                    (r'Remove-Item -Recurse ".stage\"', "deleting"),
-                    (r'Remove-Item "C:\x\"; Remove-Item -Recurse ".stage\"', "deleting"),
-                    (r'ls "C:\x\"; git commit -m x', ""),
-                    (r'git commit -m "see C:\x\"', ""),
-                ):
-                    with self.subTest(command=command):
-                        call = {"tool_name": "Bash", "cwd": tmp, "tool_input": {"command": command}}
-                        if expected:
-                            result = stage_guard.handle_event("pre-tool-use", call)
-                            self.assertIn(expected, reason(result).lower())
-                        else:
-                            self.assertTrue(
-                                stage_guard.commits_by_checkout(command, root, root), command
-                            )
-
     def test_quoted_separator_is_not_split(self):
         # Companion: a quoted `;` stays inside its token (not a real separator).
         # shell_tokens carries a sentinel for the quoted operator; restoring it

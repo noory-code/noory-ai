@@ -338,6 +338,94 @@ class CheckoutGateTest(unittest.TestCase):
         self.assertEqual("", self.reason("git add -A && git commit -m merge && git push"))
         self.assertIn("commit gate", self.reason("git reset -q && git commit -am x"))
 
+    # No way a shell quotes hides a write, a delete, or a commit from the gates.
+
+    # How each shell deletes a folder, deletes a file, joins commands, says "It's", and names a
+    # variable. `cmd` has no single quote.
+    SHELLS = {
+        "bash": ("rm -rf {}", "rm {}", " && ", '"It\'s"', "$NAME"),
+        "PowerShell": ("Remove-Item -Recurse {}", "Remove-Item {}", "; ", '"It\'s"', "$NAME"),
+        "cmd": ("rmdir /s /q {}", "del {}", " & ", "It's", "%NAME%"),
+    }
+
+    def operands(self, shell: str, folder: str) -> dict[str, str]:
+        """A file of a folder, or the folder, in each shape."""
+
+        bare = folder.rstrip("/")
+        ending = bare + "/" if shell == "bash" else bare.replace("/", "\\") + "\\"
+        name = f"{folder}O'Brien.py"
+        return {
+            "an apostrophe in the path": name if shell == "cmd" else f'"{name}"',
+            "a quote after the last separator": f'"{ending}"',
+            "a space in the path": f'"{folder}a b.py"',
+            "a quoted pattern": f'"{folder}*.py"',
+            "a variable after a quote": f'"{bare}"/{self.SHELLS[shell][4]}.py',
+        }
+
+    def commands(self, shell: str) -> list[tuple[str, str, str]]:
+        """(the words of the refusal, the shape, the command)"""
+
+        remove_folder, remove, then, its, variable = self.SHELLS[shell]
+        rows = []
+        for gate, call, plain in (
+            ("registration gate", remove, "src/a.py"),
+            (".stage/official", remove, ".stage/official/a.py"),
+            ("deleting", remove_folder, ".stage"),
+            ("commit gate", "git commit -m {}", "x"),
+        ):
+            folder = ".stage/official/" if "official" in gate else "src/"
+            for shape, operand in self.operands(shell, folder).items():
+                if gate == "deleting":  # beside the folder, and the folder itself
+                    own = shape == "a quote after the last separator"
+                    operand = operand.replace("src", ".stage") if own else f"{operand} .stage"
+                command = call.format(operand)
+                if gate == "commit gate":
+                    command = f"git add {operand}{then}git commit -m x"
+                rows.append((gate, shape, command))
+            command, say = call.format(plain), f"echo {its} done"
+            rows.append((gate, "an apostrophe after it", command + then + say))
+            rows.append((gate, "an apostrophe before it", say + then + command))
+            rows.append((gate, "apostrophes around it", say + then + command + then + say))
+        rows.append(("commit gate", "an apostrophe in the message", f"git commit -m {its}"))
+        rows.append(("commit gate", "a folder", f'git -C "src"{variable} commit -m x'))
+        if shell == "PowerShell":
+            rows += [
+                ("deleting", "two such quotes",
+                 r'Remove-Item "C:\x\"; Remove-Item -Recurse ".stage\"'),
+                ("commit gate", "such a quote in the message", r'git commit -m "see C:\x\"'),
+            ]
+        return rows
+
+    def test_no_shape_of_a_command_passes_a_gate(self) -> None:
+        (self.root / "src").mkdir()
+        for name in ("a.py", "O'Brien.py", "a b.py"):
+            (self.root / "src" / name).write_text("x\n", encoding="utf-8")
+        # `cmd` runs these. Read with the quotes of every other shell, one word holds the command.
+        unseen = {("cmd", gate, "apostrophes around it")
+                  for gate in ("registration gate", ".stage/official", "deleting")}
+        for windows, shells in ((False, ("bash",)), (True, tuple(self.SHELLS))):
+            for shell in shells:
+                for gate, shape, command in self.commands(shell):
+                    self.git(self.root, *(("reset", "-q") if "git add" in command
+                                          else ("add", "app.py")))
+                    with self.subTest(shell=shell, windows=windows, shape=shape, command=command):
+                        with patch.object(stage_shell, "BACKSLASH_IS_LITERAL", windows):
+                            reason = self.reason(command).lower()
+                            words = stage_shell.shell_readings(command)
+                            words = [stage_shell.shell_tokens(reading) for reading in words]
+                        self.assertEqual((shell, gate, shape) not in unseen, gate in reason,
+                                         (reason, words))
+
+    def test_lines_before_a_quote_that_nothing_closes_are_judged(self) -> None:
+        # `bash -c` runs them before it stops at the quote.
+        for command, gate in (
+            ("git commit -m x\necho It's", "commit gate"),
+            ("rm app.py\necho \"It is", "registration gate"),
+            ("rm -rf .stage\necho It's", "deleting"),
+        ):
+            with self.subTest(command=command):
+                self.assertIn(gate, self.reason(command).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

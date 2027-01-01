@@ -40,7 +40,10 @@
   the project.
 - **On Windows a command is split into words as its shell splits it** (`W-00000482`). Quotes stayed
   on the words, and a word ended at a closing quote: `git -C 'dir'$NAME commit` passed without a
-  card. A backslash still separates folders there.
+  card. A backslash still separates folders there. Each command is also judged as `cmd` reads its
+  quotes, so `del O'Brien.py` needs a card as before.
+- **A quote that nothing closes no longer hides a command** (`W-00000482`). `bash -c` runs the lines
+  before such a quote, and `git commit -m x` with `echo It's` on the next line passed without a card.
 - **Messages name the settings file the project has** (`W-00000482`), `settings.jsonc` in a new one.
 - **The session-start text has a fixed size** (`W-00000482`): at most 2,000 characters, with the
   rules, the cards of the current branch, and how many records are open. Long settings give way
