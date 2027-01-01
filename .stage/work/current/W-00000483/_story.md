@@ -71,8 +71,8 @@ decision_refs: DE-00000128
 
 ## Verification
 
-- Review 2027-01-01 by another vendor's model: changes requested, 7 findings. Each one was reproduced first, and
-  each code fix has a test that failed before it.
+- Review 2027-01-01 by another vendor's model: changes requested, 7 findings, all confirmed.
+  Each code fix has a test that failed before it; 6 is wording only.
   1. Accept: 제목 뒤에 빈칸이 있거나 줄바꿈 없이 끝난 `## Verification` 에는 증거가 적히지 않은 채 닫혔다. 칸을 찾고
      만들고 적는 일을 한 함수가 하고, 적을 곳이 없으면 닫지 않는다.
   2. Accept: 하위 카드의 장기 목적 대신 상위 카드의 것을 보여 주었다. 가장 가까운 카드의 것을 쓴다.

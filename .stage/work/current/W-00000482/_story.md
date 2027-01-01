@@ -74,8 +74,9 @@ decision_refs: DE-00000127
 
 ## Verification
 
-- Review 2027-01-01 by another vendor's model: changes requested, 7 findings. Each one was reproduced first, and
-  each fix has a test that failed before it.
+- Review 2027-01-01 by another vendor's model: changes requested, 7 findings, all confirmed.
+  Findings 1-4, 6, and the pruning in 5 have a test that fails on the earlier code. The race in 5 and the Windows
+  command in 7 were confirmed by reading only; neither was run.
   1. Accept: 프로젝트의 카드가 안쪽 체크아웃의 쓰기와 커밋까지 통과시켰다. 그 체크아웃의 카드만 본다.
   2. Accept: 실행되지 않았거나 실패한 `cd` 를 따라가 프로젝트의 커밋을 놓쳤다. 쓰기 대상이 쓰는 폴더 추적을 같이 쓴다.
   3. Accept: 다른 체크아웃을 가리키는 링크를 카드 없이 지울 수 있었다. 링크는 링크가 놓인 체크아웃에서 판정한다.
