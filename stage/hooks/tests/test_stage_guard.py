@@ -32,6 +32,7 @@ sys.modules["stage_guard"] = stage_guard
 SPEC.loader.exec_module(stage_guard)
 import stage_card_context  # noqa: E402
 import stage_git  # noqa: E402
+import stage_shell  # noqa: E402
 import stage_context  # noqa: E402  (importable once stage_guard loaded)
 import stage_work  # noqa: E402
 
@@ -3649,7 +3650,6 @@ class StageGuardTest(unittest.TestCase):
                     result = stage_guard.handle_event("pre-tool-use", payload)
                     self.assertEqual(expected, decision(result) if result else None)
 
-    @unittest.skipIf(os.name == "nt", "the Windows tokenizer splits a quote inside a word")
     def test_a_redirect_inside_a_value_before_a_command_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -5443,15 +5443,57 @@ class StageGuardTest(unittest.TestCase):
             self.assertEqual(decision(result), "deny", command)
             self.assertIn("deleting", reason(result).lower())
 
+    def test_words_have_no_quotes_and_keep_windows_paths(self):
+        # The word a command gives, as a POSIX shell reads it, and as it is read on Windows.
+        table = (
+            ('"*.py"', "*.py", "*.py"),
+            ("'C:/a*/b'$NAME", "C:/a*/b$NAME", "C:/a*/b$NAME"),
+            ('"$DIR"/"a b".py', "$DIR/a b.py", "$DIR/a b.py"),
+            ("src/'a b'.py", "src/a b.py", "src/a b.py"),
+            ("'it'\\''s.py'", "it's.py", "it's.py"),
+            (r'"say \"hi\" now"', 'say "hi" now', 'say "hi" now'),
+            (r"C:\dir\a.py", "C:dira.py", r"C:\dir\a.py"),
+            (r"'C:\dir\a b.py'", r"C:\dir\a b.py", r"C:\dir\a b.py"),
+            (r'"C:\dir\it' + "'" + r's a.py"', r"C:\dir\it's a.py", r"C:\dir\it's a.py"),
+            (r'"C:\my dir"\a.py', r"C:\my dira.py", r"C:\my dir\a.py"),
+            (r"\\srv\share\a.py", r"\srvsharea.py", r"\\srv\share\a.py"),
+            (r'"\\srv\share\a.py"', r"\srv\share\a.py", r"\\srv\share\a.py"),
+        )
+        for word, posix, windows in table:
+            for literal, expected in ((False, posix), (True, windows)):
+                with self.subTest(word=word, windows=literal):
+                    with patch.object(stage_shell, "BACKSLASH_IS_LITERAL", literal):
+                        tokens = stage_guard.shell_tokens(f"rm {word} && ls")
+                    self.assertEqual(["rm", expected, "&&", "ls"], tokens)
+
+    def test_a_windows_folder_that_ends_in_a_backslash_hides_no_command(self):
+        # PowerShell and cmd end the quote there; a POSIX shell goes on to the next one.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            with patch.object(stage_shell, "BACKSLASH_IS_LITERAL", True):
+                for command, expected in (
+                    (r'Remove-Item -Recurse ".stage\"', "deleting"),
+                    (r'Remove-Item "C:\x\"; Remove-Item -Recurse ".stage\"', "deleting"),
+                    (r'ls "C:\x\"; git commit -m x', ""),
+                    (r'git commit -m "see C:\x\"', ""),
+                ):
+                    with self.subTest(command=command):
+                        call = {"tool_name": "Bash", "cwd": tmp, "tool_input": {"command": command}}
+                        if expected:
+                            result = stage_guard.handle_event("pre-tool-use", call)
+                            self.assertIn(expected, reason(result).lower())
+                        else:
+                            self.assertTrue(
+                                stage_guard.commits_by_checkout(command, root, root), command
+                            )
+
     def test_quoted_separator_is_not_split(self):
         # Companion: a quoted `;` stays inside its token (not a real separator).
         # shell_tokens carries a sentinel for the quoted operator; restoring it
         # yields the literal, and there is no standalone `;` separator token.
-        # Windows tokenizes non-posix (quotes stay on the token so backslash
-        # paths survive; clean_path_text strips them at classification time).
         tokens = stage_guard.shell_tokens('rm "a;b"')
-        expected = ["rm", '"a;b"'] if os.name == "nt" else ["rm", "a;b"]
-        self.assertEqual([stage_guard._restore_sentinels(t) for t in tokens], expected)
+        self.assertEqual([stage_guard._restore_sentinels(t) for t in tokens], ["rm", "a;b"])
         self.assertNotIn(";", tokens)
 
     def test_failed_dotted_cd_keeps_workspace_anchor(self):

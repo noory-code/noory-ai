@@ -37,6 +37,10 @@ SHELL_SEPARATORS = {"&&", "||", ";", "|", "&", "\n"}
 
 
 SHELL_OPERATOR_CHARS = ";&|"
+# On Windows `\` separates folders. It escapes a quote only, as in `"say \"hi\""`.
+BACKSLASH_IS_LITERAL = os.name == "nt"
+
+
 def _parse_heredoc_delimiter(command: str, pos: int) -> tuple[str, bool, int] | None:
     """Delimiter word after `<<`/`<<-`, with shell quote removal: `<<\\EOF`,
     `<<'EOF'`, and `<<E"OF"` all yield `EOF`. Returns (delimiter, dash, end
@@ -388,8 +392,8 @@ def _comment_readings(command: str) -> list[str]:
 
     A quote in a comment (`# it's here`) can swallow the lines up to the next one, and dropping
     comments can cut a `#` that is none. A backtick ends a substitution in one shell and escapes
-    the next character in the other. The gates judge every reading, so no wrong guess hides a
-    command.
+    the next character in the other. In `"C:\\dir\\"` the last quote ends the word on Windows, except
+    in a POSIX shell. The gates judge every reading, so no wrong guess hides a command.
     """
 
     readings = [command]
@@ -399,6 +403,8 @@ def _comment_readings(command: str) -> list[str]:
             readings.pop()
     if "`" in command:
         readings.append(_with_powershell_escapes(command))
+    if BACKSLASH_IS_LITERAL and '\\"' in command:
+        readings.append(command.replace('\\"', '\\\\"'))
     return readings
 
 
@@ -425,6 +431,18 @@ def _with_powershell_escapes(command: str) -> str:
     return "".join(out)
 
 
+def _keep_backslashes(text: str) -> str:
+    """Double each backslash that is a folder separator, so that the tokenizer leaves one."""
+
+    def kept(match: re.Match[str]) -> str:
+        part = match.group()
+        if part[0] == "'" or part in {"\\'", '\\"'}:
+            return part
+        return part.replace("\\\\", "\\\\\\\\") if part[0] == '"' else "\\\\"
+
+    return re.sub(r"""'[^']*'|"(?:\\.|[^"\\])*"|\\["']?""", kept, text, flags=re.DOTALL)
+
+
 def shell_tokens(command: str) -> list[str]:
     """Tokenize a command with shell control operators (`;`, `&`, `&&`, `|`,
     `||`) as their OWN tokens even without surrounding whitespace, so the
@@ -436,9 +454,10 @@ def shell_tokens(command: str) -> list[str]:
     a `#`; only when an open quote stops the tokenizer (`# it's here`) are they dropped."""
     for drop_comments in (False, True):
         reading = normalize_shell_control(command, True) if drop_comments else command
+        text = normalize_shell_control(reading)
         lexer = shlex.shlex(
-            normalize_shell_control(reading),
-            posix=os.name != "nt",
+            _keep_backslashes(text) if BACKSLASH_IS_LITERAL else text,
+            posix=True,
             punctuation_chars=SHELL_OPERATOR_CHARS,
         )
         lexer.whitespace_split = True
@@ -829,8 +848,7 @@ def _assigned_value(match: re.Match[str]) -> str | None:
     value = match.group("value")
     if match.group("partial") or not value or _opaque_value(value):
         return None
-    plain = value.replace('"', "").replace("'", "")  # non-POSIX shlex keeps the quotes
-    plain = plain.replace(UNREAD_NAME, "$")
+    plain = value.replace(UNREAD_NAME, "$")
     if plain.startswith("~"):
         # The shell expands a tilde only where it is not quoted.
         return os.path.expanduser(plain) if value.startswith("~") else None
@@ -1295,8 +1313,6 @@ def expand_variable_operand(
     """
 
     text = operand
-    if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
-        text = text[1:-1]  # non-POSIX shlex keeps the quotes
     if not SHELL_VARIABLE_RE.match(text) and not re.match(r"/|~|\.\./|[A-Za-z]:[\\/]", text):
         return [operand]
 

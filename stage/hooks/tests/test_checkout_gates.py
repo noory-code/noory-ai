@@ -20,6 +20,7 @@ if str(HOOK_ROOT) not in sys.path:
     sys.path.insert(0, str(HOOK_ROOT))
 
 import stage_guard  # noqa: E402
+import stage_shell  # noqa: E402
 
 
 CARD = (
@@ -193,12 +194,16 @@ class CheckoutGateTest(unittest.TestCase):
             settings.write_text(
                 json.dumps({"schema_version": 5, "purposes": purposes}), encoding="utf-8"
             )
-            with unresolvable_names():
-                for command, expected in calls:
-                    with self.subTest(command=command, purposes=purposes):
-                        reason = self.reason(command)
-                        self.assertIn(expected, reason) if expected else self.assertEqual("", reason)
-                self.stage_context_is_given()
+            for windows in (os.name == "nt", True):
+                with unresolvable_names(), \
+                        patch.object(stage_shell, "BACKSLASH_IS_LITERAL", windows):
+                    for command, expected in calls:
+                        with self.subTest(command=command, purposes=purposes, windows=windows):
+                            reason = self.reason(command)
+                            seen = (reason, stage_shell.shell_tokens(command))
+                            self.assertEqual(bool(expected), bool(reason), seen)
+                            self.assertIn(expected, reason, seen)
+                    self.stage_context_is_given()
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
     def test_a_link_before_an_unresolvable_name_is_followed(self) -> None:

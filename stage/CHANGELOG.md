@@ -38,6 +38,9 @@
 - **Git is known by more of its spellings** (`W-00000482`). `git.exe commit` passed without a card.
   `--git-dir=<dir>/.git` now places a commit like `git -C <dir>`, and any other `--git-dir` counts as
   the project.
+- **On Windows a command is split into words as its shell splits it** (`W-00000482`). Quotes stayed
+  on the words, and a word ended at a closing quote: `git -C 'dir'$NAME commit` passed without a
+  card. A backslash still separates folders there.
 - **Messages name the settings file the project has** (`W-00000482`), `settings.jsonc` in a new one.
 - **The session-start text has a fixed size** (`W-00000482`): at most 2,000 characters, with the
   rules, the cards of the current branch, and how many records are open. Long settings give way

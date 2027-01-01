@@ -489,7 +489,7 @@ def commits_by_checkout(
     A commit outside the workspace is left out, and one the hook cannot place is the workspace's.
     """
 
-    if not command_has_git_commit(command):
+    if not any(command_has_git_commit(reading) for reading in shell_readings(command)):
         return []
     root = real_path(workspace_root)
 

@@ -19,7 +19,8 @@ if str(HOOK_ROOT) not in sys.path:
 
 import stage_guard  # noqa: E402
 from stage_process import run_bounded  # noqa: E402
-from stage_programs import program  # noqa: E402
+from stage_programs import program, read_git  # noqa: E402
+from stage_shell import shell_tokens  # noqa: E402
 
 # Only `.py` is governed. A folder has no extension, so a gate that judges the folder a command
 # names, in place of the files below it, lets the commit pass.
@@ -135,6 +136,31 @@ class CommitFilesTest(unittest.TestCase):
         reason = result.get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
         return "commit gate" in reason
 
+    def disagreement(self, root: Path, command: str, taken: list[str], refused: bool) -> str:
+        """All that tells why, since a run on another platform cannot be repeated by hand."""
+
+        commits = stage_guard.commits_by_checkout(command, root, root)
+        judged = [stage_guard.commit_files(checkout, calls) for checkout, calls in commits]
+        return (
+            f"{command!r}: git committed {taken}, the gate {'refused' if refused else 'passed'} it"
+            f"\nshell: {self.shell}\ngit: {program('git')}, {self.git(root, '--version').strip()}"
+            f"\nwords: {shell_tokens(command)}\ngit commands: {commits}\nfiles judged: {judged}"
+        )
+
+    def test_git_reads_a_pattern_the_hook_gives_it(self) -> None:
+        """No C runtime expands `*` before Git reads it; else a file below the folder is missed."""
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, IDENTITY):
+            root = self.project(Path(tmp).resolve(), "both edited")
+            listed = read_git(
+                root, "ls-files", "--", "*.py", capture_output=True, text=True, encoding="utf-8",
+                errors="replace",
+            )
+            self.assertEqual(
+                ["b.py", "src/a.py", "src/same.py"], listed.stdout.split(),
+                (listed, program("git"), self.git(root, "--version")),
+            )
+
     # One test for each change, so that CI spreads them over its jobs.
 
     def test_the_gate_agrees_with_git_on_an_untracked_file(self) -> None:
@@ -178,7 +204,8 @@ class CommitFilesTest(unittest.TestCase):
             for (_root, command, named, label), taken, refused in zip(cases, commits, verdicts):
                 with self.subTest(case=label):
                     governed = any(name.endswith(".py") for name in taken)
-                    self.assertEqual(governed or named, refused, (command, taken))
+                    if (governed or named) != refused:
+                        self.fail(self.disagreement(root, command, taken, refused))
             self.assertTrue(any(commits))
 
 
