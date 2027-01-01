@@ -34,7 +34,49 @@ it. Do not call it while the user may be away; leave the work to a session opene
 
 ## Remove
 
+### After a merge into `main`
+
+Only the main session (the one that assigned the work or worked alone) cleans up immediately,
+even if another session made the worktree. If anyone still uses the folder or branch, delete
+nothing and report why. Keep unmerged branches.
+
+Your own session being open in the folder does not count as use. Every command below must still run
+with the main checkout as its working directory (in Claude Code, `/cd` there first).
+
+If the main checkout has the merged branch checked out, run `git status --short` there. If it prints
+nothing, run `git switch main`; otherwise delete nothing and report why.
+
+Run each command in the main checkout. Stop and report any failure. Never use `--force`.
+If the branch has no folder in `.worktree/`, skip both commands that name `.worktree/<job>`.
+If `ls-remote` succeeds with no output, GitHub already deleted the branch. Skip the
+`origin/<branch>` ancestry check and the final push.
+
+```text
+git fetch origin
+git ls-remote --heads origin refs/heads/<branch>
+git merge-base --is-ancestor <branch> origin/main
+git merge-base --is-ancestor origin/<branch> origin/main
+git -C .worktree/<job> status --short
+```
+
+Each ancestry check must exit with code 0. A squash merge usually fails this check.
+If any check fails or status prints anything, delete nothing and report why.
+Copy out any ignored files worth keeping. Git deletes them without asking.
+
+Run these in order. With this upstream, `git branch -d` checks that the branch is merged into `origin/main`.
+If it refuses, stop and report it. Never use `-D`.
+
+```text
+git branch --set-upstream-to=origin/main <branch>
+git worktree remove .worktree/<job>
+git branch -d <branch>
+git push origin --delete <branch>
+```
+
+### All other cases
+
 ```yaml
+assigned_session_opened_a_pull_request: leave the folder and branch to the main session
 worktree:
   before: push the branch; copy out any ignored file worth keeping, because Git deletes ignored
     files without asking

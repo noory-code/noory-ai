@@ -27,11 +27,20 @@ Open the session there and follow [`work-folder`](.agents/skills/work-folder/SKI
 ## Branches and Pull Requests
 
 - Work on a branch and open a pull request.
-- Before merging into `main`, ask the user once. After the user agrees, merge it yourself.
+- **Assigned session** — If another session gave you the work, report the pull request to it
+  and stop. Do not ask the user about merging, merge, or delete the branch or its work folder.
+- **Main session** — You are the main session if you assigned the work or are working alone.
+  Ask the user once whether to merge into `main`. Merge only after the user agrees.
 - Before merging, follow
   [Merge a pull request](stage/operations/cloud-execution.md#merge-a-pull-request).
+  Run the steps in the branch's existing work folder because Git refuses to check out a branch twice.
   Merge `origin/main` into the pull request branch and push it first because GitHub's merge button
   ignores `merge=union`.
+- After merging, the main session confirms that every branch commit is in `main`, then
+  immediately removes the work folder in `.worktree/` and deletes the branch locally and on
+  GitHub. Use the [work-folder commands](.agents/skills/work-folder/SKILL.md#remove).
+  If the folder has uncommitted files or anyone is still using the folder or branch,
+  delete nothing and report why. Keep unmerged branches.
 
 ## Language
 
