@@ -397,3 +397,4 @@
 | W-00000481 | completed | [items/W-00000481/_story.md](items/W-00000481/_story.md) | 저장소의 AI 규칙 글을 저장소 것과 폴더 것으로 나누고 클로드·코덱스·agy 가 같은 원본을 읽게 한다 |
 | W-00000482 | completed | [items/W-00000482/_story.md](items/W-00000482/_story.md) | 훅이 헛걸음과 반복 글을 만들던 자리를 덜어낸다 |
 | W-00000483 | completed | [items/W-00000483/_story.md](items/W-00000483/_story.md) | 장기 목적을 적어 둔 프로젝트는 카드마다 그 이름 하나를 적고 짧은 카드를 쓴다 |
+| W-00000484 | completed | [items/W-00000484/_story.md](items/W-00000484/_story.md) | 테스트의 임시 저장소에서 git 자동 정비 끄기 |

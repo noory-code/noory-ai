@@ -9,8 +9,9 @@ autonomous: false
 acceptance:
   - "python3 -m unittest discover -s tests -q"
   - "python3 -m unittest discover -s stage/hooks/tests -p test_commit_files.py -q"
-status: active
-verification: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000484
 promotion: not_applicable
@@ -57,3 +58,6 @@ decision_refs:
   1. Accept: 변경 기록이 커밋 표 시험도 실제로 실패한 것처럼 읽혔다. 미리 막은 것이라고 고쳤다.
   2. Accept: 카드의 확인 명령이 `test_commit_files.py` 를 돌리지 않았다. 명령을 더했다.
 - 알려진 한계: CI 의 실패를 로컬에서 똑같이 일으키지는 못했다. 자동 정비가 시작되지 않는 것만 GIT_TRACE 로 확인했다.
+
+- Checks at close 2027-01-02: 3 passed — `python3 -m unittest discover -s tests -q`; `python3 -m unittest discover -s stage/hooks/tests -p test_commit_files.py -q`; `python3 stage/scripts/audit_stage.py`
+- Load at close 2027-01-02: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
