@@ -45,5 +45,5 @@
 | DE-00000123 | 닫기 리뷰는 지금 그대로 둔다 | decided | [W-00000471](../official/work/archive/items/W-00000471/_story.md) | archived | [pending/DE-00000123.md](pending/DE-00000123.md) |
 | DE-00000124 | 질문 게이트(B3)를 남긴다 | decided | [W-00000472](../official/work/archive/items/W-00000472/_story.md) | archived | [pending/DE-00000124.md](pending/DE-00000124.md) |
 | DE-00000125 | 영향 자리를 세는 표(A4, B7)를 남긴다 | decided | [W-00000473](../official/work/archive/items/W-00000473/_story.md) | archived | [pending/DE-00000125.md](pending/DE-00000125.md) |
-| DE-00000127 | 훅은 카드 없는 쓰기와 공식 기록만 막고, 같은 글은 한 번만 준다 | decided | [W-00000482](../work/current/W-00000482/_story.md) | completed | [pending/DE-00000127.md](pending/DE-00000127.md) |
-| DE-00000128 | 장기 목적을 적어 둔 프로젝트는 마일스톤 대신 그 이름 하나를 카드에 적는다 | decided | [W-00000483](../work/current/W-00000483/_story.md) | completed | [pending/DE-00000128.md](pending/DE-00000128.md) |
+| DE-00000127 | 훅은 카드 없는 쓰기와 공식 기록만 막고, 같은 글은 한 번만 준다 | decided | [W-00000482](../official/work/archive/items/W-00000482/_story.md) | archived | [pending/DE-00000127.md](pending/DE-00000127.md) |
+| DE-00000128 | 장기 목적을 적어 둔 프로젝트는 마일스톤 대신 그 이름 하나를 카드에 적는다 | decided | [W-00000483](../official/work/archive/items/W-00000483/_story.md) | archived | [pending/DE-00000128.md](pending/DE-00000128.md) |
