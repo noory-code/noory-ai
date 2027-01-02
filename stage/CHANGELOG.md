@@ -5,6 +5,10 @@
 
 ## Unreleased
 
+- **Commit tests start no background Git maintenance** (`W-00000484`). The commit table copies a
+  repository right after committing to it, and `git maintenance` could still be changing `.git`.
+  This prevents that race; it was not seen failing here. Test change only.
+
 ## 0.74.0 — 2027-01-02
 
 - **Inline code is no longer refused** (`W-00000482`). A shell command that ran `python -c`,
