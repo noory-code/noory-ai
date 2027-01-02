@@ -41,7 +41,7 @@ class ProjectOperationsContextTest(unittest.TestCase):
                 "MIDDLE BODY MUST NOT ENTER THE SESSION\n", encoding="utf-8"
             )
 
-            before = stage_context.session_context(root)
+            before = stage_context.session_index(root)
 
             self.assertIn("### Project operations (project-defined)", before)
             self.assertIn("- `.stage/operations/alpha.md`", before)
@@ -52,7 +52,7 @@ class ProjectOperationsContextTest(unittest.TestCase):
             (operations / "z-last.md").write_text(
                 "NEW BODY MUST NOT ENTER THE SESSION\n", encoding="utf-8"
             )
-            after = stage_context.session_context(root)
+            after = stage_context.session_index(root)
 
         added_line = "\n- `.stage/operations/z-last.md`"
         self.assertIn(added_line, after)

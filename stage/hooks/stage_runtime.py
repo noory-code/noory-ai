@@ -29,6 +29,7 @@ from stage_runtime_paths import (  # noqa: E402  (after sys.path bootstrap)
     is_link,
     is_plain_file,
     is_writable_slot,
+    real_path,
     runtime_dir,
     runtime_files,
     runtime_refusal,
@@ -60,6 +61,7 @@ def runtime_slot_name(value: str) -> str:
 INTENTS_DIR = "intents"
 SESSIONS_DIR = "sessions"
 QUESTION_ACK_DIR = "question-ack"
+CARD_CONTEXT_DIR = "card-context"
 RETIRED_PURPOSE_ACK_DIR = "purpose-ack"
 
 
@@ -205,10 +207,7 @@ def write_intent_file(stage_root: Path, intent: dict[str, Any], path_value: str)
     with a DIFFERENT logical (item, path) pair falls through to a numbered
     suffix instead of overwriting someone else's pending authorization.
     """
-    try:
-        workspace_root = stage_root.parent.resolve()
-    except OSError:
-        workspace_root = stage_root.parent
+    workspace_root = real_path(stage_root.parent)
     normalized = entry_relative_to_workspace(path_value, workspace_root)
     record = {**intent, "paths": [normalized]}
     item = str(intent.get("work_item") or "intent")
@@ -616,18 +615,19 @@ def closure_promotion_revalidation_blocker(
     return ""
 
 
-QUESTION_ACK_MAX_AGE_SECONDS = 24 * 60 * 60
+SESSION_MARKER_MAX_AGE_SECONDS = 24 * 60 * 60
 
 
-def prune_question_ack_markers(stage_root: Path) -> None:
-    """Prune question reminders and remove retired purpose reminder markers."""
+def prune_session_markers(stage_root: Path) -> None:
+    """Prune markers of abandoned sessions and remove retired purpose reminder markers."""
     now = datetime.now(timezone.utc).timestamp()
-    for marker in runtime_files(stage_root, QUESTION_ACK_DIR, "*"):
-        try:
-            if now - marker.stat().st_mtime > QUESTION_ACK_MAX_AGE_SECONDS:
-                marker.unlink()
-        except OSError:
-            pass
+    for folder in (QUESTION_ACK_DIR, CARD_CONTEXT_DIR):
+        for marker in runtime_files(stage_root, folder, "*"):
+            try:
+                if now - marker.stat().st_mtime > SESSION_MARKER_MAX_AGE_SECONDS:
+                    marker.unlink()
+            except OSError:
+                pass
 
     for marker in runtime_files(stage_root, RETIRED_PURPOSE_ACK_DIR, "*"):
         try:

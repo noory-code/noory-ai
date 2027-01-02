@@ -13,6 +13,10 @@
   // cloud session has no Codex. A card with environment: cloud, that venue, and review: pending
   // may contradict venue_routing without a venue exception decision (operations/cloud-execution.md).
   "environment_venues": {},
+  // Path of the file that lists this project's long-term purposes, e.g. ".stage/purposes.md". With
+  // it, each new card names one of them and has three sections, and milestones are not asked for
+  // (docs/SCHEMA_V5.md, "Long-term purposes"). Empty turns this off.
+  "purposes": "",
   // Excludes project paths or extensions from Stage write governance.
   "governance": {
     "exclude_paths": [],

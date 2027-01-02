@@ -128,7 +128,7 @@ names any decision that does not declare `authorizes: venue_exception`, `not_app
 promotion decision: choose another final value with `--promotion`. An item with no linked decision,
 or with only one-time venue exceptions, may still use `not_applicable`.
 
-If `.stage/settings.json` configures an `implementation`-stage review (see the plugin-owned
+If `.stage/settings.jsonc` (or `settings.json`) configures an `implementation`-stage review (see the plugin-owned
 `operations/review.md`), `close_work` runs that review command too. The reviewer writes its verdict
 as JSON to `STAGE_REVIEW_VERDICT_FILE`, and `close_work` refuses to close unless the command exits
 zero and that file approves — a missing, malformed, or non-approving verdict blocks the close no

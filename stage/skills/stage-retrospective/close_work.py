@@ -61,7 +61,9 @@ from stage_paths import (  # noqa: E402
     resolve_independent_reviewer_venue,
     resolve_review_command,
     schema_migration_banner,
+    settings_name,
 )
+from stage_purposes import load_purposes  # noqa: E402
 from stage_work import (  # noqa: E402
     GATE_FIELD_DEFAULTS,
     VENUE_EXCEPTION_AUTHORIZATION,
@@ -181,17 +183,18 @@ def refresh_and_audit_decision_index(project_root: Path) -> str | None:
     return None
 
 
-def append_to_section(text: str, heading: str, body: str) -> str:
-    # Body goes through a replacement FUNCTION, never an `rf"...\g<1>..."` template:
-    # the check output is arbitrary and would otherwise be read as regex escapes
-    # (`\1`, `\U…`) — a crash or silent corruption. Tail is a lookahead so the
-    # section may be the last heading (\Z) without swallowing the next one.
-    pattern = rf"(## {re.escape(heading)}\n)(.*?)(?=\n## |\Z)"
+def append_to_section(text: str, heading: str, body: str, create: bool = False) -> str:
+    """Add `body` at the end of a section. With none, `create` starts it at the end of the card."""
 
-    def append(match: re.Match[str]) -> str:
-        return f"{match.group(1)}{match.group(2)}\n{body}\n"
-
-    return re.sub(pattern, append, text, count=1, flags=re.DOTALL)
+    found = re.search(rf"^## {re.escape(heading)}[ \t]*$", text, re.MULTILINE)
+    if found is None:
+        if not create:
+            raise ValueError(f"no `## {heading}` section to record into")
+        return f"{text.rstrip()}\n\n## {heading}\n\n{body}\n"
+    end = text.find("\n## ", found.end())
+    end = len(text) if end < 0 else end
+    gap = "\n\n" if end == found.end() else "\n"
+    return f"{text[:end]}{gap}{body}\n{text[end:]}"
 
 
 def decisions_requiring_promotion_choice(
@@ -503,7 +506,8 @@ def record_rejected_review(
             line += f"\n{traces_line}"
         text = item_path.read_text(encoding="utf-8")
         item_path.write_text(
-            append_to_section(text, "Verification", line), encoding="utf-8"
+            append_to_section(text, "Verification", line, create=True),
+            encoding="utf-8",
         )
     except (OSError, RuntimeError, ValueError):
         return False
@@ -1215,7 +1219,8 @@ def main() -> int:
         )
         return 1
 
-    if "## Verification\n" not in text:
+    fills_sections = load_purposes(stage_root) is not None
+    if "## Verification\n" not in text and not fills_sections:
         print(f"{args.item}: no '## Verification' section to record evidence into; refusing", file=sys.stderr)
         return 1
 
@@ -1249,7 +1254,7 @@ def main() -> int:
         exempt, exempt_error = ran_floor.exempt_checks(load_review_config(stage_root))
         if exempt is None:
             print(
-                f"{args.item}: review config unusable (fix .stage/settings.json): "
+                f"{args.item}: review config unusable (fix {settings_name(stage_root)}): "
                 f"{exempt_error}; work item unchanged",
                 file=sys.stderr,
             )
@@ -1284,7 +1289,7 @@ def main() -> int:
         if review_error:
             print(
                 f"{args.item}: independent review config unusable; autonomous item "
-                f"cannot close (fix .stage/settings.json):\n{review_error}",
+                f"cannot close (fix {settings_name(stage_root)}):\n{review_error}",
                 file=sys.stderr,
             )
             return 1
@@ -1334,10 +1339,10 @@ def main() -> int:
     elif (field(text, "review") or "not_required") == "pending":
         review_command, review_error = resolve_review_command(load_review_config(stage_root), args.review_stage)
         if review_error:
-            print(f"{args.item}: review config unusable (fix .stage/settings.json):\n{review_error}", file=sys.stderr)
+            print(f"{args.item}: review config unusable (fix {settings_name(stage_root)}):\n{review_error}", file=sys.stderr)
             return 1
         if not review_command:
-            print(f"{args.item}: review is pending but stage `{args.review_stage}` configures no review command in settings.json", file=sys.stderr)
+            print(f"{args.item}: review is pending but stage `{args.review_stage}` configures no review command in {settings_name(stage_root)}", file=sys.stderr)
             return 1
         try:
             passed, detail = run_close_review(
@@ -1421,7 +1426,7 @@ def main() -> int:
     evidence += "\n" + work_load.load_record_lines(
         work_load.count_load(log_text, text), close_date
     )
-    if report_lines and "## Progress\n" not in text:
+    if report_lines and "## Progress\n" not in text and not fills_sections:
         print(
             f"{args.item}: no '## Progress' section to record the executor report into; "
             "work item unchanged",
@@ -1429,7 +1434,7 @@ def main() -> int:
         )
         return 1
     try:
-        updated = append_to_section(text, "Verification", evidence)
+        updated = append_to_section(text, "Verification", evidence, fills_sections)
         if report_lines:
             updated = append_to_section(
                 updated,
@@ -1437,6 +1442,7 @@ def main() -> int:
                 f"### Executor report at close — {close_date}\n\n```\n"
                 + "\n".join(report_lines)
                 + "\n```",
+                fills_sections,
             )
         updated = set_field(updated, "verification", "passed")
         updated = set_field(updated, "promotion", promotion)

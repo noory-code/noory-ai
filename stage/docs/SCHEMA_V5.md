@@ -58,6 +58,54 @@ worked before. It carries `maintenance: true` in frontmatter after `kind:`, asks
 and omits `User value`, `Risks`, `Next action`, and `Related truth`. It has no `milestone:`.
 Cards registered before these rules keep the sections they were written with.
 
+### Long-term purposes
+
+A project can list what its work is for in one file and have each new card name one entry. It is
+off until `.stage/settings.json` names the file, relative to the project root:
+
+```json
+"purposes": ".stage/purposes.md"
+```
+
+Each `## <name>` heading in that file is one long-term purpose, with one or two lines under it:
+
+```markdown
+## Readers find an answer fast
+
+A reader opens the page and sees the answer first.
+
+## Keep what works working (maintenance)
+
+What worked yesterday works today.
+```
+
+`(maintenance)` at the end of one heading marks the purpose a `--maintenance` card takes. The mark
+is not part of the name, and a name has no quotes or brackets around it. `hooks/stage_purposes.py` is the only reader of the setting and the file.
+
+With the setting:
+
+- `register_work.py` needs `--serves "<name>"` on every card, planned cards and actions included.
+  With an empty or unknown name it makes no card, and prints the names and the command to run again.
+  A current card that is not a maintenance card also needs `--next-action`. One refusal names all
+  that is wrong or missing, and its command leaves out the options that were wrong.
+  `--maintenance` fills the name in, and is refused when no heading carries the mark.
+- The card carries that name in `serves:` and has no `milestone:`. Its sections are `Purpose`,
+  `Success criteria`, and `Next action` (`--next-action`). `Verification`, `Progress`, and
+  `Sessions` are added with their first line; `close_work.py` adds the first two.
+- `start_work.py` starts no card with `serves:` and an empty `Next action`, a maintenance card aside.
+  It looks at every card of the tree that is not rejected.
+- `--milestone` and `--scale epic` are refused. The session-start text and the session index leave
+  milestones out, and a card's context gives the long-term purpose in place of its theme and
+  milestone.
+- Cards without `serves:` stay valid, and keep their milestone, parent, and sections.
+- A brief of `subsession_brief.py` names the file and the card's long-term purpose, and asks a plan
+  session for the purpose of each draft.
+- The audit reports `PURPOSE001` when the file cannot be read, has no `##` heading, has one without a
+  usable name, repeats one, or marks more than one as maintenance.
+
+Turning the setting off turns all of this off. A short card that is still open then needs
+`## Verification`, and `## Progress` when its executor reported, added by hand before it closes.
+
 ## Rejected planned work
 
 `rejected` is a terminal status in both `work/planned/` and `work/current/`, but the two locations

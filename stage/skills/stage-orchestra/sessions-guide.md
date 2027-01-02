@@ -63,7 +63,8 @@ to give the task and what follows its report.
 ```yaml
 give_the_task_when:
   - a milestone is about to be closed: before the closing decision is written
-  - the session index says `Rule candidates are due`: 20 or more retrospectives are newer
+  - the session index (`python3 <plugin>/hooks/stage_context.py --project-root .`) says
+    `Rule candidates are due`: 20 or more retrospectives are newer
     than the list's `through:` id
   - the list does not exist yet and the index counts retrospectives that state a candidate
 give_it_to_none_when:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,11 @@ stage_guard = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 sys.modules["stage_guard"] = stage_guard
 SPEC.loader.exec_module(stage_guard)
+import stage_card_context  # noqa: E402
+import stage_git  # noqa: E402
+import stage_shell  # noqa: E402
+import stage_context  # noqa: E402  (importable once stage_guard loaded)
+import stage_work  # noqa: E402
 
 
 def decision(result):
@@ -44,6 +50,17 @@ def reason(result):
     return result.get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
 
 
+def uncovered_targets(root, payload):
+    """Project paths a call changes that no open card's scope covers."""
+    items = stage_work.load_work_items(root / ".stage")
+    follows = payload["tool_name"] == "Write"
+    return [
+        stage_guard.entry_relative_to_workspace(path, root)
+        for path in stage_guard.call_targets(payload, root).get(root, [])
+        if not any(stage_work.item_matches_path(item, path, root, follows) for item in items)
+    ]
+
+
 def message(result):
     return result.get("systemMessage", "")
 
@@ -52,30 +69,23 @@ def additional_context(result):
     return result.get("hookSpecificOutput", {}).get("additionalContext", "")
 
 
-class GitAddPathsFromCommandTest(unittest.TestCase):
-    def test_stops_at_shell_redirections(self):
-        root = Path("workspace")
-        for redirection in ("2>/dev/null", ">out.txt", "2>&1"):
-            with self.subTest(redirection=redirection):
-                command = f"git add stage/CHANGELOG.md {redirection}"
-                self.assertEqual(
-                    stage_guard.git_add_paths_from_command(command, root),
-                    ["stage/CHANGELOG.md"],
-                )
-
-    def test_keeps_multiple_explicit_paths(self):
-        self.assertEqual(
-            stage_guard.git_add_paths_from_command("git add a b", Path("workspace")),
-            ["a", "b"],
-        )
-
-    def test_dot_expands_changed_files_without_redirection(self):
-        with patch("stage_work.changed_files", return_value=["changed.py", "new.py"]):
-            paths = stage_guard.git_add_paths_from_command(
-                "git add . 2>/dev/null", Path("workspace")
-            )
-
-        self.assertEqual(paths, ["changed.py", "new.py"])
+class GitOperandsTest(unittest.TestCase):
+    def test_reads_paths_and_options(self):
+        for command, paths, options in (
+            ("git add a b", ["a", "b"], set()),
+            ("git add stage/CHANGELOG.md 2>/dev/null", ["stage/CHANGELOG.md"], set()),
+            ("git add stage/CHANGELOG.md >out.txt", ["stage/CHANGELOG.md"], set()),
+            ("git add . 2>&1", ["."], set()),
+            ("git add -Av -- -x", ["-x"], {"-A", "-v"}),
+            ('git commit -m "x" -- src/app.py docs/readme.md', ["src/app.py", "docs/readme.md"], {"-m"}),
+            ("git commit -am msg", [], {"-a", "-m"}),
+            ("git commit -ma app.py", ["app.py"], {"-m"}),
+            ("git commit -S app.py", ["app.py"], {"-S"}),
+            ("git commit --message all --trailer=a app.py", ["app.py"], {"--message", "--trailer"}),
+        ):
+            with self.subTest(command=command):
+                ((_name, args, _folder),) = stage_guard.iter_git_commands(command)
+                self.assertEqual((paths, options), stage_git.git_operands(args))
 
 
 class StageGuardTest(unittest.TestCase):
@@ -330,9 +340,9 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual(decision(result), "deny")
         self.assertIn("promotion", reason(result).lower())
 
-    def test_multi_target_reports_every_scope_crossing_without_blocking(self):
+    def test_multi_target_allows_a_path_outside_the_scope(self):
         # Scope is a signal: one covered target does not hide the other target,
-        # but the crossing is reported instead of denied.
+        # and the write passes with the card's scope in the context.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_stage_file(root, "index.md", "# Stage\n")
@@ -350,14 +360,11 @@ class StageGuardTest(unittest.TestCase):
             }
 
             result = stage_guard.handle_event("pre-tool-use", payload)
+            uncovered = uncovered_targets(root, payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertEqual(message(result), "Scope boundary crossed: outside.txt.")
-        self.assertEqual(len(message(result).splitlines()), 1)
+        self.assertEqual(["outside.txt"], uncovered)
         self.assertIn("Stage work context:", additional_context(result))
-        self.assertIn(
-            "Scope boundary crossed: outside.txt.", additional_context(result)
-        )
 
     def test_multi_target_allows_when_each_path_registered(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -414,18 +421,6 @@ class StageGuardTest(unittest.TestCase):
             result = stage_guard.handle_event("pre-tool-use", payload)
 
         self.assertEqual(decision(result), "allow")
-
-    def test_git_commit_pathspec_is_registration_checked(self):
-        # F4: git commit -- <path> commits unstaged changes; it must be gated.
-        self.assertEqual(
-            stage_guard.git_commit_pathspec_files(
-                'git commit -m "x" -- src/app.py docs/readme.md', Path("/ws")
-            ),
-            ["src/app.py", "docs/readme.md"],
-        )
-        self.assertEqual(
-            stage_guard.git_commit_pathspec_files("git commit -am msg", Path("/ws")), []
-        )
 
     def test_hierarchy_atomic_patch_uses_post_state_parent(self):
         # F5: a patch that rejects the parent AND opens a child under it must deny.
@@ -1186,7 +1181,13 @@ class StageGuardTest(unittest.TestCase):
                 "redirect": f'S={scratch} && echo x > "$S/a.md"',
                 "heredoc after cd": f"cd src && S={scratch} && cat > \"$S/b.md\" <<'EOF'\nx\nEOF",
                 "braced variable": f'S={scratch}; cp README "${{S}}/c.md"',
+                # The hook cannot tell where these land, so they are not taken for project writes.
+                "value from a substitution after an outside value": (
+                    f'S={scratch}; S=$(git rev-parse --show-toplevel)/src; echo x > "$S/a.py"'
+                ),
+                "variable the hook cannot expand": 'echo x > "$STAGE_TEST_UNSET_GATE/a.py"',
             }
+            os.environ.pop("STAGE_TEST_UNSET_GATE", None)
             for label, command in allowed.items():
                 with self.subTest(case=label):
                     result = stage_guard.handle_event(
@@ -1196,18 +1197,13 @@ class StageGuardTest(unittest.TestCase):
                     self.assertEqual(decision(result), "allow", reason(result))
             refused = {
                 "value inside the project": f'S={root}/src && echo x > "$S/a.py"',
-                "project value from a substitution after an outside value": (
-                    f'S={scratch}; S=$(git rev-parse --show-toplevel)/src; echo x > "$S/a.py"'
-                ),
                 "project value with a trailing comment after an outside value": (
                     f'S={scratch}/x; S={root}/src/a.py # note\necho x > "$S"'
                 ),
                 "outside value assigned only after the write": (
                     f'S={root}/src/a.py && echo x > "$S" && S={scratch}/x'
                 ),
-                "variable the hook cannot expand": 'echo x > "$STAGE_TEST_UNSET_GATE/a.py"',
             }
-            os.environ.pop("STAGE_TEST_UNSET_GATE", None)
             for label, command in refused.items():
                 with self.subTest(case=label):
                     result = stage_guard.handle_event(
@@ -1279,6 +1275,10 @@ class StageGuardTest(unittest.TestCase):
                 "quoted variable after ;": f'S={scratch}; cd "$S" && echo x > f.md',
                 "braced variable, delete": f"S={scratch}; cd ${{S}} && rm f.md",
                 "literal cd in an && chain": f"true && cd {scratch} && echo x > f.md",
+                # The shell may be in either folder, so these may land outside the project.
+                "chain ends at ;": f"false && cd {scratch} ; echo x > f.md",
+                "cd after ||": f"true || cd {scratch} && echo x > f.md",
+                "cd fed by a pipe": f"S={scratch} && true | cd $S && echo x > f.md",
             }
             for label, command in allowed.items():
                 with self.subTest(case=label):
@@ -1287,9 +1287,6 @@ class StageGuardTest(unittest.TestCase):
 
             os.environ.pop("STAGE_TEST_UNSET_CD", None)
             refused = {
-                "chain ends at ;": f"false && cd {scratch} ; echo x > f.md",
-                "cd after ||": f"true || cd {scratch} && echo x > f.md",
-                "cd fed by a pipe": f"S={scratch} && true | cd $S && echo x > f.md",
                 "variable the hook cannot expand": 'cd "$STAGE_TEST_UNSET_CD" && echo x > f.md',
             }
             for label, command in refused.items():
@@ -1335,7 +1332,7 @@ class StageGuardTest(unittest.TestCase):
 
         self.assertEqual(decision(result), "allow")
 
-    def test_blank_scope_reports_source_path_without_blocking(self):
+    def test_blank_scope_covers_no_path_and_blocks_none(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_work_item(root, status="active", scope="")
@@ -1346,12 +1343,13 @@ class StageGuardTest(unittest.TestCase):
             }
 
             result = stage_guard.handle_event("pre-tool-use", payload)
+            uncovered = uncovered_targets(root, payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertEqual(message(result), "Scope boundary crossed: src/app.py.")
+        self.assertEqual(["src/app.py"], uncovered)
         self.assertIn("Stage work context:", additional_context(result))
 
-    def test_dot_scope_reports_source_path_without_blocking(self):
+    def test_dot_scope_covers_no_path_and_blocks_none(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_work_item(root, status="active", scope=".")
@@ -1362,9 +1360,10 @@ class StageGuardTest(unittest.TestCase):
             }
 
             result = stage_guard.handle_event("pre-tool-use", payload)
+            uncovered = uncovered_targets(root, payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertEqual(message(result), "Scope boundary crossed: src/app.py.")
+        self.assertEqual(["src/app.py"], uncovered)
         self.assertIn("Stage work context:", additional_context(result))
 
     def test_allows_intermediate_commit_with_open_work_item(self):
@@ -1381,7 +1380,7 @@ class StageGuardTest(unittest.TestCase):
 
         self.assertEqual(decision(result), "allow")
 
-    def test_allows_outside_scope_commit_and_reports_crossing(self):
+    def test_allows_outside_scope_commit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_work_item(root, status="active", scope="src")
@@ -1409,9 +1408,10 @@ class StageGuardTest(unittest.TestCase):
             }
 
             result = stage_guard.handle_event("pre-tool-use", payload)
+            uncovered = uncovered_targets(root, payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertEqual(message(result), "Scope boundary crossed: docs/guide.md.")
+        self.assertEqual(["docs/guide.md"], uncovered)
         self.assertIn("Stage work context:", additional_context(result))
 
     def test_blocks_git_add_and_commit_without_registered_work_item(self):
@@ -2681,130 +2681,296 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual(decision(second_a), "allow")
         self.assertEqual(decision(second_b), "allow")
 
-    def test_scope_crossing_context_carries_scope_and_path_without_purpose_lines(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
-            # A crossing is what makes the context speak, so the ordering is
-            # asserted on a write that leaves the leaf scope.
-            payload = {
+    def write_call(self, root: Path, path: str, session: str = "sess-purpose") -> dict:
+        return stage_guard.handle_event(
+            "pre-tool-use",
+            {
                 "tool_name": "Write",
                 "cwd": str(root),
-                "session_id": "sess-purpose",
-                "tool_input": {"file_path": "pkg/README.md", "content": "# pkg\n"},
-            }
-
-            first = stage_guard.handle_event("pre-tool-use", payload)
-            second = stage_guard.handle_event("pre-tool-use", payload)
-
-        for result in (first, second):
-            with self.subTest(result=result):
-                context = additional_context(result)
-                self.assertEqual(decision(result), "allow")
-                self.assertEqual(
-                    message(result), "Scope boundary crossed: pkg/README.md."
-                )
-                self.assertEqual(len(message(result).splitlines()), 1)
-                self.assertIn("Scope for W-0003: stage/hooks/", context)
-                self.assertIn("Report every scope boundary crossing.", context)
-                # DE-00000120: an allowed crossing leaves out the purpose sentences.
-                self.assertTrue(
-                    context.endswith("Scope boundary crossed: pkg/README.md.")
-                )
-                for absent in ("Theme TH-0001", "Milestone M-0001", "Epic W-0001",
-                               "Story W-0002", "Action W-0003"):
-                    self.assertNotIn(absent, context)
-        self.assertFalse((root / ".stage/.runtime/purpose-ack").exists())
-
-    def test_purpose_context_is_silent_when_nothing_is_crossed_or_denied(self):
-        """A clean allow says nothing: the context is a signal, not a heartbeat."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
-            payload = {
-                "tool_name": "Read",
-                "cwd": str(root),
-                "session_id": "sess-purpose",
-                "tool_input": {"file_path": "stage/hooks/stage_guard.py"},
-            }
-
-            result = stage_guard.handle_event("pre-tool-use", payload)
-
-        self.assertEqual(decision(result), "allow")
-        self.assertEqual(message(result), "")
-        self.assertEqual(additional_context(result), "")
-
-    def test_purpose_context_is_silent_for_in_scope_write(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
-            payload = {
-                "tool_name": "Write",
-                "cwd": str(root),
-                "session_id": "sess-purpose",
-                "tool_input": {
-                    "file_path": "stage/hooks/new_gate.py",
-                    "content": "x = 1\n",
-                },
-            }
-
-            result = stage_guard.handle_event("pre-tool-use", payload)
-
-        self.assertEqual(decision(result), "allow")
-        self.assertEqual(message(result), "")
-        self.assertEqual(additional_context(result), "")
-
-    def test_purpose_context_reports_out_of_scope_write_without_blocking(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
-            payload = {
-                "tool_name": "Write",
-                "cwd": str(root),
-                "session_id": "sess-purpose",
-                "tool_input": {
-                    "file_path": "src/app.py",
-                    "content": "print('x')\n",
-                },
-            }
-
-            result = stage_guard.handle_event("pre-tool-use", payload)
-
-        self.assertEqual(decision(result), "allow")
-        self.assertEqual(message(result), "Scope boundary crossed: src/app.py.")
-        self.assertEqual(len(message(result).splitlines()), 1)
-        self.assertTrue(
-            additional_context(result).endswith("Scope boundary crossed: src/app.py.")
+                "session_id": session,
+                "tool_input": {"file_path": path, "content": "x\n"},
+            },
         )
-        self.assertNotIn("Action W-0003", additional_context(result))
 
-    def scope_message(self, root: Path, payload: dict) -> str:
-        payload = {"cwd": str(root), "session_id": "sess-scope", **payload}
-        result = stage_guard.handle_event("pre-tool-use", payload)
-        self.assertEqual(decision(result), "allow")
-        return message(result)
+    def test_card_context_comes_once_per_session(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
 
-    def test_scope_report_leaves_out_paths_the_call_does_not_change(self):
+            first = self.write_call(root, "stage/hooks/new_gate.py")
+            again = self.write_call(root, "stage/hooks/new_gate.py")
+            out_of_scope = self.write_call(root, "src/app.py")
+            other_session = self.write_call(root, "src/app.py", "sess-other")
+
+        for result in (first, other_session):
+            context = additional_context(result)
+            self.assertEqual(decision(result), "allow")
+            self.assertIn("Scope for W-0003: stage/hooks/", context)
+            self.assertIn("Report every scope boundary crossing.", context)
+            for line in ("Theme TH-0001", "Milestone M-0001", "Epic W-0001",
+                         "Story W-0002", "Action W-0003"):
+                self.assertIn(line, context)
+        self.assertEqual({}, again)
+        self.assertEqual({}, out_of_scope)
+
+    def test_card_context_of_a_session_at_work_survives_the_pruning_of_old_markers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_purpose_reminder_fixture(root)
+            self.assertNotEqual({}, self.write_call(root, "src/app.py", "s"))
+            marker = root / ".stage/.runtime/card-context/s--W-0003"
+            os.utime(marker, (1_000_000, 1_000_000))
+            self.assertEqual({}, self.write_call(root, "src/app.py", "s"))
+            stage_guard.handle_event("session-start", {"cwd": tmp, "session_id": "other"})
+
+            self.assertEqual({}, self.write_call(root, "src/app.py", "s"))
+            self.assertEqual([marker.name], [path.name for path in marker.parent.iterdir()])
+
+    def test_cards_given_at_the_same_time_are_all_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage_root = Path(tmp) / ".stage"
+            stage_root.mkdir()
+            unseen = stage_card_context._unseen
+            write = Path.write_text
+
+            def other_card_first(path, *args, **kwargs):
+                with patch.object(Path, "write_text", write):
+                    unseen(stage_root, "s", {"W-2": "two"})
+                return write(path, *args, **kwargs)
+
+            with patch.object(Path, "write_text", other_card_first):
+                self.assertEqual(["W-1"], unseen(stage_root, "s", {"W-1": "one"}))
+
+            self.assertEqual([], unseen(stage_root, "s", {"W-1": "one", "W-2": "two"}))
+
+    def test_card_context_comes_again_when_the_card_or_a_purpose_changed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            card = self.write_purpose_reminder_fixture(root)
+            self.write_call(root, "stage/hooks/a.py")
+            text = card.read_text(encoding="utf-8")
+
+            card.write_text(text + "\n## Progress\n\nDone one step.\n", encoding="utf-8")
+            progress = self.write_call(root, "stage/hooks/a.py")
+            card.write_text(
+                text.replace("Show the current action", "Show the new purpose"), encoding="utf-8"
+            )
+            purpose = self.write_call(root, "stage/hooks/a.py")
+            card.write_text(
+                card.read_text(encoding="utf-8").replace("stage/hooks/", "stage/docs/"),
+                encoding="utf-8",
+            )
+            scope = self.write_call(root, "stage/hooks/a.py")
+
+        self.assertEqual({}, progress)
+        self.assertIn("Show the new purpose", additional_context(purpose))
+        self.assertIn("Scope for W-0003: stage/docs/", additional_context(scope))
+
+    def test_card_context_comes_when_work_moves_to_another_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_work_item(root, item_id="W-0001", scope="one")
+            self.write_work_item(root, item_id="W-0002", scope="two")
+
+            first = additional_context(self.write_call(root, "one/a.py"))
+            second = additional_context(self.write_call(root, "two/a.py"))
+            back = self.write_call(root, "one/a.py")
+
+        self.assertIn("W-0001", first)
+        self.assertNotIn("W-0002", first)
+        self.assertIn("W-0002", second)
+        self.assertNotIn("W-0001", second)
+        self.assertEqual({}, back)
+
+    def test_card_context_outside_every_scope_is_one_line_and_gives_no_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_work_item(root, item_id="W-0001", scope="one")
+            self.write_work_item(root, item_id="W-0002", scope="two")
+
+            def given(path: str, session: str = "s") -> str:
+                return additional_context(self.write_call(root, path, session))
+
+            self.assertEqual("", given(".stage/state/notes.md"))
+            outside = given("README.md")
+            self.assertIn("no open card's scope covers", outside)
+            self.assertNotIn("W-000", outside)
+            self.assertEqual("", given("docs/a.md"))
+            denied = stage_guard.handle_event(
+                "pre-tool-use",
+                {"tool_name": "Bash", "cwd": tmp, "tool_input": {"command": "rm -rf .stage"}},
+            )
+            self.assertEqual("deny", decision(denied))
+            self.assertNotIn("W-000", reason(denied))
+            covered = given("one/a.py")
+            self.assertIn("W-0001", covered)
+            self.assertNotIn("W-0002", covered)
+
+            self.write_work_item(root, item_id="W-0003", scope="'*'")
+            anywhere = given("README.md", "t")
+            self.assertIn("W-0003", anywhere)
+            self.assertNotIn("W-0001", anywhere)
+
+    def test_card_context_of_many_candidate_cards_is_one_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for number in range(1, 9):
+                self.write_work_item(root, item_id=f"W-{number:04}", scope="src")
+
+            first = additional_context(self.write_call(root, "src/a.py"))
+            again = self.write_call(root, "src/a.py")
+
+        self.assertIn("work/current", first)
+        self.assertNotIn("W-0001", first)
+        self.assertEqual(1, len(first.splitlines()))
+        self.assertEqual({}, again)
+
+    def test_a_write_to_a_card_brings_that_card_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cards = [
+                self.write_work_item(
+                    root, item_id=f"W-{number:04}", scope="'*'" if number == 8 else "src"
+                )
+                for number in range(1, 9)
+            ]
+            relative = additional_context(
+                self.write_call(root, cards[1].relative_to(root).as_posix())
+            )
+            absolute = additional_context(self.write_call(root, str(cards[2])))
+
+        for number, context in ((2, relative), (3, absolute)):
+            self.assertIn(f"Scope for W-{number:04}: src", context)
+            self.assertEqual(1, context.count("Scope for W-"))
+
+    def test_a_write_to_a_record_brings_its_own_card_and_hides_no_other(self):
+        story = {"W-1/_story.md": "", "W-1/W-2.md": "src/2", "W-1/W-3.md": "src/3"}
+        epic = {"W-1/_epic.md": "", "W-1/W-4/_story.md": "", "W-1/W-4/W-2.md": "src/2",
+                "W-1/W-4/W-3.md": "src/3"}
+        alone = {"W-1/_story.md": "src/1", "W-5/_story.md": "src/5"}
+        single = {"W-1/_story.md": "", "W-1/W-2.md": "src/2"}
+        everything = {**story, "W-5/_story.md": "'*'"}
+        # The cards, the driver's card, the changed record, the cards it brings, and the cards a
+        # write to src/2/a.py brings after it.
+        table = (
+            (story, "", "W-1/_story.md", [], ["W-2"]),
+            (story, "", "W-1/W-2.md", ["W-2"], []),
+            (story, "", "W-1/notes.md", [], ["W-2"]),
+            (story, "W-1/W-2.md", "W-1/_story.md", ["W-2"], []),
+            (story, "W-1/W-2.md", "W-1/W-3.md", ["W-2"], []),
+            (epic, "", "W-1/_epic.md", [], ["W-2"]),
+            (epic, "", "W-1/W-4/_story.md", [], ["W-2"]),
+            (epic, "", "W-1/W-4/W-3.md", ["W-3"], ["W-2"]),
+            (epic, "", "W-1/W-4/notes.md", [], ["W-2"]),
+            (alone, "", "W-1/_story.md", ["W-1"], []),
+            (alone, "", "W-1/notes.md", [], []),
+            (single, "", "W-1/_story.md", ["W-2"], []),
+            (single, "", "W-1/notes.md", ["W-2"], []),
+            (everything, "", "W-1/_story.md", [], ["W-2", "W-5"]),
+            (everything, "", "W-1/W-2.md", ["W-2"], ["W-5"]),
+            (everything, "", "W-1/notes.md", ["W-5"], ["W-2"]),
+        )
+        for cards, selected, changed, first, second in table:
+            with self.subTest(cards=list(cards), selected=selected, changed=changed):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    for name, scope in cards.items():
+                        path = Path(name)
+                        under = path.parent
+                        own = path.stem
+                        if own.startswith("_"):
+                            own, under = under.name, under.parent
+                        self.write_stage_file(
+                            root,
+                            f"work/current/{name}",
+                            f"---\nid: {own}\ntitle: T\nstatus: active\nparent: {under.name}\n"
+                            f"scope: {scope}\n---\n# {own} T\n",
+                        )
+                    self.write_stage_file(root, "settings.json", '{"schema_version": 5}')
+                    current = root / ".stage/work/current"
+                    driver = str(current / selected) if selected else ""
+                    with patch.dict(os.environ, {"STAGE_WORK_ITEM_PATH": driver}):
+                        given = [
+                            re.findall(
+                                r"Scope for (W-\d)",
+                                additional_context(self.write_call(root, path, "s")),
+                            )
+                            for path in (f".stage/work/current/{changed}", "src/2/a.py")
+                        ]
+                self.assertEqual([first, second], given)
+
+    def test_a_refusal_for_want_of_a_card_gives_the_command_of_this_plugin(self):
+        script = Path(stage_guard.__file__).resolve().parents[1]
+        script = script / "skills/stage-work/register_work.py"
+        self.assertTrue(script.is_file())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_work_item(root, item_id="W-0001", status="completed")
+            (root / "a.py").write_text("x\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            commit = {"tool_name": "Bash", "tool_input": {"command": "git add a.py && git commit -m x"}}
+            write = {"tool_name": "Write", "tool_input": {"file_path": "a.py", "content": "x"}}
+            for platform, python in (("darwin", "python3"), ("win32", "python")):
+                for call in (commit, write):
+                    with self.subTest(platform=platform, call=call["tool_name"]):
+                        with patch("stage_programs.python_name", return_value=python):
+                            result = stage_guard.handle_event(
+                                "pre-tool-use", {"cwd": tmp, **call}
+                            )
+                        self.assertEqual("deny", decision(result))
+                        self.assertIn(f'`{python} "{script.as_posix()}"`', reason(result))
+
+    def test_card_context_is_silent_for_calls_that_change_nothing_in_the_project(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
             root = Path(tmp)
             self.write_purpose_reminder_fixture(root)
+            calls = (
+                ("Read", {"file_path": "stage/hooks/stage_guard.py"}),
+                ("Bash", {"command": "git status && ls stage"}),
+                ("Bash", {"command": f"echo x > {scratch}/note.txt"}),
+                ("Write", {"file_path": f"{scratch}/note.txt", "content": "x"}),
+            )
+            for name, tool_input in calls:
+                with self.subTest(name=name, tool_input=tool_input):
+                    self.assertEqual(
+                        {},
+                        stage_guard.handle_event(
+                            "pre-tool-use",
+                            {"tool_name": name, "cwd": str(root), "tool_input": tool_input},
+                        ),
+                    )
+
+    def refused_paths(self, root: Path, payload: dict) -> str:
+        """The project paths the registration gate refuses, with no open card."""
+        result = stage_guard.handle_event("pre-tool-use", {"cwd": str(root), **payload})
+        if decision(result) == "allow":
+            return ""
+        self.assertIn("registration gate", reason(result))
+        named = reason(result).partition("Targets without active work: ")[2]
+        return ", ".join(
+            stage_guard.entry_relative_to_workspace(path, root) for path in named.split(", ")
+        )
+
+    def named_paths(self, root: Path, payload: dict) -> str:
+        """The project paths a shell write may land on, which the registration gate judges."""
+        operands = stage_guard.mutation_targets({"cwd": str(root), **payload}, "Bash", root)[3]
+        project = root.resolve()
+        relative = [
+            stage_guard.entry_relative_to_workspace(path, root)
+            for operand in operands
+            for path in operand
+            if not path.startswith("~")
+            and stage_guard.is_relative_to(stage_guard.real_path(root / path), project)
+        ]
+        return ", ".join(dict.fromkeys(relative))
+
+    def test_registration_gate_leaves_out_paths_the_call_does_not_change(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
+            root = Path(tmp)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             # Outside the workspace, but neither a device nor a temporary folder.
             outside = Path(root.resolve().anchor) / "stage-test-not-scratch" / "notes.md"
             cases = {
-                "transcript path of an Edit": {
-                    "transcript_path": str(Path(scratch) / "session.jsonl"),
-                    "tool_name": "Edit",
-                    "tool_input": {
-                        "file_path": "stage/hooks/x.py",
-                        "old_string": "a",
-                        "new_string": "b",
-                    },
-                },
-                "transcript path of a Write": {
-                    "transcript_path": "/home/someone/.claude/projects/p/session.jsonl",
-                    "tool_name": "Write",
-                    "tool_input": {"file_path": "stage/hooks/x.py", "content": "x\n"},
-                },
                 "discarded output": {
                     "tool_name": "Bash",
                     "tool_input": {"command": "python3 -m unittest -q > /dev/null 2>&1"},
@@ -2834,7 +3000,7 @@ class StageGuardTest(unittest.TestCase):
                 "commit in another repository after cd": {
                     "tool_name": "Bash",
                     "tool_input": {
-                        "command": f"cd {outside.parent} && git add README.md web "
+                        "command": f"cd {scratch} && git add README.md web "
                         "&& git commit -qm x",
                     },
                 },
@@ -2854,12 +3020,12 @@ class StageGuardTest(unittest.TestCase):
             with patch.dict(os.environ, {"STAGE_TEST_SCRATCH": scratch}):
                 for label, payload in cases.items():
                     with self.subTest(case=label):
-                        self.assertEqual("", self.scope_message(root, payload))
+                        self.assertEqual("", self.refused_paths(root, payload))
 
-    def test_scope_report_still_names_real_crossings(self):
+    def test_registration_gate_refuses_writes_that_land_in_the_project(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             cases = {
                 "project file outside scope beside a transcript": (
                     {
@@ -2867,21 +3033,31 @@ class StageGuardTest(unittest.TestCase):
                         "tool_name": "Write",
                         "tool_input": {"file_path": "src/app.py", "content": "x\n"},
                     },
-                    "Scope boundary crossed: src/app.py.",
+                    "src/app.py",
+                ),
+                "transcript path of an Edit": (
+                    {
+                        "transcript_path": "/home/someone/.claude/projects/p/session.jsonl",
+                        "tool_name": "Edit",
+                        "tool_input": {
+                            "file_path": "stage/hooks/x.py", "old_string": "a", "new_string": "b"
+                        },
+                    },
+                    "stage/hooks/x.py",
                 ),
                 "variable that expands into the project": (
                     {
                         "tool_name": "Bash",
                         "tool_input": {"command": 'echo x > "$STAGE_TEST_ROOT/src/app.py"'},
                     },
-                    "Scope boundary crossed: src/app.py.",
+                    "src/app.py",
                 ),
                 "variable the hook cannot expand": (
                     {
                         "tool_name": "Bash",
                         "tool_input": {"command": 'echo x > "$STAGE_TEST_UNSET/out.txt"'},
                     },
-                    "Scope boundary crossed: $STAGE_TEST_UNSET/out.txt.",
+                    "",
                 ),
                 "variable assigned in the same command that points into the project": (
                     {
@@ -2890,16 +3066,7 @@ class StageGuardTest(unittest.TestCase):
                             "command": f'PROJECT="{root}"; echo x > "$PROJECT/src/app.py"',
                         },
                     },
-                    "Scope boundary crossed: src/app.py.",
-                ),
-                "commit in the workspace after a cd that stays inside": (
-                    {
-                        "tool_name": "Bash",
-                        "tool_input": {
-                            "command": "cd src && cd .. && git add src/app.py && git commit -qm x",
-                        },
-                    },
-                    "Scope boundary crossed: src/app.py.",
+                    "src/app.py",
                 ),
                 "same-command assignment wins over the hook environment": (
                     {
@@ -2909,7 +3076,7 @@ class StageGuardTest(unittest.TestCase):
                             '"$STAGE_TEST_ELSEWHERE/src/app.py"',
                         },
                     },
-                    "Scope boundary crossed: src/app.py.",
+                    "src/app.py",
                 ),
             }
             environment = {
@@ -2920,28 +3087,28 @@ class StageGuardTest(unittest.TestCase):
                 os.environ.pop("STAGE_TEST_UNSET", None)
                 for label, (payload, expected) in cases.items():
                     with self.subTest(case=label):
-                        self.assertEqual(expected, self.scope_message(root, payload))
+                        self.assertEqual(expected, self.refused_paths(root, payload))
 
     def test_assignment_text_inside_an_argument_does_not_expand_a_target(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             # `X=/elsewhere` is an argument to echo here, not an assignment.
-            message = self.scope_message(
+            message = self.refused_paths(
                 root,
                 {
                     "tool_name": "Bash",
-                    "tool_input": {"command": 'echo X=/elsewhere > "$X/out.txt"'},
+                    "tool_input": {"command": 'echo X=/elsewhere > "src/$X/out.txt"'},
                 },
             )
-            self.assertEqual("Scope boundary crossed: $X/out.txt.", message)
+            self.assertEqual("src/$X/out.txt", message)
 
-    def test_scope_report_expands_a_same_command_variable_after_cd_into_a_folder(self):
+    def test_registration_gate_expands_a_same_command_variable_after_cd_into_a_folder(self):
         # The shell parser anchors `"$S/a.md"` at the folder a `cd` entered, so the target
         # reaches the report as `src/$S/a.md` and the variable no longer leads it (O-00000057).
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
             root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             (root / "src").mkdir(exist_ok=True)
             left_out = {
                 "heredoc into a variable after cd": (
@@ -2955,40 +3122,40 @@ class StageGuardTest(unittest.TestCase):
                 with self.subTest(case=label):
                     self.assertEqual(
                         "",
-                        self.scope_message(
+                        self.refused_paths(
                             root, {"tool_name": "Bash", "tool_input": {"command": command}}
                         ),
                     )
             still_named = {
                 "relative value stays under the cd folder": (
                     'cd src && S=notes && echo x > "$S/a.md"',
-                    "Scope boundary crossed: src/notes/a.md.",
+                    "src/notes/a.md",
                 ),
                 "absolute value that points into the project": (
                     f'cd src && S={root}/lib && echo x > "$S/a.md"',
-                    "Scope boundary crossed: lib/a.md.",
+                    "lib/a.md",
                 ),
                 "variable in the middle of an operand is left as written": (
                     f'cd src && S={scratch} && echo x > "out/$S/a.md"',
-                    "Scope boundary crossed: src/out/$S/a.md.",
+                    "src/out/$S/a.md",
                 ),
             }
             for label, (command, expected) in still_named.items():
                 with self.subTest(case=label):
                     self.assertEqual(
                         expected,
-                        self.scope_message(
+                        self.refused_paths(
                             root, {"tool_name": "Bash", "tool_input": {"command": command}}
                         ),
                     )
 
-    def test_scope_report_reads_a_variable_where_the_command_uses_it(self):
+    def test_shell_targets_read_a_variable_where_the_command_uses_it(self):
         # A target used to be matched back to the command's words after the parse, which read a
         # later assignment, missed a redirect glued to its operand, and took another word for
         # the operand (W-00000471, measurement-w471.md).
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
             root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             (root / "src").mkdir(exist_ok=True)
             cases = {
                 "redirect glued to its operand after cd": (
@@ -3006,31 +3173,31 @@ class StageGuardTest(unittest.TestCase):
                 "home folder written with a tilde": ("echo x > ~/notes.txt", ""),
                 "assigned an outside path only after the write": (
                     f'S=lib/a.py && echo x > "$S" && S={scratch}/x',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "one variable used under two values": (
                     f'S={scratch}/x && echo x > "$S" && S=lib/a.py && echo x > "$S"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a read operand does not stand for the write operand": (
                     f'cd src && S={scratch} && cat "$S/a.md" > "out/$S/a.md"',
-                    "Scope boundary crossed: src/out/$S/a.md.",
+                    "src/out/$S/a.md",
                 ),
                 "a later value from a substitution of several words is unknown": (
                     f'S={scratch}; S=$(git rev-parse --show-toplevel)/lib; echo x > "$S/a.py"',
-                    "Scope boundary crossed: $S/a.py.",
+                    "",
                 ),
                 "a later value from backticks of several words is unknown": (
                     f'S={scratch}; S=`git rev-parse --show-toplevel`/lib; echo x > "$S/a.py"',
-                    "Scope boundary crossed: $S/a.py.",
+                    "",
                 ),
                 "a later array value is unknown": (
                     f'S={scratch}; S=(lib src); echo x > "$S/a.py"',
-                    "Scope boundary crossed: $S/a.py.",
+                    "",
                 ),
                 "a later value with a trailing comment": (
                     f'S={scratch}/x; S=lib/a.py # note\necho x > "$S"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an outside value with a trailing comment": (
                     f'S={scratch} # scratch folder\necho x > "$S/a.md"',
@@ -3038,43 +3205,43 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a later value whose expansion holds a space is unknown": (
                     f'S={scratch}/x; S=${{T// /_}}.py; echo x > "$S"',
-                    "Scope boundary crossed: $S.",
+                    "",
                 ),
                 "an appended variable beside the assignment": (
                     f'S={scratch}/x; S=lib/a.py T+=foo; echo x > "$S"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a value appended to the variable is unknown": (
                     f'S={scratch}; S+=/../a.py; echo x > "$S"',
-                    "Scope boundary crossed: $S.",
+                    "",
                 ),
                 "a value a later pass of a loop uses": (
                     f'S={scratch}/x; for i in 1 2; do echo x > "$S"; S=lib/a.py; done',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a value a function uses when it is called": (
                     f'S={scratch}; w() {{ echo x > "$S/a.py"; }}; S=lib; w',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an outside value that a condition may skip": (
                     f'S=lib; false && S={scratch}; echo x > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an outside value set only in a subshell": (
                     f'S=lib; (S={scratch}; true); echo x > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a value read at run time is unknown": (
                     f'S={scratch}; read -r S < names.txt; echo x > "$S/a.py"',
-                    "Scope boundary crossed: $S/a.py.",
+                    "$S/a.py",
                 ),
                 "a loop variable takes the listed words": (
                     f'S={scratch}; for S in lib notes; do echo x > "$S/a.py"; done',
-                    "Scope boundary crossed: lib/a.py, notes/a.py.",
+                    "lib/a.py, notes/a.py",
                 ),
                 "a loop variable from a substitution names a file here": (
                     'cd src; for S in $(ls); do echo x > "$S"; done',
-                    "Scope boundary crossed: src/$S.",
+                    "src/$S",
                 ),
                 "names read in an outside folder": (
                     f'cd {scratch}; while read -r f; do echo x > "$f"; done < names.txt',
@@ -3090,19 +3257,19 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a cd to a folder from mktemp may fail": (
                     'T=$(mktemp -d); cd "$T"; echo x > lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "mktemp in a folder the command names": (
                     'export TMPDIR=lib; T=$(mktemp -d); echo x > "$T/a.py"',
-                    "Scope boundary crossed: $T/a.py.",
+                    "",
                 ),
                 "a variable only a branch sets may be empty": (
                     f'if [ -n "$NO_X" ]; then S={scratch}/; fi; echo x > "${{S}}lib/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a variable only the far side of && sets may be empty": (
                     f'[ -n "$NO_X" ] && S={scratch}/; echo x > "${{S}}lib/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a variable set before the loop that uses it is not empty": (
                     f'S={scratch}/run; for i in 1 2; do ls; done > "${{S}}.log"',
@@ -3114,19 +3281,19 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "the shell's own folder after a cd back through a variable": (
                     f'R=$PWD; cd {scratch}; ls; cd "$R"; echo x > "$PWD/lib/a.py"',
-                    "Scope boundary crossed: $PWD/lib/a.py, lib/a.py.",
+                    "",
                 ),
                 "a cd back through a variable": (
                     f'R=$(pwd); cd {scratch}; ls; cd "$R/lib"; echo x > a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a cd back through OLDPWD": (
                     f'cd {scratch}; ls; cd "$OLDPWD"; echo x > lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "the shell's own folder after a cd the hook cannot follow": (
                     f'cd {scratch}; read -r d < d.txt; cd "$d"; echo x > "$PWD/lib/a.py"',
-                    "Scope boundary crossed: $PWD/lib/a.py.",
+                    "",
                 ),
                 "numbered files in the folder above": (
                     f'for i in $(seq 3); do echo x > "{root.parent}/$i.txt"; done',
@@ -3134,11 +3301,11 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "an assignment before export": (
                     f'S={scratch}; S=lib export S; echo x > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an export behind another assignment": (
                     f'S={scratch}; X=1 export S=lib; echo x > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a loop over many names in an outside folder": (
                     f'cd {scratch}; for f in {" ".join(f"n{i}" for i in range(60))}; '
@@ -3147,16 +3314,16 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a folder named ~ here": (
                     "echo x > ./~/a.py",
-                    "Scope boundary crossed: ~/a.py.",
+                    "~/a.py",
                 ),
                 "a folder named ~ in the shell's own folder": (
                     'echo x > "$PWD/~/a.py"',
-                    "Scope boundary crossed: ~/a.py.",
+                    "~/a.py",
                 ),
                 "a default value for a variable a branch may set": (
                     f'if [ -n "$NO_X" ]; then S={scratch}; fi; : "${{S:=lib}}"; '
                     'echo x > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an outside default value": (
                     f': "${{S:={scratch}/run}}"; echo x > "$S.log"',
@@ -3168,44 +3335,44 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a write after a subshell that changed the folder": (
                     f'(cd {scratch} && ls) && echo x > lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a redirect behind a subshell that changed the folder": (
                     f'S=lib; (cd {scratch} && ls) > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a write after a subshell in a subshell": (
                     f'(cd {scratch} && (ls)); echo x > lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a write after a subshell with a quoted parenthesis": (
                     f'(cd {scratch} && grep "print(" a); echo x > lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a value a loop sets after the subshell that uses it": (
                     f'S={scratch}; for i in 1 2; do (echo x > "$S/a.py"); S=lib; done',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a case in a subshell": (
                     f'S={scratch}\n(\n  S=lib\n  case "$1" in\n    a) ls ;;\n  esac\n'
                     '  echo x > "$S/a.py"\n)',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a function whose body is a subshell": (
                     f'S={scratch}\nw ()\n(\n  echo x > "$S/a.py"\n)\nS=lib\nw',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a cd to a pattern in the project": (
                     f'cd {scratch}; cd {root.as_posix()}/sr*; echo x > a.py',
-                    "Scope boundary crossed: src/a.py.",
+                    "src/a.py",
                 ),
                 "a cd back after one that may not have run": (
                     f'cd {scratch} || cd -; cd -; echo x > lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a cd back in a subshell": (
                     f'cd {scratch}; (cd "$OLDPWD" && echo x > lib/a.py)',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a function between an assignment and its use": (
                     f'S={scratch}/run; w () {{ ls; }}; w > "$S.log"',
@@ -3213,12 +3380,12 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a variable only a subshell sets may be empty": (
                     f'(S={scratch}/); echo x > "${{S}}lib/a.py"',
-                    "Scope boundary crossed: ${S}lib/a.py.",
+                    "",
                 ),
                 "a quoted mark in a branch opens no block": (
                     f"if false; then S={scratch}/; sed 's/$(X/y/' a; fi; "
                     'echo x > "${S}lib/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "one of two values each side of a test sets": (
                     f'[ -d x ] && S={scratch}/a || S={scratch}/b; echo x > "${{S}}lib/a.py"',
@@ -3226,19 +3393,19 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a value inside a path that may be unreadable": (
                     f'S=../x; [ -n "$NO_X" ] && S=$NO_X; echo x > "{root}/$S/a.py"',
-                    "Scope boundary crossed: $S/a.py.",
+                    "$S/a.py",
                 ),
                 "a mark inside a word is no comment": (
                     'S=lib; echo $(date +%s)#x > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a cd in the background before a comment": (
                     f'cd {scratch} & # note\necho x > lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a variable read behind an unreadable value": (
                     f"S={scratch}/x; IFS=$'\\n' read -r S <<< lib/a.py; echo x > \"$S\"",
-                    "Scope boundary crossed: $S.",
+                    "$S",
                 ),
                 "a loop over a pattern that holds no link to the project": (
                     f'for f in {scratch}/*; do echo x > "$f"; done',
@@ -3255,28 +3422,28 @@ class StageGuardTest(unittest.TestCase):
                 "a cd through a loop variable in a subshell": (
                     f'for d in {scratch}/a {scratch}/b; do\n(\ncd "$d"\nls\n)\ndone\n'
                     'S=lib; echo x > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a cd through two variables in a subshell": (
                     f'OUT={scratch}; NAME=a\n(\ncd "$OUT/$NAME"\nls\n)\n'
                     'S=lib; cp a.txt "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a file named like the end of a subshell": (
                     'rm ")" lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a positional parameter before a variable": (
                     'name=z; for d in lib src; do set -- $d; echo x > "$1/$name.py"; done',
-                    "Scope boundary crossed: $1/$name.py.",
+                    "",
                 ),
                 "a cd into a positional parameter": (
                     'S=a; cd "$1/$S"; mkdir "$1/$S"; echo x > lib/a.py',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an earlier project value that a read may keep": (
                     f'S={root}/lib/a.py; cd {scratch}; read S < n; echo x > "$S"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a dated name in an outside folder": (
                     f'cd {scratch} && N=rep-$(date +%F).txt && ls > "$N"',
@@ -3289,15 +3456,15 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a copy in a subshell with a space before its end": (
                     f'( S=lib; cp {scratch}/a.txt "$S/a.py" )',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a copy in a subshell whose output is redirected": (
                     f'( S=lib; cp {scratch}/a.txt "$S/a.py" ) 2>/dev/null',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a copy in a subshell that feeds a pipe": (
                     "( true; cp a.txt lib/a.py ) 2>&1 | tail",
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a number in a name in an outside folder": (
                     f'cd {scratch}; n=$((1+2)); echo x > "$n.txt"',
@@ -3309,15 +3476,15 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "an edit in a subshell that is one command": (
                     "( sed -i s/x/y/ lib/a.py )",
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a loop over paths through a variable": (
                     f'S={root}/lib; cd {scratch}; for f in "$S"/*.py; do echo x > "$f"; done',
-                    "Scope boundary crossed: $f.",
+                    "",
                 ),
                 "a delete in a subshell": (
                     '(rm -f lib/a.py)',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a loop over names in an outside folder": (
                     f'cd {scratch}; for f in a b; do echo x > "$f.md"; done',
@@ -3325,19 +3492,19 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "a cd whose folder may be the project": (
                     f'S={scratch}; S=${{T// /_}}lib; cd "$S" && echo x > a.py',
-                    "Scope boundary crossed: a.py.",
+                    "a.py",
                 ),
                 "a second variable that leads back into the project": (
                     f'D={root.parent}; P={root.name}; echo x > "$D/$P/lib/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a quoted tilde is a file name": (
                     'echo x > "~"',
-                    "Scope boundary crossed: ~.",
+                    "~",
                 ),
                 "an assignment on the line after an operator": (
                     f'S={scratch}/x; true &&\nS=lib/a.py &&\necho x > "$S"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an outside value on the line before the write": (
                     f'S={scratch} &&\necho x > "$S/a.md"',
@@ -3345,35 +3512,35 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "an assignment inside a comment": (
                     f'S=lib/a.py # it was; S={scratch}/x\necho x > "$S"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a backtick that ends before the separator": (
                     f'S={scratch}/x; S=lib/a.py T=`date +%s`; echo x > "$S"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a loop behind another word": (
                     f'S={scratch}/x; time for i in 1 2; do echo x > "$S"; S=lib/a.py; done',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an arithmetic loop without a space": (
                     f'S={scratch}/x; for((i=0;i<2;i++)); do echo x > "$S"; S=lib/a.py; done',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a function written with spaces": (
                     f'S={scratch}; w ( ) {{ echo x > "$S/a.py"; }}; S=lib; w',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an outside value set only in the background": (
                     f'S=lib; S={scratch} && true & echo x > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "an unreadable value used from an outside folder": (
                     f'S=$(git rev-parse --show-toplevel); cd {scratch}; echo x > "$S/a.py"',
-                    "Scope boundary crossed: $S/a.py.",
+                    "",
                 ),
                 "the shell's own folder after cd": (
                     'cd src; echo x > "$PWD/a.md"',
-                    "Scope boundary crossed: src/a.md.",
+                    "src/a.md",
                 ),
                 "the shell's own folder kept in a variable": (
                     f'cd {scratch} && R=$(pwd) && echo x > "$R/a.md"',
@@ -3381,35 +3548,35 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "the project folder kept in a variable": (
                     'cd src && R=$(pwd) && echo x > "$R/a.md"',
-                    "Scope boundary crossed: src/$R/a.md.",
+                    "src/$R/a.md",
                 ),
                 "a write between two comments that hold a quote": (
                     'S=lib # it\'s here\necho x > "$S/a.py" # it\'s there',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "the project folder kept in a variable before a cd": (
                     f'R=$(pwd); cd {scratch}; echo x > "$R/a.md"',
-                    "Scope boundary crossed: $R/a.md.",
+                    "",
                 ),
                 "a home folder the command sets": (
                     f'HOME={root}; echo x > ~/lib/a.py',
-                    "Scope boundary crossed: ~/lib/a.py.",
+                    "~/lib/a.py",
                 ),
                 "a mark inside quotes nested in a substitution": (
                     'S=lib; echo "$(echo "fix #12")" > "$S/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "the shell's own folder after a cd in a subshell": (
                     f'(\n  cd {scratch}\n  ls\n)\necho x > "$PWD/lib/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "a copy over lines that PowerShell continues": (
                     "cp a.py `\n -Force `\n lib/b.py",
-                    "Scope boundary crossed: lib/b.py.",
+                    "lib/b.py",
                 ),
                 "a copy inside a loop": (
                     'S=lib; for f in a b; do cp $f "$S/a.py"; done',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
                 "one outside value inside a loop": (
                     f'S={scratch}; for i in 1 2; do echo x > "$S/$i.md"; done',
@@ -3425,28 +3592,28 @@ class StageGuardTest(unittest.TestCase):
                 ),
                 "an assignment for one command's environment changes no operand": (
                     f'S=lib/a.py; S={scratch}/x echo hi > "$S"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 ),
             }
             if os.name != "nt":  # on Windows no path can have a prefix before its drive
                 cases["a prefix that may be empty before a project path"] = (
                     f'if ls; then S={scratch}; fi; echo x > "$S{root.as_posix()}/lib/a.py"',
-                    "Scope boundary crossed: lib/a.py.",
+                    "lib/a.py",
                 )
             for label, (command, expected) in cases.items():
                 with self.subTest(case=label):
                     self.assertEqual(
                         expected,
-                        self.scope_message(
+                        self.named_paths(
                             root, {"tool_name": "Bash", "tool_input": {"command": command}}
                         ),
                     )
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
-    def test_scope_report_follows_a_link_that_a_loop_lists(self):
+    def test_shell_targets_follow_a_link_that_a_loop_lists(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
             root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             (root / "lib").mkdir()
             other = os.path.realpath(scratch)  # macOS keeps temporary folders behind a link
             (Path(other) / "link").symlink_to(root / "lib")
@@ -3456,75 +3623,22 @@ class StageGuardTest(unittest.TestCase):
             ):
                 with self.subTest(command=command):
                     self.assertEqual(
-                        f"Scope boundary crossed: {expected}.",
-                        self.scope_message(
+                        expected,
+                        self.named_paths(
                             root, {"tool_name": "Bash", "tool_input": {"command": command}}
                         ),
                     )
 
-    def test_scope_report_keeps_a_pattern_that_may_name_the_project(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "project"
-            root.mkdir()
-            self.write_purpose_reminder_fixture(root)
-            above = Path(tmp).as_posix()
-            for command in (
-                'for d in ../*; do echo x > "$d/a.md"; done',
-                f'for d in {above}/pro*; do echo x > "$d/a.md"; done',
-                f'for d in {above}/{{other,project}}; do echo x > "$d/a.md"; done',
-                f"cp a.md {above}/*/a.md",
-                f'D="{above}/$(basename "$PWD")"; echo x > "$D/a.md"',
-                'R=../$(basename "$PWD"); echo x > "$R/lib/a.md"',
-                'R=$PWD/../../x/project/lib; echo x > "$R/a.md"',
-                f'D={above}; echo x > "$D/$NAME/a.md"',
-            ):
-                with self.subTest(command=command):
-                    payload = {"tool_name": "Bash", "tool_input": {"command": command}}
-                    self.assertIn("Scope boundary crossed: ", self.scope_message(root, payload))
-
-    def test_a_pattern_is_matched_against_the_project_folder(self):
-        root = Path(tempfile.gettempdir()).resolve() / "ws" / "project"
-        above = root.parent.parent.as_posix()
-        for target, outside in (
-            ("*/project/a.md", False),
-            ("ws/*", False),
-            ("*", True),
-            ("ws/*.md", True),
-            ("*/other/a.md", True),
-            ("{out,ws/project}/a.md", False),
-            ("{out/lib,ws/project/lib}/a.md", False),
-            ("{out/a,ws/project/lib/a}.py", False),
-            ("**/a.py", False),
-            ("{out,other}/a.md", True),
-            ("ws/{other,project}/a.md", False),
-            ("$NAME/a.md", False),
-            ("ws/pro$NAME", False),
-            ("ws/other/$NAME/a.md", True),
-            ("ws/$date.txt", True),
-            ("ws/$(cat name)/a.md", False),
-            ("out/$(cat $(ls))/a.md", True),
-            ("ws/$(cat $(ls))/a.md", False),
-            ("ws/[[:lower:]]*/a.md", False),
-            ("ws/[!]x]roject/a.md", False),
-            ("ws/!(other)/a.md", False),
-            ("ws/@(other|project)/a.md", False),
-            ("out/!(other)/a.md", True),
-        ):
-            with self.subTest(target=target):
-                self.assertEqual(
-                    outside, stage_guard.outside_report_target(f"{above}/{target}", root)
-                )
-
-    def test_registration_gate_keeps_a_pattern_that_may_name_the_project(self):
+    def test_registration_gate_passes_a_pattern_above_the_project(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "project"
             root.mkdir()
             self.write_stage_file(root, "index.md", "# Stage\n")
             above = Path(tmp).as_posix()
             for command, expected in (
-                ('for d in ../*; do echo x > "$d/a.py"; done', "deny"),
-                (f'D={above}/$(basename "$PWD"); rm -rf "$D/.stage"', "deny"),
-                (f'D={above}/$(basename "$PWD"); rm -rf "$D/build"', "deny"),
+                ('for d in ../*; do echo x > "$d/a.py"; done', None),
+                (f'D={above}/$(basename "$PWD"); rm -rf "$D/.stage"', None),
+                (f'D={above}/$(basename "$PWD"); rm -rf "$D/build"', None),
                 (f'D={above}/other; echo x > "$D/$NAME.py"', None),
                 (f'cd {above} && N=$(date +%s).txt && ls > "$N"', None),
                 (f"for f in lib/*.py; do cp $f {above}/out/$(basename $f); done", None),
@@ -3536,68 +3650,54 @@ class StageGuardTest(unittest.TestCase):
                     result = stage_guard.handle_event("pre-tool-use", payload)
                     self.assertEqual(expected, decision(result) if result else None)
 
-    @unittest.skipIf(os.name == "nt", "the Windows tokenizer splits a quote inside a word")
     def test_a_redirect_inside_a_value_before_a_command_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             command = 'S=lib; OUT="$(echo hi > $S/a.py)" LC_ALL=C true'
             self.assertEqual(
-                "Scope boundary crossed: lib/a.py.",
-                self.scope_message(root, {"tool_name": "Bash", "tool_input": {"command": command}}),
+                "lib/a.py",
+                self.refused_paths(root, {"tool_name": "Bash", "tool_input": {"command": command}}),
             )
 
     def test_a_value_the_hook_cannot_read_hides_the_environment_value(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as scratch:
             root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             with patch.dict(os.environ, {"STAGE_TEST_OUT": scratch}):
                 self.assertEqual(
-                    "Scope boundary crossed: $STAGE_TEST_OUT/a.py.",
-                    self.scope_message(
+                    "src/$STAGE_TEST_OUT/a.py",
+                    self.refused_paths(
                         root,
                         {
                             "tool_name": "Bash",
                             "tool_input": {
                                 "command": 'STAGE_TEST_OUT="$(git rev-parse HEAD)"; '
-                                'echo x > "$STAGE_TEST_OUT/a.py"'
+                                'echo x > "src/$STAGE_TEST_OUT/a.py"'
                             },
                         },
                     ),
                 )
 
-    def test_posix_device_paths_are_outside_the_report_even_without_a_drive(self):
+    def test_registration_gate_leaves_out_device_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            # The bare forms, and the forms the Windows shell parser produces after
-            # anchoring a drive-less /dev/null to the workspace drive.
-            for target in (
-                "/dev/null",
-                "\\dev\\null",
-                "/dev/stderr",
-                "C:\\dev\\null",
-                "C:/dev/stderr",
-                "d:\\dev\\fd\\2",
-            ):
+            self.write_stage_file(root, "index.md", "# Stage\n")
+            for target in ("/dev/null", "/dev/stderr", "/dev/fd/2"):
                 with self.subTest(target=target):
-                    self.assertTrue(stage_guard.outside_report_target(target, root))
-            with self.subTest(target="dev/null"):
-                self.assertFalse(stage_guard.outside_report_target("dev/null", root))
-            # A drive-anchored path that only starts like a device is not a device. On
-            # Windows it is still an absolute path outside the workspace, so check the
-            # device pattern itself rather than the platform-dependent final answer.
-            for target in ("C:/dev/proj/app.py", "C:/dev/nullify.txt"):
-                with self.subTest(target=target):
-                    self.assertIsNone(stage_guard.WINDOWS_ANCHORED_DEVICE_RE.match(target))
+                    payload = {
+                        "tool_name": "Bash", "tool_input": {"command": f"echo x > {target}"}
+                    }
+                    self.assertEqual("", self.refused_paths(root, payload))
 
-    def test_scope_report_resolves_relative_targets_in_the_workspace_not_the_cwd(self):
+    def test_registration_gate_resolves_relative_targets_in_the_workspace_not_the_cwd(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as elsewhere:
             root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
+            self.write_stage_file(root, "index.md", "# Stage\n")
             previous = os.getcwd()
             os.chdir(elsewhere)
             try:
-                reported = self.scope_message(
+                reported = self.refused_paths(
                     root,
                     {"tool_name": "Write", "tool_input": {"file_path": "src/app.py", "content": "x"}},
                 )
@@ -3605,32 +3705,9 @@ class StageGuardTest(unittest.TestCase):
                 # Leave the folder before it is deleted; Windows cannot remove the cwd.
                 os.chdir(previous)
 
-        self.assertEqual("Scope boundary crossed: src/app.py.", reported)
+        self.assertEqual("src/app.py", reported)
 
-    def test_purpose_context_appends_boundary_to_existing_user_message(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_purpose_reminder_fixture(root)
-            payload = {
-                "tool_name": "Write",
-                "cwd": str(root),
-                "tool_input": {
-                    "file_path": "src/app.py",
-                    "content": "print('x')\n",
-                },
-            }
-
-            result = stage_guard.append_purpose_context(
-                {"systemMessage": "Existing warning."}, root, payload
-            )
-
-        self.assertEqual(
-            message(result),
-            "Existing warning.\nScope boundary crossed: src/app.py.",
-        )
-        self.assertIn("Stage work context:", additional_context(result))
-
-    def test_purpose_context_uses_driver_selected_leaf_scope(self):
+    def test_card_context_uses_the_driver_selected_leaf(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             selected = self.write_purpose_reminder_fixture(root)
@@ -3665,13 +3742,8 @@ class StageGuardTest(unittest.TestCase):
                 result = stage_guard.handle_event("pre-tool-use", payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertEqual(message(result), "Scope boundary crossed: other/file.py.")
         self.assertIn("Scope for W-0003: stage/hooks/", additional_context(result))
         self.assertNotIn("Scope for W-0004", additional_context(result))
-        self.assertTrue(
-            additional_context(result).endswith("Scope boundary crossed: other/file.py.")
-        )
-        self.assertNotIn("Action W-0003", additional_context(result))
 
     def test_purpose_context_is_last_when_another_gate_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -3716,7 +3788,7 @@ class StageGuardTest(unittest.TestCase):
             self.assertNotIn("old-0.md", remaining)
             self.assertNotIn("old-1.md", remaining)
 
-    def test_session_start_injects_most_recent_session_summary(self):
+    def test_index_has_most_recent_session_summary(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_stage_file(root, "index.md", "# Stage\n")
@@ -3724,13 +3796,12 @@ class StageGuardTest(unittest.TestCase):
             os.utime(older, (1_000_000, 1_000_000))
             self.write_stage_file(root, ".runtime/sessions/sess-new.md", "# New handoff\n")
 
-            result = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            context = stage_context.session_index(root)
 
-        context = result["hookSpecificOutput"]["additionalContext"]
         self.assertIn("New handoff", context)
         self.assertNotIn("Old handoff", context)
 
-    def test_session_start_injects_open_questions_and_selected_backlog(self):
+    def test_index_has_open_questions_and_selected_backlog(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_stage_file(root, "index.md", "# Stage\n")
@@ -3757,9 +3828,8 @@ class StageGuardTest(unittest.TestCase):
                 "---\nid: B-00000002\ntitle: Captured thing\nstatus: captured\n---\n",
             )
 
-            result = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            context = stage_context.session_index(root)
 
-        context = result["hookSpecificOutput"]["additionalContext"]
         # Newest 3 questions + overflow pointer; selected-only backlog.
         self.assertIn("Q-00000005 Question 5 (blocks: W-00000001)", context)
         self.assertIn("Q-00000003", context)
@@ -3802,9 +3872,8 @@ class StageGuardTest(unittest.TestCase):
                 ),
             )
 
-            result = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            context = stage_context.session_index(root)
 
-        context = result["hookSpecificOutput"]["additionalContext"]
         open_questions = context.partition("### Open questions\n")[2].partition("\n### ")[0]
         self.assertNotIn("Q-00000001", open_questions)
         self.assertIn(
@@ -3855,7 +3924,7 @@ class StageGuardTest(unittest.TestCase):
 
         self.assertLessEqual(len(lines[0]), stage_guard.SESSION_CONTEXT_LINE_LIMIT)
 
-    def test_session_start_injects_host_project_instructions(self):
+    def test_index_has_host_project_instructions(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_stage_file(root, "index.md", "# Stage\n")
@@ -3864,9 +3933,8 @@ class StageGuardTest(unittest.TestCase):
             rules.mkdir(parents=True)
             (rules / "style.md").write_text("- rule\n", encoding="utf-8")
 
-            result = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            context = stage_context.session_index(root)
 
-        context = result["hookSpecificOutput"]["additionalContext"]
         self.assertIn("Project instructions (host-defined)", context)
         self.assertIn("`CLAUDE.md`", context)
         self.assertIn("`.claude/rules/` (1 entries)", context)
@@ -4007,28 +4075,26 @@ class StageGuardTest(unittest.TestCase):
         # survive the cap.
         self.assertIn("- `zpkg/CLAUDE.md`", lines[: stage_guard.CONSUMER_CONTEXT_MAX_LINES])
 
-    def test_session_start_omits_host_instructions_section_when_absent(self):
+    def test_index_omits_host_instructions_section_when_absent(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_stage_file(root, "index.md", "# Stage\n")
 
-            result = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            context = stage_context.session_index(root)
 
-        context = result["hookSpecificOutput"]["additionalContext"]
         self.assertNotIn("Project instructions (host-defined)", context)
 
-    def test_session_start_omits_question_and_backlog_sections_when_empty(self):
+    def test_index_omits_question_and_backlog_sections_when_empty(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_stage_file(root, "index.md", "# Stage\n")
 
-            result = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            context = stage_context.session_index(root)
 
-        context = result["hookSpecificOutput"]["additionalContext"]
         self.assertNotIn("Open questions", context)
         self.assertNotIn("Selected backlog", context)
 
-    def test_session_start_injects_all_tied_handoffs(self):
+    def test_index_has_all_tied_handoffs(self):
         # P30: two sessions can Stop in the same coarse-mtime tick; both
         # handoffs must be injected, not just one.
         with tempfile.TemporaryDirectory() as tmp:
@@ -4040,26 +4106,28 @@ class StageGuardTest(unittest.TestCase):
             _os.utime(a, (1_000_000, 1_000_000))
             _os.utime(b, (1_000_000, 1_000_000))
 
-            result = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            context = stage_context.session_index(root)
 
-        context = result["hookSpecificOutput"]["additionalContext"]
         self.assertIn("Handoff A", context)
         self.assertIn("Handoff B", context)
         self.assertIn("concurrent", context)
 
-    def test_session_start_prunes_stale_question_ack_markers(self):
+    def test_session_start_prunes_stale_session_markers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_stage_file(root, "index.md", "# Stage\n")
             stale = self.write_stage_file(root, ".runtime/question-ack/sess-dead", "t\n")
             os.utime(stale, (1_000_000, 1_000_000))
             fresh = self.write_stage_file(root, ".runtime/question-ack/sess-live", "t\n")
+            stale_card = self.write_stage_file(root, ".runtime/card-context/sess-dead", "{}")
+            os.utime(stale_card, (1_000_000, 1_000_000))
             legacy_purpose = self.write_stage_file(
                 root, ".runtime/purpose-ack/sess-old", "W-0001\n"
             )
             stage_guard.handle_event("session-start", {"cwd": str(root)})
 
             self.assertFalse(stale.exists())
+            self.assertFalse(stale_card.exists())
             self.assertTrue(fresh.exists())
             self.assertFalse(legacy_purpose.exists())
 
@@ -4183,14 +4251,15 @@ class StageGuardTest(unittest.TestCase):
                 (runtime / link).symlink_to(elsewhere / target)
             before = self.folder_state(elsewhere)
 
-            started = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            stage_guard.handle_event("session-start", {"cwd": str(root)})
+            listed = stage_context.session_index(root)
             stopped = self.run_runtime_hooks(root)
             replanted = stage_guard.write_intent_file(
                 root / ".stage", {"work_item": "W-2"}, ".stage/past/canon/b.md"
             )
 
             self.assertEqual(before, self.folder_state(elsewhere))
-            self.assertNotIn("outside text", additional_context(started))
+            self.assertNotIn("outside text", listed)
             self.assertIn("`.stage/.runtime/sessions/sess-1.md`", message(stopped))
             self.assertNotEqual(planted, replanted)
             self.assertFalse(replanted.is_symlink())
@@ -4444,9 +4513,8 @@ class StageGuardTest(unittest.TestCase):
             self.write_stage_file(root, "index.md", "# Stage\n")
             legacy = self.write_stage_file(root, ".runtime/session-summary.md", "# Legacy handoff\n")
 
-            result = stage_guard.handle_event("session-start", {"cwd": str(root)})
+            context = stage_context.session_index(root)
 
-            context = result["hookSpecificOutput"]["additionalContext"]
             self.assertIn("Legacy handoff", context)
             self.assertFalse(legacy.exists())
             self.assertTrue((root / ".stage" / ".runtime" / "sessions" / "legacy.md").exists())
@@ -5000,7 +5068,7 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual(decision(result), "allow")
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
-    def test_scope_crossing_for_aliased_leaf_is_reported(self):
+    def test_scope_does_not_cover_an_aliased_leaf(self):
         # Round 12 (4th pass): `src/a.py` and `other/b.py` aliasing one target —
         # a scope covering only `src` must not authorize deleting the distinct
         # entry `other/b.py` through the shared resolved path.
@@ -5016,9 +5084,10 @@ class StageGuardTest(unittest.TestCase):
             payload = {"tool_name": "apply_patch", "cwd": str(root), "tool_input": {"command": patch}}
 
             result = stage_guard.handle_event("pre-tool-use", payload)
+            uncovered = uncovered_targets(root, payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertIn("Scope boundary crossed:", message(result))
+        self.assertEqual(1, len(uncovered))
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
     def test_clustered_bsd_find_flags_are_scanned_past(self):
@@ -5180,7 +5249,7 @@ class StageGuardTest(unittest.TestCase):
         self.assertIn("deleting", reason(result).lower())
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
-    def test_lexical_collapse_does_not_hide_scope_crossing(self):
+    def test_scope_does_not_cover_a_lexical_collapse(self):
         # Round 12 (6th pass): `alias/../other/file.py` (alias -> src/nested)
         # lands in src/other/, but its lexical collapse reads other/ — a scope
         # covering only `other` must not authorize it.
@@ -5198,9 +5267,10 @@ class StageGuardTest(unittest.TestCase):
             }
 
             result = stage_guard.handle_event("pre-tool-use", payload)
+            uncovered = uncovered_targets(root, payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertIn("Scope boundary crossed:", message(result))
+        self.assertEqual(1, len(uncovered))
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
     def test_last_find_traversal_option_wins(self):
@@ -5373,15 +5443,35 @@ class StageGuardTest(unittest.TestCase):
             self.assertEqual(decision(result), "deny", command)
             self.assertIn("deleting", reason(result).lower())
 
+    def test_words_have_no_quotes_and_keep_windows_paths(self):
+        # The word a command gives, as a POSIX shell reads it, and as it is read on Windows.
+        table = (
+            ('"*.py"', "*.py", "*.py"),
+            ("'C:/a*/b'$NAME", "C:/a*/b$NAME", "C:/a*/b$NAME"),
+            ('"$DIR"/"a b".py', "$DIR/a b.py", "$DIR/a b.py"),
+            ("src/'a b'.py", "src/a b.py", "src/a b.py"),
+            ("'it'\\''s.py'", "it's.py", "it's.py"),
+            (r'"say \"hi\" now"', 'say "hi" now', 'say "hi" now'),
+            (r"C:\dir\a.py", "C:dira.py", r"C:\dir\a.py"),
+            (r"'C:\dir\a b.py'", r"C:\dir\a b.py", r"C:\dir\a b.py"),
+            (r'"C:\dir\it' + "'" + r's a.py"', r"C:\dir\it's a.py", r"C:\dir\it's a.py"),
+            (r'"C:\my dir"\a.py', r"C:\my dira.py", r"C:\my dir\a.py"),
+            (r"\\srv\share\a.py", r"\srvsharea.py", r"\\srv\share\a.py"),
+            (r'"\\srv\share\a.py"', r"\srv\share\a.py", r"\\srv\share\a.py"),
+        )
+        for word, posix, windows in table:
+            for literal, expected in ((False, posix), (True, windows)):
+                with self.subTest(word=word, windows=literal):
+                    with patch.object(stage_shell, "BACKSLASH_IS_LITERAL", literal):
+                        tokens = stage_guard.shell_tokens(f"rm {word} && ls")
+                    self.assertEqual(["rm", expected, "&&", "ls"], tokens)
+
     def test_quoted_separator_is_not_split(self):
         # Companion: a quoted `;` stays inside its token (not a real separator).
         # shell_tokens carries a sentinel for the quoted operator; restoring it
         # yields the literal, and there is no standalone `;` separator token.
-        # Windows tokenizes non-posix (quotes stay on the token so backslash
-        # paths survive; clean_path_text strips them at classification time).
         tokens = stage_guard.shell_tokens('rm "a;b"')
-        expected = ["rm", '"a;b"'] if os.name == "nt" else ["rm", "a;b"]
-        self.assertEqual([stage_guard._restore_sentinels(t) for t in tokens], expected)
+        self.assertEqual([stage_guard._restore_sentinels(t) for t in tokens], ["rm", "a;b"])
         self.assertNotIn(";", tokens)
 
     def test_failed_dotted_cd_keeps_workspace_anchor(self):
@@ -5615,7 +5705,7 @@ class StageGuardTest(unittest.TestCase):
         self.assertEqual(decision(result), "allow")
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
-    def test_file_symlink_scope_crossing_is_reported(self):
+    def test_scope_of_a_link_does_not_cover_its_target(self):
         # Round 12 (10th pass): `scope: aliases/link.py` (link.py -> src/actual.py)
         # must not authorize a direct write to the distinct entry src/actual.py.
         with tempfile.TemporaryDirectory() as tmp:
@@ -5632,9 +5722,10 @@ class StageGuardTest(unittest.TestCase):
             }
 
             result = stage_guard.handle_event("pre-tool-use", payload)
+            uncovered = uncovered_targets(root, payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertIn("Scope boundary crossed:", message(result))
+        self.assertEqual(1, len(uncovered))
 
     def test_quoted_heredoc_operator_is_not_a_heredoc(self):
         # Round 12 (11th pass): a quoted `<<EOF` is literal text, not a heredoc
@@ -6086,7 +6177,7 @@ class StageGuardTest(unittest.TestCase):
         self.assertIn("registration", reason(result).lower())
 
     @unittest.skipIf(os.name == "nt", "symlink creation needs privileges on Windows")
-    def test_content_write_reports_resolved_target_scope_crossing(self):
+    def test_scope_judges_the_resolved_target_of_a_content_write(self):
         # Round 12 (15th pass, representative): a Write to `aliases/link.py`
         # (-> src/app.py) modifies src/app.py; a scope of only `aliases` must
         # not authorize it (content writes follow the symlink).
@@ -6104,9 +6195,10 @@ class StageGuardTest(unittest.TestCase):
             }
 
             result = stage_guard.handle_event("pre-tool-use", payload)
+            uncovered = uncovered_targets(root, payload)
 
         self.assertEqual(decision(result), "allow")
-        self.assertIn("Scope boundary crossed:", message(result))
+        self.assertEqual(1, len(uncovered))
 
     def test_destructive_find_below_stage_sibling_is_allowed(self):
         # Companion: a destructive find rooted OUTSIDE `.stage`'s branch stays
@@ -6221,11 +6313,11 @@ class ShellDeleteGateTest(unittest.TestCase):
     write_stage_file = StageGuardTest.write_stage_file
     write_work_item = StageGuardTest.write_work_item
 
+    def payload(self, root: Path, command: str) -> dict:
+        return {"tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}}
+
     def run_command(self, root: Path, command: str):
-        return stage_guard.handle_event(
-            "pre-tool-use",
-            {"tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}},
-        )
+        return stage_guard.handle_event("pre-tool-use", self.payload(root, command))
 
     def test_deleting_unregistered_governed_file_is_denied(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -6254,11 +6346,13 @@ class ShellDeleteGateTest(unittest.TestCase):
             self.write_work_item(root, scope="src")
 
             covered = self.run_command(root, "cd src && rm app.py")
-            uncovered = self.run_command(root, "cd src && rm ../tools/build.py")
+            command = "cd src && rm ../tools/build.py"
+            uncovered = self.run_command(root, command)
+            outside = uncovered_targets(root, self.payload(root, command))
 
         self.assertEqual(decision(covered), "allow")
         self.assertEqual(decision(uncovered), "allow")
-        self.assertIn("Scope boundary crossed:", message(uncovered))
+        self.assertEqual(["tools/build.py"], outside)
 
     def test_deleting_past_file_requires_promotion_intent(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -6489,11 +6583,11 @@ class ShellWriteAnchorTest(unittest.TestCase):
     write_stage_file = StageGuardTest.write_stage_file
     write_work_item = StageGuardTest.write_work_item
 
+    def payload(self, root: Path, command: str) -> dict:
+        return {"tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}}
+
     def run_command(self, root: Path, command: str):
-        return stage_guard.handle_event(
-            "pre-tool-use",
-            {"tool_name": "Bash", "cwd": str(root), "tool_input": {"command": command}},
-        )
+        return stage_guard.handle_event("pre-tool-use", self.payload(root, command))
 
     def test_redirect_target_is_anchored_at_the_tracked_cwd(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -6502,11 +6596,13 @@ class ShellWriteAnchorTest(unittest.TestCase):
             self.write_work_item(root, scope="src")
 
             covered = self.run_command(root, "cd src && printf x > gen.py")
-            uncovered = self.run_command(root, "cd src && printf x > ../rogue.py")
+            command = "cd src && printf x > ../rogue.py"
+            uncovered = self.run_command(root, command)
+            outside = uncovered_targets(root, self.payload(root, command))
 
         self.assertEqual(decision(covered), "allow")
         self.assertEqual(decision(uncovered), "allow")
-        self.assertIn("Scope boundary crossed:", message(uncovered))
+        self.assertEqual(["rogue.py"], outside)
 
     def test_quoted_redirect_text_is_not_a_write_target(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -6524,11 +6620,13 @@ class ShellWriteAnchorTest(unittest.TestCase):
             self.write_work_item(root, scope="src")
 
             covered = self.run_command(root, "cd src && cp ../README.md copy.py")
-            uncovered = self.run_command(root, "cd src && mv x.py ../out.py")
+            command = "cd src && mv x.py ../out.py"
+            uncovered = self.run_command(root, command)
+            outside = uncovered_targets(root, self.payload(root, command))
 
         self.assertEqual(decision(covered), "allow")
         self.assertEqual(decision(uncovered), "allow")
-        self.assertIn("Scope boundary crossed:", message(uncovered))
+        self.assertEqual(["out.py"], outside)
 
     def test_tee_target_behind_double_dash_is_gated(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -6599,10 +6697,12 @@ class ShellWriteAnchorTest(unittest.TestCase):
             (root / "src").mkdir()
             self.write_work_item(root, scope="src")
 
-            result = self.run_command(root, "cp README.md 'src>backup.py'")
+            command = "cp README.md 'src>backup.py'"
+            result = self.run_command(root, command)
+            outside = uncovered_targets(root, self.payload(root, command))
 
         self.assertEqual(decision(result), "allow")
-        self.assertIn("Scope boundary crossed:", message(result))
+        self.assertEqual(["src>backup.py"], outside)
 
     def test_redirect_into_past_through_cwd_requires_intent(self):
         with tempfile.TemporaryDirectory() as tmp:

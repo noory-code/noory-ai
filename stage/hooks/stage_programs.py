@@ -27,9 +27,25 @@ GIT_READ_OPTIONS = (
     "core.hooksPath=/dev/null",
     "-c",
     "safe.bareRepository=explicit",
+    "-c",
+    "diff.relative=false",
+    "-c",
+    "diff.autoRefreshIndex=false",  # a `git diff` would write the index
 )
 # Reading a repository fetches nothing: no protocol is called `none`.
 GIT_READ_ENVIRONMENT = {"GIT_ALLOW_PROTOCOL": "none", "GIT_NO_LAZY_FETCH": "1"}
+
+
+def python_name() -> str:
+    """How a person starts Python 3 on this platform: an installer for Windows adds no `python3`."""
+
+    return "python" if sys.platform == "win32" else "python3"
+
+
+def script_command(script: Path) -> str:
+    """The start of a command that runs this script of the running plugin."""
+
+    return f'{python_name()} "{script.as_posix()}"'
 
 
 def find_program(name: str) -> str | None:

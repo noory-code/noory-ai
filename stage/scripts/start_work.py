@@ -32,6 +32,8 @@ from stage_paths import (  # noqa: E402
     load_venue_routing,
     schema_migration_banner,
 )
+from stage_card_context import markdown_section  # noqa: E402
+from stage_purposes import SERVES_FIELD, load_purposes  # noqa: E402
 from stage_work import (  # noqa: E402
     VENUE_SPLIT_TOKEN,
     WORK_PLANNED_STATUSES,
@@ -157,6 +159,8 @@ def build_frontmatter(fields: dict[str, Any]) -> str:
     if "milestone" in fields:
         anchor = "parent" if "parent" in order else "venue"
         order.insert(order.index(anchor) + 1, "milestone")
+    if (fields.get(SERVES_FIELD) or "").strip():
+        order.insert(order.index("parent" if "parent" in order else "venue") + 1, SERVES_FIELD)
     if (fields.get("environment") or "").strip():
         order.insert(order.index("venue") + 1, "environment")
     if (fields.get("tier") or "").strip():
@@ -482,7 +486,10 @@ def main() -> int:
         print(reminder)
 
     body = body_after_frontmatter(text)
-    body = ensure_record_sections(body, maintenance=is_maintenance(fields))
+    # With long-term purposes a card stays short: a section is added when it gets its first line.
+    short_cards = load_purposes(stage_root) is not None
+    if not short_cards:
+        body = ensure_record_sections(body, maintenance=is_maintenance(fields))
 
     source_records = (
         tuple(
@@ -510,12 +517,31 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    # A rejected story takes its actions along. A rejected action stands for itself only.
     rejected_containers = {
         path.parent
         for path in source_records
-        if (parse_frontmatter(path).get("status") or "").strip().lower()
+        if path.name.startswith("_")
+        and (parse_frontmatter(path).get("status") or "").strip().lower()
         == "rejected"
     }
+    unplanned = [
+        path.relative_to(project_root).as_posix()
+        for path in source_records
+        if short_cards
+        and not any(folder in path.parents for folder in rejected_containers)
+        and (record := parse_frontmatter(path)).get(SERVES_FIELD)
+        and (record.get("status") or "").strip().lower() != "rejected"
+        and not is_maintenance(record)
+        and not markdown_section(path, "Next action")
+    ]
+    if unplanned:
+        print(
+            "refusing: write the first thing to do under `## Next action` in "
+            f"{', '.join(unplanned)}, then run this again",
+            file=sys.stderr,
+        )
+        return 1
     # An epic that closes with a review hands that review to each of its stories, so a story
     # is judged on its own success criteria when it closes (W-00000432).
     epic_review_pending = (
@@ -565,10 +591,11 @@ def main() -> int:
             ),
             decision=args.decision,
         )
-        child_body = ensure_record_sections(
-            body_after_frontmatter(child_path.read_text(encoding="utf-8")),
-            maintenance=is_maintenance(child_fields),
-        )
+        child_body = body_after_frontmatter(child_path.read_text(encoding="utf-8"))
+        if not short_cards:
+            child_body = ensure_record_sections(
+                child_body, maintenance=is_maintenance(child_fields)
+            )
         started_records[child_path.relative_to(source_unit)] = (
             child_fields,
             build_frontmatter(child_fields) + "\n" + child_body,

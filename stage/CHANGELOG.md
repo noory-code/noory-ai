@@ -5,6 +5,65 @@
 
 ## Unreleased
 
+- **Inline code is no longer refused** (`W-00000482`). A shell command that ran `python -c`,
+  `node -e`, `bash -c`, or an interpreter heredoc and mentioned `.stage` was denied, and most
+  refusals hit read-only code. The gate is removed. Writes that the command itself shows
+  (redirects, `cp`, `sed -i`, `rm`) and write tools are judged as before, so `.stage/official/` still
+  needs an intent there. Inline code that writes `.stage/official/` or a card, or deletes `.stage`,
+  now passes, as a named script always did.
+- **The registration and commit gates judge a call by the checkout it lands in** (`W-00000482`). A
+  `git commit` in another repository was judged by this project's staged files, and a write in a
+  worktree or clone kept inside the project by this project's cards. A commit outside the project now
+  passes, and a nested checkout is judged by its own files and cards alone. When a `cd` may not have
+  run, or enters a folder that does not exist yet, the commit counts as the project's. The paths of
+  `git add` and `git commit` are read from the folder the command runs in: `git -C src add ../app.py`
+  no longer passes without a card, and `git -C .stage add settings.json` is no longer refused. A folder in those commands stands for its
+  changed files, and deleting a governed file counts, so both need a card in projects that govern by
+  file extension too. A shell write is refused only when
+  every path it may name needs a card, so a target that starts with a variable the hook cannot read
+  passes. A `git push` after a commit that concludes a merge no longer brings the refusal back. With no
+  open card, writes and commits in the project are refused as before.
+- **A card's scope and purposes come once per session** (`W-00000482`), with the first call that
+  changes the project under that card, and again when that text changes. The line
+  `Scope boundary crossed: <paths>.` is gone: the executor has the scope and reports a crossing.
+- **With several open cards, only the cards of the changed files come** (`W-00000482`), by one rule on
+  every host. A file in no card's scope brought every open card, and they then did not come when the
+  work reached them; it now brings one line that says so, once per session. A write to a card's own
+  file brings that card. On Antigravity, what the allowed calls of a turn change decides the cards
+  that come before the next one; nothing comes before the first change.
+- **A refusal for want of a card gives the command to run** (`W-00000482`), with the full path of
+  `register_work.py` in the plugin that is running.
+- **A rejected action no longer rejects the other actions of its story** (`W-00000483`) when
+  `start_work.py` starts that story. A rejected story still takes its actions along.
+- **Git is known by more of its spellings** (`W-00000482`). `git.exe commit` passed without a card.
+  `--git-dir=<dir>/.git` now places a commit like `git -C <dir>`, and any other `--git-dir` counts as
+  the project.
+- **On Windows a command is split into words as its shell splits it** (`W-00000482`). Quotes stayed
+  on the words, and a word ended at a closing quote: `git -C 'dir'$NAME commit` passed without a
+  card. A backslash still separates folders there. Each command is also judged as `cmd` reads its
+  quotes, so `del O'Brien.py` needs a card as before.
+- **A quote that nothing closes no longer hides a command** (`W-00000482`). `bash -c` runs the lines
+  before such a quote, and `git commit -m x` with `echo It's` on the next line passed without a card.
+- **Messages name the settings file the project has** (`W-00000482`), `settings.jsonc` in a new one.
+- **The session-start text has a fixed size** (`W-00000482`): at most 2,000 characters, with the
+  rules, the cards of the current branch, and how many records are open. Long settings give way
+  before the cards. The list it used to carry is
+  printed by `python3 <plugin>/hooks/stage_context.py --project-root .`. The briefs of cloud sessions
+  keep the index.
+- **A path with a character Windows allows in no file name is judged there too** (`W-00000482`). With
+  Python 3.9 on Windows, `rm src/*/a.py` passed without a card, because the hook could not resolve
+  `*`.
+- **A project can list its long-term purposes, and its cards stay short** (`W-00000483`). Off by
+  default. `"purposes": ".stage/purposes.md"` in `.stage/settings.json` names a file with one
+  `## <name>` heading per purpose. Every new card, planned ones included, then needs
+  `--serves "<name>"`; an empty or unknown name makes no card and prints the names and the command to
+  run again. A card in progress needs `--next-action` too, and one refusal names all that is wrong or missing.
+  `--maintenance` takes the heading that ends with `(maintenance)`. The card has
+  `Purpose`, `Success criteria`, and `Next action` (`--next-action`), and the record sections appear
+  with their first line. `--milestone` and `--scale epic` are refused, the session texts leave
+  milestones out, and a card's context and a
+  session's brief give its long-term purpose. Earlier cards stay valid. A
+  project without the setting registers, starts, and closes cards as before.
 - Moved development rules to `AGENTS.md` (`W-00000481`). Nothing changes for users.
 
 ## 0.73.2 — 2026-12-27

@@ -53,7 +53,7 @@ class SelectedPlannedCardViewTest(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
 
             lines = stage_context.selected_backlog_lines(stage_root)
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertEqual(
             lines,

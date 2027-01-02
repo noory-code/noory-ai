@@ -1,4 +1,4 @@
-"""The record-derived index a session starts with, and its size limit (DE-00000100)."""
+"""The record-derived list of what is open and decided, and its size limit (DE-00000100)."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ class SessionContextLimitTest(SessionIndexFixture):
         self.write_decisions(3)
         self.write_decisions(1, folder="decisions/pending")  # same id: listed once
 
-        context = stage_context.session_context(self.root)
+        context = stage_context.session_index(self.root)
 
         listed = [line for line in context.splitlines() if line.startswith("- DE-")]
         self.assertEqual(
@@ -109,7 +109,7 @@ class SessionContextLimitTest(SessionIndexFixture):
         self.write_decisions(400)
         self.write_active_card()
 
-        context = stage_context.session_context(self.root)
+        context = stage_context.session_index(self.root)
 
         self.assertLessEqual(len(context), LIMIT)
         self.assertIn("| W-00000900 | The card in progress |", context)
@@ -137,7 +137,7 @@ class SessionContextLimitTest(SessionIndexFixture):
             )
         self.write_decisions(50)
 
-        context = stage_context.session_context(self.root)
+        context = stage_context.session_index(self.root)
 
         self.assertLessEqual(len(context), LIMIT)
         self.assertIn("…cut at", context.splitlines()[-1])
@@ -152,17 +152,15 @@ class SessionContextLimitTest(SessionIndexFixture):
         self.assertIn("- `CLAUDE.md`", context)
         self.assertLessEqual(len(context), LIMIT)
 
-    def test_the_index_alone_is_what_a_brief_embeds(self):
+    def test_a_smaller_limit_fits_the_index_into_a_brief(self):
         self.write_decisions(3)
         self.write_active_card()
 
         index = stage_context.session_index(self.root, 2_000)
-        context = stage_context.session_context(self.root)
 
         self.assertLessEqual(len(index), 2_000)
         self.assertNotIn("## Stage context", index)
         self.assertIn("- DE-00000003 Decision title number 3 with a topic", index)
-        self.assertTrue(context.endswith(stage_context.session_index(self.root)))
 
 
 class RuleCandidateIndexTest(SessionIndexFixture):
@@ -185,7 +183,7 @@ class RuleCandidateIndexTest(SessionIndexFixture):
         self.write_retrospectives(2)
 
         self.assertEqual(([], []), stage_memory_index.rule_candidate_lines(self.stage_root))
-        self.assertNotIn("### Rule candidates", stage_context.session_context(self.root))
+        self.assertNotIn("### Rule candidates", stage_context.session_index(self.root))
 
     def test_the_list_gives_one_line_per_promote_candidate_and_says_when_candidates_are_due(self):
         self.write_retrospectives(25, candidate="- Something.")
@@ -198,7 +196,7 @@ class RuleCandidateIndexTest(SessionIndexFixture):
         )
 
         candidates, status = stage_memory_index.rule_candidate_lines(self.stage_root)
-        context = stage_context.session_context(self.root)
+        context = stage_context.session_index(self.root)
 
         self.assertEqual(
             [
@@ -323,7 +321,7 @@ class CandidatesGiveWayToDecisionsTest(SessionIndexFixture):
         self.write_active_card()
         self.write_candidates(39, promote_every=1)
 
-        context = stage_context.session_context(self.root)
+        context = stage_context.session_index(self.root)
 
         self.assertLessEqual(len(context), LIMIT)
         listed = [line.split()[1] for line in context.splitlines() if line.startswith("- DE-")]
@@ -364,7 +362,7 @@ class CandidatesGiveWayToDecisionsTest(SessionIndexFixture):
             (self.root / name).write_text("# Instructions\n", encoding="utf-8")
         self.write_candidates(39, promote_every=1)
 
-        context = stage_context.session_context(self.root)
+        context = stage_context.session_index(self.root)
 
         self.assertLessEqual(len(context), LIMIT)
         self.assertNotIn("older decisions not shown", context)
@@ -373,7 +371,7 @@ class CandidatesGiveWayToDecisionsTest(SessionIndexFixture):
         self.assertEqual(5, sum(line.startswith("| W-000009") for line in context.splitlines()))
 
     def test_the_standing_rules_stay_short(self):
-        """Every character of the rules is one the index cannot use (W-00000417)."""
+        """Every session carries the rules to its end."""
         settings_path, settings, error = stage_paths.read_settings(self.stage_root)
         self.assertIsNone(error)
         settings["language"] = "ko"

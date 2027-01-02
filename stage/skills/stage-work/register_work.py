@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -41,6 +42,7 @@ from stage_paths import (  # noqa: E402
     load_venue_routing,
     resolve_review_command,
     schema_migration_banner,
+    settings_name,
 )
 from stage_work import (  # noqa: E402
     VENUE_SPLIT_TOKEN,
@@ -51,8 +53,16 @@ from stage_work import (  # noqa: E402
     environment_venue_error,
     venue_exception_error,
 )
+from stage_purposes import (  # noqa: E402
+    MAINTENANCE_MARK,
+    SERVES_FIELD,
+    Purposes,
+    load_purposes,
+    purpose_name,
+)
 import stage_roadmap  # noqa: E402
 from stage_model_tiers import TierConfig, load_tier_config  # noqa: E402
+from stage_programs import python_name  # noqa: E402
 from stage_record_ids import IdReserver, branch_record_numbers, used_numbers  # noqa: E402
 
 ID_RE = re.compile(r"^W-(\d{8})$")
@@ -131,6 +141,137 @@ def as_maintenance_card(text: str) -> str:
             flags=re.MULTILINE | re.DOTALL,
         )
     return text.rstrip() + "\n"
+
+
+def as_short_card(text: str, args: argparse.Namespace) -> str:
+    """The card of a project with long-term purposes: the one it serves, and three sections."""
+
+    end = text.index("\n---", 4) + len("\n---")
+    frontmatter = re.sub(r"^milestone:[^\n]*\n", "", text[:end], flags=re.MULTILINE)
+    if args.maintenance:
+        frontmatter = set_optional_field(frontmatter, "maintenance", "true", after="kind")
+    frontmatter = set_optional_field(frontmatter, SERVES_FIELD, args.serves, after="venue")
+    title = next(line for line in text[end:].splitlines() if line.startswith("# "))
+    criteria = "\n".join(f"- {criterion}" for criterion in args.success_criterion)
+    return (
+        f"{frontmatter}\n\n{title}\n\n## Purpose\n\n{args.purpose}\n\n"
+        f"## Success criteria\n\n{criteria}\n\n## Next action\n\n{args.next_action}".rstrip()
+        + "\n"
+    )
+
+
+def rerun_command(argv: list[str], needed: dict[str, str], drop: set[str]) -> str:
+    """This command again, with a place for each needed option and without those in `drop`."""
+
+    kept: list[str] = []
+    index = 0
+    while index < len(argv):
+        flag, attached, value = argv[index].partition("=")
+        takes_value = flag in {*needed, *drop} - {"--maintenance"}
+        width = 2 if takes_value and not attached else 1
+        if width == 2:
+            value = "".join(argv[index + 1 : index + 2])
+        if flag not in drop and (flag not in needed or value.strip()):
+            kept += argv[index : index + width]
+        index += width
+    command = [python_name(), Path(__file__).resolve().as_posix(), *kept]
+    return " ".join([shlex.join(command), *(f'{flag} "<{text}>"' for flag, text in needed.items())])
+
+
+def missing_options(args: argparse.Namespace) -> dict[str, str]:
+    """Each option the card still needs, with what to write there."""
+
+    table = (
+        ("--purpose", not args.purpose, "one sentence: what the human wants to achieve"),
+        (
+            "--success-criterion",
+            not args.success_criterion or not all(args.success_criterion),
+            "how the human will know it is done",
+        ),
+        (
+            "--next-action",
+            not (args.next_action or args.backlog or args.maintenance),
+            "the first thing to do",
+        ),
+        ("--parent", args.scale == "action" and not args.parent, "the story's W-NNNNNNNN"),
+        ("--acceptance", args.autonomous and not args.acceptance, "a command that checks it"),
+    )
+    return {flag: text for flag, missing, text in table if missing}
+
+
+def purposes_refusal(
+    purposes: Purposes | None, args: argparse.Namespace, settings: str
+) -> tuple[str, int]:
+    """Settle `args.serves` on one listed purpose, or return why no card is made and the code."""
+
+    if purposes is None:
+        if args.serves is not None or args.next_action:
+            return f"--serves and --next-action need `purposes` in {settings}", 2
+        return "", 0
+    # A line break in an argument would start another section in the card.
+    args.purpose = " ".join(args.purpose.split())
+    args.next_action = " ".join(args.next_action.split())
+    args.success_criterion = [" ".join(line.split()) for line in args.success_criterion]
+    # What is wrong, and the options that the next call leaves out or answers again.
+    problems, drop = [], set()
+    name = purpose_name(args.serves or "")
+    if purposes.problem:
+        problems.append(purposes.problem)
+    elif args.maintenance and not purposes.maintenance:
+        problems.append(
+            f"no heading in `{purposes.path}` ends with `{MAINTENANCE_MARK}`, which "
+            "--maintenance needs; ask the human to mark one, or name a purpose with --serves"
+        )
+        drop.add("--maintenance")
+        args.maintenance = False
+    elif args.maintenance:
+        if name and name != purposes.maintenance:
+            problems.append(f"a --maintenance card serves `{purposes.maintenance}`, without --serves")
+            drop.add("--serves")
+        name = purposes.maintenance
+    # A list with a problem settles no name, so the given one stays for the next call.
+    if name not in purposes.texts and not (name and purposes.problem):
+        if name:
+            problems.append(f"`{name}` is not in `{purposes.path}`")
+        drop.add("--serves")
+        name = ""
+    if any(args.milestone):
+        problems.append("this project has no --milestone; a card names one purpose with --serves")
+        drop.add("--milestone")
+    if args.scale == "epic":
+        problems.append("this project has no --scale epic; register each story")
+        drop.add("--scale")
+    if args.purpose.startswith("#") or purpose_has_multiple_sentences(args.purpose):
+        problems.append("--purpose is one sentence, not a heading")
+        drop.add("--purpose")
+        args.purpose = ""
+    if args.next_action.startswith("#"):
+        problems.append("--next-action is one sentence, not a heading")
+        drop.add("--next-action")
+        args.next_action = ""
+    needed = missing_options(args)
+    if "--scale" in drop:
+        needed["--scale"] = "story or action"
+    if not name and not (args.maintenance and purposes.problem):
+        needed["--serves"] = "name"
+    if not needed and not problems:
+        args.serves = name
+        return "", 0
+    lines = [f"refusing: {problem}" for problem in problems]
+    if needed:
+        lines.append(
+            f"{'The' if problems else 'refusing: the'} card needs {', '.join(needed)}. "
+            "Ask the human for what you do not know."
+        )
+    if not purposes.problem and drop & {"--serves", "--maintenance"}:
+        lines.append(f"Long-term purposes of `{purposes.path}`:")
+        lines += [
+            f"- {entry}" + (" (use --maintenance)" if entry == purposes.maintenance else "")
+            for entry in purposes.texts
+        ]
+        lines.append("When none fits, ask the human; only they add one.")
+    lines.append(f"Run again: {rerun_command(sys.argv[1:], needed, drop)}")
+    return "\n".join(lines), 1
 
 
 def fill_list_section(text: str, heading: str, values: list[str]) -> str:
@@ -371,6 +512,8 @@ def register_backlog_card(stage_root: Path, args) -> int:
             text = set_field(text, "priority", args.priority)
         text = text.replace("## Purpose\n\n", f"## Purpose\n\n{args.purpose}\n", 1)
         text = fill_list_section(text, "Success criteria", args.success_criterion)
+        if args.serves:
+            return as_short_card(text, args)
         return as_maintenance_card(text) if args.maintenance else text
 
     parent_path = None
@@ -442,7 +585,7 @@ def resolve_tier(
         return "", "model tier settings are invalid: " + "; ".join(config.errors)
     if requested.strip():
         if config.tiers is None:
-            return "", "--tier needs `model_tiers` in .stage/settings.json"
+            return "", "--tier needs `model_tiers` in the Stage settings"
         name = requested.strip().lower()
         if config.rank(name) is None:
             return "", (
@@ -603,6 +746,17 @@ def main() -> int:
         "what broke (--purpose) and how it stands again (--success-criterion), "
         "and hangs from no milestone.",
     )
+    parser.add_argument(
+        "--serves",
+        default=None,
+        help="The long-term purpose this card serves: one heading of the file that `purposes` "
+        "in settings.json names. Required there, except with --maintenance.",
+    )
+    parser.add_argument(
+        "--next-action",
+        default="",
+        help="The first thing to do, written under Next action (with `purposes` only).",
+    )
     args = parser.parse_args()
     args.scope = join_scope_args(args.scope)
     stage_root = Path(args.project_root).expanduser().resolve() / ".stage"
@@ -616,6 +770,13 @@ def main() -> int:
     args.success_criterion = [
         " ".join(criterion.split()) for criterion in args.success_criterion
     ]
+    args.next_action = args.next_action.strip()
+    refusal, code = purposes_refusal(
+        load_purposes(stage_root), args, settings_name(stage_root)
+    )
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return code
     if not args.purpose:
         print(
             "refusing: ask the human what they want to achieve, then pass the answer "
@@ -816,7 +977,7 @@ def main() -> int:
             return 1
 
     def content_for(item_id: str) -> str:
-        return fill_item(
+        text = fill_item(
             template,
             item_id=item_id,
             title=args.title,
@@ -832,8 +993,9 @@ def main() -> int:
             milestone=args.milestone,
             environment=args.environment.strip().lower(),
             tier=args.tier,
-            maintenance=args.maintenance,
+            maintenance=args.maintenance and not args.serves,
         )
+        return as_short_card(text, args) if args.serves else text
 
     def item_path_for(item_id: str) -> Path:
         if hierarchy_paths is None:
@@ -900,7 +1062,7 @@ def main() -> int:
         command, _err = resolve_review_command(load_review_config(stage_root), "implementation")
         if not command:
             print(
-                f"{item_id}: WARNING review: pending, but settings.json configures no implementation "
+                f"{item_id}: WARNING review: pending, but {settings_name(stage_root)} configures no implementation "
                 "review command — close_work will refuse to close this item until one is set (or the "
                 "review field is cleared).",
                 file=sys.stderr,

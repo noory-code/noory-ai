@@ -30,7 +30,7 @@ Stage creates a `.stage/` directory inside the project and connects three axes.
 - `proposals/` and planned work cards (`work/planned/`) are plans, not truth.
 - At decision points, use principles (`official/canon/principles.md`) together with context; decision records cite their governing principles.
 - Work is not complete until verification and the retrospective are done. What `passed` means is declared per work `kind`.
-- Nearly all workspace files are governed by default — planning documents, designs, and configuration included — with exclusions managed in `.stage/settings.json`.
+- Nearly all workspace files are governed by default — planning documents, designs, and configuration included — with exclusions managed in `.stage/settings.jsonc` (or `settings.json`).
 - A work card is one `W-*` artifact across its whole life, moving `work/planned` (planned) →
   `work/current` (started via `scripts/start_work.py`) → `official/work/archive` (closed) like a
   kanban card. Cards form epic/story/action hierarchies through their folder paths and may
@@ -49,6 +49,9 @@ Stage creates a `.stage/` directory inside the project and connects three axes.
   item's venue from it, exceptions require a linked decision record, and the audit reports
   missing, unknown, and policy-contradicting venues. No policy declared → venue stays a purely
   advisory per-item field.
+- A project can list its long-term purposes in one file (`settings.json` `purposes`, off by default).
+  Each new card then names one of them with `--serves`, has three sections, and hangs from no
+  milestone (`docs/SCHEMA_V5.md`, "Long-term purposes").
 - Human-readable `.stage/` documents follow the project's declared language (`settings.json`
   `language`, default `en`; `ko` templates are bundled, other tags fall back to English while
   still governing generated records). Machine-readable tokens — IDs, paths, frontmatter keys,
@@ -68,8 +71,8 @@ read those commands first.
 
 Stage ships one core hook engine in `hooks/` used by all three hosts: Claude Code and Codex run `hooks/hooks.json`, and Antigravity runs plugin-root `hooks.json` via `hooks/agy_adapter.py`.
 
-- `SessionStart`: injects Stage's standing rules and an index derived from the records (`hooks/README.md`).
-- `PreInvocation` (Antigravity): injects the active work item's scope and purpose chain before each model turn.
+- `SessionStart`: injects Stage's standing rules, the cards of the current branch, and how many records are open, in at most 2,000 characters (`hooks/README.md`).
+- `PreInvocation` (Antigravity): injects the scope and purpose chain of the cards whose files the last calls changed, once per session and again when they change.
 - `PreToolUse`: blocks `.stage` destruction, unregistered governed-file modification, hierarchy violations, and `official/` modification without a promotion intent; reminds once per question to derive answers from purpose and principles first.
 - `PostToolUse`: completes two-phase intent reservations after the tool actually ran (never blocks).
 - `SubagentStop` (Claude Code / Codex): records the model and effort each subagent actually ran with (never blocks; Antigravity has no `SubagentStop` event).

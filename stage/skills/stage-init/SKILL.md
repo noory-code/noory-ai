@@ -46,7 +46,7 @@ the audit compares such a project against it, and migration reads its `operation
 ```text
 .stage/
   index.md
-  settings.json
+  settings.jsonc
   official/canon/
     principles/
     vocabulary/

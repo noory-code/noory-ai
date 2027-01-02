@@ -6,7 +6,7 @@ description: Create, pursue, close, reopen, and inspect schema-v4 Stage themes a
 # Stage Roadmap
 
 This skill is schema-v4-only. Before doing roadmap work, confirm that the project-local
-`.stage/settings.json` contains the exact integer `schema_version: 4`. The CLI performs the same
+`.stage/settings.jsonc` (or `settings.json`) contains the exact integer `schema_version: 4`. The CLI performs the same
 check and exits without writing on every v3 project.
 
 ## Flow

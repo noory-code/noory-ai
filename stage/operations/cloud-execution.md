@@ -78,16 +78,16 @@ with a `not reserved on the remote` line; fetch before registering and push righ
 - The shared work log does not exist, so write the `### Executor report` in the
   commit body. Keep each field on one line; the importer also joins wrapped lines.
 - The SessionStart text does not exist either. A session started with
-  `scripts/subsession_brief.py` gets the same index at the end of its brief ("Session index").
+  `scripts/subsession_brief.py` gets an index of the records at the end of its brief ("Session index").
 - A PM session does not read this document: its brief carries the report's form and the
   command that checks it before the push, `import_executor_report.py --check` (DE-00000115).
 
 ## Session index
 
-A session on the device starts with the SessionStart hook's text: Stage's standing rules and an
-index made from the records (DE-00000100). A cloud session has no hook, so
-`subsession_brief.py` ends every brief with that index, built by the same function
-(`hooks/stage_context.py`, `session_index`).
+The session index is made from the records (DE-00000100). A session on the device prints it with
+`python3 <plugin>/hooks/stage_context.py --project-root .`; the SessionStart text names that command
+and carries only counts. A cloud session has no hook, so `subsession_brief.py` ends every brief with
+the index, built by the same function (`hooks/stage_context.py`, `session_index`).
 
 | The index carries | One line is | Read the body at |
 |---|---|---|
@@ -102,10 +102,10 @@ the record before relying on it.
 
 ```yaml
 limit:
-  hook_text: 10000 characters, the rules and the index together
+  printed: 10000 characters
   brief: 10000 characters, the brief and the index together
 over_the_limit:
-  never_shortened: what is being done now, and the rules or the brief itself
+  never_shortened: what is being done now, and the brief itself
   shortened_in_this_order:
     - rule candidates, from the end of the shown list. The index lists only the
       `proposed: promote` candidates, in the list's order. The line that counts the other
@@ -332,7 +332,7 @@ written_on_the_card:
     merged under the trial rule of `operations/verification.md`, and the user was not asked
   - under `## Next action` — the line of the table above, one per open criterion
   - the device-session sentence is one sentence on the same line, written in the project's
-    document language (`.stage/settings.json`, `language`). It says four things: the session
+    document language (`language` in the settings file). It says four things: the session
     that runs this check writes its `- Checked` line in a new file under
     `.stage/state/checks/<this card's id>/`, it does not edit this card, it opens a pull
     request, and it does not close the card. It ends with the pointer, kept in English as written:

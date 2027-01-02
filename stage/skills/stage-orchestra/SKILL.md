@@ -42,7 +42,7 @@ principles:
   - a session is named by its seat in the flow; a sub-agent is named by its profession
   - no number in a name; the card id tells two PM sessions apart
   - a name a machine reads is one lowercase English word; a title a person reads is in the
-    language `.stage/settings.json` declares
+    language `.stage/settings.jsonc` (or `settings.json`) declares
 session_title:
   po: "PO <project>"
   plan: "Plan <topic>"

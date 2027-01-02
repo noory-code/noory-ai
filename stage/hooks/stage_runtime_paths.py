@@ -43,6 +43,26 @@ def is_link_stat(info: os.stat_result) -> bool:
     return bool(getattr(info, "st_reparse_tag", 0) & REPARSE_NAME_SURROGATE_BIT)
 
 
+def real_path(path: str | Path) -> Path:
+    """The absolute path behind every link, for any text a command can hold.
+
+    Use this for a path from a command or a setting: `Path.resolve` raises on a link loop, and
+    Python 3.9 on Windows raises for a name such as `*` that no file there can have. A hook that
+    raises refuses nothing.
+    """
+
+    path = Path(path)
+    try:
+        return Path(os.path.realpath(path))
+    except OSError:
+        if path.parent == path:
+            return path
+        # The links before the name that cannot be looked up still count.
+        parent = real_path(path.parent)
+        joined = parent.parent if path.name == ".." else parent / path.name
+        return joined if joined == path else real_path(joined)
+
+
 def is_link(path: Path) -> bool:
     """True when the entry `path` names is a link, whether or not its target exists."""
 

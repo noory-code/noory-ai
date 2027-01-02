@@ -24,6 +24,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     active_topology,
     load_environment_venues,
     clean_path_text,
+    containing_checkout,
     entry_relative_to_workspace,
     is_outside_workspace,
     is_source_path,
@@ -31,8 +32,8 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     relative_to_workspace,
     stage_relative_forms,
 )
-from stage_git import _is_shell_redirection, iter_git_commands  # noqa: E402
-from stage_programs import read_git  # noqa: E402
+from stage_git import GitCommand, git_operands  # noqa: E402
+from stage_programs import read_git, script_command  # noqa: E402
 import stage_topology  # noqa: E402
 from stage_record_paths import (  # noqa: E402
     hierarchy_parent_record_path,
@@ -41,6 +42,7 @@ from stage_record_paths import (  # noqa: E402
 )
 
 
+REGISTER_SCRIPT = Path(_HOOKS_DIR).parent / "skills" / "stage-work" / "register_work.py"
 WORK_OPEN_STATUSES = {"active", "review", "blocked"}
 WORK_FINAL_STATUSES = {"completed", "archived", "rejected"}
 # Planned work cards (DE-00000007) live in future/backlog/items/ and move to
@@ -708,23 +710,6 @@ def stage_completion_blockers(workspace_root: Path) -> list[str]:
     return blockers
 
 
-def staged_files(workspace_root: Path) -> list[str]:
-    try:
-        result = read_git(
-            workspace_root, "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMR",
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    except OSError:
-        return []
-    if result.returncode != 0:
-        return []
-    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
-
-
 def merge_in_progress(workspace_root: Path) -> bool:
     """True when the checkout at `workspace_root` has a merge waiting for its commit.
     Git resolves `MERGE_HEAD` itself, so a linked worktree reads its own git dir."""
@@ -740,78 +725,129 @@ def merge_in_progress(workspace_root: Path) -> bool:
     return result.returncode == 0
 
 
-def changed_files(workspace_root: Path, *, include_untracked: bool = False) -> list[str]:
-    commands = [
-        # `dirty`: a commit takes a submodule's new commit, never its uncommitted files.
-        ["diff", "--name-only", "--diff-filter=ACMR", "--ignore-submodules=dirty"],
-        ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMR"],
-    ]
-    if include_untracked:
-        commands.append(["ls-files", "--others", "--exclude-standard"])
+# What makes a `git add` or `git commit` without a path take files of the whole checkout.
+_SWEEPING_OPTIONS = {
+    "add": {"-A", "--all", "-u", "--update", "-p", "--patch", "-i", "--interactive", "-e", "--edit",
+            "--pathspec-from-file"},
+    "commit": {"-a", "--all", "-p", "--patch", "--interactive", "--pathspec-from-file"},
+}
 
-    paths: list[str] = []
-    seen: set[str] = set()
-    for command in commands:
-        try:
-            result = read_git(
-                workspace_root,
-                *command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-            )
-        except OSError:
-            continue
-        if result.returncode != 0:
-            continue
-        for line in result.stdout.splitlines():
-            path = normalize_path_text(line.strip())
-            if path and path not in seen:
-                seen.add(path)
-                paths.append(path)
-    return paths
+
+def _git_files(folder: Path, *args: str) -> list[str]:
+    """The files one reading Git command lists, from the top of the checkout."""
+
+    try:
+        result = read_git(folder, *args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return []
+    names = os.fsdecode(result.stdout).split("\0") if result.returncode == 0 else []
+    if "--numstat" in args:  # `<added> TAB <deleted> TAB <name>`
+        names = [name.split("\t", 2)[-1] for name in names]
+    return [normalize_path_text(name) for name in names if name]
+
+
+def commit_files(checkout: Path, commands: list[GitCommand]) -> list[str]:
+    """Every file the commits among these commands of one checkout can take.
+
+    Git itself reads the paths, in the folder the command runs in, so a folder, `.`, or a pattern
+    stands for the changed files it covers now. A deleted file counts. A path that names one file
+    also counts itself: a program earlier in the command can still write it.
+    """
+
+    # `dirty`: a commit takes a submodule's new commit, never its uncommitted files.
+    # `--numstat` compares contents: a file with only a new modification time is not listed.
+    diff = ("diff", "--numstat", "-z", "--no-renames", "--ignore-submodules=dirty")
+    others = ("ls-files", "--others", "--full-name", "-z")
+    staged = _git_files(checkout, *diff, "--cached")
+    missing: list[str] = []  # added by name, and not on disk yet
+    taken: list[str] = []
+    adds = [("add", *rest) for name, *rest in commands if name in {"add", "stage"}]
+    for name, args, folder in adds + [entry for entry in commands if entry[0] == "commit"]:
+        paths, options = git_operands(args)
+        unread = not folder.is_dir() or any(re.search(r"[$`]", path) for path in paths)
+        whole = unread or (not paths and bool(options & _SWEEPING_OPTIONS[name]))
+        where = checkout if whole else folder
+        specs = [] if whole else [os.path.expanduser(path) for path in paths]
+        files = _git_files(where, *diff, "--", *specs) if whole or specs else []
+        for path in paths:
+            target = folder / os.path.expanduser(path)
+            if re.search(r"[$`]", path):
+                files.append(path)
+            elif not re.search(r"^:|[*?[]", path) and not target.is_dir():
+                file = entry_relative_to_workspace(str(target), checkout)
+                if name == "add" and file not in files and not os.path.lexists(target):
+                    missing.append(file)
+                files.append(file)
+        if name == "add":
+            if (whole or specs) and not options & {"-u", "--update"}:
+                ignored = [] if options & {"-f", "--force"} else ["--exclude-standard"]
+                files += _git_files(where, *others, *ignored, "--", *specs)
+            staged += files
+        elif specs and not options & {"-i", "--include"}:
+            # This commit leaves the rest of what is staged.
+            new = set(_git_files(where, *others, "--", *specs)) | set(missing)
+            taken += files + _git_files(where, *diff, "--cached", "--", *specs)
+            taken += [file for file in staged if file in new]
+        else:
+            taken += files + staged
+    return list(dict.fromkeys(taken))
+
+
+def has_open_work(root: Path) -> bool:
+    return any(item_is_open(item) for item in load_work_items(root / ".stage"))
+
+
+def _governed_in_its_checkout(path: str, workspace_root: Path, follows_symlink: bool) -> bool:
+    """Whether a target needs an open card, judged by the checkout that holds it."""
+
+    root = containing_checkout(path, workspace_root, follows_symlink)
+    # Scope is an execution signal, not an authorization boundary, so any open card will do.
+    if not (root / ".stage").is_dir() or has_open_work(root):
+        return False
+    if root == workspace_root:
+        return is_source_path(path, workspace_root, follows_symlink)
+    return is_source_path(str(workspace_root / clean_path_text(path)), root, follows_symlink)
 
 
 def source_registration_blocker(
-    workspace_root: Path, paths: list[str], follows_symlink: bool = False
+    workspace_root: Path, operands: list[list[str]], follows_symlink: bool = False
 ) -> str:
-    source_paths = [path for path in paths if is_source_path(path, workspace_root, follows_symlink)]
+    """Refuse a write to governed files while the checkout that holds them has no open card.
+
+    Each operand lists every path it may name. It is refused only when all of them need a card:
+    a write that may land outside the project is not taken for a project write, and the commit
+    gate still sees the file if it did land inside.
+    """
+    source_paths = [
+        paths[0]
+        for paths in operands
+        if paths
+        and all(_governed_in_its_checkout(path, workspace_root, follows_symlink) for path in paths)
+    ]
     if not source_paths:
         return ""
-    open_items = [item for item in load_work_items(workspace_root / ".stage") if item_is_open(item)]
-    # Scope is an execution signal, not an authorization boundary. The hook
-    # reports crossings in the per-tool purpose context; registration blocks
-    # only when no open work exists at all.
-    if open_items:
-        return ""
+    folder = "present/work/items"
     if active_topology(workspace_root / ".stage") == ACTIVE_TOPOLOGY_V4:
-        current_root = stage_topology.card_location_for_status("active")
-        return (
-            "Stage registration gate violation: before modifying governed files, establish a story "
-            "first, then register an active work item in "
-            f"`.stage/{current_root}/` — run the stage-work skill, or "
-            "`skills/stage-work/register_work.py`. "
-            "Targets without active work: " + ", ".join(source_paths[:5])
-        )
+        folder = stage_topology.card_location_for_status("active")
     return (
         "Stage registration gate violation: before modifying governed files, establish a story "
-        "first, then register an active work item in "
-        "`.stage/present/work/items/`. "
+        f"first, then register an active work item in `.stage/{folder}/` — run the stage-work "
+        f"skill, or `{script_command(REGISTER_SCRIPT)}`. "
         "Targets without active work: " + ", ".join(source_paths[:5])
     )
 
 
-def commit_blocker(workspace_root: Path, paths: list[str]) -> str:
-    source_paths = [path for path in paths if is_source_path(path, workspace_root)]
+def commit_blocker(checkout: Path, paths: list[str]) -> str:
+    """Judge a commit in `checkout` by the cards of that checkout."""
+
+    source_paths = [path for path in paths if is_source_path(path, checkout)]
     if not source_paths:
         return ""
 
-    items = load_work_items(workspace_root / ".stage")
+    items = load_work_items(checkout / ".stage")
     blockers: list[str] = []
     for path in source_paths:
-        matched = [item for item in items if item_matches_path(item, path, workspace_root)]
+        matched = [item for item in items if item_matches_path(item, path, checkout)]
         for item in matched:
             if item_is_completed(item):
                 blockers.extend(item_completion_blockers(item))
@@ -821,39 +857,13 @@ def commit_blocker(workspace_root: Path, paths: list[str]) -> str:
             "Stage completion gate violation: close the completed item's verification, retrospective, "
             "and promotion decision first. " + " / ".join(blockers)
         )
-    if not any(item_is_open(item) for item in items):
+    if not has_open_work(checkout):
         return (
             "Stage commit gate violation: before committing governed files, register an open work "
-            "item — run the stage-work skill, or `skills/stage-work/register_work.py`. "
+            f"item — run the stage-work skill, or `{script_command(REGISTER_SCRIPT)}`. "
             "Targets without open work: " + ", ".join(source_paths[:5])
         )
     return ""
-
-
-def git_add_paths_from_command(command: str, workspace_root: Path) -> list[str]:
-    paths: list[str] = []
-    for subcommand, args in iter_git_commands(command):
-        if subcommand != "add":
-            continue
-        explicit: list[str] = []
-        for arg in args:
-            if _is_shell_redirection(arg):
-                break
-            if arg in {"-A", "--all", "-u", "--update"}:
-                explicit.extend(changed_files(workspace_root, include_untracked=arg in {"-A", "--all"}))
-            elif arg.startswith("-"):
-                continue
-            elif arg in {".", ":"}:
-                explicit.extend(changed_files(workspace_root, include_untracked=True))
-            else:
-                explicit.append(arg)
-        if not explicit:
-            explicit.extend(changed_files(workspace_root, include_untracked=True))
-        for path in explicit:
-            normalized = normalize_path_text(path)
-            if normalized not in paths:
-                paths.append(normalized)
-    return paths
 
 
 def frontmatter_field_from_text(text: str, field: str) -> str:

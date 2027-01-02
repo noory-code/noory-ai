@@ -5,7 +5,7 @@ description: Migrate an existing Stage project from schema v3 or v4 to the enfor
 
 # Stage Schema Migration
 
-Run this one-shot skill when `.stage/settings.json` reports `schema_version: 3` or `4` (or the
+Run this one-shot skill when `.stage/settings.jsonc` (or `settings.json`) reports `schema_version: 3` or `4` (or the
 Stage schema gate says the project is behind v5). A schema-v5 project needs no migration.
 
 ## Preconditions

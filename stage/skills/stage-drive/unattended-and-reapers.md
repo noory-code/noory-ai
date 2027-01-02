@@ -1,6 +1,6 @@
 ## Optional per-venue turn reaping
 
-`reapers` is an optional sibling of `executors` in `.stage/settings.json` (or `settings.jsonc`).
+`reapers` is an optional sibling of `executors` in `.stage/settings.jsonc` (or `settings.json`).
 It has the same venue-to-command shape:
 
 ```json

@@ -2,7 +2,9 @@
 # module keeps the same annotation-laziness contract as stage_guard.py.
 from __future__ import annotations
 
+import argparse
 import re
+import subprocess
 import sys
 from datetime import date, datetime, timezone, tzinfo
 from pathlib import Path
@@ -21,13 +23,18 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     load_language,
     load_venue_routing,
     normalize_path_text,
+    settings_name,
 )
 import stage_topology  # noqa: E402
 import stage_roadmap  # noqa: E402
+from stage_purposes import load_purposes  # noqa: E402
+from stage_programs import read_git, script_command  # noqa: E402
+from stage_runtime_paths import real_path  # noqa: E402
 from stage_work import (  # noqa: E402  (after sys.path bootstrap)
     ACTIVE_VIEW_STATUSES,
     REVIEW_VIEW_STATUSES,
     WORK_OPEN_STATUSES,
+    WorkItem,
     item_is_open,
     load_work_items,
     parse_frontmatter,
@@ -68,34 +75,21 @@ def read_if_exists(path: Path, limit: int = 1400) -> str:
     return kept + f"\n…{dropped} more lines truncated — read `{location}` in full"
 
 
-# States the inline-interpreter gate (`stage_shell.interpreter_inline_stage_write`) at session
-# start. Without it a session learns the rule only from the denial and pays a refused call to
-# find out.
-INLINE_INTERPRETER_RULE_LINE = (
-    "- A shell command that runs inline interpreter code (`python -c`, `node -e`, `bash -c`, "
-    "an interpreter heredoc) and mentions `.stage` is refused, read-only code included. "
-    "Use Write/Edit or a script file."
-)
-
-
 def standing_rule_lines(
-    lifecycle: str, principles_path: str, current_work: str, official_root: str
+    settings: str, lifecycle: str, principles_path: str, current_work: str, official_root: str
 ) -> list[str]:
     """The rules every session starts with, one line each.
 
     A line stays here only when a session needs it before its first tool call. What a
-    refusal, a skill, or an operations document already says is named, not repeated
-    (W-00000417): these lines share the limit with the index, so every sentence here is
-    a decision title the index cannot carry.
+    refusal, a skill, or an operations document already says is named, not repeated.
     """
     return [
         "## Stage context",
         f"- Lifecycle: {lifecycle}. Where each record kind lives: `.stage/index.md`; "
         f"principles: `{principles_path}`.",
-        f"- Modifying governed files (nearly all files; see `.stage/settings.json`) needs an "
+        f"- Modifying governed files (nearly all files; see `{settings}`) needs an "
         f"active work item in `.stage/{current_work}/`; modifying `.stage/{official_root}/` "
         "needs a promotion intent, not a new work item. The hook's refusal names the command.",
-        INLINE_INTERPRETER_RULE_LINE,
     ]
 
 
@@ -212,7 +206,94 @@ def work_hierarchy_view(stage_root: Path, listed_statuses: tuple[str, ...] = ())
     return "\n".join(lines) if len(lines) > 1 else ""
 
 
+# What a session starts with stays in its context to the end, so it has a fixed size: the count of
+# records may grow, the text may not.
+SESSION_START_CHAR_LIMIT = 2_000
+BRANCH_CARD_LIMIT = 5
+
+
+def _git_lines(root: Path, *args: str) -> list[str]:
+    """The output lines of a read-only Git command; [] when it fails."""
+
+    try:
+        result = read_git(root, *args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return []
+    if result.returncode != 0:
+        return []
+    return result.stdout.decode("utf-8", "replace").splitlines()
+
+
+def branch_cards(workspace_root: Path) -> list[WorkItem]:
+    """Open cards this branch is about: named in the branch name, else changed on the branch."""
+
+    items = [item for item in load_work_items(workspace_root / ".stage") if item_is_open(item)]
+    branch = next(iter(_git_lines(workspace_root, "symbolic-ref", "--short", "HEAD")), "")
+    if not items or not branch:
+        return []
+    numbers = {int(number) for number in re.findall(r"(?<![a-z])w-?(\d+)", branch, re.IGNORECASE)}
+    named = [
+        item
+        for item in items
+        if (match := re.search(r"\d+$", item.item_id)) and int(match.group()) in numbers
+    ]
+    if named:
+        return named
+    default = next(
+        iter(_git_lines(workspace_root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")),
+        "main",
+    )
+    base = next(iter(_git_lines(workspace_root, "merge-base", "HEAD", default)), "HEAD")
+    # `-z` keeps names outside ASCII unquoted.
+    listed = [
+        *_git_lines(workspace_root, "diff", "--name-only", "-z", "--relative", base, "--", ".stage"),
+        *_git_lines(
+            workspace_root, "ls-files", "--others", "--exclude-standard", "-z", "--", ".stage"
+        ),
+    ]
+    changed = {
+        real_path(workspace_root / name) for line in listed for name in line.split("\0") if name
+    }
+    return [item for item in items if real_path(item.path) in changed]
+
+
+def branch_card_lines(workspace_root: Path) -> list[str]:
+    cards = sorted(branch_cards(workspace_root), key=lambda item: id_sort_key(item.item_id))
+    lines = [
+        bounded_record_line(
+            item.item_id,
+            item.title,
+            f" [{item.status}] `{item.path.relative_to(workspace_root).as_posix()}`",
+        )
+        for item in cards[-BRANCH_CARD_LIMIT:]
+    ]
+    if len(cards) > BRANCH_CARD_LIMIT:
+        lines.append(f"- …and {len(cards) - BRANCH_CARD_LIMIT} more")
+    return lines
+
+
+def open_count_line(stage_root: Path) -> str:
+    """How many records of each kind are open, without naming one."""
+
+    statuses = [item.status for item in load_work_items(stage_root)]
+    counts = [
+        (sum(status in ACTIVE_VIEW_STATUSES for status in statuses), "active cards"),
+        (sum(status in REVIEW_VIEW_STATUSES for status in statuses), "cards to close or archive"),
+        (len(selected_backlog_lines(stage_root, sys.maxsize)), "selected backlog cards"),
+        (len(open_observation_lines(stage_root)), "observations"),
+        (len(open_question_lines(stage_root, sys.maxsize)), "questions"),
+    ]
+    if active_topology(stage_root) == ACTIVE_TOPOLOGY_V4 and load_purposes(stage_root) is None:
+        counts.append((len(stage_roadmap.active_milestones(stage_root)), "milestones"))
+    return "- Open: " + ", ".join(f"{count} {name}" for count, name in counts) + "."
+
+
 def session_context(workspace_root: Path) -> str:
+    """What a session starts with: the rules, this branch's cards, and what is open, in numbers.
+
+    At most `SESSION_START_CHAR_LIMIT` characters however many records there are. The list itself
+    is `session_index`, which this file prints when run.
+    """
     stage_root = workspace_root / ".stage"
     if not stage_root.exists():
         # The stage-init session itself must still see host instructions.
@@ -226,6 +307,7 @@ def session_context(workspace_root: Path) -> str:
             if path.endswith("principles.md")
         )
         parts = standing_rule_lines(
+            settings_name(stage_root),
             "`planned` is intended, `current` is in progress, `official` is settled truth",
             principles_path,
             current_work,
@@ -233,16 +315,25 @@ def session_context(workspace_root: Path) -> str:
         )
     else:
         parts = standing_rule_lines(
+            settings_name(stage_root),
             "`past` is official, `present` is in progress, `future` is planned",
             "past/canon/principles.md",
             "present/work/items",
             "past",
         )
 
+    declared: list[str] = []  # the settings' lines, the least needed last
+    language = load_language(stage_root)
+    if language != DEFAULT_LANGUAGE:
+        declared.append(
+            f"- Stage document language: `{language}` for human-readable content. Machine "
+            "tokens stay as templates declare: IDs, paths, frontmatter keys and enum values, "
+            "work kinds, venue and principle names, record section headings."
+        )
     routing = load_venue_routing(stage_root)
     if routing:
         routing_text = ", ".join(f"{kind} -> {venue}" for kind, venue in sorted(routing.items()))
-        parts.append(
+        declared.append(
             f"- Venue routing (declared role policy): {routing_text}. `register_work.py` "
             "derives `venue` from it; do not ask the human during normal routing. Exceptions "
             "and `split` kinds: the `stage-work` skill. For execution, spawn a teammate agent "
@@ -250,19 +341,30 @@ def session_context(workspace_root: Path) -> str:
             "`.stage/operations/claude-venue.md` for the procedure."
         )
 
-    language = load_language(stage_root)
-    if language != DEFAULT_LANGUAGE:
-        parts.append(
-            f"- Stage document language: `{language}` for human-readable content. Machine "
-            "tokens stay as templates declare: IDs, paths, frontmatter keys and enum values, "
-            "work kinds, venue and principle names, record section headings."
-        )
-
-    # The rules above are the same every session; the index below is derived from the
-    # records each time and is what the limit shortens (DE-00000100).
-    head = "\n".join(parts)
-    index = session_index(workspace_root, SESSION_CONTEXT_CHAR_LIMIT - len(head) - 1)
-    return f"{head}\n{index}" if index else head[:SESSION_CONTEXT_CHAR_LIMIT]
+    ending = ["", "### Open now", open_count_line(stage_root)]
+    sources = [line.split("`")[1] for line in directory_instruction_lines(workspace_root)]
+    if sources:
+        names = ", ".join(f"`{name}`" for name in sources)
+        ending.append(f"- Project instructions, binding where they apply: {names}.")
+    if (stage_root / "operations").is_dir():
+        ending.append("- Project procedures: read the files in `.stage/operations/` your work uses.")
+    ending.append(
+        f'- To see the list: `{script_command(Path(__file__).resolve())} --project-root .`. '
+        "Earlier sessions' handoffs: `.stage/.runtime/sessions/`."
+    )
+    # Over the limit the settings' lines give way first, then the oldest cards.
+    cards = branch_card_lines(workspace_root)
+    while True:
+        middle = ["", "### Cards of this branch", *cards] if cards else []
+        text = "\n".join([*parts, *declared, *middle, *ending])
+        if len(text) <= SESSION_START_CHAR_LIMIT:
+            return text
+        if declared:
+            declared.pop()
+        elif cards:
+            cards.pop(0)
+        else:
+            return text[:SESSION_START_CHAR_LIMIT]
 
 
 def _fixed_block(heading: str, body: str) -> Block:
@@ -270,11 +372,10 @@ def _fixed_block(heading: str, body: str) -> Block:
 
 
 def session_index(workspace_root: Path, limit: int = SESSION_CONTEXT_CHAR_LIMIT) -> str:
-    """The index a session starts with, in at most `limit` characters (DE-00000100).
+    """The list of what is open and decided, in at most `limit` characters (DE-00000100).
 
-    One line per record and no bodies, derived from the records on every call. The
-    SessionStart hook appends it to its rules and `scripts/subsession_brief.py` appends it
-    to a cloud session's brief, so both kinds of session start from the same index.
+    One line per record and no bodies, derived from the records on every call. Running this
+    file prints it, and `scripts/subsession_brief.py` appends it to a cloud session's brief.
 
     What the session is doing now is never shortened. Over the limit, lines go in this
     order, each block leaving one line that counts what it left out and names where to read
@@ -291,7 +392,8 @@ def session_index(workspace_root: Path, limit: int = SESSION_CONTEXT_CHAR_LIMIT)
 
     blocks: list[Block] = []
     if v4:
-        blocks.append(_fixed_block("", "\n" + active_milestone_table(stage_root)))
+        if load_purposes(stage_root) is None:
+            blocks.append(_fixed_block("", "\n" + active_milestone_table(stage_root)))
         # The two tables below carry every current card once; the tree adds only parent
         # and child relations, so it does not repeat a card they list (W-00000410).
         hierarchy = work_hierarchy_view(stage_root, ACTIVE_VIEW_STATUSES + REVIEW_VIEW_STATUSES)
@@ -467,10 +569,7 @@ UNOWNED_DIR_NAMES = {
 
 
 def child_directories(directory: Path, workspace_root: Path) -> list[Path]:
-    try:
-        resolved_root = workspace_root.resolve()
-    except OSError:
-        resolved_root = workspace_root
+    resolved_root = real_path(workspace_root)
     children: list[Path] = []
     try:
         entries = sorted(directory.iterdir())
@@ -483,7 +582,7 @@ def child_directories(directory: Path, workspace_root: Path) -> list[Path]:
             if not entry.is_dir():
                 continue
             # A symlink escaping the workspace is not project-owned either.
-            if not entry.resolve().is_relative_to(resolved_root):
+            if not real_path(entry).is_relative_to(resolved_root):
                 continue
         except OSError:
             continue
@@ -823,3 +922,17 @@ def summarize_stage(stage_root: Path) -> str:
         f"- {labels['blockers']}: {blocker_text}\n"
         f"- {labels['handoff']}\n"
     )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Print what is open and decided in .stage.")
+    parser.add_argument("--project-root", type=Path, default=Path.cwd())
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    print(session_index(real_path(args.project_root)).strip())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

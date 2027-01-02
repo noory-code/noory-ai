@@ -55,6 +55,7 @@ from stage_paths import (  # noqa: E402
     resolve_review_command,
 )
 from stage_programs import program  # noqa: E402
+from stage_purposes import load_purposes  # noqa: E402
 from stage_record_paths import record_path  # noqa: E402
 from stage_work import GATE_FIELD_DEFAULTS, item_from_fields, parse_frontmatter  # noqa: E402
 
@@ -293,14 +294,16 @@ def same_model_line(day: str) -> str:
             "not a cross-venue one; this cloud environment has no Codex companion")
 
 
-def record_same_model_review(path: Path, day: str) -> bool:
+def record_same_model_review(stage_root: Path, path: Path, day: str) -> bool:
     text = path.read_text(encoding="utf-8")
     line = same_model_line(day)
     if line in text:
         return False
-    updated = close_work.append_to_section(text, "Verification", line)
-    if updated == text:
-        raise Stop(f"{path.name} has no `## Verification` section to record the review in")
+    adds_section = load_purposes(stage_root) is not None
+    try:
+        updated = close_work.append_to_section(text, "Verification", line, adds_section)
+    except ValueError as exc:
+        raise Stop(f"{path.name} has no `## Verification` section to record the review in") from exc
     path.write_text(updated, encoding="utf-8")
     return True
 
@@ -370,7 +373,7 @@ def finish(root: Path, item: str, promotion: str, trailers: list[str], base: str
     added = False
     if choice == "claude":
         env[codex_companion.OVERRIDE_ENV] = str(CLAUDE_COMPANION)
-        added = record_same_model_review(path, date.today().isoformat())
+        added = record_same_model_review(root / ".stage", path, date.today().isoformat())
         print(f"no Codex companion in this cloud environment: the close review runs through "
               f"{CLAUDE_COMPANION_RELATIVE} (a same-model review); the card says so", flush=True)
     card = path.relative_to(root).as_posix()

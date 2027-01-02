@@ -24,6 +24,7 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
     normalize_path_text,
     stage_real_root,
 )
+from stage_runtime_paths import real_path  # noqa: E402
 
 
 # find options legal BEFORE the start paths (GNU `-H/-L/-P/-O/-D`, BSD adds
@@ -33,29 +34,13 @@ from stage_paths import (  # noqa: E402  (after sys.path bootstrap)
 FIND_PRE_PATH_FLAGS = {"-H", "-L", "-P", "-E", "-X", "-x", "-s", "-d"}
 FIND_PRE_PATH_CLUSTER_RE = re.compile(r"-[HLPEXdsx]+")
 SHELL_SEPARATORS = {"&&", "||", ";", "|", "&", "\n"}
-INLINE_INTERPRETERS = {
-    "python",
-    "python2",
-    "python3",
-    "node",
-    "nodejs",
-    "deno",
-    "bun",
-    "ruby",
-    "perl",
-    "sh",
-    "bash",
-    "zsh",
-}
-INLINE_E_INTERPRETERS = {"node", "nodejs", "ruby", "perl"}
-INTERPRETER_VERSION_SUFFIX_RE = re.compile(r"(?:\d+(?:\.\d+)*|\.\d+(?:\.\d+)*)")
-# normalize_shell_control masks quoted `<` and leaves arithmetic shifts inside
-# `$((...))` embedded in non-command tokens. A real heredoc redirect is either
-# a redirection token (optionally fd-prefixed) or attached to a command word.
-HEREDOC_TOKEN_RE = re.compile(r"^(?:\d*|[^$()=<> \t]+)<<-?(?!<)")
 
 
 SHELL_OPERATOR_CHARS = ";&|"
+# On Windows `\` separates folders. It escapes a quote only, as in `"say \"hi\""`.
+BACKSLASH_IS_LITERAL = os.name == "nt"
+
+
 def _parse_heredoc_delimiter(command: str, pos: int) -> tuple[str, bool, int] | None:
     """Delimiter word after `<<`/`<<-`, with shell quote removal: `<<\\EOF`,
     `<<'EOF'`, and `<<E"OF"` all yield `EOF`. Returns (delimiter, dash, end
@@ -106,6 +91,8 @@ _SENTINELS_DQ = {";": "", "&": "", "|": "", "<": "", ">": ""}
 _SOFT_REDIRECT_REVERSE = {0xE005: "<", 0xE006: ">"}
 _SENTINEL_REVERSE = {ord(v): k for k, v in _SENTINELS.items()}
 _SENTINEL_REVERSE.update({ord(v): k for k, v in _SENTINELS_DQ.items()})
+_OPEN_QUOTES = {"'": "\ue008", '"': "\ue009"}  # a quote that nothing closes
+_SENTINEL_REVERSE.update({ord(v): k for k, v in _OPEN_QUOTES.items()})
 
 
 def _restore_sentinels(text: str) -> str:
@@ -407,8 +394,8 @@ def _comment_readings(command: str) -> list[str]:
 
     A quote in a comment (`# it's here`) can swallow the lines up to the next one, and dropping
     comments can cut a `#` that is none. A backtick ends a substitution in one shell and escapes
-    the next character in the other. The gates judge every reading, so no wrong guess hides a
-    command.
+    the next character in the other. Quotes differ between the shells of Windows
+    (see _with_quotes_of_cmd). The gates judge every reading, so no wrong guess hides a command.
     """
 
     readings = [command]
@@ -418,7 +405,27 @@ def _comment_readings(command: str) -> list[str]:
             readings.pop()
     if "`" in command:
         readings.append(_with_powershell_escapes(command))
+    if BACKSLASH_IS_LITERAL:
+        readings += [_with_quotes_of_cmd(reading) for reading in readings]
     return readings
+
+
+def _with_quotes_of_cmd(command: str) -> str:
+    """A command in which only a quote that starts a word quotes, up to the next such quote.
+
+    `cmd` has no `'`, as in `del O'Brien.py`, and no shell of Windows but a POSIX one reads the
+    last quote of `"C:\\dir\\"` as escaped.
+    """
+
+    def word(token: str) -> str:
+        if len(token) > 1 and token[0] == token[-1] and token[0] in "'\"":
+            return re.sub(r'\\"$', r'\\\\"', token)
+        return re.sub("['\"]", "", token)
+
+    try:
+        return " ".join(map(word, _lexer(normalize_shell_control(command), posix=False)))
+    except ValueError:
+        return command
 
 
 def _with_powershell_escapes(command: str) -> str:
@@ -444,6 +451,39 @@ def _with_powershell_escapes(command: str) -> str:
     return "".join(out)
 
 
+def _keep_backslashes(text: str) -> str:
+    """Double each backslash that is a folder separator, so that the tokenizer leaves one."""
+
+    def kept(match: re.Match[str]) -> str:
+        part = match.group()
+        if part[0] == "'" or part in {"\\'", '\\"'}:
+            return part
+        return part.replace("\\\\", "\\\\\\\\") if part[0] == '"' else "\\\\"
+
+    return re.sub(r"""'[^']*'|"(?:\\.|[^"\\])*"|\\["']?""", kept, text, flags=re.DOTALL)
+
+
+def _with_open_quotes_as_letters(command: str) -> str:
+    """A command in which a quote that nothing closes quotes nothing.
+
+    `cmd` runs `del O'Brien.py`, and `bash -c` runs the lines before one it cannot read.
+    """
+
+    return re.sub(
+        r"""'[^']*'|"(?:\\.|[^"\\])*"|\\.|['"]""",
+        lambda match: _OPEN_QUOTES.get(match.group(), match.group()),
+        command,
+        flags=re.DOTALL,
+    )
+
+
+def _lexer(text: str, posix: bool = True) -> shlex.shlex:
+    lexer = shlex.shlex(text, posix=posix, punctuation_chars=SHELL_OPERATOR_CHARS)
+    lexer.whitespace_split = True
+    lexer.commenters = ""  # shlex.split does not treat `#` as a comment
+    return lexer
+
+
 def shell_tokens(command: str) -> list[str]:
     """Tokenize a command with shell control operators (`;`, `&`, `&&`, `|`,
     `||`) as their OWN tokens even without surrounding whitespace, so the
@@ -452,18 +492,19 @@ def shell_tokens(command: str) -> list[str]:
     spliced, heredoc bodies are dropped, and unquoted newlines become `;`
     separators — the whole command is tokenized once so multiline quotes
     survive. Comments stay in as words, so nothing the gates judge is lost to a wrong guess about
-    a `#`; only when an open quote stops the tokenizer (`# it's here`) are they dropped."""
-    for drop_comments in (False, True):
-        reading = normalize_shell_control(command, True) if drop_comments else command
-        lexer = shlex.shlex(
-            normalize_shell_control(reading),
-            posix=os.name != "nt",
-            punctuation_chars=SHELL_OPERATOR_CHARS,
-        )
-        lexer.whitespace_split = True
-        lexer.commenters = ""  # shlex.split does not treat `#` as a comment
+    a `#`; only when an open quote stops the tokenizer (`# it's here`) are they dropped. An open quote
+    that is in no comment is read as a letter, so that no command passes for want of words."""
+    for reading in (
+        command,
+        normalize_shell_control(command, drop_comments=True),
+        _with_open_quotes_as_letters(command),
+    ):
+        text = normalize_shell_control(reading)
         try:
-            return [_leading_operator(token) for token in lexer]
+            return [
+                _leading_operator(token)
+                for token in _lexer(_keep_backslashes(text) if BACKSLASH_IS_LITERAL else text)
+            ]
         except ValueError:
             continue
     return []
@@ -624,7 +665,7 @@ class _CwdTracker:
 
     def _home(self) -> list[Path]:
         try:
-            return [Path.home().resolve()]
+            return [real_path(Path.home())]
         except (OSError, RuntimeError):
             return list(self.anchors)
 
@@ -726,13 +767,10 @@ def _targets_stage_root(
             )
             base = Path(text).expanduser()
             if not base.is_absolute():
-                anchor = base_dir if base_dir is not None else workspace_root.resolve()
+                anchor = base_dir if base_dir is not None else real_path(workspace_root)
                 base = anchor / text
             stage_real = stage_real_root(workspace_root)
-            try:
-                logical_entry = workspace_root.resolve() / ".stage"
-            except (OSError, RuntimeError):
-                logical_entry = workspace_root / ".stage"
+            logical_entry = real_path(workspace_root) / ".stage"
 
             def removes_stage(candidate: Path) -> bool:
                 # The real tree, or the workspace's logical `.stage` ENTRY (an
@@ -759,9 +797,9 @@ def _targets_stage_root(
             # `.stage` basename (`cd build && rm -rf .stage` = build/.stage)
             # would be denied by spelling alone.
             if trailing_slash:
-                return removes_stage(base.resolve())
+                return removes_stage(real_path(base))
             name = base.name
-            parent_real = base.parent.resolve()
+            parent_real = real_path(base.parent)
             if name in ("", "."):
                 target = parent_real
             elif name == "..":
@@ -769,7 +807,7 @@ def _targets_stage_root(
             else:
                 target = parent_real / name
             if follow_symlinks and name not in ("", ".", ".."):
-                target = target.resolve()
+                target = real_path(target)
             if removes_stage(target):
                 # A final symlink operand deletes the link, not the tree —
                 # unless the tool follows it (find -H/-L/-follow), and never
@@ -851,8 +889,7 @@ def _assigned_value(match: re.Match[str]) -> str | None:
     value = match.group("value")
     if match.group("partial") or not value or _opaque_value(value):
         return None
-    plain = value.replace('"', "").replace("'", "")  # non-POSIX shlex keeps the quotes
-    plain = plain.replace(UNREAD_NAME, "$")
+    plain = value.replace(UNREAD_NAME, "$")
     if plain.startswith("~"):
         # The shell expands a tilde only where it is not quoted.
         return os.path.expanduser(plain) if value.startswith("~") else None
@@ -1317,8 +1354,6 @@ def expand_variable_operand(
     """
 
     text = operand
-    if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
-        text = text[1:-1]  # non-POSIX shlex keeps the quotes
     if not SHELL_VARIABLE_RE.match(text) and not re.match(r"/|~|\.\./|[A-Za-z]:[\\/]", text):
         return [operand]
 
@@ -1408,10 +1443,7 @@ def _command_groups(
     passes neither, so it keeps every possible cwd."""
     anchors: list[Path] = []
     if workspace_root is not None:
-        try:
-            anchors = [workspace_root.resolve()]
-        except (OSError, RuntimeError):
-            anchors = [workspace_root]
+        anchors = [real_path(workspace_root)]
     tracker = _CwdTracker(anchors)
 
     entries = _command_entries(command)
@@ -1520,68 +1552,6 @@ def _command_groups(
         if name == "eval" and any("cd" in word or "popd" in word for word in group):
             tracker.anchors = _dedup_dirs(tracker.anchors + tracker.oldpwd)  # `eval "cd -"`
     return groups
-
-
-def _interpreter_family(command_word: str) -> str | None:
-    """Explicit interpreter family for a case-sensitive command basename.
-
-    Version suffixes are accepted so names such as `python3.11` count without
-    broad prefix matching that would misclassify unrelated commands such as
-    `python-config` or `shred`.
-    """
-    basename = Path(command_word).name
-    for name in sorted(INLINE_INTERPRETERS, key=len, reverse=True):
-        if basename == name:
-            return name
-        if basename.startswith(name) and INTERPRETER_VERSION_SUFFIX_RE.fullmatch(
-            basename[len(name) :]
-        ):
-            return name
-    return None
-
-
-def _has_inline_option(family: str, arguments: list[str]) -> bool:
-    """Whether interpreter options select inline code before a script/module."""
-    for argument in arguments:
-        if argument == "--":
-            return False
-        if argument == "-m":
-            return False
-        if argument == "-c" and family in INLINE_INTERPRETERS:
-            return True
-        if argument == "-e" and family in INLINE_E_INTERPRETERS:
-            return True
-    return False
-
-
-def interpreter_inline_stage_write(command: str) -> bool:
-    """Whether opaque inline interpreter code may act on the Stage tree.
-
-    The `.stage` check deliberately scans the unmodified command, including
-    heredoc bodies, so computed paths such as `Path('.stage') / relative` are
-    visible. Interpreter bodies remain opaque: `-c`, supported `-e`, or a
-    structural heredoc on the interpreter's own command group therefore fail
-    closed, while named scripts and `-m` module invocations remain inspectable
-    command forms.
-    """
-    if ".stage" not in command:
-        return False
-
-    for _anchors, _name, raw_group in _command_groups(command):
-        group_has_heredoc = any(HEREDOC_TOKEN_RE.match(token) for token in raw_group)
-        group = [_restore_sentinels(token) for token in raw_group]
-        if not group:
-            continue
-        command_word = group[0]
-        heredoc_match = HEREDOC_TOKEN_RE.match(command_word)
-        if heredoc_match and heredoc_match.end() < len(command_word):
-            command_word = command_word[: command_word.find("<<")]
-        family = _interpreter_family(command_word)
-        if family is None:
-            continue
-        if group_has_heredoc or _has_inline_option(family, group[1:]):
-            return True
-    return False
 
 
 def command_deletes_stage(command: str, workspace_root: Path | None = None) -> bool:
@@ -1813,17 +1783,18 @@ def _positional_operands(tokens: list[str]) -> list[str]:
 
 
 class _TargetList:
-    """Targets of one command: as written, and with a leading variable expanded.
+    """Targets of one command: as written, and as what each operand may name.
 
-    The `.stage` gates judge `paths`, where a variable passes through as a literal. The scope
-    report and the registration gate judge `expansions`, which maps each of those paths to what
-    it may name where the command uses it. One path used under two values keeps both.
+    The `.stage` gates judge `paths`, where a variable passes through as a literal. The
+    registration gate judges `operands`: for each operand, every path it may name where the
+    command uses it, one per possible folder and variable value. An operand that starts with a
+    variable the hook cannot read has no entry there, because nothing says where it lands.
     """
 
     def __init__(self, command: str) -> None:
         self.quotes_a_tilde = _quotes_a_tilde(command)
         self.paths: list[str] = []
-        self.expansions: dict[str, list[str]] = {}
+        self.operands: list[list[str]] = []
 
     def add(self, raw: str, anchors: list[Path], values: VariableValues) -> None:
         raw = _without_group_end(raw.strip("\"'"))  # a lone `)` ends a subshell and is no file
@@ -1833,26 +1804,16 @@ class _TargetList:
             return
         if text.startswith("~") and raw.startswith("./"):
             text = f"./{text}"  # `./~/a` is in a folder named ~ here, not in the home folder
-        written = self._anchored(text, anchors)
-        # A variable the hook cannot read may name the project from any folder, so its target
-        # stays relative, which the callers read as a project path.
-        unread = SHELL_VARIABLE_RE.match(text) is not None
-        expanded = [
-            [form] if unread and form == text else self._anchored(form, anchors)
-            for form in expand_variable_operand(text, values)
-        ]
-        if text.startswith("~") and self.quotes_a_tilde and anchors:
-            expanded.append([str(anchor / text) for anchor in anchors])
-        for index, path in enumerate(written):
+        for path in self._anchored(text, anchors):
             if path not in self.paths:
                 self.paths.append(path)
-            named = self.expansions.setdefault(path, [])
-            for form in expanded:
-                # An expanded absolute path has one form whatever the possible folders are, and a
-                # ~ path is written once whatever they are.
-                last = len(form) - 1
-                values_here = form if len(form) > len(written) else [form[min(index, last)]]
-                named.extend(value for value in values_here if value not in named)
+        forms = expand_variable_operand(text, values)
+        if any(form.startswith(("$", "`")) for form in forms):
+            return
+        named = [path for form in forms for path in self._anchored(form, anchors)]
+        if text.startswith("~") and self.quotes_a_tilde:
+            named.extend(str(anchor / text) for anchor in anchors)
+        self.operands.append(list(dict.fromkeys(named)))
 
     @staticmethod
     def _anchored(text: str, anchors: list[Path]) -> list[str]:
@@ -1984,18 +1945,15 @@ def _delete_targets(command: str, workspace_root: Path) -> _TargetList:
 
 def shell_mutation_targets(
     command: str, workspace_root: Path
-) -> tuple[list[str], dict[str, list[str]]]:
-    """Write and delete targets of a command, and what each one names once expanded.
+) -> tuple[list[str], list[list[str]]]:
+    """Write and delete targets of a command as written, and what each operand may name."""
 
-    The first value holds the targets as written; the second maps each to its expanded forms.
-    """
-
-    expansions: dict[str, list[str]] = {}
+    paths: list[str] = []
+    operands: list[list[str]] = []
     for reading in shell_readings(command):
         for found in (
             _write_targets(reading, workspace_root), _delete_targets(reading, workspace_root)
         ):
-            for path in found.paths:
-                named = expansions.setdefault(path, [])
-                named.extend(value for value in found.expansions[path] if value not in named)
-    return list(expansions), expansions
+            paths.extend(path for path in found.paths if path not in paths)
+            operands.extend(named for named in found.operands if named not in operands)
+    return paths, operands

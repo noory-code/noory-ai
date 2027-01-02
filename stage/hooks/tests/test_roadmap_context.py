@@ -50,7 +50,7 @@ class ActiveMilestoneContextTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertIn("### Active milestones (decision-derived)", context)
         self.assertIn("| Milestone | Theme | Title |", context)
@@ -64,7 +64,7 @@ class ActiveMilestoneContextTest(unittest.TestCase):
     def test_v4_empty_active_milestone_table_is_explicit(self):
         tmp, root = self.make_fixture(V4_TEMPLATE_ROOT)
         with tmp:
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertIn("### Active milestones (decision-derived)", context)
         self.assertIn("| — | — | None |", context)
@@ -72,7 +72,7 @@ class ActiveMilestoneContextTest(unittest.TestCase):
     def test_v3_session_has_no_active_milestone_table(self):
         tmp, root = self.make_fixture(V3_TEMPLATE_ROOT)
         with tmp:
-            context = stage_context.session_context(root)
+            context = stage_context.session_index(root)
 
         self.assertNotIn("Active milestones (decision-derived)", context)
 

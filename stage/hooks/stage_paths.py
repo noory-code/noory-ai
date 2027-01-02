@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import stage_topology
+from stage_runtime_paths import is_link, real_path
 
 # Current authorization-zone constants. Read-only consumers can still inspect
 # schema-v3 projects so audit and migration never strand an older harness.
@@ -181,6 +182,12 @@ def read_settings(
         return settings_path, None, exc
 
 
+def settings_name(stage_root: Path) -> str:
+    """The project's settings file, as a message names it."""
+
+    return f".stage/{read_settings(stage_root)[0].name}"
+
+
 def active_topology(stage_root: Path) -> str:
     """Return the topology selected by this project's settings.
 
@@ -293,11 +300,8 @@ def stage_real_root(workspace_root: Path) -> Path | None:
     Returns None for a degenerate root (`.stage -> .` or `-> ..`) that equals or
     contains the workspace — otherwise every ordinary write would remap into a
     logical `.stage/...` and be excluded from governance."""
-    try:
-        workspace_resolved = workspace_root.resolve()
-        stage = (workspace_root / ".stage").resolve()
-    except (OSError, RuntimeError):  # RuntimeError = symlink loop on Python 3.9
-        return None
+    workspace_resolved = real_path(workspace_root)
+    stage = real_path(workspace_root / ".stage")
     if stage == workspace_resolved:
         return None
     try:
@@ -316,7 +320,7 @@ def relative_to_workspace(path: str | Path, workspace_root: Path) -> str:
     `.stage/present`), `.stage/../src`, and a symlinked `.stage -> data` all
     classify by where the write truly lands, not how it was spelled. A path that
     escapes the workspace keeps its lexical form so outside-workspace checks
-    still fire; unresolvable input degrades to lexical.
+    still fire.
     """
     text = clean_path_text(str(path))
     try:
@@ -325,15 +329,8 @@ def relative_to_workspace(path: str | Path, workspace_root: Path) -> str:
         # `~user` with no such account raises on POSIX (e.g. `~draft.py`) — it is
         # an ordinary workspace-relative filename, not a home reference.
         candidate = Path(text)
-    try:
-        workspace_resolved = workspace_root.resolve()
-    except (OSError, RuntimeError):
-        workspace_resolved = workspace_root
-    base = candidate if candidate.is_absolute() else (workspace_resolved / text)
-    try:
-        resolved = base.resolve()
-    except (OSError, RuntimeError):  # RuntimeError = symlink loop on Python 3.9
-        return normalize_path_text(text)
+    workspace_resolved = real_path(workspace_root)
+    resolved = real_path(candidate if candidate.is_absolute() else workspace_resolved / text)
 
     stage_real = stage_real_root(workspace_root)
     if stage_real is not None:
@@ -583,13 +580,13 @@ def load_limits_config(stage_root: Path) -> tuple[dict[str, int] | None, str]:
     section returns ``(None, error)``; callers must fail closed on that error.
     """
 
-    _settings_path, data, error = read_settings(stage_root)
+    path, data, error = read_settings(stage_root)
     if isinstance(error, OSError):
-        return None, f"cannot read settings.json: {error}"
+        return None, f"cannot read {path.name}: {error}"
     if isinstance(error, json.JSONDecodeError):
-        return None, f"settings.json is not valid JSON: {error}"
+        return None, f"{path.name} is not valid JSON: {error}"
     if not isinstance(data, dict):
-        return None, "settings.json must contain a JSON object"
+        return None, f"{path.name} must contain a JSON object"
     if "limits" not in data:
         return None, ""
 
@@ -816,6 +813,36 @@ def is_source_path(path: str, workspace_root: Path, follows_symlink: bool = Fals
     if any(_form_excluded(form, governance, workspace_root) for form in exclude_forms):
         return False
     return any(_form_included(form, governance, workspace_root) for form in forms)
+
+
+def containing_checkout(path: str, workspace_root: Path, follows_symlink: bool = False) -> Path:
+    """The Git checkout a write target belongs to: the deepest one at or above it.
+
+    A linked worktree or a clone kept in a folder of the project holds its own files and its own
+    cards. A submodule is part of the project. A target outside the workspace, and one in no
+    nested checkout, belongs to `workspace_root`.
+    """
+    form = relative_to_workspace if follows_symlink else entry_relative_to_workspace
+    relative = form(path, workspace_root)
+    found = folder = workspace_root
+    if is_outside_workspace(relative):
+        return found
+    parts = Path(relative).parts
+    for depth, part in enumerate(parts, start=1):
+        folder = folder / part
+        if depth == len(parts) and not follows_symlink and is_link(folder):
+            break  # removing or replacing a link changes the checkout that holds the link
+        dot_git = folder / ".git"
+        if dot_git.is_dir():
+            found = folder
+        elif dot_git.is_file():
+            try:
+                pointer = dot_git.read_text(encoding="utf-8").replace("\\", "/")
+            except (OSError, UnicodeDecodeError):
+                continue
+            if "/modules/" not in pointer:
+                found = folder
+    return found
 
 
 def _governance_prefix_forms(raw_prefix: str, workspace_root: Path) -> set[str]:
