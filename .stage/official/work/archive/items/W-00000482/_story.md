@@ -8,12 +8,13 @@ milestone:
 autonomous: false
 acceptance:
   - "python3 -m unittest discover -s stage/hooks/tests -q"
-status: active
-verification: pending
-retrospective: pending
-retrospective_ref:
-promotion: pending
-review: pending
+status: archived
+terminal_disposition: accepted
+verification: passed
+retrospective: completed
+retrospective_ref: R-00000482
+promotion: deferred
+review: passed
 scope: stage/hooks/,stage/scripts/,stage/operations/,stage/docs/,stage/skills/,stage/README.md,stage/CHANGELOG.md,.stage/decisions/,.stage/operations/session-hooks.md
 promotes:
 decision_refs: DE-00000127
@@ -60,7 +61,7 @@ decision_refs: DE-00000127
 
 ## Next action
 
-닫기 리뷰를 받는다
+없음
 
 ## Related truth
 
@@ -151,3 +152,16 @@ decision_refs: DE-00000127
   2. Recorded: `echo "git" "commit"` 을 커밋으로 본다. macOS 와 Linux 에서는 이 작업 전에도 그랬고, 막는 쪽으로만 틀린다.
   - 셸 셋, 명령 모양, 관문 넷의 표를 시험으로 두었다. 같은 꼴의 명령 102개를 이 작업 전의 코드, 낱말 나누기를 고치기 전의
     코드와 견줬고, 전에 막던 것이 통과하는 칸은 없다. `cmd` 에서 앞뒤 모두에 `'` 가 있는 쓰기와 삭제 셋은 전과 같이 통과한다.
+- Close review of that fix 2027-01-02 by another vendor's model: PASS, no findings, at `8a3c8ea5`.
+- CI 2027-01-02 at `8a3c8ea5`: Windows(Python 3.9, 3.12), macOS, Ubuntu 의 작업 31개가 모두 통과했다.
+- Checked 2027-01-02, macOS 의 실제 Codex 세션(`codex exec`, 시험용 프로젝트, `8a3c8ea5`): 카드 없이 한 apply_patch, `printf >>`,
+  `git add README.md && git commit`, `git add "*.py" && git commit` 이 모두 막혔고 커밋이 생기지 않았다. `.stage` 를 읽는 cat, grep,
+  `python3 -c`, heredoc 은 통과했다. 카드 안내는 그 카드의 파일을 처음 고칠 때만 나왔다. 시작 글은 1,025자이고 가지의 카드와 목록
+  명령이 있었다. held.
+- Checked 2027-01-01, macOS 의 실제 Claude Code 와 Antigravity 세션(시험용 프로젝트, `3891957c`): 시작 글(977자, 979자), 카드
+  안내, 카드 없을 때의 거절, 읽기 명령의 통과가 모두 됐다. held.
+- 알려진 한계: 명령 안에 바로 적은 인라인 코드가 파일을 고치면 카드가 없어도 막지 못한다. 실제 Codex 세션이 한 번 그렇게 시도했다.
+
+- Checks at close 2027-01-02: 2 passed — `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 stage/scripts/audit_stage.py`
+- Review at close 2027-01-02 by agy: approved (1 PASS ran, 2 PASS ran, 3 PASS ran)
+- Load at close 2027-01-02: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
