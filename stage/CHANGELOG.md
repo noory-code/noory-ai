@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+## 0.74.0 — 2027-01-02
+
 - **Inline code is no longer refused** (`W-00000482`). A shell command that ran `python -c`,
   `node -e`, `bash -c`, or an interpreter heredoc and mentioned `.stage` was denied, and most
   refusals hit read-only code. The gate is removed. Writes that the command itself shows
@@ -64,6 +66,9 @@
   milestones out, and a card's context and a
   session's brief give its long-term purpose. Earlier cards stay valid. A
   project without the setting registers, starts, and closes cards as before.
+- **Known limit** (`W-00000482`): a file changed by inline code, such as `python3 - <<PY` or
+  `python3 -c`, is not seen, so that change passes without a card. Write tools and the writes that a
+  shell command itself shows still need one.
 - Moved development rules to `AGENTS.md` (`W-00000481`). Nothing changes for users.
 
 ## 0.73.2 — 2026-12-27
