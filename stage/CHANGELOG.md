@@ -5,6 +5,9 @@
 
 ## Unreleased
 
+- **Commit tests no longer race Git's background maintenance** (`W-00000484`). The repository
+  the commit table copies had `git maintenance` still running after its commit. Test change only.
+
 ## 0.74.0 — 2027-01-02
 
 - **Inline code is no longer refused** (`W-00000482`). A shell command that ran `python -c`,

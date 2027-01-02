@@ -105,6 +105,9 @@ class CommitFilesTest(unittest.TestCase):
             if (change, name) != ("untracked", "src/a.py"):
                 (root / name).write_text("base\n", encoding="utf-8")
         self.git(root, "init", "-q", "-b", "main", "--template=")
+        # A commit otherwise leaves `git maintenance` running, and `.git` changes under the copy.
+        self.git(root, "config", "maintenance.auto", "false")
+        self.git(root, "config", "gc.auto", "0")
         self.git(root, "add", "-A")
         self.git(root, "commit", "-qm", "base")
         self.git(root, "tag", "base")

@@ -40,6 +40,9 @@ class RepoCase(unittest.TestCase):
             ("commit.gpgsign", "false"),
             ("core.autocrlf", "false"),
             ("core.hooksPath", ".git/hooks"),
+            # A commit otherwise leaves `git maintenance` running, which changes `.git` later.
+            ("maintenance.auto", "false"),
+            ("gc.auto", "0"),
         ):
             self.git("config", key, value, cwd=repo)
         for relative in (SCRIPT.as_posix(), *CONFIGS):
