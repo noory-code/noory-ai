@@ -8,12 +8,12 @@ milestone:
 autonomous: false
 acceptance:
   - "python3 -m unittest discover -s stage/hooks/tests -q"
-status: active
-verification: pending
+status: completed
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000482
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: stage/hooks/,stage/scripts/,stage/operations/,stage/docs/,stage/skills/,stage/README.md,stage/CHANGELOG.md,.stage/decisions/,.stage/operations/session-hooks.md
 promotes:
 decision_refs: DE-00000127
@@ -160,3 +160,7 @@ decision_refs: DE-00000127
 - Checked 2027-01-01, macOS 의 실제 Claude Code 와 Antigravity 세션(시험용 프로젝트, `3891957c`): 시작 글(977자, 979자), 카드
   안내, 카드 없을 때의 거절, 읽기 명령의 통과가 모두 됐다. held.
 - 알려진 한계: 명령 안에 바로 적은 인라인 코드가 파일을 고치면 카드가 없어도 막지 못한다. 실제 Codex 세션이 한 번 그렇게 시도했다.
+
+- Checks at close 2027-01-02: 2 passed — `python3 -m unittest discover -s stage/hooks/tests -q`; `python3 stage/scripts/audit_stage.py`
+- Review at close 2027-01-02 by agy: approved (1 PASS ran, 2 PASS ran, 3 PASS ran)
+- Load at close 2027-01-02: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
