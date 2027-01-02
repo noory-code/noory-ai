@@ -7,12 +7,12 @@ milestone:
 autonomous: false
 acceptance:
   - "python3 -m unittest stage/scripts/tests/test_long_term_purposes.py"
-status: active
-verification: pending
+status: completed
+verification: passed
 retrospective: completed
 retrospective_ref: R-00000483
-promotion: pending
-review: pending
+promotion: deferred
+review: passed
 scope: stage, .stage
 promotes:
 decision_refs: DE-00000128
@@ -99,3 +99,7 @@ decision_refs: DE-00000128
 - CI 2027-01-02 at `8a3c8ea5`: Windows(Python 3.9, 3.12), macOS, Ubuntu 의 작업 31개가 모두 통과했다.
 - Checked 2027-01-01 과 2027-01-02, macOS 의 실제 Claude Code, Antigravity, Codex 세션(시험용 프로젝트): 장기 목적을 건 짧은 카드가
   만들어지고 카드 안내에 그 목적이 나왔다. Claude Code 에서는 빈 이름의 거절이 이름 목록을 보여 주었다. held.
+
+- Checks at close 2027-01-02: 3 passed — `python3 -m unittest stage/scripts/tests/test_long_term_purposes.py`; `python3 -m unittest discover -s stage/scripts/tests -q`; `python3 stage/scripts/audit_stage.py`
+- Review at close 2027-01-02 by agy: approved (1 PASS ran, 2 PASS ran, 3 PASS ran, 4 PASS ran)
+- Load at close 2027-01-02: attempts 1, review FAIL rounds 0, repeated findings 0, driver rounds 0, driver failures 0 (timed out 0)
